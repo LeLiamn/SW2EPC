@@ -26,13 +26,154 @@ unsigned char func_00192F50(int, int, unsigned char *);
 #else
 #define PLACE_001F6CA0(a, id, pos, g) func_001F6CA0(a, id, pos, g)
 #endif
+/* These three take their floats last (the header still has the older order until it is made again). */
+#ifndef SW2E_PC
+#define func_00191260 old_00191260        /* the original caller here passes plain ints */
+#endif
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+#undef func_00191260
+unsigned char *func_00191260(int, int, int, int, int);
+#endif
 extern float g_00429990[];                /* the fog scale of each layer */
+extern float g_0045CDA4;                  /* (small data) the depth of the fog start */
 
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
-extern u8 g_0040CFE0[];
+
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
+#ifndef SW2E_PC
+/* v = v kept between lo (one value for its four numbers) and hi. */
+static inline void v4_clamp(float lo, const void *hi, void *v)
+{
+    asm {
+        .set noreorder
+        mfc1 $9, lo
+        lqc2 vf4, 0(v)
+        lqc2 vf5, 0(hi)
+        qmtc2 $9, vf6
+        vmini.xyzw vf4, vf4, vf5
+        vmaxx.xyzw vf4, vf4, vf6x
+        sqc2 vf4, 0(v)
+        .set reorder
+    }
+}
+
+/* The eight corners of the box lo / hi: the bits of a corner's index choose hi for x (4), y (2)
+ * and z (1). */
+static inline void box_corners(const void *hi, const void *lo, void *out)
+{
+    asm {
+        .set noreorder
+        lqc2 vf3, 0(lo)
+        lqc2 vf10, 0(hi)
+        vmove.xyzw vf4, vf3
+        vmove.xyzw vf5, vf3
+        vmove.xyzw vf6, vf3
+        vmove.xyzw vf7, vf10
+        vmove.xyzw vf8, vf10
+        vmove.xyzw vf9, vf10
+        vmove.y vf5, vf10
+        vmove.yz vf6, vf10
+        vmove.yz vf7, vf3
+        vmove.y vf8, vf3
+        vmove.z vf4, vf10
+        vmove.z vf9, vf3
+        sqc2 vf3, 0(out)
+        sqc2 vf4, 16(out)
+        sqc2 vf5, 32(out)
+        sqc2 vf6, 48(out)
+        sqc2 vf7, 64(out)
+        sqc2 vf8, 80(out)
+        sqc2 vf9, 96(out)
+        sqc2 vf10, 112(out)
+        .set reorder
+    }
+}
+
+/* lo / hi = the bounds of the eight points p moved by the matrix m. */
+static inline void box_bounds(void *hi, const void *p, const void *m, void *lo)
+{
+    asm {
+        .set noreorder
+        lqc2 vf4, 0(m)
+        lqc2 vf5, 16(m)
+        lqc2 vf6, 32(m)
+        lqc2 vf7, 48(m)
+        lqc2 vf8, 0(p)
+        vmulax.xyzw ACC, vf4, vf8x
+        vmadday.xyzw ACC, vf5, vf8y
+        vmaddaz.xyzw ACC, vf6, vf8z
+        vmaddw.xyzw vf9, vf7, vf8w
+        addi p, p, 16
+        vmove.xyzw vf11, vf9
+        vmove.xyzw vf12, vf9
+        addi $7, $0, 7
+    @loop:
+        lqc2 vf8, 0(p)
+        vmulax.xyzw ACC, vf4, vf8x
+        vmadday.xyzw ACC, vf5, vf8y
+        vmaddaz.xyzw ACC, vf6, vf8z
+        vmaddw.xyzw vf9, vf7, vf8w
+        addi $7, $7, -1
+        vmini.xyz vf11, vf11, vf9
+        vmax.xyz vf12, vf12, vf9
+        addi p, p, 16
+        bne $0, $7, @loop
+        vnop
+        sqc2 vf11, 0(lo)
+        sqc2 vf12, 0(hi)
+        .set reorder
+    }
+}
+#else
+static inline void v4_clamp(float lo, const void *hi, void *v)
+{
+    const float *h = (const float *)hi;
+    float *p = (float *)v;
+    int k;
+
+    for (k = 0; k < 4; k++)
+        p[k] = f_max(f_min(p[k], h[k]), lo);
+}
+
+static inline void box_corners(const void *hi, const void *lo, void *out)
+{
+    const float *a = (const float *)lo, *b = (const float *)hi;
+    float (*o)[4] = (float (*)[4])out;
+    int k;
+
+    for (k = 0; k < 8; k++) {
+        o[k][0] = (k & 4) != 0 ? b[0] : a[0];
+        o[k][1] = (k & 2) != 0 ? b[1] : a[1];
+        o[k][2] = (k & 1) != 0 ? b[2] : a[2];
+        o[k][3] = (k & 4) != 0 ? b[3] : a[3];
+    }
+}
+
+static inline void box_bounds(void *hi, const void *p, const void *m, void *lo)
+{
+    float v[4], b[2][4];
+    int i, k;
+
+    for (i = 0; i < 8; i++) {
+        m4_apply(v, m, (const float *)p + i * 4);
+        if (i == 0) {
+            v4_copy(b[0], v);
+            v4_copy(b[1], v);
+        }
+        for (k = 0; k < 3; k++) {
+            b[0][k] = f_min(b[0][k], v[k]);
+            b[1][k] = f_max(b[1][k], v[k]);
+        }
+    }
+    v4_copy(lo, b[0]);
+    v4_copy(hi, b[1]);
+}
+#endif
+
 extern u8 g_005BF440[];
 
 #define SPAD(off) ((u8 *)PS2_PTR(0x70000000) + (off))
@@ -147,36 +288,33 @@ static inline void mat_mul4(float *out, const float *m, const float *r)
                              + m[12 + k] * r[i * 4 + 3];
 }
 
-/* 0x00193710, 0x114 bytes. Bank `bank`'s matrices from the camera's three (`m`: view, ?,
- * screen): the second with its depth row set (1.0204, -6060.6), then their products. */
+#define BANK_MATRIX(o) (SPAD(o) + bank * 0x40)   /* one of the two banks at scratchpad +o */
+
+/* 0x00193710, 0x114 bytes, matching. Bank `bank`'s matrices from the camera's three (`m`: view, ?,
+ * screen): the second with its depth row set (1.0202, -6060.6), then their products. */
 void func_00193710(u32 bank, float *m)
 {
-    float *a = (float *)SPAD(0x890 + bank * 0x40);
-    int k;
-
-    for (k = 0; k < 16; k++)
-        a[k] = m[16 + k];
-    a[10] = 1.0204077f;
-    a[14] = -6060.6064f;
-    mat_mul4((float *)SPAD(0x910 + bank * 0x40), a, m);
-    mat_mul4((float *)SPAD(0x990 + bank * 0x40), m + 32, (float *)SPAD(0x910 + bank * 0x40));
+    m4_copy(BANK_MATRIX(0x890), m + 16);
+    *(float *)BANK_MATRIX(0x8B8) = 1.0202020f;
+    *(float *)BANK_MATRIX(0x8C8) = -6060.606f;
+    m4_mul(BANK_MATRIX(0x910), BANK_MATRIX(0x890), m);
+    m4_mul(BANK_MATRIX(0x990), m + 32, BANK_MATRIX(0x910));
 }
 
 #pragma push
 #pragma opt_loop_invariants off
 #pragma opt_strength_reduction off
 #pragma opt_propagation off
-typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16S;
 
-/* 0x00193830, 0x7C bytes. Bank `bank`'s ten vectors (func_002184D0). */
+/* 0x00193830, 0x7C bytes, matching. Bank `bank`'s ten vectors (func_002184D0). */
 void func_00193830(u32 bank)
 {
     int i;
+    void *v;
 
     for (i = 0; i < 10; i++) {
-        Q16S *v = (Q16S *)PS2_PTR(func_002184D0(0, i));
-
-        ((Q16S *)(SPAD(0xA10) + bank * 0xA0))[i] = *v;
+        v = PS2_PTR(func_002184D0(0, i));
+        v4_copy(SPAD(0xA10) + bank * 0xA0 + i * 0x10, v);
     }
 }
 #pragma pop
@@ -564,17 +702,10 @@ void func_00194330(u8 *out, int x, int z)
     out[1] = (int)(GRID_H - 1) < z ? GRID_H - 1 : z;
 }
 
-/* 0x001943B0, 0x38 bytes. A point kept inside the stage's bounds (+0x830) and above 0.0001. */
+/* 0x001943B0, 0x38 bytes, matching. A point kept inside the stage's bounds (+0x830) and above 0.0001. */
 void func_001943B0(float *p)
 {
-    float *b = (float *)SPAD(0x830);
-    int k;
-
-    for (k = 0; k < 4; k++) {
-        float v = p[k] < b[k] ? p[k] : b[k];
-
-        p[k] = v > 0.0001f ? v : 0.0001f;
-    }
+    v4_clamp(0.0001f, SPAD(0x830), p);
 }
 
 /* 0x001943F0, 0x58 bytes, matching. The four corners of grid cell (x, z). */
@@ -803,60 +934,71 @@ extern u8 g_00669D60[];                  /* the settings */
 
 float fabsf(float x);
 
-/* The screen x of point (x, y, z) in view `v` (its matrix at +0x100) is within `tol` of the
- * view's centre (+0x200). */
-static int on_screen(u8 *v, float x, float y, float z, float tol)
+#ifndef SW2E_PC
+static inline float f_abs(float a)
 {
-    float *m = (float *)(v + 0x100), sx, w;
+    float r;
 
-    sx = m[0] * x + m[4] * y + m[8] * z + m[12];
-    w = m[3] * x + m[7] * y + m[11] * z + m[15];
-    return fabsf(*(float *)(v + 0x200) - sx / w) < tol;
+    asm volatile { abs.s r, a }
+    return r;
 }
+#else
+#define f_abs(a) fabsf(a)
+#endif
+
+/* Is the turned point q within `tol` of the middle of view `v` (+0x200) across the screen? */
+#define ON_SCREEN(v, q, tol) (f_abs(*(float *)((v) + 0x200) - (q)[0] / (q)[3]) < (tol))
+#define VIEW_EYE(v) ((v) + 0x1C0)
+#define VIEW_MATRIX(v) ((v) + 0x100)
 
 /* Marks the 2 x 2 cells from (col, row) of rectangle `r` in `rows`. */
-static void mark_cells(u32 *rows, u8 *r, int col, int row)
+static inline void mark_cells(u32 *rows, u8 *r, int col, int row)
 {
-    u32 m = 3u << ((col - r[0]) & 0x1F);
+    u32 m = 3 << (col - r[0]);
+    u32 *p = rows + (row - r[1]);
 
-    rows[row - r[1]] |= m;
-    rows[row - r[1] + 1] |= m;
+    p[0] |= m;
+    p[1] |= m;
 }
 
-/* The flat squared distance from view `v`'s eye (+0x1C0) to (x, z). */
-static float eye_dist2(u8 *v, float x, float z)
-{
-    float dx = *(float *)(v + 0x1C0) - x, dz = *(float *)(v + 0x1C8) - z;
-
-    return dx * dx + dz * dz;
-}
-
-/* 0x00194D10, 0x380 bytes. The cells of rectangle `r` view `v` sees on flat layers: each cell
+/* 0x00194D10, 0x380 bytes, matching. The cells of rectangle `r` view `v` sees on flat layers: each cell
  * corner within 5000 of the eye on screen at its ground height (or 2000 lower), farther ones
  * within the fog (`far2`) at its height; then the cells around the eye (0x00194B30). */
-void func_00194D10(float far2, u8 *v, u8 *r, u32 *rows)
+void func_00194D10(u8 *v, u8 *r, u32 *rows, float far2)
 {
-    float tol = *(float *)(v + 0x1F8) * 0.5f, x, z, y;
+    float q[4], p[4];
+    float tol = 0.5f * *(float *)(v + 0x1F8), y, d2;
+    float step = 500.0f;
     int col, row;
+    u8 *g;
 
-    z = (float)r[1] * 500.0f;
-    for (row = r[1]; row < r[3] - 1; row++) {
-        u8 *g = func_00194450(r[0] + 1, row + 1);
-
-        x = (float)r[0] * 500.0f;
-        z += 500.0f;
-        for (col = r[0]; col < r[2] - 1; col++, g += 0x14) {
-            float d2;
-
-            x += 500.0f;
-            d2 = eye_dist2(v, x, z);
-            if (d2 < 2.5e+07f) {
+    row = r[1];
+    p[3] = 1.0f;
+    p[2] = step * (float)row;
+    for (; row < r[3] - 1; row++) {
+        g = func_00194450(r[0] + 1, row + 1);
+        col = r[0];
+        p[0] = step * (float)col;
+        p[2] += step;
+        for (; col < r[2] - 1; col++, g += 0x14) {
+            p[0] += step;
+            d2 = v_distxz2(p, VIEW_EYE(v));
+            if (!(2.5e+07f <= d2)) {
                 y = (float)*(short *)(g + 4);
-                if (on_screen(v, x, y, z, tol) || on_screen(v, x, y - 2000.0f, z, tol))
+                p[1] = y;
+                m4_apply(q, VIEW_MATRIX(v), p);
+                if (ON_SCREEN(v, q, tol)) {
                     mark_cells(rows, r, col, row);
-            } else if (d2 < far2) {
-                y = (float)*(short *)(g + 4);
-                if (on_screen(v, x, y, z, tol))
+                } else {
+                    p[1] = y - 2000.0f;
+                    m4_apply(q, VIEW_MATRIX(v), p);
+                    if (ON_SCREEN(v, q, tol))
+                        mark_cells(rows, r, col, row);
+                }
+            } else if (!(far2 <= d2)) {
+                p[1] = (float)*(short *)(g + 4);
+                m4_apply(q, VIEW_MATRIX(v), p);
+                if (ON_SCREEN(v, q, tol))
                     mark_cells(rows, r, col, row);
             }
         }
@@ -864,27 +1006,40 @@ void func_00194D10(float far2, u8 *v, u8 *r, u32 *rows)
     func_00194B30(v, r, rows);
 }
 
-/* 0x00195090, 0x2F4 bytes. The same on a raised layer of height `h`: corners tested at h + 1000
+/* 0x00195090, 0x2F4 bytes, matching. The same on a raised layer of height `h`: corners tested at h + 1000
  * (near ones also at h - 2000). */
-void func_00195090(float h, float far2, u8 *v, u8 *r, u32 *rows)
+void func_00195090(u8 *v, u8 *r, u32 *rows, float h, float far2)
 {
-    float tol = *(float *)(v + 0x1F8) * 0.5f, x, z, hi = h + 1000.0f, lo = h - 2000.0f;
+    float q[4], p[4];
+    float tol = 0.5f * *(float *)(v + 0x1F8), d2;
+    float step = 500.0f;
     int col, row;
 
-    z = (float)r[1] * 500.0f;
-    for (row = r[1]; row < r[3] - 1; row++) {
-        x = (float)r[0] * 500.0f;
-        z += 500.0f;
-        for (col = r[0]; col < r[2] - 1; col++) {
-            float d2;
-
-            x += 500.0f;
-            d2 = eye_dist2(v, x, z);
-            if (d2 < 2.5e+07f) {
-                if (on_screen(v, x, hi, z, tol) || on_screen(v, x, lo, z, tol))
+    row = r[1];
+    p[3] = 1.0f;
+    p[2] = step * (float)row;
+    for (; row < r[3] - 1; row++) {
+        col = r[0];
+        p[0] = step * (float)col;
+        p[2] += step;
+        for (; col < r[2] - 1; col++) {
+            p[0] += step;
+            d2 = v_distxz2(p, VIEW_EYE(v));
+            if (!(2.5e+07f <= d2)) {
+                p[1] = 1000.0f + h;
+                m4_apply(q, VIEW_MATRIX(v), p);
+                if (ON_SCREEN(v, q, tol)) {
                     mark_cells(rows, r, col, row);
-            } else if (d2 < far2) {
-                if (on_screen(v, x, hi, z, tol))
+                } else {
+                    p[1] = h - 2000.0f;
+                    m4_apply(q, VIEW_MATRIX(v), p);
+                    if (ON_SCREEN(v, q, tol))
+                        mark_cells(rows, r, col, row);
+                }
+            } else if (!(far2 <= d2)) {
+                p[1] = 1000.0f + h;
+                m4_apply(q, VIEW_MATRIX(v), p);
+                if (ON_SCREEN(v, q, tol))
                     mark_cells(rows, r, col, row);
             }
         }
@@ -892,32 +1047,41 @@ void func_00195090(float h, float far2, u8 *v, u8 *r, u32 *rows)
     func_00194B30(v, r, rows);
 }
 
-/* 0x00195390, 0x30C bytes. The same for the overhead view (layer 1): all corners within 2000
+/* 0x00195390, 0x30C bytes, matching. The same for the overhead view (layer 1): all corners within 2000
  * of the eye, the others within 1.05 times the fog on screen at their ground height (h + 1000
  * on a raised layer), the margin widening with the distance. */
-void func_00195390(float h, float far2, u8 *v, u8 *r, u32 *rows)
+void func_00195390(u8 *v, u8 *r, u32 *rows, float h, float far2)
 {
-    float w = *(float *)(v + 0x1F8), x, z;
+    float q[4], tol;
     int col, row;
+    float d2;
+    u8 *g;
+    float p[4], step;
 
-    far2 = far2 * 1.1024998f;
-    z = (float)r[1] * 500.0f;
-    for (row = r[1]; row < r[3] - 1; row++) {
-        x = (float)r[0] * 500.0f;
-        z += 500.0f;
-        for (col = r[0]; col < r[2] - 1; col++) {
-            float d2, y;
-
-            x += 500.0f;
-            d2 = eye_dist2(v, x, z);
-            if (d2 < 4.0e+06f) {
+    tol = 0.5f * *(float *)(v + 0x1F8);
+    far2 *= 1.1024998f;
+    row = r[1];
+    step = 500.0f;
+    p[3] = 1.0f;
+    p[2] = step * (float)row;
+    for (; row < r[3] - 1; row++) {
+        col = r[0];
+        p[0] = step * (float)col;
+        p[2] += step;
+        for (; col < r[2] - 1; col++, g += 0x14) {
+            p[0] += step;
+            d2 = v_distxz2(p, VIEW_EYE(v));
+            if (!(4.0e+06f <= d2)) {
                 mark_cells(rows, r, col, row);
-            } else if (d2 < far2) {
-                if (h == 0.0f)
-                    y = (float)*(short *)(func_00194450(col + 1, row + 1) + 4);
-                else
-                    y = 1000.0f + h;
-                if (on_screen(v, x, y, z, w * 0.5f * (2.0f - d2 / far2)))
+            } else if (!(far2 <= d2)) {
+                if (h != 0.0f) {
+                    p[1] = 1000.0f + h;
+                } else {
+                    g = func_00194450(col + 1, row + 1);
+                    p[1] = (float)*(short *)(g + 4);
+                }
+                m4_apply(q, VIEW_MATRIX(v), p);
+                if (ON_SCREEN(v, q, tol * (2.0f - d2 / far2)))
                     mark_cells(rows, r, col, row);
             }
         }
@@ -928,28 +1092,29 @@ void func_00195390(float h, float far2, u8 *v, u8 *r, u32 *rows)
  * along the view): their corners on screen and within 20000 of the eye. */
 void func_001956A0(u8 *v, u32 *rows)
 {
+    float q[4], p[4];
+    int x0 = (int)(0.5f + (0.00019999998f * *(float *)(v + 0x1C0) + 2.5f * (*(float *)(v + 0x1E0) - 1.0f)));
+    int z0 = (int)(0.5f + (0.00019999998f * *(float *)(v + 0x1C8) + 2.5f * (*(float *)(v + 0x1E8) - 1.0f)));
     int w = (*SPAD(0x840) + 9) / 10, hgt = (*SPAD(0x841) + 9) / 10;
-    int x0 = (int)((*(float *)(v + 0x1E0) - 1.0f) * 2.5f + *(float *)(v + 0x1C0) * 0.00019999998f + 0.5f);
-    int z0 = (int)((*(float *)(v + 0x1E8) - 1.0f) * 2.5f + *(float *)(v + 0x1C8) * 0.00019999998f + 0.5f);
-    float tol = *(float *)(v + 0x1F8) * 0.5f, x, z;
-    int x1 = x0 + 5, z1, col, row;
+    float tol = 0.5f * *(float *)(v + 0x1F8);
+    int x1, z1, col, row;
 
-    if (w <= x1)
-        x1 = w;
+    x1 = x0 + 5 < w ? x0 + 5 : w;
     z1 = z0 + 5 < hgt ? z0 + 5 : hgt;
-    if (x0 < 0)
-        x0 = 0;
-    if (z0 < 0)
-        z0 = 0;
-    z = (float)z0 * 5000.0f;
+    x0 = x0 < 0 ? 0 : x0;
+    z0 = z0 < 0 ? 0 : z0;
+    p[3] = 1.0f;
+    p[1] = 0.0f;
+    p[2] = 5000.0f * (float)z0;
     for (row = z0; row < z1 - 1; row++) {
-        z += 5000.0f;
-        x = (float)x0 * 5000.0f;
+        p[0] = 5000.0f * (float)x0;
+        p[2] += 5000.0f;
         for (col = x0; col < x1 - 1; col++) {
-            x += 5000.0f;
-            if (on_screen(v, x, 0.0f, z, tol) && eye_dist2(v, x, z) < 4.0e+08f) {
-                rows[row] |= 3u << (col & 0x1F);
-                rows[row + 1] |= 3u << (col & 0x1F);
+            p[0] += 5000.0f;
+            m4_apply(q, VIEW_MATRIX(v), p);
+            if (ON_SCREEN(v, q, tol) && !(4.0e+08f <= v_distxz2(p, VIEW_EYE(v)))) {
+                rows[row] |= 3 << col;
+                rows[row + 1] |= 3 << col;
             }
         }
     }
@@ -1023,56 +1188,53 @@ void func_001930D0(u32 layer, float *m)
         SPB(b) &= 0x7F;
 }
 
-/* 0x00195920, 0x2F4 bytes. The ground cells view layer `layer` draws: the rectangle around the
+/* 0x00195920, 0x2F4 bytes, matching. The ground cells view layer `layer` draws: the rectangle around the
  * eye shifted along the view (15 cells for the main views, 22 for the others; 0x00191260), the
  * cells seen (by layer and height: 0x00195390 overhead, 0x00194D10 flat, 0x00195090 raised;
  * SP 0xBA0 + bank * 0x60) and the large areas (0x001956A0, SP 0xC80 + bank * 0x70). */
 void func_00195920(u32 layer, float *m)
 {
+    float at[4];
     u8 *v = (u8 *)m;
     u32 b = BANK(layer);
     int n = ((0xC >> layer) & 1) ? 0xF : 0x16;
-    float fog = func_00200110(layer, (float *)v), h = 0.0f, half;
+    float fog = func_00200110(layer, (float *)v), h = 0.0f, half, x, z;
     int x0, z0, x1, z1;
     u8 *r;
     u32 *rows;
 
-    if (func_001934D0() == 0) {
-        if (*(int *)(g_00669D60 + 0x58) == 2)
-            h = func_001934E0(0);
-    } else {
+    if (func_001934D0() != 0) {
         int g = func_00193620((float *)(v + 0x1C0));
 
         if (g >= 0)
             h = func_001934E0(g);
+    } else if (g_00669DB8[0] == 2) {
+        h = func_001934E0(0);
     }
-    half = (float)(n - 1) * 0.5f;
-    x0 = (int)(*(float *)(v + 0x1C0) * 0.0019999999f + half * (*(float *)(v + 0x1E0) - 1.0f) + 0.0f);
-    z0 = (int)(*(float *)(v + 0x1C8) * 0.0019999999f + half * (*(float *)(v + 0x1E8) - 1.0f) + 0.0f);
-    x1 = *SPAD(0x840);
-    if (x0 + n < x1)
-        x1 = x0 + n;
-    z1 = *SPAD(0x841);
-    if (z0 + n < z1)
-        z1 = z0 + n;
-    if (x0 < 0)
-        x0 = 0;
-    if (z0 < 0)
-        z0 = 0;
-    if (x1 < 0)
-        x1 = 0;
-    if (z1 < 0)
-        z1 = 0;
+    at[0] = x = *(float *)(v + 0x1E0);
+    at[1] = 0.0f;
+    at[2] = z = *(float *)(v + 0x1E8);
+    at[3] = 0.0f;
+    v4_normal(at, at);
+    half = 0.5f * (float)(n - 1);
+    x0 = (int)(0.0f + half * (x - 1.0f) + 0.0019999999f * *(float *)(v + 0x1C0));
+    z0 = (int)(0.0f + half * (z - 1.0f) + 0.0019999999f * *(float *)(v + 0x1C8));
+    x1 = x0 + n < *SPAD(0x840) ? x0 + n : *SPAD(0x840);
+    z1 = z0 + n < *SPAD(0x841) ? z0 + n : *SPAD(0x841);
+    x0 = x0 < 0 ? 0 : x0;
+    z0 = z0 < 0 ? 0 : z0;
+    x1 = x1 < 0 ? 0 : x1;
+    z1 = z1 < 0 ? 0 : z1;
     r = func_00191260(b, x0, z0, x1, z1);
     rows = (u32 *)(SPAD(0xBA0) + b * 0x60);
     fog = fog * fog;
     func_001185B0(rows, 6);
     if (layer == 1)
-        func_00195390(h, fog, v, r, rows);
-    else if (h == 0.0f)
-        func_00194D10(fog, v, r, rows);
+        func_00195390(v, r, rows, h, fog);
+    else if (h != 0.0f)
+        func_00195090(v, r, rows, h, fog);
     else
-        func_00195090(h, fog, v, r, rows);
+        func_00194D10(v, r, rows, fog);
     rows = (u32 *)(SPAD(0xC80) + b * 0x70);
     func_001185B0(rows, 7);
     func_001956A0(v, rows);
@@ -1247,8 +1409,6 @@ extern u32 g_005D260C[];
 extern u32 g_005D2608[];
 extern u32 g_005D2604[];
 extern u32 g_005D2600[];
-extern u8 g_005D2610[2][0x280];          /* the light matrices per bank */
-extern u8 g_005D2B10[2][0x280];          /* the colour matrices per bank */
 extern u32 g_005D3010[4];
 extern float g_005D30B0[2][3];
 extern u32 g_005D30C8[];
@@ -1352,38 +1512,19 @@ void func_001966C0(u8 *a, u8 *b, u32 c)
     func_00107440((unsigned char *)PS2_PTR(c), 0x1320, 0x3ED8);
 }
 
-/* 0x001967E0, 0x64 bytes. The eight corners of the box from `b[0]` (min) to `b[1]` (max). */
+/* 0x001967E0, 0x64 bytes, matching. The eight corners of the box from `b[0]` (min) to `b[1]` (max). */
 void func_001967E0(float *out, float *b)
 {
-    int k;
-
-    for (k = 0; k < 8; k++) {
-        out[k * 4 + 0] = (k & 1) ? b[4] : b[0];
-        out[k * 4 + 1] = (k & 2) ? b[5] : b[1];
-        out[k * 4 + 2] = (k & 4) ? b[6] : b[2];
-        out[k * 4 + 3] = b[3];
-    }
+    box_corners(b + 4, b, out);
 }
 
-/* 0x00196850, 0xA8 bytes. The box `b` turned by `m`: the min and max of its eight corners. */
+/* 0x00196850, 0xA8 bytes, matching. The box `b` turned by `m`: the min and max of its eight corners. */
 void func_00196850(float *out, float *m, float *b)
 {
     float c[8][4];
-    int i, k;
 
     func_001967E0(c[0], b);
-    for (i = 0; i < 8; i++) {
-        float v[4];
-
-        for (k = 0; k < 4; k++)
-            v[k] = m[k] * c[i][0] + m[4 + k] * c[i][1] + m[8 + k] * c[i][2] + m[12 + k] * c[i][3];
-        for (k = 0; k < 4; k++) {
-            if (i == 0 || v[k] < out[k])
-                out[k] = v[k];
-            if (i == 0 || out[4 + k] < v[k])
-                out[4 + k] = v[k];
-        }
-    }
+    box_bounds(out + 4, c[0], m, out);
 }
 
 /* 0x00196900, 0x18 bytes, matching. Object `i`'s id. */
@@ -1471,26 +1612,27 @@ u32 func_00196B00(void)
     return (*g_005D260C);
 }
 
+typedef struct {
+    u8 _0[0x30];
+    float light[2][10][4][4];               /* +0x030: the light matrices per bank */
+    float colour[2][10][4][4];              /* +0x530: the colour matrices per bank */
+} StageLights;
+
 /* 0x00196B10, 0x134 bytes. Bank `bank`'s ten light matrices and colour matrices from the ten
  * lights (func_002184D0). */
 void func_00196B10(int bank)
 {
-    u8 *m = g_005D2610[bank], *c = g_005D2B10[bank];
+    float nl[4][4], cl[4][4];
+    StageLights *s = (StageLights *)g_005D25E0;
     int k;
+    u32 *l1;
 
-    for (k = 0; k < 10; k++, m += 0x40, c += 0x40) {
-        float nl[4][4], cl[4][4];
-        u32 *l1 = (u32 *)PS2_PTR(func_002184D0(1, k)), *l2;
-        int i, j;
-
-        func_00143268(nl, g_0045D460 + 0x10, (void *)PS2_PTR(0x700000C0), (void *)PS2_PTR(0x700000C0));
-        l2 = (u32 *)PS2_PTR(func_002184D0(2, k));
-        func_00143328(cl, l2, (void *)PS2_PTR(0x700000C0), (void *)PS2_PTR(0x700000C0), l1);
-        for (i = 0; i < 4; i++)
-            for (j = 0; j < 4; j++)
-                ((float *)m)[i * 4 + j] = cl[0][j] * nl[i][0] + cl[1][j] * nl[i][1]
-                                          + cl[2][j] * nl[i][2] + cl[3][j] * nl[i][3];
-        func_00143328(c, (void *)PS2_PTR(0x700000C0), (void *)PS2_PTR(0x700000C0), (void *)PS2_PTR(0x700000C0), l1);
+    for (k = 0; k < 10; k++) {
+        l1 = (u32 *)PS2_PTR(func_002184D0(1, k));
+        func_00143268(nl, g_0045D460 + 0x10, PS2_PTR(0x700000C0), PS2_PTR(0x700000C0));
+        func_00143328(cl, PS2_PTR(func_002184D0(2, k)), PS2_PTR(0x700000C0), PS2_PTR(0x700000C0), l1);
+        m4_mul(s->light[bank][k], cl, nl);
+        func_00143328(s->colour[bank][k], PS2_PTR(0x700000C0), PS2_PTR(0x700000C0), PS2_PTR(0x700000C0), l1);
     }
 }
 
@@ -2076,44 +2218,31 @@ extern u8 *g_0045D2C0;
 #define STG_CAM g_0045D2C0
 #endif
 
-/* Puts `n` quadwords from `src` into the packet. */
-static void pk_copy(const void *src, int n)
-{
-    u8 *d = PK_AT();
-    int i;
+/* (scratchpad) the packet pointer, as something to read and set */
+#ifdef SW2E_PC
+#define PK_SET(p) (SP32(0x158) = PS2_ADDR(p))
+#else
+#define PK_SET(p) (*(u8 **)0x70000158 = (u8 *)(p))
+#endif
 
-    for (i = 0; i < n * 16; i++)
-        d[i] = ((const u8 *)src)[i];
-    SP32(0x158) = PS2_ADDR(d + n * 16);
+/* Copies one matrix / one vector from `src` into the packet. */
+#define PK_MATRIX(src) do { m4_copy(PK_AT(), src); PK_SET(PK_AT() + 0x40); } while (0)
+#define PK_VECTOR(src) do { v4_copy(PK_AT(), src); PK_SET(PK_AT() + 0x10); } while (0)
+
+extern u8 g_003F9680[], g_003FDC00[];     /* DMA lists that load two VU1 programs */
+
+/* Starts the packet of a VU1 program: calls the DMA list `addr` (the program), then unpacks `qwc`
+ * quadwords (`unpack` = the VIF code). */
+static inline void pk_vu1_head(u32 addr, u32 qwc, u32 unpack)
+{
+    pk_tag(0x50000000, addr, 0x11000000, 0);
+    pk_tag(0x10000000 | qwc, 0, 0, unpack);
 }
 
-/* Puts a DMA call tag to `addr` (a VU1 microcode upload chain) with FLUSH, then a cnt tag of
- * `qwc` quadwords with `unpack` (VU1 data from address 0). */
-static void pk_vu1_head(u32 addr, u32 qwc, u32 unpack)
+/* Ends it: starts the program at 0. */
+static inline void pk_mscal(void)
 {
-    u32 *w = (u32 *)PK_AT();
-
-    w[0] = 0x50000000;
-    w[1] = addr;
-    w[2] = 0x11000000;
-    w[3] = 0;
-    w[4] = 0x10000000 | qwc;
-    w[5] = 0;
-    w[6] = 0;
-    w[7] = unpack;
-    SP32(0x158) = PS2_ADDR(w + 8);
-}
-
-/* An empty cnt tag with MSCAL 0 (starts the VU1 program). */
-static void pk_mscal(void)
-{
-    u32 *w = (u32 *)PK_AT();
-
-    w[0] = 0x10000000;
-    w[1] = 0;
-    w[2] = 0;
-    w[3] = 0x14000000;
-    SP32(0x158) = PS2_ADDR(w + 4);
+    pk_tag(0x10000000, 0, 0, 0x14000000);
 }
 
 /* 0x00200EF0, 0x134 bytes, matching. The ground's GS set-up: TEX1 0, ALPHA 0x44, TEST 0x5000D, the
@@ -2131,15 +2260,14 @@ void func_00200EF0(void)
     pk_q((unsigned long long)(u32)func_00100FE0() | 0x3A000000, 0x4E);
 }
 
-/* 0x00200130, 0x15C bytes. The ground's fog values: (texture entry 7's +3 over the depth
+/* 0x00200130, 0x15C bytes, matching. The ground's fog values: (texture entry 7's +3 over the depth
  * range, the screen depth of the fog start (camera +0x238 x 0x0045CDA4) and of its end
  * (camera +0x238 x the bank's value of 0x00429990), 255) through the camera's perspective
  * (+0x40); for bank 5 (0, 0, 1, 255). */
 void func_00200130(float *out)
 {
-    float n[4] = {0.0f, 0.0f, 0.0f, 1.0f}, f[4] = {0.0f, 0.0f, 0.0f, 1.0f}, tn[4], tf[4];
-    float *m = (float *)(STG_CAM + 0x40);
-    int c;
+    float n[4], f[4];
+    float *m;
 
     if (SP32(0x888) == 5) {
         out[0] = 0.0f;
@@ -2148,49 +2276,57 @@ void func_00200130(float *out)
         out[3] = 255.0f;
         return;
     }
-    n[2] = *(float *)(STG_CAM + 0x238) * *(float *)PS2_PTR(0x0045CDA4);
-    f[2] = *(float *)(STG_CAM + 0x238) * ((float *)g_00429990)[SP32(0x888)];
-    for (c = 0; c < 4; c++) {
-        tn[c] = m[c] * n[0] + m[4 + c] * n[1] + m[8 + c] * n[2] + m[12 + c] * n[3];
-        tf[c] = m[c] * f[0] + m[4 + c] * f[1] + m[8 + c] * f[2] + m[12 + c] * f[3];
-    }
-    out[0] = (float)((u8 *)PS2_PTR(func_002185B0(7, 0)))[3] / (tf[2] - tn[2]);
-    out[1] = tn[2];
-    out[2] = tf[2];
+    n[0] = 0.0f;
+    n[1] = 0.0f;
+    n[2] = *(float *)(STG_CAM + 0x238) * g_0045CDA4;
+    n[3] = 1.0f;
+    f[0] = 0.0f;
+    f[1] = 0.0f;
+    f[2] = *(float *)(STG_CAM + 0x238) * g_00429990[SP32(0x888)];
+    f[3] = 1.0f;
+    m = (float *)(STG_CAM + 0x40);
+    m4_apply(n, m, n);
+    m4_apply(f, m, f);
+    out[0] = (float)((u8 *)PS2_PTR(func_002185B0(7, 0)))[3] / (f[2] - n[2]);
+    out[1] = n[2];
+    out[2] = f[2];
     out[3] = 255.0f;
 }
 
-/* 0x00200AB0, 0x230 bytes. The ground's VU1 set-up: microcode chain 0x003F9680, then 13
+/* The game's vector type: one value with three views (this is what makes the compiler copy the
+ * constant as a quadword and then twice by its components). */
+typedef union {
+    float f[4];
+    struct { float x, y, z, w; } v;
+    struct { float r, g, b, a; } c;
+} __attribute__((aligned(16))) Vec4;
+
+/* 0x00200AB0, 0x230 bytes, matching. The ground's VU1 set-up: microcode chain 0x003F9680, then 13
  * quadwords: the camera's view x screen matrix (+0xC0) and screen matrix (+0x80), the ground
  * values of 0x00200130 (its y turned into y * x + w), those of 0x00200360, two GIF tags (reg
  * list 0x412) and the constant vector 0x0040CFE0; MSCAL 0. */
 void func_00200AB0(void)
 {
-    float k[4], a[4], b[4];
-    unsigned long long *d;
-    int c;
+    u8 *m;
+    Vec4 k = { 500.0f, 1.0f, 500.0f, 0.0039216876f };
+    float b[4], a[4];
 
-    for (c = 0; c < 4; c++)
-        k[c] = ((float *)g_0040CFE0)[c];
     func_00200130(a);
     a[1] = 0.0f + a[3] + a[1] * a[0];
     func_00200360(b);
-    pk_vu1_head(0x003F9680, 0xD, 0x6C0D0000);
-    pk_copy(STG_CAM + 0xC0, 4);
-    pk_copy(STG_CAM + 0x80, 4);
-    pk_copy(a, 1);
-    pk_copy(b, 1);
-    d = (unsigned long long *)PK_AT();
-    d[0] = 0x303EC00000000000ULL;
-    d[1] = 0x412;
-    d[2] = 0x303E400000008004ULL;
-    d[3] = 0x412;
-    SP32(0x158) = PS2_ADDR(d + 4);
-    pk_copy(k, 1);
+    pk_vu1_head(PS2_ADDR(g_003F9680), 0xD, 0x6C0D0000);
+    m = STG_CAM + 0xC0;
+    PK_MATRIX(m);
+    PK_MATRIX(STG_CAM + 0x80);
+    PK_VECTOR(a);
+    PK_VECTOR(b);
+    pk_q(0x303EC00000000000ULL, 0x412);
+    pk_q(0x303E400000008004ULL, 0x412);
+    PK_VECTOR(&k);
     pk_mscal();
 }
 
-/* 0x00200CE0, 0x204 bytes. A stage model pass's VU1 set-up (`lit`: 0 the bank's own matrix
+/* 0x00200CE0, 0x204 bytes, matching. A stage model pass's VU1 set-up (`lit`: 0 the bank's own matrix
  * (scratchpad 0x910 + bank * 0x40) and light (0x002184D0), else the camera's view x screen
  * matrix and the light set's +0x30): microcode chain 0x003FDC00, then 12 quadwords: that
  * matrix, the camera's screen matrix (+0x80), the light, the values of 0x00200290, two GIF
@@ -2199,27 +2335,22 @@ void func_00200CE0(int lit)
 {
     u8 *m, *l;
     u32 v[4];
-    unsigned long long *d;
 
-    if (lit == 0) {
-        m = SPAD(0x910) + SP32(0x88C) * 0x40;
-        l = (u8 *)PS2_PTR(func_002184D0(0, 0));
-    } else {
+    if (lit != 0) {
         m = STG_CAM + 0xC0;
         l = g_0045D460 + 0x30;
+    } else {
+        m = SPAD(0x910) + SP32(0x88C) * 0x40;
+        l = (u8 *)PS2_PTR(func_002184D0(0, 0));
     }
     func_00200290(v, lit);
-    pk_vu1_head(0x003FDC00, 0xC, 0x6C0C0000);
-    pk_copy(m, 4);
-    pk_copy(STG_CAM + 0x80, 4);
-    pk_copy(l, 1);
-    pk_copy(v, 1);
-    d = (unsigned long long *)PK_AT();
-    d[0] = 0x303EC00000000000ULL;
-    d[1] = 0x412;
-    d[2] = 0x3000400000008000ULL;
-    d[3] = 0xF;
-    SP32(0x158) = PS2_ADDR(d + 4);
+    pk_vu1_head(PS2_ADDR(g_003FDC00), 0xC, 0x6C0C0000);
+    PK_MATRIX(m);
+    PK_MATRIX(STG_CAM + 0x80);
+    PK_VECTOR(l);
+    PK_VECTOR(v);
+    pk_q(0x303EC00000000000ULL, 0x412);
+    pk_q(0x3000400000008000ULL, 0xF);
     pk_mscal();
 }
 
@@ -2241,22 +2372,20 @@ void func_002003D0(void)
     }
 }
 
-/* Puts a ref tag (7 quadwords) to ground record `r`, after switching the ground texture to
- * `tex` (0x001F48A0 on the scratchpad's TEX0 list 0x760, current one 0x768). */
-static inline void ground_send(u32 tex, u32 r)
+/* Uploads ground texture `tex` when it is not the current one. */
+static inline void ground_tex(u32 tex)
 {
     if (SP32(0x768) != tex) {
         func_001F48A0((unsigned long long *)PS2_PTR(SP32(0x760) + tex * 0x10));
         SP32(0x768) = tex;
     }
-    pk_tag(0x30000007, r, 0, 0);
 }
 
-#define VIS_BOX(i) (*(u8 *)SPAD(0xB90 + SP32(0x88C) * 4 + (i)))   /* the bank's visible cells */
-#define VIS_ROW(z) SP32(0xBA0 + (SP32(0x88C) * 0x18 + (z) - VIS_BOX(1)) * 4)
-#define GROUND_SCALE(i) ((float *)(SPAD(0xA10) + SP32(0x88C) * 0xA0 + ((i) & 0x7F) * 0x10))
+typedef unsigned long long U64Any __attribute__((aligned(1)));    /* a u64 at any address */
+typedef struct { u8 _0[0xBA0]; u32 rows[0x30]; } VisRows;
+#define VIS_ROWS (((VisRows *)SPAD(0))->rows)      /* the visible cells' bits: 0x18 rows per bank */
 
-/* 0x00200490, 0x30C bytes. Builds the ground records (0x70 bytes each from `buf`, a ref tag
+/* 0x00200490, 0x30C bytes, matching. Builds the ground records (0x70 bytes each from `buf`, a ref tag
  * per record) of `layer` for the bank's visible cells: per cell with a quad (0x00194480 +4,
  * none 0xFFFF; quads of 12 bytes from 0x00194560: texture, header, 4 positions), the header
  * (0x00194570, 8 bytes at +4), its 4 corners (positions 0x00194580 times the cell's scale
@@ -2264,16 +2393,19 @@ static inline void ground_send(u32 tex, u32 r)
 u32 func_00200490(int layer, u32 buf)
 {
     u8 *hdr = (u8 *)PS2_PTR(func_00194570()), *pos = (u8 *)PS2_PTR(func_00194580());
+    u8 *box = SPAD(0xB90) + SP32(0x88C) * 4;
     u8 *map = func_001912B0(layer), *quads = (u8 *)PS2_PTR(func_00194560());
+    int bank = SP32(0x88C);
+    u8 *scale = SPAD(0xA10) + bank * 0xA0;
     short h = (short)(int)(func_001934E0(layer) - 0.0001f);
-    int x, z, k, c;
+    int x, z, k;
+    u8 *e, *r;
+    u16 *q;
 
-    for (z = VIS_BOX(1); z < VIS_BOX(3); z++)
-        for (x = VIS_BOX(0); x < VIS_BOX(2); x++) {
-            u8 *e, *r = (u8 *)PS2_PTR(buf);
-            u16 *q;
-
-            if ((1 << ((x - VIS_BOX(0)) & 0x1F) & VIS_ROW(z)) == 0)
+    r = (u8 *)PS2_PTR(buf);
+    for (z = box[1]; z < box[3]; z++)
+        for (x = box[0]; x < box[2]; x++) {
+            if (((1 << (x - box[0])) & VIS_ROWS[(z - box[1]) + bank * 0x18]) == 0)
                 continue;
             if (func_001912E0(map, x, z) == 0)
                 continue;
@@ -2281,38 +2413,40 @@ u32 func_00200490(int layer, u32 buf)
             if (e == 0 || *(u16 *)(e + 4) == 0xFFFF)
                 continue;
             q = (u16 *)(quads + *(u16 *)(e + 4) * 0xC);
-            *(unsigned long long *)(r + 4) = *(unsigned long long *)(hdr + q[1] * 8);
+            *(U64Any *)(r + 4) = *(unsigned long long *)(hdr + q[1] * 8);
             for (k = 0; k < 4; k++) {
-                float *p = (float *)(pos + q[2 + k] * 0x10), *s = GROUND_SCALE(e[6]);
-                u32 n = ~(u32)k;
-
-                for (c = 0; c < 4; c++)
-                    ((float *)(r + 0x10 + k * 0x10))[c] = p[c] * s[c];
-                *(short *)(r + 0x54 + k * 6) = (short)(x + (n & 1));
+                v4_mul(r + 0x10 + k * 0x10, pos + q[2 + k] * 0x10, scale + (e[6] & 0x7F) * 0x10);
+                *(short *)(r + 0x54 + k * 6) = x + (~k & 1);
                 *(short *)(r + 0x56 + k * 6) = h;
-                *(short *)(r + 0x58 + k * 6) = (short)(z + ((int)(n & 2) >> 1));
+                *(short *)(r + 0x58 + k * 6) = z + ((~k & 2) >> 1);
             }
-            ground_send(q[0], buf);
-            buf += 0x70;
+            ground_tex(q[0]);
+            e = r;
+            r += 0x70;
+            pk_tag(0x30000007, PS2_ADDR(e), 0, 0);
         }
-    return buf;
+    return PS2_ADDR(r);
 }
 
-/* 0x002007A0, 0x30C bytes. The same for the grid's own quads (`set` 0-2: corner 0's +6 +
+/* 0x002007A0, 0x30C bytes, matching. The same for the grid's own quads (`set` 0-2: corner 0's +6 +
  * set * 2 quad index): corners from the cell's 4 grid corners (0x001943F0; the corner order
  * flips with corner 0's +0xD bits 0-1), each with its own scale (+0xC) and height (+4). */
 u32 func_002007A0(int set, u32 buf)
 {
     u8 *quads = (u8 *)PS2_PTR(func_00194560()), *hdr = (u8 *)PS2_PTR(func_00194570());
-    u8 *pos = (u8 *)PS2_PTR(func_00194580()), *map = func_001912B0(0);
-    int x, z, k, c;
+    u8 *pos = (u8 *)PS2_PTR(func_00194580());
+    u8 *box = SPAD(0xB90) + SP32(0x88C) * 4;
+    u8 *map = func_001912B0(0);
+    int bank = SP32(0x88C);
+    u8 *scale = SPAD(0xA10) + bank * 0xA0;
+    int x, z, k, dx, sel;
+    u8 *cn[4], *e, *r, below, dz;
+    u16 id, *q;
 
-    for (z = VIS_BOX(1); z < VIS_BOX(3); z++)
-        for (x = VIS_BOX(0); x < VIS_BOX(2); x++) {
-            u8 *cn[4], *r = (u8 *)PS2_PTR(buf);
-            u16 *q, id;
-
-            if ((1 << ((x - VIS_BOX(0)) & 0x1F) & VIS_ROW(z)) == 0)
+    r = (u8 *)PS2_PTR(buf);
+    for (z = box[1]; z < box[3]; z++)
+        for (x = box[0]; x < box[2]; x++) {
+            if (((1 << (x - box[0])) & VIS_ROWS[(z - box[1]) + bank * 0x18]) == 0)
                 continue;
             if (func_001912E0(map, x, z) == 0)
                 continue;
@@ -2321,21 +2455,23 @@ u32 func_002007A0(int set, u32 buf)
             if (id == 0xFFFF)
                 continue;
             q = (u16 *)(quads + id * 0xC);
-            *(unsigned long long *)(r + 4) = *(unsigned long long *)(hdr + q[1] * 8);
+            *(U64Any *)(r + 4) = *(unsigned long long *)(hdr + q[1] * 8);
             for (k = 0; k < 4; k++) {
-                u32 hi = (u8)(~(u32)k & 2), lo = ~((cn[0][0xD] & 3) ^ (u32)k) & 1, sel = hi | lo;
-                float *p = (float *)(pos + q[2 + k] * 0x10), *s = GROUND_SCALE(cn[sel][0xC]);
-
-                for (c = 0; c < 4; c++)
-                    ((float *)(r + 0x10 + k * 0x10))[c] = p[c] * s[c];
-                *(short *)(r + 0x54 + k * 6) = (short)(x + lo);
+                dx = ~((cn[0][0xD] & 3) ^ k) & 1;
+                below = ~k & 2;
+                dz = (u32)below >> 1;
+                sel = below | dx;
+                v4_mul(r + 0x10 + k * 0x10, pos + q[2 + k] * 0x10, scale + (cn[below | dx][0xC] & 0x7F) * 0x10);
+                *(short *)(r + 0x54 + k * 6) = x + dx;
                 *(short *)(r + 0x56 + k * 6) = *(short *)(cn[sel] + 4);
-                *(short *)(r + 0x58 + k * 6) = (short)(z + (hi >> 1));
+                *(short *)(r + 0x58 + k * 6) = z + dz;
             }
-            ground_send(q[0], buf);
-            buf += 0x70;
+            ground_tex(q[0]);
+            e = r;
+            r += 0x70;
+            pk_tag(0x30000007, PS2_ADDR(e), 0, 0);
         }
-    return buf;
+    return PS2_ADDR(r);
 }
 
 /* 0x001949C0, 0x168 bytes, matching. Draws the ground: FLUSH, then in game mode 2 layer 0's records,

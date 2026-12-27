@@ -15,7 +15,12 @@
  */
 
 #define SW2E_FILE_FX_PART_MOTION_C
+#ifndef SW2E_PC
+#pragma always_inline on            /* the vector helpers are inlined whatever their size */
+#endif
+#define SW2E_ASM_OUT_LAST
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 #include "sw2e_pc.h"
 
@@ -23,10 +28,7 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-float sqrtf(float x), cosf(float x), sinf(float x);
-void vu0_rot_y(float m[4][4], float yaw);        /* VU0 micro subroutine 0x70 */
-
-void func_001C2AF0(u8 *part, u8 *def, int mode);
+static void func_001C2AF0(u8 *part, u8 *def, int mode);
 
 #define PI_F 3.1415927f
 #define TWO_PI_F 6.2831855f
@@ -34,113 +36,36 @@ void func_001C2AF0(u8 *part, u8 *def, int mode);
 #define TIME_SCALED (*(int *)PS2_PTR(0x70000D68) != 0)
 #define TIME_SCALE (*(float *)PS2_PTR(0x70000D6C))
 
-/* The rotation matrix of the angles `rot` (VU0 micro subroutine 0x40) into m. */
-#ifdef SW2E_PC
-#define ROT_MATRIX(m, rot) sw2e_vu0_rotation((float *)(m), (const float *)(rot))
-#else
-#define ROT_MATRIX(m, rot)                                              \
-    __asm__ volatile("lqc2 $vf1, 0(%1)\n"                               \
-                     "vcallms 0x40\n"                                   \
-                     "qmfc2.i $9, $vf1\n"                               \
-                     "sqc2 $vf16, 0x00(%0)\n"                           \
-                     "sqc2 $vf17, 0x10(%0)\n"                           \
-                     "sqc2 $vf18, 0x20(%0)\n"                           \
-                     "sqc2 $vf19, 0x30(%0)\n"                           \
-                     : : "r"(m), "r"(rot) : "$9", "memory")
-#endif
+#define ZERO4 PS2_PTR(0x700000C0)               /* the scratchpad's zero vector */
+#define UNIT PS2_PTR(0x70000000)                /* the scratchpad's unit matrix */
+#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))
 
-/* A turn of matrix `m`'s rows about the Z axis (VU0 micro subroutine 0x80, assumed). */
-static void rot_z(float m[4][4], float a)
-{
-    float c = cosf(a), s = sinf(a);
-    int i;
+typedef struct {
+    signed char b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1;
+} Bits8;
 
-    for (i = 0; i < 4; i++) {
-        float x = m[i][0], y = m[i][1];
+/* The part's vectors are local to its matrix. */
+#define PART_LOCAL(part) (((Bits8 *)((part) + 0x2AC))->b1)
 
-        m[i][0] = x * c - y * s;
-        m[i][1] = x * s + y * c;
+/* An angle brought back into (-pi, pi]. */
+#define WRAP_PI(a) (PI_F < (a) ? (a) - TWO_PI_F : -PI_F >= (a) ? TWO_PI_F + (a) : (a))
+
+#define CLAMP01(v) f_max(0.0f, f_min(1.0f, v))
+
+#define RANDOM() (((g_7000015C = g_7000015C * 0x41C64E6D + 0x3039) >> 16) & 0xFFFF)
+
+/* Scatters the first `n` values of `v` by +- half of `range`'s. */
+#define SCATTER(v, range, n)                                                    \
+    {                                                                           \
+        u32 i;                                                                  \
+                                                                                \
+        for (i = 0; i < n; i++) {                                               \
+            float half = 0.5f * (range)[i];                                     \
+                                                                                \
+            (v)[i] = (v)[i] + half                                              \
+                     - (range)[i] / 65535.0f * (float)(int)(RANDOM() % 0xFFFF); \
+        }                                                                       \
     }
-}
-
-/* VU0 row vector times matrix: out = v.x * m[0] + v.y * m[1] + v.z * m[2] + v.w * m[3]. */
-static void mat_vec(float *out, const float *m, const float *v)
-{
-    float r[4];
-    int i;
-
-    for (i = 0; i < 4; i++)
-        r[i] = m[i] * v[0] + m[4 + i] * v[1] + m[8 + i] * v[2] + m[12 + i] * v[3];
-    for (i = 0; i < 4; i++)
-        out[i] = r[i];
-}
-
-static void vec_add(float *d, const float *a)
-{
-    int i;
-
-    for (i = 0; i < 4; i++)
-        d[i] = d[i] + a[i];
-}
-
-static inline void vec_scale(float *d, const float *a, float k)
-{
-    int i;
-
-    for (i = 0; i < 4; i++)
-        d[i] = a[i] * k;
-}
-
-/* The length of the x, y, z part (VU0: zero vector 0x700000C0 minus v, squares, vsqrt). */
-static float len3(const float *v)
-{
-    return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-}
-
-/* VU0 outer product (vopmula / vopmsub): the cross product a x b, w = 0. */
-static inline void cross(float *out, const float *a, const float *b)
-{
-    float r0 = a[1] * b[2] - b[1] * a[2];
-    float r1 = a[2] * b[0] - b[2] * a[0];
-    float r2 = a[0] * b[1] - b[0] * a[1];
-
-    out[0] = r0;
-    out[1] = r1;
-    out[2] = r2;
-    out[3] = 0.0f;
-}
-
-static inline float wrap_pi(float a)
-{
-    if (PI_F < a)
-        return a - TWO_PI_F;
-    if (a <= -PI_F)
-        return a + TWO_PI_F;
-    return a;
-}
-
-static inline float clamp01(float v)
-{
-    v = v < 1.0f ? v : 1.0f;
-    return v < 0.0f ? 0.0f : v;
-}
-
-/* base + range / 2 - range / 65535 * (random % 0xFFFF): a random value in base +- range / 2. */
-static inline float jitter(float base, float range)
-{
-    u32 *seed = (u32 *)PS2_PTR(0x7000015C);
-
-    *seed = *seed * 0x41C64E6D + 0x3039;
-    return base + range * 0.5f - range / 65535.0f * (float)(int)(((*seed >> 16) & 0xFFFF) % 0xFFFF);
-}
-
-static void jitter_n(float *v, const float *range, int n)
-{
-    int i;
-
-    for (i = 0; i < n; i++)
-        v[i] = jitter(v[i], range[i]);
-}
 
 typedef struct {
     float x, z;
@@ -376,6 +301,13 @@ void func_001BB7F0(int skip)
     func_00118AC0(GAME(0x16CB4), func_0034B840(cur + 4), 4);
 }
 
+typedef struct { u8 pad0[0x10]; ps2ptr steps; } FxKeys;    /* +0x10: a colour step for each part */
+
+static inline float clamp01(float v)
+{
+    return 0.0f > (1.0f > v ? v : 1.0f) ? 0.0f : 1.0f > v ? v : 1.0f;
+}
+
 /* 0x001C1900, 0x824 bytes. Gives a new effect part its start motion. `how` bits 0xF000: a
  * random push (+-250 on two or three axes; 0x2000 x/z, 0x4000 x/y, 0x8000 x/y around y -250)
  * normalised to the speed src +0x20 and added to the position; else bits 0x30000: a push of
@@ -388,125 +320,133 @@ void func_001BB7F0(int skip)
  * +0x130. */
 void func_001C1900(u8 *part, u8 *def, u8 *src, u32 how, u32 jitter_bits, int pick)
 {
-    float base[4], range[4], m[4][4], v[4], d[4];
-    float *pos = (float *)(part + 0x2B0);
-    float speed;
-    u32 n, *seed;
-    int i, k;
+    float base[4], range[4], d[4], m[4][4];
 
-    if ((how & 0xF000) != 0) {
-        base[0] = base[1] = base[2] = base[3] = 0.0f;
-        range[3] = 0.0f;
-        if ((how & 0x2000) != 0) {
+    if (how & 0xF000) {
+        float k;
+
+        if (how & 0x2000) {
+            base[0] = 0.0f;
+            base[1] = 0.0f;
+            base[2] = 0.0f;
+            base[3] = 0.0f;
             range[0] = 500.0f;
             range[1] = 0.0f;
             range[2] = 500.0f;
-        } else if ((how & 0x4000) != 0) {
+            range[3] = 0.0f;
+        } else if (how & 0x4000) {
+            base[0] = 0.0f;
+            base[1] = 0.0f;
+            base[2] = 0.0f;
+            base[3] = 0.0f;
             range[0] = 500.0f;
             range[1] = 500.0f;
             range[2] = 0.0f;
-        } else if ((how & 0x8000) != 0) {
+            range[3] = 0.0f;
+        } else if (how & 0x8000) {
+            base[0] = 0.0f;
             base[1] = -250.0f;
+            base[2] = 0.0f;
+            base[3] = 0.0f;
             range[0] = 500.0f;
             range[1] = 500.0f;
             range[2] = 0.0f;
+            range[3] = 0.0f;
         } else {
+            base[0] = 0.0f;
+            base[1] = 0.0f;
+            base[2] = 0.0f;
+            base[3] = 0.0f;
             range[0] = 500.0f;
             range[1] = 500.0f;
             range[2] = 500.0f;
+            range[3] = 0.0f;
         }
-        jitter_n(base, range, 3);
-        speed = *(float *)(src + 0x20) / SW2E_NZ(len3(base));
-        vec_scale(base, base, speed);
-        vec_add(pos, base);
-    } else if ((how & 0x30000) != 0) {
-        v[0] = 0.0f;
-        v[1] = 0.0f;
-        v[3] = 0.0f;
-        if ((how & 0x10000) != 0) {
-            v[2] = *(float *)(src + 0x20);
+        SCATTER(base, range, 3);
+        k = *(float *)(src + 0x20) / SW2E_NZ(v_dist(base, ZERO4));
+        v4_scale(base, base, k);
+        v4_add(part + 0x2B0, part + 0x2B0, base);
+    } else if (how & 0x30000) {
+        float step;
+        u32 n;
+
+        if (how & 0x10000) {
+            base[0] = 0.0f;
+            base[1] = 0.0f;
+            base[2] = *(float *)(src + 0x20);
+            base[3] = 0.0f;
         } else {
-            v[1] = *(float *)(src + 0x20) * -1.0f;
-            v[2] = 0.0f;
+            base[0] = 0.0f;
+            base[1] = -1.0f * *(float *)(src + 0x20);
+            base[2] = 0.0f;
+            base[3] = 0.0f;
         }
         n = *(u32 *)(src + 0x1C);
-        if ((how & 0x100000) == 0) {
-            if (n == 0) {
+        step = (*(float *)(src + 0x2C) - *(float *)(src + 0x28)) / (float)(int)n;
+        if (!(how & 0x100000)) {
+            if (n != 0)
+                pick = RANDOM() % n;
+            else
                 pick = 0;
-            } else {
-                seed = (u32 *)PS2_PTR(0x7000015C);
-                *seed = *seed * 0x41C64E6D + 0x3039;
-                pick = (int)(((*seed >> 16) & 0xFFFF) % n);
-            }
         }
-        *(float *)(part + 0x29C) = *(float *)(src + 0x28) + 0.0f
-            + (*(float *)(src + 0x2C) - *(float *)(src + 0x28)) / (float)(int)n * (float)pick;
-        for (i = 0; i < 4; i++)
-            for (k = 0; k < 4; k++)
-                m[i][k] = ((float *)PS2_PTR(0x70000000))[i * 4 + k];
-        if ((how & 0x10000) != 0)
-            vu0_rot_y(m, *(float *)(part + 0x29C));
+        *(float *)(part + 0x29C) = *(float *)(src + 0x28) + step * (float)pick;
+        if (how & 0x10000)
+            m4_turn_y(m, UNIT, *(float *)(part + 0x29C));
         else
-            rot_z(m, *(float *)(part + 0x29C));
-        mat_vec(v, &m[0][0], v);
-        vec_add(pos, v);
-    } else if ((jitter_bits & 4) != 0) {
-        jitter_n(pos, (float *)(def + 0x80), 3);
+            m4_turn_z(m, UNIT, *(float *)(part + 0x29C));
+        m4_apply(base, m, base);
+        v4_add(part + 0x2B0, part + 0x2B0, base);
+    } else if (jitter_bits & 4) {
+        SCATTER((float *)(part + 0x2B0), (float *)(def + 0x80), 3);
     }
 
     if (src != 0) {
-        if ((jitter_bits & 0x2000) != 0) {
-            for (i = 0; i < 4; i++)
-                d[i] = pos[i] - ((float *)(src + 0x30))[i];
-            ROT_MATRIX(m, src + 0x40);
-            mat_vec(d, &m[0][0], d);
-            for (i = 0; i < 4; i++)
-                pos[i] = d[i] + ((float *)(src + 0x30))[i];
+        if (jitter_bits & 0x2000) {
+            v4_sub(d, part + 0x2B0, src + 0x30);
+            m4_rot(m, src + 0x40);
+            m4_apply(d, m, d);
+            v4_add(part + 0x2B0, d, src + 0x30);
         }
-        if ((how & 0x2C0000) != 0) {
-            for (i = 0; i < 4; i++)
-                ((u32 *)(part + 0x310))[i] = ((u32 *)(src + 0x30))[i];
-        }
+        if (how & 0x2C0000)
+            v4_copy(part + 0x310, src + 0x30);
     }
 
-    if ((jitter_bits & 0xCC8) != 0) {
-        if ((jitter_bits & 8) != 0)
-            jitter_n((float *)(part + 0x2C0), (float *)(def + 0x90), 3);
-        if ((jitter_bits & 0x40) != 0)
-            jitter_n((float *)(part + 0x2D0), (float *)(def + 0xD0), 3);
-        if ((jitter_bits & 0x80) != 0)
-            jitter_n((float *)(part + 0x2E0), (float *)(def + 0xE0), 3);
-        if ((jitter_bits & 0x400) != 0)
-            jitter_n((float *)(part + 0x2F0), (float *)(def + 0x120), 4);
-        if ((jitter_bits & 0x800) != 0)
-            jitter_n((float *)(part + 0x300), (float *)(def + 0x130), 4);
+    if (jitter_bits & 0xCC8) {
+        if (jitter_bits & 8)
+            SCATTER((float *)(part + 0x2C0), (float *)(def + 0x90), 3);
+        if (jitter_bits & 0x40)
+            SCATTER((float *)(part + 0x2D0), (float *)(def + 0xD0), 3);
+        if (jitter_bits & 0x80)
+            SCATTER((float *)(part + 0x2E0), (float *)(def + 0xE0), 3);
+        if (jitter_bits & 0x400)
+            SCATTER((float *)(part + 0x2F0), (float *)(def + 0x120), 4);
+        if (jitter_bits & 0x800)
+            SCATTER((float *)(part + 0x300), (float *)(def + 0x130), 4);
     }
 }
 
-/* 0x001C2130, 0x140 bytes. Forces on an effect part's velocity (unscaled time): bit 8 adds
+/* 0x001C2130, 0x140 bytes, matching. Forces on an effect part's velocity (unscaled time): bit 8 adds
  * the constant def +0x20, bit 0x20 pulls towards the point def +0x40 at speed def +0; bits
  * 0x100 / 0x400 swirl around def +0x70 / +0x90 (func_001C2AF0). */
 void func_001C2130(u8 *part, u8 *def, u32 flags)
 {
-    float *vel = (float *)(part + 0x2C0);
-    float d[4];
-    int i;
+    if (flags & 8)
+        v4_add(part + 0x2C0, part + 0x2C0, def + 0x20);
+    if (flags & 0x20) {
+        float d[4], v[4], k;
 
-    if ((flags & 8) != 0)
-        vec_add(vel, (float *)(def + 0x20));
-    if ((flags & 0x20) != 0) {
-        for (i = 0; i < 4; i++)
-            d[i] = ((float *)(def + 0x40))[i] - ((float *)(part + 0x2B0))[i];
-        vec_scale(d, d, *(float *)def / SW2E_NZ(len3(d)));
-        vec_add(vel, d);
+        v4_sub(d, def + 0x40, part + 0x2B0);
+        k = *(float *)def / SW2E_NZ(v_dist(d, ZERO4));
+        v4_scale(v, d, k);
+        v4_add(part + 0x2C0, part + 0x2C0, v);
     }
-    if ((flags & 0x100) != 0)
+    if (flags & 0x100)
         func_001C2AF0(part, def, 0x100);
-    if ((flags & 0x400) != 0)
+    if (flags & 0x400)
         func_001C2AF0(part, def, 0x400);
 }
 
-/* 0x001C2270, 0x2CC bytes. Moves an effect part one frame (unscaled time): velocity += def
+/* 0x001C2270, 0x2CC bytes, matching. Moves an effect part one frame (unscaled time): velocity += def
  * +0x70 (bit 2), position += velocity (bits 0x100B), spin += def +0xC0 (0x20), position +=
  * `push` when given, rotation += spin wrapped to -pi..pi (0xB0), colour step += the part's key
  * table entry or def +0x110 (0x200), colour += step clamped to 0..1 (0xB00). Returns 1. */
@@ -519,126 +459,129 @@ int func_001C2270(u8 *part, u8 *def, u32 flags, float *push)
     float *col = (float *)(part + 0x2F0);
     float *step = (float *)(part + 0x300);
     float t[4];
-    u8 *keys;
-    int i;
 
-    if ((flags & 2) != 0)
-        vec_add(vel, (float *)(def + 0x70));
-    if ((flags & 0x100B) != 0)
-        vec_add(pos, vel);
-    if ((flags & 0x20) != 0)
-        vec_add(spin, (float *)(def + 0xC0));
+    if (flags & 2)
+        v4_add(vel, vel, def + 0x70);
+    if (flags & 0x100B)
+        v4_add(pos, pos, vel);
+    if (flags & 0x20)
+        v4_add(spin, spin, def + 0xC0);
     if (push != 0)
-        vec_add(pos, push);
-    if ((flags & 0xB0) != 0) {
-        for (i = 0; i < 3; i++)
-            rot[i] = wrap_pi(rot[i] + spin[i]);
+        v4_add(pos, pos, push);
+    if (flags & 0xB0) {
+        v4_add(t, rot, part + 0x2E0);
+        rot[0] = WRAP_PI(t[0]);
+        rot[1] = WRAP_PI(t[1]);
+        rot[2] = WRAP_PI(t[2]);
     }
-    if ((flags & 0x200) != 0) {
-        keys = *(u32 *)(part + 0x268) != 0 ? (u8 *)PS2_PTR(*(u32 *)(part + 0x268)) : 0;
-        if (keys == 0 || *(u32 *)(keys + 0x10) == 0)
-            vec_add(step, (float *)(def + 0x110));
+    if (flags & 0x200) {
+        FxKeys *keys = (FxKeys *)PS2_PTR(*(u32 *)(part + 0x268));
+        volatile u32 *steps;
+
+        if (keys != 0 && *(steps = &keys->steps) != 0)
+            v4_add(step, step, PS2_PTR(*steps + *(int *)(part + 0x26C) * 0x10));
         else
-            vec_add(step, (float *)PS2_PTR(*(u32 *)(keys + 0x10) + *(int *)(part + 0x26C) * 0x10));
+            v4_add(step, step, def + 0x110);
     }
-    if ((flags & 0xB00) != 0) {
-        for (i = 0; i < 4; i++)
-            t[i] = col[i] + step[i];
-        for (i = 0; i < 4; i++)
-            col[i] = clamp01(t[i]);
+    if (flags & 0xB00) {
+        v4_add(t, col, step);
+        col[0] = CLAMP01(t[0]);
+        col[1] = CLAMP01(t[1]);
+        col[2] = CLAMP01(t[2]);
+        col[3] = CLAMP01(t[3]);
     }
     return 1;
 }
 
-/* 0x001C28E0, 0x210 bytes. More forces on an effect part's velocity (unscaled time): bit 0x10
+/* 0x001C28E0, 0x210 bytes, matching. More forces on an effect part's velocity (unscaled time): bit 0x10
  * adds def +0x30, bit 0x40 pulls towards def +0x50 at speed def +4 (both through the part
  * matrix +0x320 when flag bit 1 of +0x2AC is set); bits 0x200 / 0x800 swirl around def +0x80 /
  * +0xA0 (func_001C2AF0). */
 void func_001C28E0(u8 *part, u8 *def, u32 flags)
 {
-    float *vel = (float *)(part + 0x2C0);
-    float v[4], d[4];
-    int i;
+    float d[4], push[4], v[4], k;
 
-    if ((flags & 0x10) != 0) {
-        if ((part[0x2AC] & 2) != 0) {
-            mat_vec(v, (float *)(part + 0x320), (float *)(def + 0x30));
-            vec_add(vel, v);
+    if (flags & 0x10) {
+        if (!PART_LOCAL(part)) {
+            v4_add(part + 0x2C0, part + 0x2C0, def + 0x30);
         } else {
-            vec_add(vel, (float *)(def + 0x30));
+            m4_apply(v, part + 0x320, def + 0x30);
+            v4_add(part + 0x2C0, part + 0x2C0, v);
         }
     }
-    if ((flags & 0x40) != 0) {
-        if ((part[0x2AC] & 2) != 0)
-            mat_vec(v, (float *)(part + 0x320), (float *)(def + 0x50));
-        else
-            for (i = 0; i < 4; i++)
-                v[i] = ((float *)(def + 0x50))[i];
-        for (i = 0; i < 4; i++)
-            d[i] = v[i] - ((float *)(part + 0x2B0))[i];
-        vec_scale(v, d, *(float *)(def + 4) / SW2E_NZ(len3(d)));
-        vec_add(vel, v);
+    if (flags & 0x40) {
+        if (!PART_LOCAL(part)) {
+            v4_sub(d, def + 0x50, part + 0x2B0);
+        } else {
+            m4_apply(v, part + 0x320, def + 0x50);
+            v4_sub(d, v, part + 0x2B0);
+        }
+        k = *(float *)(def + 4) / SW2E_NZ(v_dist(d, ZERO4));
+        v4_scale(push, d, k);
+        v4_add(part + 0x2C0, part + 0x2C0, push);
     }
-    if ((flags & 0x200) != 0)
+    if (flags & 0x200)
         func_001C2AF0(part, def, 0x200);
-    if ((flags & 0x800) != 0)
+    if (flags & 0x800)
         func_001C2AF0(part, def, 0x800);
 }
 
-/* 0x001C2AF0, 0x234 bytes. A swirl force on an effect part's velocity: around the centre def
+/* 0x001C2AF0, 0x234 bytes, matching. A swirl force on an effect part's velocity: around the centre def
  * +0x70 / +0x90 / +0x80 / +0xA0 (mode 0x100 / 0x400 / 0x200 / other; through the part matrix
  * +0x320 when flag bit 1 of +0x2AC is set) about the axis z (0x100, 0x200) or y, with the
  * strength def +0xC / +0x14 / +0x10 / +0x18 (times the scratchpad time scale when on): the
  * tangent built from cross products, normalised to the strength. */
-void func_001C2AF0(u8 *part, u8 *def, int mode)
+static void func_001C2AF0(u8 *part, u8 *def, int mode)
 {
-    float axis[4], tmp[4], d[4], c[4], r[4], back[4];
-    float *pos = (float *)(part + 0x2B0);
+    float side[4], axis[4], d[4], back[4], r[4], push[4], local[4];
+    float k = TIME_SCALED ? TIME_SCALE : 1.0f;
     float *centre;
-    float k;
-    int i;
 
-    k = TIME_SCALED ? TIME_SCALE : 1.0f;
-    axis[0] = 0.0f;
-    axis[3] = 0.0f;
     if (mode == 0x100) {
+        axis[0] = 0.0f;
+        axis[1] = 0.0f;
+        axis[2] = 1.0f;
+        axis[3] = 0.0f;
+        k *= *(float *)(def + 0xC);
         centre = (float *)(def + 0x70);
-        k = k * *(float *)(def + 0xC);
-        axis[1] = 0.0f;
-        axis[2] = 1.0f;
     } else if (mode == 0x400) {
-        centre = (float *)(def + 0x90);
-        k = k * *(float *)(def + 0x14);
+        axis[0] = 0.0f;
         axis[1] = 1.0f;
         axis[2] = 0.0f;
+        axis[3] = 0.0f;
+        k *= *(float *)(def + 0x14);
+        centre = (float *)(def + 0x90);
     } else if (mode == 0x200) {
-        centre = (float *)(def + 0x80);
-        k = k * *(float *)(def + 0x10);
+        axis[0] = 0.0f;
         axis[1] = 0.0f;
         axis[2] = 1.0f;
+        axis[3] = 0.0f;
+        k *= *(float *)(def + 0x10);
+        centre = (float *)(def + 0x80);
     } else {
-        centre = (float *)(def + 0xA0);
-        k = k * *(float *)(def + 0x18);
+        axis[0] = 0.0f;
         axis[1] = 1.0f;
         axis[2] = 0.0f;
+        axis[3] = 0.0f;
+        k *= *(float *)(def + 0x18);
+        centre = (float *)(def + 0xA0);
     }
-    if ((part[0x2AC] & 2) != 0) {
-        mat_vec(tmp, (float *)(part + 0x320), centre);
-        centre = tmp;
+    if (PART_LOCAL(part)) {
+        m4_apply(local, part + 0x320, centre);
+        centre = local;
     }
-    for (i = 0; i < 4; i++)
-        d[i] = centre[i] - pos[i];
-    cross(c, axis, d);
+    v4_sub(d, centre, part + 0x2B0);
+    v4_cross(side, axis, d);
     d[1] = 0.0f;
-    cross(axis, d, c);
-    for (i = 0; i < 4; i++)
-        back[i] = pos[i] - centre[i];
-    cross(r, back, axis);
-    vec_scale(r, r, k / SW2E_NZ(len3(r)));
-    vec_add((float *)(part + 0x2C0), r);
+    v4_cross(axis, d, side);
+    v4_sub(back, part + 0x2B0, centre);
+    v4_cross(r, back, axis);
+    k = k / SW2E_NZ(v_dist(r, ZERO4));
+    v4_scale(push, r, k);
+    v4_add(part + 0x2C0, part + 0x2C0, push);
 }
 
-/* 0x001C2D30, 0x51C bytes. func_001C2270 with every step times the scratchpad time scale
+/* 0x001C2D30, 0x51C bytes, matching. func_001C2270 with every step times the scratchpad time scale
  * (0x70000D6C). Bit 0x200 adds the colour step twice as the original does: the key table entry
  * scaled twice, or def +0x110 unscaled then scaled. Returns 1. */
 int func_001C2D30(u8 *part, u8 *def, u32 flags, float *push)
@@ -647,83 +590,97 @@ int func_001C2D30(u8 *part, u8 *def, u32 flags, float *push)
     float *vel = (float *)(part + 0x2C0);
     float *rot = (float *)(part + 0x2D0);
     float *spin = (float *)(part + 0x2E0);
-    float *col = (float *)(part + 0x2F0);
     float *step = (float *)(part + 0x300);
-    float t[4], r[4];
-    u8 *keys;
-    float *src;
-    int i;
+    float r[4], t[4], k;
 
-    if ((flags & 2) != 0) {
-        vec_scale(t, (float *)(def + 0x70), TIME_SCALE);
-        vec_add(vel, t);
+    if (flags & 2) {
+        k = TIME_SCALE;
+        v4_scale(t, def + 0x70, k);
+        v4_add(vel, vel, t);
     }
-    if ((flags & 0x100B) != 0) {
-        vec_scale(t, vel, TIME_SCALE);
-        vec_add(pos, t);
+    if (flags & 0x100B) {
+        k = TIME_SCALE;
+        v4_scale(t, vel, k);
+        v4_add(pos, pos, t);
     }
-    if ((flags & 0x20) != 0) {
-        vec_scale(t, (float *)(def + 0xC0), TIME_SCALE);
-        vec_add(spin, t);
+    if (flags & 0x20) {
+        k = TIME_SCALE;
+        v4_scale(t, def + 0xC0, k);
+        v4_add(spin, spin, t);
     }
     if (push != 0)
-        vec_add(pos, push);
-    if ((flags & 0xB0) != 0) {
-        vec_scale(t, spin, TIME_SCALE);
-        for (i = 0; i < 4; i++)
-            r[i] = rot[i] + t[i];
-        for (i = 0; i < 3; i++)
-            rot[i] = wrap_pi(r[i]);
+        v4_add(pos, pos, push);
+    if (flags & 0xB0) {
+        k = TIME_SCALE;
+        v4_scale(t, spin, k);
+        v4_add(r, rot, t);
+        rot[0] = WRAP_PI(r[0]);
+        rot[1] = WRAP_PI(r[1]);
+        rot[2] = WRAP_PI(r[2]);
     }
-    if ((flags & 0x200) != 0) {
-        keys = *(u32 *)(part + 0x268) != 0 ? (u8 *)PS2_PTR(*(u32 *)(part + 0x268)) : 0;
-        if (keys != 0 && *(u32 *)(keys + 0x10) != 0) {
-            src = (float *)PS2_PTR(*(u32 *)(keys + 0x10) + *(int *)(part + 0x26C) * 0x10);
-            vec_scale(t, src, TIME_SCALE);
-            vec_add(step, t);
+    if (flags & 0x200) {
+        FxKeys *keys = (FxKeys *)PS2_PTR(*(u32 *)(part + 0x268));
+        volatile u32 *steps;
+
+        if (keys != 0 && *(steps = &keys->steps) != 0) {
+            float *src = (float *)PS2_PTR(*steps + *(int *)(part + 0x26C) * 0x10);
+
+            k = TIME_SCALE;
+            v4_scale(t, src, k);
+            v4_add(step, step, t);
         } else {
-            vec_scale(t, (float *)(def + 0x110), TIME_SCALE);
-            vec_add(step, (float *)(def + 0x110));
+            k = TIME_SCALE;
+            v4_scale(t, def + 0x110, k);
+            v4_add(step, step, def + 0x110);
         }
-        vec_add(step, t);
     }
-    if ((flags & 0xB00) != 0) {
-        vec_scale(t, step, TIME_SCALE);
-        for (i = 0; i < 4; i++)
-            col[i] = clamp01(col[i] + t[i]);
+    if (flags & 0x200)
+        v4_add(step, step, t);
+    if (flags & 0xB00) {
+        k = TIME_SCALE;
+        v4_scale(t, step, k);
+        *(float *)(part + 0x2F0) = clamp01(*(float *)(part + 0x2F0) + t[0]);
+        *(float *)(part + 0x2F4) = clamp01(*(float *)(part + 0x2F4) + t[1]);
+        *(float *)(part + 0x2F8) = clamp01(*(float *)(part + 0x2F8) + t[2]);
+        *(float *)(part + 0x2FC) = clamp01(*(float *)(part + 0x2FC) + t[3]);
     }
     return 1;
 }
 
-/* 0x001C3250, 0x234 bytes. func_001C28E0 with the forces times the scratchpad time scale. */
+/* 0x001C3250, 0x234 bytes, matching. func_001C28E0 with the forces times the scratchpad time scale. */
 void func_001C3250(u8 *part, u8 *def, u32 flags)
 {
-    float *vel = (float *)(part + 0x2C0);
-    float v[4], d[4];
-    int i;
+    float d[4], push[4], v[4], t[4], k;
 
-    if ((flags & 0x10) != 0) {
-        if ((part[0x2AC] & 2) != 0) {
-            mat_vec(v, (float *)(part + 0x320), (float *)(def + 0x30));
-            vec_scale(v, v, TIME_SCALE);
+    if (flags & 0x10) {
+        if (!PART_LOCAL(part)) {
+            k = TIME_SCALE;
+            v4_scale(t, def + 0x30, k);
+            v4_add(part + 0x2C0, part + 0x2C0, t);
         } else {
-            vec_scale(v, (float *)(def + 0x30), TIME_SCALE);
+            m4_apply(v, part + 0x320, def + 0x30);
+            k = TIME_SCALE;
+            v4_scale(t, v, k);
+            v4_add(part + 0x2C0, part + 0x2C0, t);
         }
-        vec_add(vel, v);
     }
-    if ((flags & 0x40) != 0) {
-        if ((part[0x2AC] & 2) != 0)
-            mat_vec(v, (float *)(part + 0x320), (float *)(def + 0x50));
-        else
-            for (i = 0; i < 4; i++)
-                v[i] = ((float *)(def + 0x50))[i];
-        for (i = 0; i < 4; i++)
-            d[i] = v[i] - ((float *)(part + 0x2B0))[i];
-        vec_scale(v, d, *(float *)(def + 4) * TIME_SCALE / SW2E_NZ(len3(d)));
-        vec_add(vel, v);
+    if (flags & 0x40) {
+        float ts;
+
+        if (!PART_LOCAL(part)) {
+            v4_sub(d, def + 0x50, part + 0x2B0);
+        } else {
+            m4_apply(v, part + 0x320, def + 0x50);
+            v4_sub(d, v, part + 0x2B0);
+        }
+        k = SW2E_NZ(v_dist(d, ZERO4));
+        ts = TIME_SCALE;
+        k = *(float *)(def + 4) * ts / k;
+        v4_scale(push, d, k);
+        v4_add(part + 0x2C0, part + 0x2C0, push);
     }
-    if ((flags & 0x200) != 0)
+    if (flags & 0x200)
         func_001C2AF0(part, def, 0x200);
-    if ((flags & 0x800) != 0)
+    if (flags & 0x800)
         func_001C2AF0(part, def, 0x800);
 }

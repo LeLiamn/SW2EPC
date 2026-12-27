@@ -895,7 +895,8 @@ Memory and loops:
 The original used Sony's inline assembly for vectors. Those instructions cannot come from C, so
 `src/sw2e_asm.h` holds them for the PS2 build only; the PC branch of each helper is plain C.
 
-- `v4_copy`, `v4_sub`, `v4_add`, `v4_scale`, `m4_unit`, `f_min`, `f_max`, `f_sin`, `f_angle`.
+- About thirty routines (copies, sums, products, lengths, matrices, turns, sine / cosine) cover nearly all the
+  vector sequences of the game; each helper gives the original instructions in the original registers.
 - `.set noreorder` is required: without it the compiler folds `addiu` into the `lq` / `lqc2` offset, which
   the original never does.
 - The copy helper takes the source first (`v4_copy` is a macro that swaps the arguments): the order of the
@@ -903,6 +904,33 @@ The original used Sony's inline assembly for vectors. Those instructions cannot 
 - A midpoint or an interpolation is three helpers in a row (sub, scale, add) on the destination.
 - `max.s` / `min.s` keep the operand order: `f_max(1.0f, x)` and `f_max(x, 1.0f)` differ.
 - Pass `node + 0x30` at the call, not through a variable set earlier.
+- Arguments are evaluated from the last to the first, so the order of a helper's parameters decides the address
+  registers. Most files need the output evaluated last: `#define SW2E_ASM_OUT_LAST` before the include reverses every
+  helper, the calls stay the same. A file (or one helper) that needs the other order keeps a local copy.
+- When two registers are still swapped, put one address in a pointer local set in the original's load order
+  (`from = POS(cmd); v4_copy(home, from);`).
+- A helper made of several helpers: a macro, or `#pragma always_inline on` before the include (PS2 only). Three levels of
+  inline functions become real calls.
+- `v_dist(x, ZERO4)` with the scratchpad's zero vector is how the original takes a length.
+
+### Rules found in the second 2026-12-27 pass (67.57 % -> 75.03 %)
+
+- A callee whose original caller saw other types (float last, a pointer instead of an address, no byte mask): hide the
+  shared prototype with `#define func_X func_X_hdr` around `sw2e_protos.h` and declare it for the PS2 build only.
+- An address kept in an s-register while the original computes it again: the callee takes an `int`. Give it a pointer
+  parameter. A struct view of the whole object also stops the caching of field addresses.
+- `u32 ids[2] = {0, 0};` is the compiler's own clear (`addiu v1,sp,x; beq v1,zero`); a loop written by hand never matches.
+- `f(..., p = st.pos)` (assignment inside the expression) keeps an `addiu` that a separate assignment folds.
+- `x *= k;` or `x += a;` as a statement of its own prevents the fused multiply-add. `squared(x)`: `x *= x; return x;`.
+- `PI < a` gives `c.lt; bc1f`, `!(a <= PI)` gives `c.le; bc1t`, `0.0f >= r` puts the constant first.
+- `x == 0 || x == (u32)1` keeps two compares. `x > 4` gives `sltiu at`, `x >= 5` uses v0.
+- A loop index or a 0/1 result of enum type keeps the entry test or the branches.
+- Several arrays walked together through one pointer: a struct with array members (`s->at[i]`, `s->time[i]`).
+- Copy a default record field by field to keep the original's order of the float loads; assign a 16-byte aligned struct
+  for `lq/sq` pairs.
+- Packet writers that return the advanced pointer reproduce the original's pointer walk.
+- `for (...; i++, p = next(p))` puts the `i++` before the call; `for (r = base, i = 0; ...)` shows in the code.
+- `*(volatile u32 *)g_X` for a global the original reads again. `const` lets a table load move above a store.
 
 ## Status
 

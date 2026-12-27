@@ -9,6 +9,7 @@
 #define SW2E_FILE_GS_PASSES_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#include "sw2e_asm.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -437,3 +438,135 @@ void func_002E7FC0(int a)
     SP_PKT_SET(q + 8);
 }
 
+/* ---------------------------------------------------------------------------------------- */
+/* The flare of the sky. */
+
+extern u32 g_0045D2C0;                            /* the current camera (a PS2 address) */
+extern int g_0045D378, g_0045D464;
+extern int g_00669DB8[];
+
+#define CAMERA ((u8 *)PS2_PTR(g_0045D2C0))
+
+extern u8 g_0073D500[][0xE0];
+
+/* Whether the clip point `v` is outside the frame. */
+static inline int is_out(const float *v)
+{
+    float x, y, w;
+
+    w = v[3];
+    x = v[0];
+    if (x < -w || x > w)
+        return 1;
+    y = v[1];
+    if (y < -w || y > w)
+        return 1;
+    return 0;
+}
+
+/* Whether the view mode is `m`. */
+static inline int view_mode_is(int mode, int m)
+{
+    return mode == m;
+}
+
+/* Words written to the packet list at `w`; each returns the place after them. */
+static inline u32 *put2(u32 *w, u32 a, u32 b)
+{
+    w[0] = a;
+    w[1] = b;
+    return w + 2;
+}
+
+static inline u32 *put4(u32 *w, u32 a, u32 b, u32 c, u32 d)
+{
+    w[0] = a;
+    w[1] = b;
+    w[2] = c;
+    w[3] = d;
+    return w + 4;
+}
+
+/* The flare's size `a` and the seven values of camera entry `e` from +0xC4. */
+static inline u32 *put_flare(u32 *w, float a, const float *e)
+{
+    float *f = (float *)w;
+
+    f[0] = a;
+    f[1] = e[0x31];
+    f[2] = e[0x32];
+    f[3] = e[0x33];
+    f[4] = e[0x34];
+    f[5] = e[0x35];
+    f[6] = e[0x36];
+    f[7] = e[0x37];
+    return w + 8;
+}
+
+extern u8 g_0073D6C0[];                           /* the flare's texture set-up packet */
+extern u8 g_0073D6F0[];                           /* the packet that puts the state back */
+extern u8 g_003FD770[];                           /* the flare's VU1 program */
+
+/* 0x0020F690, 0x390 bytes, matching. Adds the sky/sun? flare packet to the VIF list (0x70000158) for
+ * the current camera (0x45D2C0): the point from func_002E4AD0 (1 for the second view mode) is
+ * projected with the view rows (x scaled 4, y scaled 7); when it falls inside the frame, the
+ * count at 0x45D464 is below 5 and func_00190610 accepts it, a DMA/VIF packet with the camera matrices
+ * (+0x100, +0xC0), the point, +0x1C0/+0x1D0, +0x210 and the colour words of entry 0x73D500
+ * (0xE0 each, index 0x70000150) is written. Not in modes 2 and 3 or with setting bit 0x669F60&2. */
+void func_0020F690(void)
+{
+    float *ent;
+    u32 *w;
+    float v[4];
+    float m[16];
+    float pt[4];
+    u32 *at;
+    float *view;
+    float *out;
+
+    ent = (float *)g_0073D500[*(int *)PS2_PTR(0x70000150)];
+    w = SP_PKT;
+    if (view_mode_is(g_00669DB8[0], 2) || view_mode_is(g_00669DB8[0], 3))
+        return;
+    if ((*(u32 *)g_00669F60 & 2) != 0)
+        return;
+    if (g_0045D378 == 1)
+        func_002E4AD0(1, pt);
+    else
+        func_002E4AD0(0, pt);
+    m4_copy(m, CAMERA + 0x40);
+    m[0] *= 4.0f;
+    m[5] *= 7.0f;
+    m4_mul(m, m, CAMERA);
+    out = v;
+    view = m;
+    m4_apply(out, view, pt);
+    if (!is_out(v) && g_0045D464 < 5 && func_00190610(CAMERA + 0x1C0, 0x2000) != 0) {
+        w = put2(w, 0x30000003, PS2_ADDR(g_0073D6C0));      /* DMA ref: 3 quadwords */
+        w = put2(w, 0x13000000, 0x51000003);
+        w = put2(w, 0x50000000, PS2_ADDR(g_003FD770));
+        w = put2(w, 0x13000000, 0);
+        w = put2(w, 0x1000000D, 0);                         /* DMA cnt: 13 quadwords */
+        w = put2(w, 0x13000000, 0x6C0D0000);
+        at = w;
+        w += 16;
+        m4_copy(at, CAMERA + 0x100);
+        at = w;
+        w += 16;
+        m4_copy(at, CAMERA + 0xC0);
+        at = w;
+        w += 4;
+        v4_copy(at, pt);
+        at = w;
+        w += 4;
+        v4_copy(at, CAMERA + 0x1C0);
+        at = w;
+        w += 4;
+        v4_copy(at, CAMERA + 0x1D0);
+        w = put_flare(w, *(float *)(CAMERA + 0x210), ent);
+        w = put4(w, 0x30000032, PS2_ADDR(g_0073D6F0), 0, 0); /* DMA ref: 50 quadwords */
+        w = put2(w, 0x10000000, 0);                         /* DMA cnt: none, then the VU1 program */
+        w = put2(w, 0, 0x14000000);
+    }
+    SP_PKT_SET(w);
+}

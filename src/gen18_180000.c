@@ -136,58 +136,6 @@ void func_001EC790(void)
     func_00102340((void *)PS2_PTR(h));
 }
 
-/* 0x0020A7E0, 0x184 bytes, matching. Where segment `seg` (two PS2 points, x +0, y +4, z +8) crosses the
- * side `side` of box `b` (x0 +0, y0 +4, z0 +8, x1 +0x10, y1 +0x14, z1 +0x18): the crossed face
- * (side bit 0 picks the axis; +4 when the first point lies below it), or 8 when the segment
- * stays outside or passes above the slope's height. */
-int func_0020A7E0(int *seg, float *b, int side)
-{
-    float h = b[5] - b[1];
-    float *p0;
-    u8 a;
-    u8 c;
-    float *p1;
-    int r;
-    float t, v, d, den;
-    float *q;
-
-    if ((side & 1) != 0) {
-        c = 2;
-        a = 0;
-        r = 0;
-    } else {
-        c = 0;
-        r = 2;
-        a = 2;
-    }
-    q = b + a;
-    p0 = (float *)PS2_PTR(seg[0]);
-    if (t = q[0], p0[a] < t) {
-        p1 = (float *)PS2_PTR(seg[1]);
-        r += 4;
-        t = (p0[a] - q[0]) / (p1[a] - p0[a]);
-    } else if (!(p0[a] <= q[4])) {
-        p1 = (float *)PS2_PTR(seg[1]);
-        t = (q[4] - p0[a]) / (p1[a] - p0[a]);
-    } else {
-        return 8;
-    }
-    v = 0.0f + p0[c] + t * (p1[c] - p0[c]);
-    den = b[c] - (b + c)[4];
-    if (side == 0)
-        d = b[4] - v;
-    else if (side == 1)
-        d = b[6] - v;
-    else if (side == 2)
-        d = v - b[0];
-    else
-        d = v - b[2];
-    v = b[5] + d * h / den;
-    if (p0[1] < v && p1[1] < v)
-        r = 8;
-    return r;
-}
-
 /* 0x002911C0, 0x488 bytes, matching. Draws the twelve sprites of the table at 0x00411590 (x, y, w, h,
  * u, v, uw, vh, flip, -: 10 words each) with texture 0x3F55; flipped ones (+0x20 != 0) are
  * mirrored left to right. */

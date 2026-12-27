@@ -7,6 +7,7 @@
 #define SW2E_FILE_SMALL_MISSING_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+float func_002B9DC0(float a, float b);
 
 typedef unsigned char u8;
 typedef unsigned short u16;

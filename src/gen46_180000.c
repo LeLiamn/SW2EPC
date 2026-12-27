@@ -57,6 +57,8 @@ extern u8 g_007A1BC0[0x18];
 extern u8 g_007A1C30[0x18];
 
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 
 #include "sw2e_protos.h"
 
@@ -2166,64 +2168,13 @@ void func_002D7AD0(u8 *param_1)
 
 
 
-/* 0x003A9B00, 0x98 bytes. */
-
+/* 0x003A9B00, 0x98 bytes, matching. Ten times the square root of the first value of func_00362290, from 0
+ * to 4000. */
 int func_003A9B00(void)
-
 {
+    int n = (int)(10.0f * v_sqrt((float)func_00362290(1)));
 
-    vec4 auVar4;
-
-    int iVar1;
-
-    int iVar2;
-
-    float uVar3;
-
-
-
-  
-
-  iVar1 = func_00362290(1);
-
-  sw2e_vu0_qmtc2_f(1, (float)((float)iVar1)); auVar4 = VF(1);
-
-  VQ = sqrtf(VF(1).x);
-
-  uVar3 = VQ;
-
-  iVar1 = (int)((float)uVar3 * 10.0f);
-
-  if (iVar1 < 1) {
-
-    iVar2 = 0;
-
-  }
-
-  else {
-
-    iVar2 = iVar1;
-
-  }
-
-  if (iVar2 < 0xfa1) {
-
-    if (iVar1 < 1) {
-
-      iVar1 = 0;
-
-    }
-
-  }
-
-  else {
-
-    iVar1 = 4000;
-
-  }
-
-  return iVar1;
-
+    return (n > 0 ? n : 0) > 4000 ? 4000 : n > 0 ? n : 0;
 }
 
 

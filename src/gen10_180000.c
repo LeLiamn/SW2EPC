@@ -2748,42 +2748,6 @@ void func_0029CB20(int param_1, int param_2, u8 *param_3)
         func_0029C9E0(param_1, ((u32 *)(q + 4))[q[1]], 0, param_3[0x59]);
 }
 
-/* 0x002A5C40, 0xC0 bytes. */
-int func_002A5C40(int param_1)
-{
-    int iVar2;
-    u32 uVar1;
-    u32 uVar3;
-
-    if ((int)(*(u32 *)g_0077BEF0) < 0x107) {
-        uVar3 = 0xF3;
-        uVar1 = *(u32 *)g_0077BEF0;
-        do {
-            iVar2 = uVar1 * 0x70;
-            if (*(int *)(g_00773440 + iVar2) == 0) {
-                *(u32 *)(g_00773440 + iVar2) = param_1;
-                *(u32 *)(g_00773444 + iVar2) = 0;
-                break;
-            }
-            uVar1 = uVar1 + 1;
-            if (0x106 < uVar1) {
-                uVar1 = 0xF3;
-            }
-            uVar3 = uVar3 + 1;
-        } while (uVar3 < 0x107);
-        if (uVar3 < 0x107) {
-            *(u32 *)(g_0077BEF0) = *(u32 *)(g_0077BEF0) + 1;
-        }
-        else {
-            uVar1 = 0x107;
-        }
-    }
-    else {
-        uVar1 = 0x107;
-    }
-    return uVar1;
-}
-
 #pragma push
 #pragma opt_propagation off
 /* 0x002A6470, 0x44 bytes, matching. Resets the four 0x20-byte records at 0x0077BE80 (0x107, 0xFF, 0). */

@@ -12,6 +12,7 @@
 
 #define SW2E_FILE_STAGE_TEX_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -100,6 +101,45 @@ void func_001F44E0(int k)
         func_001F4280(b + 0x90, g_0045D2C0 + 0x1C0);
     }
 }
+
+/* m4_mul that keeps its last operand in a register of its own */
+#ifndef SW2E_PC
+static inline void m4_mul_first(void *out, const void *a, const void *b)
+{
+    const void *q = b;
+
+    asm {
+        .set noreorder
+        lqc2 vf4, 0(a)
+        lqc2 vf5, 16(a)
+        lqc2 vf6, 32(a)
+        lqc2 vf7, 48(a)
+        addi $7, $0, 4
+    @loop:
+        lqc2 vf8, 0(q)
+        vmulax.xyzw ACC, vf4, vf8x
+        vmadday.xyzw ACC, vf5, vf8y
+        vmaddaz.xyzw ACC, vf6, vf8z
+        vmaddw.xyzw vf9, vf7, vf8w
+        sqc2 vf9, 0(out)
+        addi $7, $7, -1
+        addi q, q, 16
+        addi out, out, 16
+        bne $0, $7, @loop
+        vnop
+        .set reorder
+    }
+}
+#else
+#define m4_mul_first(out, a, b) m4_mul(out, a, b)
+#endif
+
+extern const float g_00429930[];         /* the draw passes' scroll speeds */
+extern u8 g_0073C7A4[];                  /* an event scene runs */
+extern u8 g_00732670[];                  /* map object banks (0x750 bytes each) */
+extern u32 g_00412490[];                 /* map object draw handlers by kind */
+
+extern u8 g_003FAF90[];                  /* the stage models' microcode chain */
 
 #define TPK_AT() ((u8 *)PS2_PTR(SP32(0x158)))  /* (scratchpad) the packet pointer */
 
@@ -222,24 +262,29 @@ void func_001F4B90(u8 *f)
 #define OFF_ADD(off, p) ((u8 *)((int)(off) + (int)(p)))
 #endif
 
-/* 0x001F4CC0, 0xFC bytes. Uploads texture set `f` (0: the stage's own). */
+/* 0x001F4CC0, 0xFC bytes, matching. Uploads texture set `f` (0: the stage's own). */
 void func_001F4CC0(u8 *f)
 {
+    u8 *file;
+    u8 *out;
     u32 k;
+    int *e;
+    u32 n;
 
     if (f != 0) {
+        file = f;
         func_001F4B90(f);
     } else {
         func_001F4B10(0, 0);
-        f = OFF_ADD(*(int *)(g_00732210 + 4), g_00732210);
+        file = OFF_ADD(*(int *)(g_00732210 + 4), g_00732210);
     }
     for (k = 0; k < SP32(0x764); k++) {
-        int *e = (int *)OFF_ADD(*(int *)(f + k * 4 + 4), f);
-        u8 *out = k * 0x10 + SPP(0x760);
-
-        func_001F49A0((long long unsigned int *)(out), OFF_ADD(e[1], e), 0);
+        n = *(int *)(file + k * 4 + 4);
+        out = k * 0x10 + SPP(0x760);
+        e = (int *)OFF_ADD(n, file);
+        func_001F49A0((u64 *)out, OFF_ADD(e[1], e), 0);
         if (e[0] == 2)
-            func_001F49A0((long long unsigned int *)(out), OFF_ADD(e[2], e), 1);
+            func_001F49A0((u64 *)out, OFF_ADD(e[2], e), 1);
     }
 }
 
@@ -463,38 +508,37 @@ void func_001F5870(void)
     }
 }
 
-/* 0x001F5BC0, 0x1CC bytes. Stage object `o`'s state flags against entry `e`. */
+/* 0x001F5BC0, 0x1CC bytes, matching. Stage object `o`'s state flags against entry `e`. */
 u8 func_001F5BC0(u8 *o, u8 *e)
 {
     u16 id = *(u16 *)(o + 0x54);
-    char c2 = func_001FF260((short unsigned int *)(e), func_001FF100(id, 1));
-    char c3 = func_001FF290((short unsigned int *)(e), func_001FF100(id, 0));
-    char c4 = func_001FF2C0((short unsigned int *)(e), func_001FF100(id, 2));
-    char c5 = func_001FF100(id, 5);
-    char c6 = func_001FF100(id, 4);
-    char c7 = func_001FF100(id, 10);
-    u8 b;
+    u8 side = func_001FF260((u16 *)e, func_001FF100(id, 1));
+    u8 cut = func_001FF290((u16 *)e, func_001FF100(id, 0));
+    u8 zone = func_001FF2C0((u16 *)e, func_001FF100(id, 2));
+    u8 c5 = func_001FF100(id, 5);
+    u8 c4 = func_001FF100(id, 4);
+    u8 b = 0;
+    u32 c10 = (u8)func_001FF100(id, 10);
 
-    if (c6 == 2) {
-        b = 0;
-    } else {
-        b = c2 != 0;
-        if (c2 == 2)
-            b = 3;
-    }
-    if (c7 != 0) {
-        int r = func_0027F140(c7);
+    if (c4 == 2)
+        return 0;
+    if (side != 0)
+        b |= 1;
+    if (side == 2)
+        b |= 2;
+    if (c10 != 0) {
+        int r = func_0027F140(c10);
 
         if (r == 0)
             b |= 0x12;
         else if (r == 1)
             b |= 2;
     }
-    if (c3 == 2)
+    if (cut == 2)
         b |= 4;
-    if (c4 == 1)
+    if (zone == 1)
         b |= 8;
-    if (c4 == 2)
+    if (zone == 2)
         b |= 0x10;
     if (c5 != 0)
         b |= 0x20;
@@ -529,37 +573,6 @@ u8 func_001F5D90(u8 *o, u8 *e)
 
 /* ---- The stage frame's GS / VU1 set-up packets (0x001FD5F0-0x001FDC4C, 0x001FEE00) ---- */
 
-#define PKB() ((u8 *)PS2_PTR(SP32(0x158)))
-
-/* Puts the DMA / VIF words `a`-`d` (one quadword) into the packet. */
-static void pk_q(u32 a, u32 b, u32 c, u32 d)
-{
-    u32 *w = (u32 *)PKB();
-
-    w[0] = a;
-    w[1] = b;
-    w[2] = c;
-    w[3] = d;
-    SP32(0x158) = PS2_ADDR(w + 4);
-}
-
-/* Puts `n` quadwords from `src` into the packet. */
-static void pk_qw(const void *src, int n)
-{
-    u8 *d = PKB();
-    int i;
-
-    for (i = 0; i < n * 16; i++)
-        d[i] = ((const u8 *)src)[i];
-    SP32(0x158) = PS2_ADDR(d + n * 16);
-}
-
-/* Puts `n` (register value, register) pairs into the packet. */
-static void pk_ad(const unsigned long long *v, int n)
-{
-    pk_qw(v, n);
-}
-
 /* 0x001FD9A0, 0x1D0 bytes, matching. The stage frame's GS registers (A+D): TEXFLUSH, TEX1 0x100000061,
  * CLAMP 0, ALPHA 0x44, TEXA 0x4000008040, TEST 0x5000D, FOGCOL from texture entry 7
  * (0x002185B0), ZBUF with z writes on (`zwrite`) or off. */
@@ -584,63 +597,118 @@ void func_001FD9A0(int zwrite)
     tpk_q(z, 0x4E);
 }
 
-/* 0x001FD5F0, 0x1C4 bytes. The stage models' VU1 set-up: microcode chain 0x003FAF90, then 11
+/* The frame's packet (SP 0x158): its end, moving it on, appending one word or two (three forms
+ * of the same, the original compiles differently), a DMA tag of `v`. */
+#define PK_PTR PS2_PTR(SP32(0x158))
+#define PK_SKIP(n) (SP32(0x158) += (n))
+#ifdef SW2E_PC
+#define PK_WORD(v) (SP32(0x158) += 4, *(u32 *)PS2_PTR(SP32(0x158) - 4) = (v))
+#define PK_WORD2(a, b) (PK_WORD(a), PK_WORD(b))
+#define PK_PAIR(a, b) (PK_WORD(a), PK_WORD(b))
+#define PK_PUT2(a, b) (PK_WORD(a), PK_WORD(b))
+#else
+#define PK_AT (*(u32 **)0x70000158)
+#define PK_WORD(v) (*PK_AT++ = (v))
+#define PK_PUT2(a, b)                                   \
+    do {                                                \
+        u32 *w_ = PK_AT;                                \
+                                                        \
+        w_[0] = (a);                                    \
+        w_[1] = (b);                                    \
+        PK_AT = w_ + 2;                                 \
+    } while (0)
+#define PK_WORD2(a, b)                                  \
+    do {                                                \
+        u32 a_ = (a), b_ = (b), *w_ = PK_AT;            \
+                                                        \
+        w_[0] = a_;                                     \
+        w_[1] = b_;                                     \
+        PK_AT = w_ + 2;                                 \
+    } while (0)
+#define PK_PAIR(a, b)   /* the same, one word after the other */ \
+    do {                                                \
+        u32 a_ = (a), b_ = (b), *w_ = PK_AT;            \
+                                                        \
+        *w_++ = a_;                                     \
+        *w_++ = b_;                                     \
+        PK_AT = w_;                                     \
+    } while (0)
+#endif
+#define PK_TAG(v) PK_PUT2(v, 0)
+
+/* 0x001FD5F0, 0x1C4 bytes, matching. The stage models' VU1 set-up: microcode chain 0x003FAF90, then 11
  * quadwords: the light values (`unlit`: (1, 0, 1, 1000000), else 0x00200360), the camera's
  * view x screen (+0xC0) and screen (+0x80) matrices, the fog values (0x00200130), a GIF tag;
  * MSCAL 0. */
 void func_001FD5F0(int unlit)
 {
-    float fog[4], l[4];
-    unsigned long long g[2];
+    float l[4], fog[4];
 
     func_00200130(fog);
     if (unlit != 0) {
-        l[1] = 0.0f;
         l[0] = 1.0f;
+        l[1] = 0.0f;
         l[2] = 1.0f;
         l[3] = 1000000.0f;
     } else {
         func_00200360(l);
     }
-    pk_q(0x50000000, 0x003FAF90, 0x11000000, 0);
-    pk_q(0x1000000B, 0, 0, 0x6C0B0000);
-    pk_qw(l, 1);
-    pk_qw(g_0045D2C0 + 0xC0, 4);
-    pk_qw(g_0045D2C0 + 0x80, 4);
-    pk_qw(fog, 1);
-    g[0] = 0x303EC00000000000ULL;
-    g[1] = 0x412;
-    pk_qw(g, 1);
-    pk_q(0x10000000, 0, 0x11000000, 0x14000000);
+    PK_PUT2(0x50000000, PS2_ADDR(g_003FAF90));
+    PK_WORD(0x11000000);
+    PK_WORD(0);
+    PK_TAG(0x1000000B);
+    PK_WORD(0);
+    PK_WORD(0x6C0B0000);
+    v4_copy(PK_PTR, l);
+    PK_SKIP(0x10);
+    m4_copy(PK_PTR, g_0045D2C0 + 0xC0);
+    PK_SKIP(0x40);
+    m4_copy(PK_PTR, g_0045D2C0 + 0x80);
+    PK_SKIP(0x40);
+    v4_copy(PK_PTR, fog);
+    PK_SKIP(0x10);
+    tpk_q(0x303EC00000000000ULL, 0x412);
+    PK_TAG(0x10000000);
+    PK_WORD(0x11000000);
+    PK_WORD(0x14000000);
 }
 
-/* 0x001FD7C0, 0x124 bytes. TEST 0x5168B, then the light values (0x00200360) to VU1 and MSCAL 0. */
+/* 0x001FD7C0, 0x124 bytes, matching. TEST 0x5168B, then the light values (0x00200360) to VU1 and MSCAL 0. */
 void func_001FD7C0(void)
 {
     float l[4];
-    unsigned long long v[4];
 
     func_00200360(l);
-    pk_q(0x10000002, 0, 0x11000000, 0x50000002);
-    v[0] = 0x1000000000008001ULL;
-    v[1] = 0xE;
-    v[2] = 0x5168B;
-    v[3] = 0x47;
-    pk_ad(v, 2);
-    pk_q(0x10000001, 0, 0x11000000, 0x6C010000);
-    pk_qw(l, 1);
-    pk_q(0x10000000, 0, 0x11000000, 0x14000000);
+    PK_TAG(0x10000002);
+    PK_WORD(0x11000000);
+    PK_WORD(0x50000002);
+    tpk_q(0x1000000000008001ULL, 0xE);
+    tpk_q(0x5168B, 0x47);
+    PK_TAG(0x10000001);
+    PK_WORD(0x11000000);
+    PK_WORD(0x6C010000);
+    v4_copy(PK_PTR, l);
+    PK_SKIP(0x10);
+    PK_TAG(0x10000000);
+    PK_WORD(0x11000000);
+    PK_WORD(0x14000000);
 }
 
-/* 0x001FD8F0, 0xAC bytes. The light values (0x00200360) to VU1 and MSCAL 0. */
+/* 0x001FD8F0, 0xAC bytes, matching. The light values (0x00200360) to VU1 and MSCAL 0. */
 void func_001FD8F0(void)
 {
     float l[4];
+    u8 *w;
 
     func_00200360(l);
-    pk_q(0x10000001, 0, 0x11000000, 0x6C010000);
-    pk_qw(l, 1);
-    pk_q(0x10000000, 0, 0x11000000, 0x14000000);
+    PK_TAG(0x10000001);
+    PK_WORD(0x11000000);
+    PK_WORD(0x6C010000);
+    v4_copy(PS2_PTR(SP32(0x158)), l);
+    SP32(0x158) += 0x10;
+    PK_TAG(0x10000000);
+    PK_WORD(0x11000000);
+    PK_WORD(0x14000000);
 }
 
 /* 0x001FDB70, 0xE0 bytes, matching. Back to the defaults: TEX1 0x60, TEXA 0x80, z writes on. */
@@ -671,8 +739,6 @@ void func_001FEE00(int a)
             func_001FEA10(l, a);
 }
 
-extern u8 g_00732670[];                  /* map object banks (0x750 bytes each) */
-extern u32 g_00412490[];                 /* map object draw handlers by kind */
 
 /* 0x001FBED0, 0xDC bytes, matching. Runs the bank's map object draw passes 1-9 (pass counter at
  * 0x00732670 + bank * 0x750, +4 the object count, +8 the objects, +0x328 their values): each
@@ -697,7 +763,7 @@ void func_001FBED0(void)
     *(int *)b = 0;
 }
 
-/* 0x001FE030, 0x2F4 bytes. Draws map object `i` (0x70-byte records at scratchpad 0x1D0) of
+/* 0x001FE030, 0x2F4 bytes, matching. Draws map object `i` (0x70-byte records at scratchpad 0x1D0) of
  * layer `layer` when it is shown (0x001FDC50): kind value 3 (0x001FF100 kind 2) at full
  * strength by 0x001FBE60; else by its kind 3 value v: none (0xFF) only when the bank shows
  * bit 0x40, within the view range 0x00196D40(2); else only on a visible cell of the layer
@@ -708,7 +774,7 @@ void func_001FBED0(void)
 int func_001FE030(u32 i, int layer)
 {
     u8 *o = (u8 *)PS2_PTR(SP32(0x1D0) + i * 0x70);
-    float *p = (float *)(o + 0x40), *e = (float *)(g_0045D2C0 + 0x1C0), d2, r, s;
+    float *p, d2, r, s;
     int shown = func_001FDC50(o);
     u32 id, v;
 
@@ -721,16 +787,17 @@ int func_001FE030(u32 i, int layer)
         return 1;
     }
     v = func_001FF100(id, 3) & 0xFF;
+    p = (float *)(o + 0x40);
     if (v == 0xFF) {
-        if ((*(u8 *)SPAD(0xB98 + SP32(0x88C)) & 0x40) == 0)
+        if ((*(u8 *)(SP32(0x88C) + SPAD(0) + 0xB98) & 0x40) == 0)
             return 1;
-        d2 = (e[0] - p[0]) * (e[0] - p[0]) + (e[2] - p[2]) * (e[2] - p[2]);
+        d2 = v_distxz2(p, g_0045D2C0 + 0x1C0);
         r = func_00196D40(2);
     } else {
-        if (func_001912E0(func_001912B0(layer), (int)(p[0] * 0.0019999999f),
-                          (int)(p[2] * 0.0019999999f)) == 0)
+        if (func_001912E0(func_001912B0(layer), (int)(0.0019999999f * p[0]),
+                          (int)(0.0019999999f * p[2])) == 0)
             return 0;
-        d2 = (e[0] - p[0]) * (e[0] - p[0]) + (e[2] - p[2]) * (e[2] - p[2]);
+        d2 = v_distxz2(p, g_0045D2C0 + 0x1C0);
         r = func_00196D40(1);
         if (v != 10) {
             float n = (float)(int)(0x13 - v);
@@ -742,26 +809,25 @@ int func_001FE030(u32 i, int layer)
     }
     if (!(d2 < r))
         return 1;
-    s = (1.0f - d2 / r) * 4.0f;
-    s = s < 1.0f ? s : 1.0f;
+    s = f_min(1.0f, 4.0f * (1.0f - d2 / r));
     if (shown == 2)
         o[0x69] |= 0x20;
-    else if (!(4.0f * d2 <= r))
+    else if (4.0f * d2 > r)
         o[0x69] |= 0x20;
     else
         o[0x69] &= 0xDF;
-    ((void (*)(float, u8 *))PS2_FUNC(((u32 *)PS2_PTR(0x00412490))[o[0x68]]))(s, o);
+    ((void (*)(float, u8 *))PS2_FUNC(g_00412490[o[0x68]]))(s, o);
     return 1;
 }
 
-/* 0x001FDD90, 0x298 bytes. The same as 0x001FE030 without the cell test: kind 3 value 0 at
+/* 0x001FDD90, 0x298 bytes, matching. The same as 0x001FE030 without the cell test: kind 3 value 0 at
  * full strength (range 0x00196D40(0)); none (0xFF) only when the bank shows bit 0x40 (range
  * 2); else within v^2 x range 1; fading by 4 x (1 - d^2 / range) up to 1 for values below 10
  * or with `fade`, else full strength. */
 void func_001FDD90(u32 i, int fade)
 {
     u8 *o = (u8 *)PS2_PTR(SP32(0x1D0) + i * 0x70);
-    float *p = (float *)(o + 0x40), *e = (float *)(g_0045D2C0 + 0x1C0), d2, r, s;
+    float d2, r, s;
     int shown = func_001FDC50(o);
     u32 id, v;
 
@@ -776,39 +842,36 @@ void func_001FDD90(u32 i, int fade)
     v = func_001FF100(id, 3) & 0xFF;
     if (v == 0) {
         r = func_00196D40(0);
-        d2 = (e[0] - p[0]) * (e[0] - p[0]) + (e[2] - p[2]) * (e[2] - p[2]);
+        d2 = v_distxz2(o + 0x40, g_0045D2C0 + 0x1C0);
         s = 1.0f;
     } else {
         if (v == 0xFF) {
-            if ((*(u8 *)SPAD(0xB98 + SP32(0x88C)) & 0x40) == 0)
+            if ((*(u8 *)(SP32(0x88C) + SPAD(0) + 0xB98) & 0x40) == 0)
                 return;
             r = func_00196D40(2);
         } else {
             r = func_00196D40(1);
             r = r * (float)(int)(v * v);
         }
-        d2 = (e[0] - p[0]) * (e[0] - p[0]) + (e[2] - p[2]) * (e[2] - p[2]);
-        if (r <= d2)
+        d2 = v_distxz2(o + 0x40, g_0045D2C0 + 0x1C0);
+        if (!(d2 < r))
             return;
-        if (v < 10 || fade != 0) {
-            s = (1.0f - d2 / r) * 4.0f;
-            s = s < 1.0f ? s : 1.0f;
-        } else {
+        if ((int)v >= 10 && fade == 0)
             s = 1.0f;
-        }
+        else
+            s = f_min(1.0f, 4.0f * (1.0f - d2 / r));
     }
     if (shown == 2)
         o[0x69] |= 0x20;
-    else if (r < d2 * 4.0f)
+    else if (4.0f * d2 > r)
         o[0x69] |= 0x20;
     else
         o[0x69] &= 0xDF;
-    ((void (*)(float, u8 *))PS2_FUNC(((u32 *)PS2_PTR(0x00412490))[o[0x68]]))(s, o);
+    ((void (*)(float, u8 *))PS2_FUNC(g_00412490[o[0x68]]))(s, o);
 }
 
 /* ---- Map object models: lighting and VU1 packets (0x001FB9D0-0x001FD5EC, parts) ---- */
 
-float sqrtf(float x);
 void func_00143268(void *m, void *a, void *b, void *c);           /* sceVu0NormalLightMatrix? */
 void func_00143328(void *m, void *a, void *b, void *c, void *d);  /* sceVu0LightColorMatrix? */
 
@@ -819,44 +882,142 @@ extern ps2ptr g_0045D460_a;              /* (small data) the light set */
 extern u8 *g_0045D460;
 #endif
 
-#define LIGHT_ON(i) ((i) < 10 && *(u8 *)PS2_PTR(0x0073E020 + (i)) != 0)
-#define LIGHT_DIR(i) ((float *)PS2_PTR(0x00442D70 + (i) * 0x10))
+extern u8 g_0073E020[];                  /* which light entries are on */
+extern float g_00442D70[8][4];           /* the light directions by side */
 
-/* 0x001FB9D0, 0x14C bytes. Blends two lights: by how far apart the positions `a[0]`, `a[1]`
- * are (w = 1 / d^4 up to 1; under 0.0001 the first ones as they are), the direction `dir`
- * = b[0] w + b[1] (1 - w) (y at least 0.0001, normalized) and the colour `col` = a[0] w +
- * a[1] (1 - w). */
-static void light_mix(float *dir, float *col, float *b[2], float *a[2])
+static inline int light_on(int i)
 {
-    float d[3], q, w;
+    int on = 0;
+
+    if (i < 10)
+        on = g_0073E020[i];
+    return on;
+}
+
+/* out = rows 0-2 of b through a; row 3 of a as it is. */
+#ifndef SW2E_PC
+static inline void m4_light_to(const void *b, const void *a, void *out)
+{
+    asm {
+        .set noreorder
+        lqc2 vf4, 0(a)
+        lqc2 vf5, 16(a)
+        lqc2 vf6, 32(a)
+        lqc2 vf7, 48(a)
+        addi $7, $0, 3
+    @loop:
+        lqc2 vf8, 0(b)
+        vmulax.xyzw ACC, vf4, vf8x
+        vmadday.xyzw ACC, vf5, vf8y
+        vmaddaz.xyzw ACC, vf6, vf8z
+        vmaddw.xyzw vf9, vf7, vf8w
+        sqc2 vf9, 0(out)
+        addi $7, $7, -1
+        addi b, b, 16
+        addi out, out, 16
+        bne $0, $7, @loop
+        vnop
+        sqc2 vf7, 0(out)
+        .set reorder
+    }
+}
+/* out = the smaller of a and b, each part (`out` last, like the two after it: the order in
+ * which the arguments are worked out) */
+static inline void v4_min_to(const void *b, const void *a, void *out)
+{
+    asm {
+        .set noreorder
+        lqc2 vf4, 0(a)
+        lqc2 vf5, 0(b)
+        vmini.xyzw vf6, vf4, vf5
+        sqc2 vf6, 0(out)
+        .set reorder
+    }
+}
+static inline void v4_copy_a(void *out, const void *a)
+{
+    asm {
+        .set noreorder
+        lq $6, 0(a)
+        sq $6, 0(out)
+        .set reorder
+    }
+}
+static inline void m4_copy_to(const void *m, void *out)
+{
+    asm {
+        .set noreorder
+        lq $6, 0(m)
+        lq $7, 16(m)
+        lq $8, 32(m)
+        lq $9, 48(m)
+        sq $6, 0(out)
+        sq $7, 16(out)
+        sq $8, 32(out)
+        sq $9, 48(out)
+        .set reorder
+    }
+}
+static inline void v4_scale_to(float k, const void *a, void *out)
+{
+    asm {
+        .set noreorder
+        lqc2 vf1, 0(a)
+        mfc1 $8, k
+        qmtc2 $8, vf2
+        vmulx.xyzw vf3, vf1, vf2x
+        sqc2 vf3, 0(out)
+        .set reorder
+    }
+}
+#else
+static inline void m4_light_to(const void *b, const void *a, void *out)
+{
+    float r[16];
     int i;
 
     for (i = 0; i < 3; i++)
-        d[i] = a[1][i] - a[0][i];
-    q = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-    q = q * q;
-    if (!(0.0001f <= q)) {
-        for (i = 0; i < 4; i++)
-            dir[i] = b[0][i];
-        for (i = 0; i < 4; i++)
-            col[i] = a[0][i];
-        return;
+        m4_apply(r + i * 4, a, (const float *)b + i * 4);
+    v4_copy(r + 12, (const float *)a + 12);
+    m4_copy(out, r);
+}
+static inline void v4_min_to(const void *b, const void *a, void *out)
+{
+    float *o = (float *)out;
+    const float *x = (const float *)a, *y = (const float *)b;
+    int i;
+
+    for (i = 0; i < 4; i++)
+        o[i] = x[i] < y[i] ? x[i] : y[i];
+}
+#define v4_copy_a(out, a) v4_copy(out, a)
+#define m4_copy_to(m, out) m4_copy(out, m)
+#define v4_scale_to(k, a, out) v4_scale(out, a, k)
+#endif
+
+/* 0x001FB9D0, 0x14C bytes, matching. Blends two lights: by how far apart the positions `a[0]`, `a[1]`
+ * are (w = 1 / d^4 up to 1; under 0.0001 the first ones as they are), the direction `dir`
+ * = b[0] w + b[1] (1 - w) (y at least 0.0001, normalized) and the colour `col` = a[0] w +
+ * a[1] (1 - w). */
+static void func_001FB9D0(float *dir, float *col, float **b, float **a)
+{
+    float w = v_dist2(a[0], a[1]);
+
+    w = w * w;
+    if (0.0001f > w) {
+        v4_copy(dir, b[0]);
+        v4_copy(col, a[0]);
+    } else {
+        w = f_min(1.0f, 1.0f / w);
+        v4_lerp(dir, b[0], b[1], w);
+        if (0.0001f > dir[1])
+            dir[1] = 0.0001f;
+        v4_normal(dir, dir);
+        v4_lerp(col, a[0], a[1], w);
     }
-    w = 1.0f / q;
-    w = w < 1.0f ? w : 1.0f;
-    for (i = 0; i < 4; i++)
-        dir[i] = b[0][i] * w + b[1][i] * (1.0f - w);
-    if (!(0.0001f <= dir[1]))
-        dir[1] = 0.0001f;
-    q = 1.0f / SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]));
-    for (i = 0; i < 3; i++)
-        dir[i] = dir[i] * q;
-    dir[3] = 0.0f;
-    for (i = 0; i < 4; i++)
-        col[i] = a[0][i] * w + a[1][i] * (1.0f - w);
 }
 
-/* 0x001FBB20, 0x334 bytes. Puts a map object's lighting matrix into the packet `pk` (4
+/* 0x001FBB20, 0x334 bytes, matching. Puts a map object's lighting matrix into the packet `pk` (4
  * quadwords; returns the address after): its light direction and colour from the stage
  * lights `l1` / `l2` (0x002184D0 kind 2, on per the table 0x0073E020: each one turned on
  * gets the direction of its side `side` (table 0x00442D70, the other side + 4), blended with
@@ -865,207 +1026,188 @@ static void light_mix(float *dir, float *col, float *b[2], float *a[2])
  * matrix `m` (rows 0-2; row 3 as it is). */
 u8 *func_001FBB20(u8 *pk, float *m, int l1, int l2, int side)
 {
-    float dir[4], col[4], d2[4], c2[4], amb[4], ln[4][4], lc[4][4], *b[2], *a[2];
-    float *base = (float *)(g_0045D460 + 0x10), *z = (float *)SPAD(0xC0), *r = (float *)pk;
-    float *k1, *k2;
-    int i, k;
+    float *c, *a[2], *b[2], ln[4][4], lc[4][4], dir[4], col[4], amb[4], d2[4], c2[4];
 
-    if (LIGHT_ON(l1)) {
+    if (light_on(l1)) {
         a[0] = (float *)PS2_PTR(func_002184D0(2, l1));
-        b[0] = LIGHT_DIR(side);
+        b[0] = g_00442D70[side];
         a[1] = (float *)PS2_PTR(func_002184D0(2, l2));
-        b[1] = base;
-        light_mix(dir, col, b, a);
-        if (LIGHT_ON(l2)) {
+        b[1] = (float *)(g_0045D460 + 0x10);
+        func_001FB9D0(dir, col, b, a);
+        if (light_on(l2)) {
             a[0] = (float *)PS2_PTR(func_002184D0(2, l2));
-            b[0] = LIGHT_DIR((side + 4) & 7);
+            b[0] = g_00442D70[(side + 4) & 7];
             a[1] = (float *)PS2_PTR(func_002184D0(2, l1));
-            b[1] = base;
-            light_mix(d2, c2, b, a);
-            b[0] = dir;
-            b[1] = d2;
+            b[1] = (float *)(g_0045D460 + 0x10);
+            func_001FB9D0(d2, c2, b, a);
             a[0] = col;
+            b[0] = dir;
             a[1] = c2;
-            light_mix(dir, col, b, a);
+            b[1] = d2;
+            func_001FB9D0(dir, col, b, a);
         }
-    } else if (LIGHT_ON(l2)) {
+    } else if (light_on(l2)) {
         a[0] = (float *)PS2_PTR(func_002184D0(2, l2));
-        b[0] = LIGHT_DIR((side + 4) & 7);
+        b[0] = g_00442D70[(side + 4) & 7];
         a[1] = (float *)PS2_PTR(func_002184D0(2, l1));
-        b[1] = base;
-        light_mix(dir, col, b, a);
+        b[1] = (float *)(g_0045D460 + 0x10);
+        func_001FB9D0(dir, col, b, a);
     } else {
-        for (i = 0; i < 4; i++)
-            dir[i] = base[i];
-        k1 = (float *)PS2_PTR(func_002184D0(2, l1));
-        for (i = 0; i < 4; i++)
-            col[i] = k1[i];
+        v4_copy_a(dir, g_0045D460 + 0x10);
+        c = (float *)PS2_PTR(func_002184D0(2, l1));
+        v4_copy_a(col, c);
     }
-    k1 = (float *)PS2_PTR(func_002184D0(1, l1));
-    k2 = (float *)PS2_PTR(func_002184D0(1, l2));
-    for (i = 0; i < 4; i++)
-        amb[i] = k1[i] < k2[i] ? k1[i] : k2[i];
-    func_00143268(ln, dir, z, z);
-    func_00143328(lc, col, z, z, amb);
-    for (k = 0; k < 4; k++) {
-        float t[4];
-
-        for (i = 0; i < 4; i++)
-            t[i] = lc[0][i] * ln[k][0] + lc[1][i] * ln[k][1] + lc[2][i] * ln[k][2] + lc[3][i] * ln[k][3];
-        for (i = 0; i < 4; i++)
-            ln[k][i] = t[i];
-    }
-    for (k = 0; k < 3; k++)
-        for (i = 0; i < 4; i++)
-            r[k * 4 + i] = ln[0][i] * m[k * 4] + ln[1][i] * m[k * 4 + 1] + ln[2][i] * m[k * 4 + 2]
-                         + ln[3][i] * m[k * 4 + 3];
-    for (i = 0; i < 4; i++)
-        r[12 + i] = ln[3][i];
+    a[0] = (float *)PS2_PTR(func_002184D0(1, l1));
+    a[1] = (float *)PS2_PTR(func_002184D0(1, l2));
+    v4_min_to(a[1], a[0], amb);
+    func_00143268(ln, dir, SPAD(0xC0), SPAD(0xC0));
+    func_00143328(lc, col, SPAD(0xC0), SPAD(0xC0), amb);
+    m4_mul_first(ln, lc, ln);
+    m4_light_to(m, ln, pk);
     return pk + 0x40;
 }
 
-/* Puts the ref tags of model `md`'s parts (+0x38 count, +0x3C list of 16 bytes: address,
- * quadword count, +0xE texture), each after switching the texture; with `banners`, the
- * banner parts are drawn by 0x003BFBC0 instead. */
-static void model_parts(u8 *md, int banners)
-{
-    u8 *p = (u8 *)PS2_PTR(*(u32 *)(md + 0x3C));
-    u32 i;
-
-    for (i = 0; i < *(u32 *)(md + 0x38); i++, p += 0x10) {
-        short tex;
-
-        if (banners && func_003BFBC0(p, i) != 0)
-            continue;
-        tex = *(short *)(p + 0xE);
-        if (*(int *)SPAD(0x768) != tex) {
-            func_001F48A0((unsigned long long *)PS2_PTR(SP32(0x760) + tex * 0x10));
-            *(int *)SPAD(0x768) = tex;
-        }
-        pk_q((int)*(short *)(p + 4) | 0x30000000, *(u32 *)p, 0x11000000, 0);
+/* Puts the ref tags of model `md`'s parts (+0x38 count, +0x3C list `p` of 16 bytes: address,
+ * quadword count, +0xE texture), each after switching the texture. */
+#define PART_TAG(p, TAG)                                \
+    {                                                   \
+        int tex = *(short *)((p) + 0xE);                \
+                                                        \
+        if (*(int *)SPAD(0x768) != tex) {               \
+            func_001F48A0((u64 *)PS2_PTR(SP32(0x760) + tex * 0x10)); \
+            *(int *)SPAD(0x768) = tex;                  \
+        }                                               \
+        {                                               \
+            u32 at = *(u32 *)(p);                       \
+                                                        \
+            TAG(*(short *)((p) + 4) | 0x30000000, at);  \
+        }                                               \
+        PK_WORD(0x11000000);                            \
+        PK_WORD(0);                                     \
     }
-}
+#define PARTS(md) ((u8 *)PS2_PTR(*(u32 *)((md) + 0x3C)))
+#define PART_COUNT(md) (*(u32 *)((md) + 0x38))
 
 /* The common head of a map object model: 9 quadwords to VU1 address 0xB, the scratchpad
  * colour 0x30 times `f`, the matrix `m`. */
-static void model_head(float f, float *m)
-{
-    float c[4], *s = (float *)SPAD(0x30);
-    int i;
+#define MODEL_HEAD(f, m)                                \
+    PK_TAG(0x10000009);                                 \
+    PK_WORD(0x11000000);                                \
+    PK_WORD(0x6C09000B);                                \
+    v4_scale_to(f, SPAD(0x30), PK_PTR);                  \
+    PK_SKIP(0x10);                                      \
+    m4_copy(PK_PTR, m);                                 \
+    PK_SKIP(0x40)
 
-    pk_q(0x10000009, 0, 0x11000000, 0x6C09000B);
-    for (i = 0; i < 4; i++)
-        c[i] = s[i] * f;
-    pk_qw(c, 1);
-    pk_qw(m, 4);
-}
-
-/* 0x001FCCB0, 0x25C bytes. Draws a map object model `md` with matrix `m`, strength `f`: its
+/* 0x001FCCB0, 0x25C bytes, matching. Draws a map object model `md` with matrix `m`, strength `f`: its
  * lighting matrix `light` of the bank (0x00196C50 when the model's +0x2F bit 0, else the
  * rows of 0x00196C80 times `m`), then its parts (banners drawn as cloth). */
 void func_001FCCB0(float f, u8 *md, float *m, u32 light)
 {
-    int k, i;
+    u8 *p, *l, *d;
+    u32 i;
 
-    model_head(f, m);
+    MODEL_HEAD(f, m);
     if ((md[0x2F] & 1) != 0) {
-        pk_qw(func_00196C50() + (light & 0xFF) * 0x40, 4);
+        l = func_00196C50();
+        m4_copy_to(l + (light & 0xFF) * 0x40, PK_PTR);
+        PK_SKIP(0x40);
     } else {
-        float *l = (float *)(func_00196C80() + (light & 0xFF) * 0x40), r[4][4];
-
-        for (k = 0; k < 3; k++)
-            for (i = 0; i < 4; i++)
-                r[k][i] = l[i] * m[k * 4] + l[4 + i] * m[k * 4 + 1] + l[8 + i] * m[k * 4 + 2]
-                        + l[12 + i] * m[k * 4 + 3];
-        for (i = 0; i < 4; i++)
-            r[3][i] = l[12 + i];
-        pk_qw(r, 4);
+        l = func_00196C80();
+        d = (u8 *)PK_PTR;
+        m4_light_to(m, l + (light & 0xFF) * 0x40, d);
+        SP32(0x158) = PS2_ADDR(d + 0x40);
     }
-    model_parts(md, 1);
+    p = PARTS(md);
+    for (i = 0; i < PART_COUNT(md); i++, p += 0x10) {
+        if (func_003BFBC0(p, i) == 0)
+            PART_TAG(p, PK_WORD2)
+    }
 }
 
-/* 0x001FCF10, 0x194 bytes. The same with the object's own lighting from two stage lights
+/* 0x001FCF10, 0x194 bytes, matching. The same with the object's own lighting from two stage lights
  * (0x001FBB20) and no banners. */
 void func_001FCF10(u8 *md, float *m, int l1, int l2, int side, float f)
 {
-    model_head(f, m);
-    SP32(0x158) = PS2_ADDR(func_001FBB20(PKB(), m, l1, l2, side));
-    model_parts(md, 0);
+    u8 *p;
+    u32 i;
+
+    MODEL_HEAD(f, m);
+    SP32(0x158) = PS2_ADDR(func_001FBB20((u8 *)PK_PTR, m, l1 & 0xFF, l2 & 0xFF, side));
+    p = PARTS(md);
+    for (i = 0; i < PART_COUNT(md); i++, p += 0x10)
+        PART_TAG(p, PK_WORD2)
 }
 
-/* 0x001FC840, 0x260 bytes. Draws model `md` with matrix `m`, strength `f`, lit by the stage
+/* 0x001FC840, 0x260 bytes, matching. Draws model `md` with matrix `m`, strength `f`, lit by the stage
  * light block at $gp 0x0045D460 (direction +0x10, ambient +0x30; colour from the scratchpad
  * 0x140): the light colour matrix times the normal light matrix (VU0), times `m`. */
 void func_001FC840(float f, u8 *md, float *m)
 {
-    u8 *lt = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D460));
-    float n[4][4], c[4][4], l[4][4], r[4][4];
-    int k, i;
+    float n[4][4], c[4][4];
+    u8 *p = PARTS(md), *d;
+    u32 i;
 
-    func_00143268(&n[0][0], (float *)(lt + 0x10), (float *)SPAD(0xC0),
-                  (float *)SPAD(0xC0));
-    func_00143328(&c[0][0], (float *)SPAD(0x140), (float *)SPAD(0xC0),
-                  (float *)SPAD(0xC0), (float *)(lt + 0x30));
-    for (k = 0; k < 4; k++)
-        for (i = 0; i < 4; i++)
-            l[k][i] = c[0][i] * n[k][0] + c[1][i] * n[k][1] + c[2][i] * n[k][2] + c[3][i] * n[k][3];
-    model_head(f, m);
-    for (k = 0; k < 3; k++)
-        for (i = 0; i < 4; i++)
-            r[k][i] = l[0][i] * m[k * 4] + l[1][i] * m[k * 4 + 1] + l[2][i] * m[k * 4 + 2]
-                    + l[3][i] * m[k * 4 + 3];
-    for (i = 0; i < 4; i++)
-        r[3][i] = l[3][i];
-    pk_qw(r, 4);
-    model_parts(md, 0);
+    func_00143268(n, g_0045D460 + 0x10, SPAD(0xC0), SPAD(0xC0));
+    func_00143328(c, SPAD(0x140), SPAD(0xC0), SPAD(0xC0), g_0045D460 + 0x30);
+    m4_mul_first(n, c, n);
+    MODEL_HEAD(f, m);
+    d = (u8 *)PK_PTR;
+    m4_light_to(m, n, d);
+    SP32(0x158) = PS2_ADDR(d + 0x40);
+    for (i = 0; i < PART_COUNT(md); i++, p += 0x10)
+        PART_TAG(p, PK_WORD2)
 }
 
 void vu0_rotate(float out[4][4], float in[4][4], float angle);   /* stand-in for VU0 micro 0x70 */
 
 void func_001FF310(float m[4][4], u8 *n);   /* stage_nodes.c */
 
-/* 0x001FCB10, 0x138 bytes. Draws the parts of every stage object (0x70-byte records from the
+/* 0x001FCB10, 0x138 bytes, matching. Draws the parts of every stage object (0x70-byte records from the
  * scratchpad pointer 0x1D0, 0x00196A10 of them; not those with +0x69 bit 0x40): each part's
  * matrix (0x001FF310) times the object's matrix (its first four rows, VU0), then its model
  * (0x00207D20) by 0x001FC840 at full strength. */
 void func_001FCB10(void)
 {
-    u32 n = func_00196A10(), j;
-    u8 *ob = (u8 *)PS2_PTR(SP32(0x1D0));
+    u32 n;
+    u32 k;
+    u32 j;
+    u8 *e;
+    u8 *md;
+    u8 *ob;
+    u32 parts;
 
+    n = func_00196A10();
+    ob = (u8 *)PS2_PTR(SP32(0x1D0));
     for (j = 0; j < n; j++, ob += 0x70) {
-        u8 *md, *e;
-        u32 parts, k;
-
         if ((ob[0x69] & 0x40) != 0)
             continue;
         md = func_001FF140(*(u16 *)(ob + 0x54));
         parts = *(u16 *)(md + 4);
         e = md + 0x30;
-        for (k = 0; k < parts; k++) {
-            float m[4][4], r[4][4], (*w)[4] = (float (*)[4])ob;
-            u8 *model;
-            int a, i;
+        for (k = 0; k < parts; k++, e = func_001FF230(e)) {
+            float m[4][4];
 
             func_001FF310(m, e);
-            for (a = 0; a < 4; a++)
-                for (i = 0; i < 4; i++)
-                    r[a][i] = w[0][i] * m[a][0] + w[1][i] * m[a][1] + w[2][i] * m[a][2]
-                            + w[3][i] * m[a][3];
-            model = func_00207D20(*(u16 *)e);
-            if (model != 0)
-                func_001FC840(1.0f, model, &r[0][0]);
-            e = func_001FF230(e);
+            m4_mul_first(m, ob, m);
+            md = func_00207D20(*(u16 *)e);
+            if (md != 0)
+                func_001FC840(1.0f, md, &m[0][0]);
         }
     }
 }
 
 float func_00136E18(float x, float y);   /* fmodf */
 float func_00136BB0(float x);            /* floorf */
-float vu0_cos(float a);                  /* VU0 micro subroutine 0x10 */
-float vu0_sin(float a);                  /* VU0 micro subroutine 0x00 */
 
-/* 0x001FD0B0, 0x3F8 bytes. Draws a map object model `md` in its draw pass (+0x2E, only when
+/* Map object bank `i` (its first word: the draw pass it is in). */
+static inline u32 *map_bank(int i)
+{
+    return (u32 *)(g_00732670 + i * 0x750);
+}
+
+
+/* 0x001FD0B0, 0x3F8 bytes, matching. Draws a map object model `md` in its draw pass (+0x2E, only when
  * it is the bank's current pass): the colour quadword holds the pass's texture scroll (pass 1
  * a circle of radius 0.05 at 1.8 radians a second, pass 9 none, else v by the time x the
  * pass's speed (table 0x00429930, doubled in event scenes with settings bit 0x100000), its
@@ -1074,51 +1216,60 @@ float vu0_sin(float a);                  /* VU0 micro subroutine 0x00 */
 void func_001FD0B0(u8 *md, float *m, u32 light, u32 l2, int side, float f)
 {
     float c[4];
-    int k, i;
+    u8 *p, *l, *d;
+    u32 i;
 
-    if (md[0x2E] != *(u32 *)PS2_PTR(0x00732670 + SP32(0x88C) * 0x750))
+    if (md[0x2E] != map_bank(SP32(0x88C))[0])
         return;
     if (md[0x2E] == 1) {
-        float a = func_00136E18(1.8f * *(float *)SPAD(0x870), 6.2831855f) - 3.1415927f;
+        float t = *(float *)SPAD(0x870), a = func_00136E18(1.8f * *(float *)SPAD(0x870), 6.2831855f) - 3.1415927f;
 
-        c[0] = 0.05f * vu0_cos(a);
-        c[1] = 0.05f * vu0_sin(a);
+        c[0] = 0.05f * f_cos(a);
+        c[1] = 0.05f * f_sin(a);
         c[2] = 0.0f;
         c[3] = f;
     } else if (md[0x2E] == 9) {
-        c[3] = f;
         c[0] = 0.0f;
         c[1] = 0.0f;
         c[2] = 0.0f;
+        c[3] = f;
     } else {
-        float v = ((float *)PS2_PTR(0x00429930))[md[0x2E]] * *(float *)SPAD(0x870);
+        float t = *(float *)SPAD(0x870), k = g_00429930[md[0x2E]], v = k * t;
 
-        if ((*(u32 *)(g_00669D60 + 0x200) & 0x100000) != 0 && *(u8 *)PS2_PTR(0x0073C7A4) != 0)
+        if ((*(u32 *)(g_00669D60 + 0x200) & 0x100000) != 0 && g_0073C7A4[0] != 0)
             v = v * 2.0f;
         c[0] = 0.0f;
         c[1] = v - func_00136BB0(v);
         c[2] = 0.0f;
         c[3] = f;
     }
-    pk_q(0x10000009, 0, 0x11000000, 0x6C09000B);
-    pk_qw(c, 1);
-    pk_qw(m, 4);
+    PK_PAIR(0x10000009, 0);
+    PK_WORD(0x11000000);
+    PK_WORD(0x6C09000B);
+    v4_copy(PK_PTR, c);
+    PK_SKIP(0x10);
+    m4_copy(PK_PTR, m);
+    PK_SKIP(0x40);
     if ((md[0x2F] & 1) != 0) {
-        pk_qw(func_00196C50() + (light & 0xFF) * 0x40, 4);
+        l = func_00196C50();
+        m4_copy_to(l + (light & 0xFF) * 0x40, PK_PTR);
+        PK_SKIP(0x40);
     } else if (side != 8) {
-        SP32(0x158) = PS2_ADDR(func_001FBB20(PKB(), m, light & 0xFF, l2 & 0xFF, side));
+        SP32(0x158) = PS2_ADDR(func_001FBB20((u8 *)PK_PTR, m, light & 0xFF, l2 & 0xFF, side));
     } else {
-        float *l = (float *)(func_00196C80() + (light & 0xFF) * 0x40), r[4][4];
-
-        for (k = 0; k < 3; k++)
-            for (i = 0; i < 4; i++)
-                r[k][i] = l[i] * m[k * 4] + l[4 + i] * m[k * 4 + 1] + l[8 + i] * m[k * 4 + 2]
-                        + l[12 + i] * m[k * 4 + 3];
-        for (i = 0; i < 4; i++)
-            r[3][i] = l[12 + i];
-        pk_qw(r, 4);
+        l = func_00196C80();
+        d = (u8 *)PK_PTR;
+        m4_light_to(m, l + (light & 0xFF) * 0x40, d);
+        SP32(0x158) = PS2_ADDR(d + 0x40);
     }
-    model_parts(md, 1);
+    p = PARTS(md);
+    i = 0;
+    while (i < PART_COUNT(md)) {
+        if (func_003BFBC0(p, i) == 0)
+            PART_TAG(p, PK_PAIR)
+        i++;
+        p += 0x10;
+    }
 }
 
 /* 0x001FD4B0, 0x13C bytes, matching. Draws model `id` (0x00207CE0; the fading variant 0x00207D00 when

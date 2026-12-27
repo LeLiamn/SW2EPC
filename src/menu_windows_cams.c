@@ -669,30 +669,5 @@ void func_002A5D70(u32 idx, u8 *e, int v)
     }
 }
 
-/* 0x002A63E0, 0x50 bytes. Sets sound point k (0x0077BE70 + k * 0x20): +0 the position `v`
- * (16 bytes), +0x10 a free 3D sound channel for it (func_002A5C40), +0x14 a, +0x18 b. */
-void func_002A63E0(int k, u8 *v, int a, int b)
-{
-    u8 *p = (u8 *)PS2_PTR(0x0077BE70 + k * 0x20);
-    int n;
-
-    for (n = 0; n < 4; n++)
-        *(u32 *)(p + n * 4) = *(u32 *)(v + n * 4);
-    *(u32 *)(p + 0x10) = func_002A5C40(PS2_ADDR(p));
-    *(u32 *)(p + 0x14) = a;
-    *(u32 *)(p + 0x18) = b;
-}
-
 extern u8 g_0077BE70[];                 /* the four sound points (0x20 bytes each) */
 
-/* 0x002A6430, 0x38 bytes, matching. The first of the four sound points whose +0x18 is 0 or less (4 when
- * none). */
-int func_002A6430(void)
-{
-    int i;
-
-    for (i = 0; i < 4; i++)
-        if (*(int *)(g_0077BE70 + i * 0x20 + 0x18) <= 0)
-            break;
-    return i;
-}

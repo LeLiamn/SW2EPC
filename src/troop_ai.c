@@ -81,6 +81,13 @@ typedef struct {
 } Bits8;
 #define BIT(o, off, n) (((Bits8 *)((u8 *)(o) + (off)))->f##n)
 
+/* Soldier `s`'s actor forgets its move target. */
+static inline void stop_target(u8 *a)
+{
+    *(u32 *)(a + 0x13C) = 0;
+    v4_copy(a + 0x1D0, PS2_PTR(0x700000C0));
+}
+
 /* 0x0027B610, 0x9C bytes, matching. Soldier `s` charges (alone or with others, by chance). */
 void func_0027B610(u8 *s)
 {
@@ -669,7 +676,6 @@ void func_0027DEA0(int k, int v)
     }
 }
 
-
 /* 0x0027AE70, 0x7C bytes, matching. A healer soldier goes to its commander. */
 void func_0027AE70(u8 *s)
 {
@@ -780,32 +786,25 @@ extern u8 *g_005BA6A0[];  /* (reached with lui) */
 #endif
 extern u8 g_00669D60[];
 
-
-/* 0x00204BB0, 0x40 bytes. Soldier `s` turns towards its target point (+0x20), on the ground
+/* 0x00204BB0, 0x40 bytes, matching. Soldier `s` turns towards its target point (+0x20), on the ground
  * plane (a VU0 vector subtraction in the original). */
 void func_00204BB0(u8 *s)
 {
-    u8 *m = PS2_LOADP(u8 *, (s + 0x14));
     float d[4];
-    int k;
 
-    for (k = 0; k < 4; k++)
-        d[k] = ((float *)(s + 0x20))[k] - ((float *)(m + 0x40))[k];
+    v4_sub(d, s + 0x20, PS2_LOADP(u8 *, (s + 0x14)) + 0x40);
     d[1] = 0.0f;
-    func_001505B0(m, d);
+    func_001505B0(PS2_LOADP(u8 *, (s + 0x14)), d);
 }
 
-/* 0x00204C50, 0x40 bytes. The same, turning away from it. */
+/* 0x00204C50, 0x40 bytes, matching. The same, turning away from it. */
 void func_00204C50(u8 *s)
 {
-    u8 *m = PS2_LOADP(u8 *, (s + 0x14));
     float d[4];
-    int k;
 
-    for (k = 0; k < 4; k++)
-        d[k] = ((float *)(m + 0x40))[k] - ((float *)(s + 0x20))[k];
+    v4_sub(d, PS2_LOADP(u8 *, (s + 0x14)) + 0x40, s + 0x20);
     d[1] = 0.0f;
-    func_001505B0(m, d);
+    func_001505B0(PS2_LOADP(u8 *, (s + 0x14)), d);
 }
 
 /* 0x00204C90, 0x1C bytes, matching. */
@@ -865,25 +864,20 @@ void func_00204DB0(u8 *s, int alt)
     *(u32 *)(s + 0xBC) |= 0x40000000;
 }
 
-/* 0x00204EA0, 0xC8 bytes. Soldier `s`'s whole group stops and forgets its target. */
+/* 0x00204EA0, 0xC8 bytes, matching. Soldier `s`'s whole group stops and forgets its target. */
 void func_00204EA0(u8 *s)
 {
-    u8 *p;
+    u8 *a;
 
-    if ((*(u32 *)(s + 0xB8) & 0x180) != 0)
-        return;
-    for (p = g_006A3A30[*(int *)(PS2_LOADP(u8 *, (s + 0x10)) + 0x14)]; p != 0; p = PS2_LOADP(u8 *, (p + 4))) {
-        u8 *a;
-
-        *(u32 *)(p + 0xB8) &= 0xFFFF9FFF;
-        *(u32 *)(p + 0xBC) &= 0xFFDEFFFF;
-        func_00206080(p);
-        a = PS2_LOADP(u8 *, (p + 0x14));
-        *(u32 *)(a + 0x13C) = 0;
-        *(u32 *)(a + 0x1D0) = *(u32 *)PS2_PTR(0x700000C0);
-        *(u32 *)(a + 0x1D4) = *(u32 *)PS2_PTR(0x700000C4);
-        *(u32 *)(a + 0x1D8) = *(u32 *)PS2_PTR(0x700000C8);
-        *(u32 *)(a + 0x1DC) = *(u32 *)PS2_PTR(0x700000CC);
+    if ((*(u32 *)(s + 0xB8) & 0x180) == 0)
+        s = g_00693970 + *(int *)(PS2_LOADP(u8 *, (s + 0x10)) + 0x14) * 0xC0 + 0x100C0;
+    while (s != 0) {
+        *(u32 *)(s + 0xB8) &= 0xFFFF9FFF;
+        *(u32 *)(s + 0xBC) &= 0xFFDEFFFF;
+        func_00206080(s);
+        a = PS2_LOADP(u8 *, (s + 0x14));
+        stop_target(a);
+        s = PS2_LOADP(u8 *, (s + 4));
     }
 }
 
@@ -987,13 +981,6 @@ static inline void copy_qword(void *d, void *s)
     *(Q *)d = *(Q *)s;
 }
 
-/* Soldier `s`'s actor forgets its move target. */
-static inline void stop_target(u8 *a)
-{
-    *(u32 *)(a + 0x13C) = 0;
-    v4_copy(a + 0x1D0, PS2_PTR(0x700000C0));
-}
-
 /* 0x002018B0, 0x60 bytes, matching. Order 0x10000 (wait): ends with its timer. */
 void func_002018B0(u8 *s)
 {
@@ -1018,6 +1005,17 @@ void func_00201910(u8 *s)
     }
 }
 
+/* Whether time counter `t` (+6 the count, +8 its end) has run out. */
+typedef struct { short pad0[3], end, now; } Timer;
+static inline u8 time_left(Timer *t)
+{
+    short end = t->end;
+
+    return t->now < end;
+}
+/* Whether soldier `s`'s order has run its time: no time set (+0x78), or its counter over. */
+#define AT_END(s) (*(u16 *)((s) + 0x78) <= 0 || !time_left((Timer *)((s) + 0x80)))
+
 /* 0x00201780, 0x124 bytes. Order 0x20000 (rest): a healing item at its end; called off when
  * struck. */
 void func_00201780(u8 *s)
@@ -1028,9 +1026,9 @@ void func_00201780(u8 *s)
         *(u32 *)(s + 0xBC) &= ~0x20000;
         func_00253690(0xB, a);
         stop_target(a);
-        order2(s);
+        *(u32 *)(s + 0xBC) &= 0xFFF8003F;
         s[0x7D] = 0;
-    } else if (*(short *)(s + 0x78) == 0 || *(short *)(s + 0x86) <= *(short *)(s + 0x88)) {
+    } else if (AT_END(s)) {
         *(u32 *)(s + 0xBC) &= ~0x20000;
         func_00253690(0xB, a);
         stop_target(a);
@@ -1074,14 +1072,14 @@ void func_00201D30(u8 *s)
         *(u32 *)(s + 0xBC) &= ~0x40;
         func_00253690(0xB, a);
         stop_target(a);
-        order2(s);
+        *(u32 *)(s + 0xBC) &= 0xFFF8003F;
         s[0x7D] = 0;
-    } else if (*(short *)(s + 0x78) == 0 || *(short *)(s + 0x86) <= *(short *)(s + 0x88)) {
+    } else if (AT_END(s)) {
         *(u32 *)(s + 0xBC) &= ~0x40;
         func_00253690(0xB, a);
         stop_target(a);
         *(u32 *)(s + 0xBC) |= 0x80;
-        *(short *)(s + 0x78) = 1;
+        *(u16 *)(s + 0x78) = 1;
     }
 }
 
@@ -1317,34 +1315,28 @@ void func_00203F90(u8 *s)
 
 /* Target distances (0x00206480-0x00206DE8). */
 
-/* The squared ground distance between actors `a` and `b` (?: the VU0 code uses x and z). */
-static float dist2(u8 *a, u8 *b)
-{
-#ifdef SW2E_PC
-    if (a == 0 || b == 0)                /* (no target: the original reads PS2 low memory) */
-        return 1.0e30f;
-#endif
-    float dx = *(float *)(b + 0x40) - *(float *)(a + 0x40);
-    float dz = *(float *)(b + 0x48) - *(float *)(a + 0x48);
-
-    return dx * dx + dz * dz;
-}
-
-/* 0x00206480, 0x108 bytes. Soldier `s`'s stance toward its target by distance (3 when the target
+/* 0x00206480, 0x108 bytes, matching. Soldier `s`'s stance toward its target by distance (3 when the target
  * is a friend; `far` doubles the distance). */
 void func_00206480(u8 *s, u8 *t, int far)
 {
-    u8 *o = PS2_LOADP(u8 *, (s + 8));
+    u8 *o = PS2_LOADP(u8 *, (s + 8)), side;
     float d, lim[4];
+    u8 has;
     u32 k;
 
-    if (o == 0)
-        return;
-    if ((PS2_LOADP(u8 *, (s + 0x10)))[0x79] == (PS2_LOADP(u8 *, (o + 0x10)))[0x79]) {
+    has = o != 0;
+    if (has) {
+    side = PS2_LOADP(u8 *, (o + 0x10))[0x79];
+    if (PS2_LOADP(u8 *, (s + 0x10))[0x79] == side) {
         s[0x7C] = 3;
         return;
     }
-    d = dist2(PS2_LOADP(u8 *, (s + 0x14)), PS2_LOADP(u8 *, (o + 0x14)));
+#ifdef SW2E_PC
+    if (PS2_LOADP(u8 *, (s + 0x14)) == 0 || PS2_LOADP(u8 *, (o + 0x14)) == 0)
+        d = 1.0e30f;                     /* (no unit: the original reads PS2 low memory) */
+    else
+#endif
+    d = v_dist2(PS2_LOADP(u8 *, (s + 0x14)) + 0x40, PS2_LOADP(u8 *, (o + 0x14)) + 0x40);
     if (far != 0)
         d *= 2.0f;
     func_001F1470(s, PS2_ADDR(t), *(u32 *)(o + 0xB8) & 0x8000, lim);
@@ -1353,6 +1345,7 @@ void func_00206480(u8 *s, u8 *t, int far)
             break;
     }
     s[0x7C] = k;
+    }
 }
 
 /* 0x00206B80, 0xE4 bytes, matching. Whether soldier `s`'s target is a live one it can reach (its group
@@ -1386,29 +1379,44 @@ int func_00206B80(u8 *s)
     return (func_00190610(PS2_LOADP(u8 *, (o + 0x14)) + 0x40, 2) != 0) ^ 1;
 }
 
-/* 0x00206C70, 0x178 bytes. Whether soldier `s`'s target is within its reach (by its kind and
+static inline float squared(float x)
+{
+    x *= x;
+    return x;
+}
+
+static inline u8 leads_of(u8 *s)
+{
+    return *(int *)(s + 0xC) != 0;
+}
+
+/* 0x00206C70, 0x178 bytes, matching. Whether soldier `s`'s target is within its reach (by its kind and
  * order). */
 int func_00206C70(u8 *s)
 {
-    u32 f = *(u32 *)(s + 0xB8);
+    u32 f;
     float r;
 
     if ((*(u32 *)(g_00669D60 + 0x200) & 8) != 0) {
         r = 22500.0f;
-    } else if ((f & 0x60) != 0) {
-        r = (*(u32 *)(s + 0xBC) & 0x2000000) == 0 ? 90000.0f : (float)func_001F1360(s, 0);
-    } else if ((f & 0x400) != 0) {
-        r = (*(u32 *)(s + 0xBC) & 0x1000000) == 0 ? 160000.0f : 640000.0f;
-    } else if (*(int *)(s + 0xC) != 0) {
-        r = 360000.0f;
     } else {
-        r = (f & 0x8000) == 0 ? 90000.0f : 10000.0f;
+        f = *(u32 *)(s + 0xB8);
+
+        if ((f & 0x60) != 0)
+        {
+            if ((*(u32 *)(s + 0xBC) & 0x2000000) != 0)
+                r = func_001F1360(s, 0);
+            else
+                r = 90000.0f;
+        }
+        else if ((f & 0x400) != 0)
+            r = squared((*(u32 *)(s + 0xBC) & 0x1000000) != 0 ? 800.0f : 400.0f);
+        else if (leads_of(s))
+            r = squared(600.0f);
+        else
+            r = (f & 0x8000) != 0 ? 10000.0f : 90000.0f;
     }
-#ifdef SW2E_PC
-    if (*(u32 *)(s + 8) == 0)            /* (no target: the original reads PS2 low memory) */
-        return 0;
-#endif
-    return dist2(PS2_LOADP(u8 *, (s + 0x14)), PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (s + 8)) + 0x14))) < r;
+    return v_distxz2(PS2_LOADP(u8 *, (s + 0x14)) + 0x40, s + 0x20) < r;
 }
 
 /* 0x0027D960, 0x294 bytes, matching. Calls `fn(unit, ctx)` for each stage unit (once each, bits at

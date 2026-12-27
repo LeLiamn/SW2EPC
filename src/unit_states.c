@@ -11,6 +11,7 @@
 
 #define SW2E_FILE_UNIT_STATES_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -43,7 +44,6 @@ extern short g_0040C790[][2];
 
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 #define GAME_FLAGS (*(u32 *)(g_00669D60 + 0x200))
-#define OFF(u) g_006A3A30[*(short *)((u) + 0x178)]
 /* The same through the game state object (0x00693970 + 0x100C0), as some functions address it. */
 #define OFF_GS(u) (g_00693970 + *(short *)((u) + 0x178) * 0xC0 + 0x100C0)
 extern u8 g_00693970[];
@@ -226,42 +226,32 @@ void func_001CF000(u8 *u, u8 *w)
     }
 }
 
-/* 0x001CF2A0, 0x140 bytes. Ends the duel between units `u` and `w`. */
+/* 0x001CF2A0, 0x140 bytes, matching. Ends the duel between units `u` and `w`. */
 void func_001CF2A0(u8 *u, u8 *w, int k)
 {
-    u8 *a, *b;
+    if (!SBIT(u[0x19C], 7)) {
+        u8 *a = OFF_GS(u), *b = OFF_GS(w);
 
-    if ((signed char)u[0x19C] < 0)
-        return;
-    a = OFF(u);
-    b = OFF(w);
-    if ((FL_B8(a) & 0xC) != 0)
-        b[0xA6] = 0;
-    PS2_STOREP(u8 *, (a + 0xC), 0);
-    PS2_STOREP(u8 *, (b + 0xC), 0);
-    SET_STATE(b, 1);
-    *(short *)(b + 0x78) = 0xFA;
-    if (*(int *)(b + 8) != 0) {
-        FL_BC(b) &= ~2;
+        if (FL_B8(a) & 0xC)
+            b[0xA6] = 0;
+        *(int *)(a + 0xC) = 0;
+        *(int *)(b + 0xC) = 0;
+        SET_STATE(b, 1);
+        *(short *)(b + 0x78) = 0xFA;
+        if (*(int *)(b + 8) != 0)
+            FL_BC(b) &= ~2;
         *(int *)(b + 8) = 0;
+        LIFE(b) = LIFE_SHOWN(b) = LIFE_MAX(b);
+        SET_STATE(a, 0);
+        FL_BC(a) &= 0xFFF8003F;
+        *(short *)(a + 0x78) = 0xFA;
+        if (k != 0)
+            *(u32 *)(PS2_LOADP(u8 *, (a + 0x10)) + 0x80) &= ~0x80000;
+        *(int *)(u + 0x13C) = 0;
+        v4_copy(u + 0x1D0, PS2_PTR(0x700000C0));
+        *(int *)(w + 0x13C) = 0;
+        v4_copy(w + 0x1D0, PS2_PTR(0x700000C0));
     }
-    LIFE_SHOWN(b) = LIFE_MAX(b);
-    LIFE(b) = LIFE_MAX(b);
-    SET_STATE(a, 0);
-    FL_BC(a) &= 0xFFF8003F;
-    *(short *)(a + 0x78) = 0xFA;
-    if (k != 0)
-        *(u32 *)(PS2_LOADP(u8 *, (a + 0x10)) + 0x80) &= ~0x80000;
-    *(int *)(u + 0x13C) = 0;
-    *(u32 *)(u + 0x1D0) = *(u32 *)PS2_PTR(0x700000C0);
-    *(u32 *)(u + 0x1D4) = *(u32 *)PS2_PTR(0x700000C4);
-    *(u32 *)(u + 0x1D8) = *(u32 *)PS2_PTR(0x700000C8);
-    *(u32 *)(u + 0x1DC) = *(u32 *)PS2_PTR(0x700000CC);
-    *(int *)(w + 0x13C) = 0;
-    *(u32 *)(w + 0x1D0) = *(u32 *)PS2_PTR(0x700000C0);
-    *(u32 *)(w + 0x1D4) = *(u32 *)PS2_PTR(0x700000C4);
-    *(u32 *)(w + 0x1D8) = *(u32 *)PS2_PTR(0x700000C8);
-    *(u32 *)(w + 0x1DC) = *(u32 *)PS2_PTR(0x700000CC);
 }
 
 /* 0x001CF3E0, 0x48 bytes, matching. Plays unit `u`'s voice `k`. */

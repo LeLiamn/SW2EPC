@@ -14,8 +14,14 @@ unsigned int *func_00229A40(unsigned int *, unsigned int);
 #endif
 #define SW2E_FILE_DRAW_LISTS_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+#pragma always_inline on
+#endif
+#define SW2E_ASM_OUT_LAST
 #include "sw2e_asm.h"
 #include "sw2e_protos.h"
+int func_001C7060(int k, int unit, int n, int kind, int how, int slot);
+int func_001C73A0(float *pos, unsigned int chance, float near2, float far2);
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -25,7 +31,7 @@ typedef unsigned long long u64;
 extern int g_0045D374, g_0045D378;       /* (small data) the scene kind, its argument */
 extern int g_0045D344, g_0045D34C, g_0045D354, g_0045D35C, g_0045D364, g_0045D370;
 extern int g_0072D0F0[16];               /* the lists switched on (see below) */
-extern u8 g_00408510[], g_00408530[], g_00408550[];
+extern u8 g_00408500[], g_00408510[], g_00408520[], g_00408530[], g_00408540[], g_00408550[];
 
 #define SP_INT(a) (*(int *)PS2_PTR(a))
 #define SP_PKT PS2_GETP(u32 *, 0x70000158)      /* (scratchpad) the packet pointer */
@@ -45,6 +51,56 @@ static inline Qword *put_qword(Qword *q, u64 lo, u64 hi)
     d[0] = lo;
     d[1] = hi;
     return (Qword *)(d + 2);
+}
+
+/* Packet writes (each returns the address after): two words, four, a GS register, a matrix, a
+ * quadword, the end. */
+static inline u32 *put2(u32 *p, u32 a, u32 b)
+{
+    p[0] = a;
+    p[1] = b;
+    return p + 2;
+}
+
+static inline u32 *put4(u32 *p, u32 a, u32 b, u32 c, u32 d)
+{
+    p[0] = a;
+    p[1] = b;
+    p[2] = c;
+    p[3] = d;
+    return p + 4;
+}
+
+static inline u32 *put_reg(u32 *p, u64 value, u64 reg)
+{
+    ((u64 *)p)[0] = value;
+    ((u64 *)p)[1] = reg;
+    return p + 4;
+}
+
+static inline u32 *put_matrix(u32 *p, const void *m)
+{
+    u32 *next = p + 16;
+
+    m4_copy(p, m);
+    return next;
+}
+
+static inline u32 *put_vec(u32 *p, const void *v)
+{
+    u32 *next = p + 4;
+
+    v4_copy(p, v);
+    return next;
+}
+
+static inline u32 *put_end(u32 *p)
+{
+    p[0] = 0x10000000;
+    p[1] = 0;
+    p[2] = 0;
+    p[3] = 0x14000000;
+    return p + 4;
 }
 
 void func_002EAB50(void);
@@ -345,21 +401,22 @@ extern u8 *g_006D3370[5];
 extern u8 g_006D3390[0x240];             /* a camera copy */
 extern u8 g_006D35D0[];
 extern int g_0045D348, g_0045D350, g_0045D358, g_0045D360, g_0045D368, g_0045D36C;
-extern struct { int c; float a, b; } g_0045CD40[6];
+/* (small data) the fades of the six kinds of objects: a value and two times each. */
+extern u32 g_0045CD40, g_0045CD4C, g_0045CD58, g_0045CD64, g_0045CD70, g_0045CD7C;
+extern float g_0045CD44, g_0045CD50, g_0045CD5C, g_0045CD68, g_0045CD74, g_0045CD80;
+extern float g_0045CD48, g_0045CD54, g_0045CD60, g_0045CD6C, g_0045CD78, g_0045CD84;
 extern u8 g_00728250[], g_00724C50[], g_00722A50[], g_0070DA50[], g_006D4DE0[], g_006D35E0[];
 extern u8 g_0072CEB0[2][0x120];
 
 #define SP_BUF SP_INT(0x70000150)
 #define LIST(l) (g_0072D130 + (l) * 0x350)
 #define HEAD(l, o) PS2_LOADP(u8 *, (LIST(l) + (o)))
-#define HEAD_SET(l, o, v) PS2_STOREP(u8 *, (LIST(l) + (o)), v)
 #define NEXT(p, o) PS2_LOADP(u8 *, ((p) + (o)))
 #define NEXT_SET(p, o, v) PS2_STOREP(u8 *, ((p) + (o)), v)
 #define FL34(p) (*(u32 *)((p) + 0x34))
 #define FL38(p) (*(u32 *)((p) + 0x38))
 #define GAME_FLAGS (*(u32 *)(g_00669D60 + 0x200))
 
-typedef struct { u32 v[16]; } Mat16;
 
 /* Draws with a copy of the camera (field of view 15 degrees). */
 #define TEMP_CAMERA_BEGIN() do {                                        \
@@ -400,43 +457,30 @@ void func_001C9AC0(void);
 void func_001C9BB0(void);
 
 /* Copies an object's current matrices to the other buffer. */
-#define KEEP_MATRICES(o) (*(Mat16 *)((o) + (SP_BUF ^ 1) * 0x50 + 0x60) =    \
-                          *(Mat16 *)((o) + SP_BUF * 0x50 + 0x60))
+static inline void KEEP_MATRICES(u8 *o)
+{
+    u8 *from = o + SP_BUF * 0x50 + 0x60;
 
-/* Adds object `o` to the current list's chain of new objects. */
-#define LINK_NEW(o) do {                                                \
-    u8 *l_ = LIST(SP_LIST);                                             \
-    NEXT_SET(PS2_LOADP(u8 *, (l_ + 0x344)), 0x11C, (o));                            \
-    NEXT_SET(o, 0x118, PS2_LOADP(u8 *, (l_ + 0x344)));                              \
-    PS2_STOREP(u8 *, (l_ + 0x344), (o));                                         \
-    NEXT_SET(o, 0x11C, 0);                                                 \
+    m4_copy(o + (SP_BUF ^ 1) * 0x50 + 0x60, from);
+}
+
+/* Adds object `o` to list `l`'s chain of new objects. */
+#define LINK_NEW(l, o) do {                                             \
+    NEXT_SET(PS2_LOADP(u8 *, (l) + 0x344), 0x11C, (o));                 \
+    NEXT_SET(o, 0x118, PS2_LOADP(u8 *, (l) + 0x344));                   \
+    PS2_STOREP(u8 *, (l) + 0x344, (o));                                 \
+    NEXT_SET(o, 0x11C, 0);                                              \
 } while (0)
 
 u8 *func_001CB320(void);
+u8 *func_001CB4C0(void);
+extern u8 g_0074B868[][0x70];            /* the actors' effect slots (+0x50 the 8 objects) */
 
-/* The matrix of rotation `rot` and position `pos` (VU0 micro subroutine 0x50) into m. */
-#ifdef SW2E_PC
-#include "sw2e_pc.h"
-#define EFF_MATRIX(m, rot, pos) sw2e_vu0_matrix((float *)(m), (const float *)(rot), (const float *)(pos))
-#else
-#define EFF_MATRIX(m, rot, pos)                                         \
-    __asm__ volatile("lqc2 $vf1, 0(%1)\n"                               \
-                     "lqc2 $vf2, 0(%2)\n"                               \
-                     "vcallms 0x50\n"                                   \
-                     "qmfc2.i $9, $vf1\n"                               \
-                     "sqc2 $vf16, 0x00(%0)\n"                           \
-                     "sqc2 $vf17, 0x10(%0)\n"                           \
-                     "sqc2 $vf18, 0x20(%0)\n"                           \
-                     "sqc2 $vf19, 0x30(%0)\n"                           \
-                     : : "r"(m), "r"(rot), "r"(pos) : "$9", "memory")
-#endif
 
-/* 0x001C7560, 0xBC bytes. Starts object `o` with model file `k`: its fields cleared (scale +0x2C
+/* 0x001C7560, 0xBC bytes, matching. Starts object `o` with model file `k`: its fields cleared (scale +0x2C
  * 1, +0x38 / +0x40 1), and with `ident` its two matrices (+0x60, +0xB0) unit. */
-void func_001C7560(int k, u8 *o, u32 ident)
+static void func_001C7560(int k, u8 *o, u32 ident)
 {
-    int i;
-
     *(u32 *)(o + 0x28) = 0;
     *(u32 *)(o + 0x20) = *(u32 *)((u8 *)g_0072C870 + k * 4);   /* (its address as stored) */
     *(int *)(o + 0x24) = k;
@@ -446,31 +490,99 @@ void func_001C7560(int k, u8 *o, u32 ident)
     *(u32 *)(o + 0x48) = 0;
     *(u32 *)(o + 0x4C) = 0;
     *(u32 *)(o + 0x38) = 1;
-    for (i = 0; i < 8; i++)
-        ((u32 *)o)[i] = 0;
+    ((u32 *)o)[0] = 0;
+    ((u32 *)o)[1] = 0;
+    ((u32 *)o)[2] = 0;
+    ((u32 *)o)[3] = 0;
+    ((u32 *)o)[4] = 0;
+    ((u32 *)o)[5] = 0;
+    ((u32 *)o)[6] = 0;
+    ((u32 *)o)[7] = 0;
     if (ident != 0) {
-        for (i = 0; i < 16; i++) {
-            ((float *)(o + 0x60))[i] = (i % 5) == 0 ? 1.0f : 0.0f;
-            ((float *)(o + 0xB0))[i] = (i % 5) == 0 ? 1.0f : 0.0f;
-        }
+        m4_unit(o + 0x60);
+        m4_unit(o + 0xB0);
     }
 }
 
-/* 0x001C7DB0, 0x17C bytes. A new object of model file `k` placed by matrix `m` (lowered 100 with
+/* 0x001C7060, 0x290 bytes, matching. A new list object (list 0x348, 0x001CB4C0) with model file `k` for unit
+ * `u` or node `n`; `kind` and flags `how`. With `slot` it also takes one of the unit's 8 places
+ * (0x0074B868, rows of 0x70), unless one already holds a live object of the same model and kind.
+ * Answers the object or 0. */
+int func_001C7060(int k, int unit, int n, int kind, int how, int slot)
+{
+    u8 *u = (u8 *)PS2_PTR(unit);
+    u8 *l = LIST(SP_LIST);
+    u8 *o = 0;
+    int ok = 1;
+
+    if ((u32)kind < 0x2E && g_0072C870[k] != 0) {
+        if (slot != 0 && u != 0)
+            ok = func_00240420(u[0x14E]);
+        if (u != 0) {
+            if (*(u32 *)(u + 0x11C) == 0)
+                ok = 0;
+        } else if (n == 0) {
+            ok = 0;
+        }
+        if (ok != 0) {
+            if (u != 0 && slot != 0) {
+                ps2ptr *p = (ps2ptr *)g_0074B868[u[0x14E]];
+                u32 i;
+
+                for (i = 0; i < 8; i++) {
+                    u8 *a = (u8 *)PS2_PTR(p[i + 0x14]);
+
+                    if (a != 0 && *(int *)(a + 0xF8) == kind && *(int *)(a + 0x24) == k
+                        && (FL38(a) & 0xC) == 0) {
+                        int ends = (FL34(a) & 0x400) || (FL34(a) & 0x800);
+
+                        if (!ends)
+                            ok = 0;
+                    }
+                }
+            }
+            o = 0;
+            if (ok == 0)
+                goto done;
+            o = func_001CB4C0();
+            if (o != 0) {
+                PS2_STOREP(u8 *, o + 0xF0, u);
+                *(int *)(o + 0xF4) = n;
+                *(u32 *)(o + 0xF8) = kind;
+                *(int *)(o + 0xFC) = slot;
+                FL34(o) = how;
+                func_001C7560(k, o, how & 0x10);
+                if (how & 0x4000) {
+                    *(u32 *)(o + 0x3C) = -1;
+                    FL34(o) &= ~0x4000;
+                }
+                func_001C66C0(o);
+                KEEP_MATRICES(o);
+                NEXT_SET(NEXT(l, 0x348), 0x10C, o);
+                NEXT_SET(o, 0x108, NEXT(l, 0x348));
+                PS2_STOREP(u8 *, l + 0x348, o);
+                *(u32 *)(o + 0x10C) = 0;
+                if (slot != 0)
+                    func_00240450(u[0x14E], o);
+            }
+        }
+    }
+done:
+    return PS2_ADDR(o);
+}
+
+/* 0x001C7DB0, 0x17C bytes, matching. A new object of model file `k` placed by matrix `m` (lowered 100 with
  * flag 0x20000), flags `f`: linked at the head of the current list's chain (+0x340, links +0xF0 /
  * +0xF4). The object when `f` has bit 0, else 0. */
 u8 *func_001C7DB0(int k, float *m, u32 f)
 {
-    u8 *o = 0, *l;
-    int i;
+    u8 *l = LIST(SP_LIST), *o = 0;
 
     if (m != 0 && g_0072C870[k] != 0 && (o = func_001CB320()) != 0) {
         if ((f & 0x20000) != 0)
-            m[0xD] = m[0xD] - 100.0f;
-        for (i = 0; i < 16; i++) {
-            ((float *)(o + 0x60))[i] = m[i];
-            ((float *)(o + 0xB0))[i] = m[i];
-        }
+            m[0xD] = m[0xD] + -100.0f;
+        m4_copy(o + 0x60, m);
+        m4_copy(o + 0xB0, m);
         *(u32 *)(o + 0x34) = f;
         *(u32 *)(o + 0x100) = 0xFF;
         *(u32 *)(o + 0x104) = 0;
@@ -480,109 +592,112 @@ u8 *func_001C7DB0(int k, float *m, u32 f)
             *(int *)(o + 0x3C) = -1;
             *(u32 *)(o + 0x34) &= ~0x4000u;
         }
-        l = LIST(SP_LIST);
         NEXT_SET(PS2_LOADP(u8 *, l + 0x340), 0xF4, o);
         NEXT_SET(o, 0xF0, PS2_LOADP(u8 *, l + 0x340));
         PS2_STOREP(u8 *, l + 0x340, o);
         NEXT_SET(o, 0xF4, 0);
     }
-    if ((f & 1) == 0)
-        return 0;
+    if ((f & 1) == 0 && o != 0)
+        o = 0;
     return o;
 }
 
-/* 0x001C7F30, 0x90 bytes. The same placed at `pos` (with rotation `rot` when given). */
+/* 0x001C7F30, 0x90 bytes, matching. The same placed at `pos` (with rotation `rot` when given). */
 u8 *func_001C7F30(int k, float *pos, float *rot, u32 f)
 {
+    u8 *o = 0;
     float m[16];
-    int i;
 
-    if (pos == 0)
-        return 0;
-    if (rot == 0) {
-        const float *s = (const float *)PS2_PTR(0x70000000);
-
-        for (i = 0; i < 12; i++)
-            m[i] = s[i];
-        for (i = 0; i < 4; i++)
-            m[12 + i] = s[12 + i] + pos[i];
-    } else {
-        EFF_MATRIX(m, rot, pos);
+    if (pos != 0) {
+        if (rot == 0)
+            m4_move(m, PS2_PTR(0x70000000), pos);
+        else
+            m4_rot_pos(m, rot, pos);
+        o = func_001C7DB0(k, m, f);
     }
-    return func_001C7DB0(k, m, f);
+    return o;
 }
 
-/* 0x001C8340, 0x170 bytes. A new object drawing model `m` of file `k` (part `a`). */
+/* 0x001C8340, 0x170 bytes, matching. A new object drawing model `m` of file `k` (part `a`). */
 u8 *func_001C8340(int k, u8 *m, int a, u32 f)
 {
-    u8 *o = 0;
+    u8 *l = LIST(SP_LIST), *o = 0;
 
-    if (m != 0 && g_0072C870[k] != 0 && (o = func_001CB3F0()) != 0) {
-        PS2_STOREP(u8 *, (o + 0xF0), m);
-        *(int *)(o + 0xF4) = a;
-        *(int *)(o + 0xF8) = 0;
-        *(int *)(o + 0x110) = 0x40;
-        *(int *)(o + 0x114) = 0x40;
-        FL34(o) = f;
-        func_001C7560(k, o, f & 0x10);
-        if ((f & 0x4000) != 0) {
-            *(int *)(o + 0x3C) = -1;
-            FL34(o) &= ~0x4000;
+    if (m != 0 && g_0072C870[k] != 0) {
+        o = func_001CB3F0();
+        if (o != 0) {
+            PS2_STOREP(u8 *, (o + 0xF0), m);
+            *(int *)(o + 0xF4) = a;
+            *(int *)(o + 0xF8) = 0;
+            *(int *)(o + 0x110) = 0x40;
+            *(int *)(o + 0x114) = 0x40;
+            FL34(o) = f;
+            func_001C7560(k, o, f & 0x10);
+            if ((f & 0x4000) != 0) {
+                *(int *)(o + 0x3C) = -1;
+                FL34(o) &= ~0x4000;
+            }
+            func_001C6010(o);
+            KEEP_MATRICES(o);
+            LINK_NEW(l, o);
         }
-        func_001C6010(o);
-        KEEP_MATRICES(o);
-        LINK_NEW(o);
     }
     return o;
 }
 
-/* 0x001C84B0, 0x170 bytes. The same with the other part field. */
+/* 0x001C84B0, 0x170 bytes, matching. The same with the other part field. */
 u8 *func_001C84B0(int k, u8 *m, int a, u32 f)
 {
-    u8 *o = 0;
+    u8 *l = LIST(SP_LIST), *o = 0;
 
-    if (m != 0 && g_0072C870[k] != 0 && (o = func_001CB3F0()) != 0) {
-        PS2_STOREP(u8 *, (o + 0xF0), m);
-        *(int *)(o + 0xF4) = 0;
-        *(int *)(o + 0xF8) = a;
-        *(int *)(o + 0x110) = 0x40;
-        *(int *)(o + 0x114) = 0x40;
-        FL34(o) = f;
-        func_001C7560(k, o, f & 0x10);
-        if ((f & 0x4000) != 0) {
-            *(int *)(o + 0x3C) = -1;
-            FL34(o) &= ~0x4000;
+    if (m != 0 && g_0072C870[k] != 0) {
+        o = func_001CB3F0();
+        if (o != 0) {
+            PS2_STOREP(u8 *, (o + 0xF0), m);
+            *(int *)(o + 0xF4) = 0;
+            *(int *)(o + 0xF8) = a;
+            *(int *)(o + 0x110) = 0x40;
+            *(int *)(o + 0x114) = 0x40;
+            FL34(o) = f;
+            func_001C7560(k, o, f & 0x10);
+            if ((f & 0x4000) != 0) {
+                *(int *)(o + 0x3C) = -1;
+                FL34(o) &= ~0x4000;
+            }
+            func_001C6010(o);
+            KEEP_MATRICES(o);
+            LINK_NEW(l, o);
         }
-        func_001C6010(o);
-        KEEP_MATRICES(o);
-        LINK_NEW(o);
     }
     return o;
 }
 
-/* 0x001C8620, 0x158 bytes. Sets up the caller's object `o` (or, already set up, drops it). */
+/* 0x001C8620, 0x158 bytes, matching. Sets up the caller's object `o` (or, already set up, drops it). */
 void func_001C8620(u8 *o, int k, u8 *m, int a, u32 f)
 {
-    if (*(int *)(o + 0xFC) != 0) {
-        FL38(o) |= 8;
-        return;
-    }
-    if (m != 0 && g_0072C870[k] != 0 && o != 0) {
-        *(int *)(o + 0xFC) = 1;
-        PS2_STOREP(u8 *, (o + 0xF0), m);
-        *(int *)(o + 0xF4) = a;
-        *(int *)(o + 0xF8) = 0;
-        *(int *)(o + 0x110) = 0x40;
-        *(int *)(o + 0x114) = 0x40;
-        FL34(o) = f | 0x8000000;
-        func_001C7560(k, o, f & 0x10);
-        if ((f & 0x4000) != 0) {
-            *(int *)(o + 0x3C) = -1;
-            FL34(o) &= ~0x4000;
+    u8 *l = LIST(SP_LIST);
+
+    if (*(int *)(o + 0xFC) == 0) {
+        f |= 0x8000000;
+        if (m != 0 && g_0072C870[k] != 0 && o != 0) {
+            *(int *)(o + 0xFC) = 1;
+            PS2_STOREP(u8 *, (o + 0xF0), m);
+            *(int *)(o + 0xF4) = a;
+            *(int *)(o + 0xF8) = 0;
+            *(int *)(o + 0x110) = 0x40;
+            *(int *)(o + 0x114) = 0x40;
+            FL34(o) = f;
+            func_001C7560(k, o, f & 0x10);
+            if ((f & 0x4000) != 0) {
+                *(int *)(o + 0x3C) = -1;
+                FL34(o) &= ~0x4000;
+            }
+            func_001C6010(o);
+            KEEP_MATRICES(o);
+            LINK_NEW(l, o);
         }
-        func_001C6010(o);
-        KEEP_MATRICES(o);
-        LINK_NEW(o);
+    } else {
+        FL38(o) |= 8;
     }
 }
 
@@ -726,24 +841,28 @@ void func_001C8A00(void)
     SP_LIST = 0;
 }
 
-/* 0x001C8BE0, 0x108 bytes. */
+/* 0x001C8BE0, 0x108 bytes, matching. */
 int func_001C8BE0(int k, int x)
 {
-    if (k < 6) {
-        if (k == 0)
-            return func_001C73A0(g_0045CD40[0].a, g_0045CD40[0].b, (float *)PS2_PTR(x), g_0045CD40[0].c);
-        if (k == 5)
-            return func_001C73A0(g_0045CD40[5].a, g_0045CD40[5].b, (float *)PS2_PTR(x), g_0045CD40[5].c);
-    }
+    if (k >= 6)
+        return 1;
+    if (k == 0)
+        return func_001C73A0((float *)PS2_PTR(x), g_0045CD40, g_0045CD44, g_0045CD48);
+    if (k == 5)
+        return func_001C73A0((float *)PS2_PTR(x), g_0045CD7C, g_0045CD80, g_0045CD84);
     if (k == 1)
-        return func_001C73A0(g_0045CD40[1].a, g_0045CD40[1].b, (float *)PS2_PTR(x), g_0045CD40[1].c);
+        return func_001C73A0((float *)PS2_PTR(x), g_0045CD4C, g_0045CD50, g_0045CD54);
     if (k == 4)
-        return func_001C73A0(g_0045CD40[4].a, g_0045CD40[4].b, (float *)PS2_PTR(x), g_0045CD40[4].c);
+        return func_001C73A0((float *)PS2_PTR(x), g_0045CD70, g_0045CD74, g_0045CD78);
     if (k == 2)
-        return func_001C73A0(g_0045CD40[2].a, g_0045CD40[2].b, (float *)PS2_PTR(x), g_0045CD40[2].c);
-    if (k == 3)
-        return func_001C73A0(g_0045CD40[3].a, g_0045CD40[3].b, (float *)PS2_PTR(x), g_0045CD40[3].c);
-    return 1;
+        return func_001C73A0((float *)PS2_PTR(x), g_0045CD58, g_0045CD5C, g_0045CD60);
+    {
+        int r = 1;
+
+        if (k == 3)
+            r = func_001C73A0((float *)PS2_PTR(x), g_0045CD64, g_0045CD68, g_0045CD6C);
+        return r;
+    }
 }
 
 /* 0x001C8ED0, 0x188 bytes, matching. Drops the objects belonging to side `s`. */
@@ -1065,21 +1184,21 @@ void func_001CA410(int a)
     func_001C9A90();
 }
 
-/* 0x001CA620, 0xF4 bytes. Draws the current list's objects. */
+/* 0x001CA620, 0xF4 bytes, matching. Draws the current list's objects. */
 void func_001CA620(void)
 {
     u32 *p = SP_PKT;
-    u8 *o;
+    u8 *l = LIST(SP_LIST), *o;
 
-    for (o = HEAD(SP_LIST, 0xF4); o != 0; o = NEXT(o, 0xF4)) {
+    for (o = NEXT(l, 0xF4); o != 0; o = NEXT(o, 0xF4)) {
         if ((FL34(o) & 0x20000000) == 0)
             p = func_001CA720(p, o, 0);
     }
-    for (o = HEAD(SP_LIST, 0x22C); o != 0; o = NEXT(o, 0x11C)) {
+    for (o = NEXT(l, 0x22C); o != 0; o = NEXT(o, 0x11C)) {
         if ((FL34(o) & 0x20000000) == 0)
             p = func_001CA720(p, o, *(int *)(o + 0xF4));
     }
-    for (o = HEAD(SP_LIST, 0x33C); o != 0; o = NEXT(o, 0x10C))
+    for (o = NEXT(l, 0x33C); o != 0; o = NEXT(o, 0x10C))
         p = func_001CA720(p, o, 0);
     SP_PKT_SET(p);
 }
@@ -1252,7 +1371,7 @@ void func_001CB810(u8 *p, int k)
 }
 
 /* 0x001CB880, 0xE8 bytes, matching. The size in qwords of a `w` x `h` image of GS pixel format `f`. */
-int func_001CB880(int f, int w, int h)
+static int func_001CB880(int f, int w, int h)
 {
     int n = 0;
 
@@ -1321,15 +1440,13 @@ extern int g_00426230[0x11], g_00426280[0x3F];
 extern u8 g_004261C0[0x6F];
 extern u64 g_0040C3F0[0x6F];             /* TEX0 values */
 extern ps2ptr g_0072C760[0x3F];         /* u8 *: the model textures */
-extern u8 *g_0072C82C[0x11];
+extern u8 *g_0072C860[4];
 extern u8 g_00426420[], g_00426560[], g_00426580[], g_00426380[], g_004263F0[];
 extern u8 g_003FCEB0[], g_003FFF70[], g_003FF550[], g_00400280[];
-extern u32 g_0040C770[4], g_0040C780[4];
+
 extern u32 g_007302E0[0x1C];
-extern u8 g_006A3A30[][0xC0];
 extern u8 g_00693970[];                 /* the game state: the officers at +0x100C0 */
 
-#define TEX_SIZE(k, n) ((int)(k) < (n) ? g_00426230[k] : 0x169)
 
 #pragma push
 #pragma opt_unroll_loops on
@@ -1443,7 +1560,7 @@ static u32 *func_001CC220(u32 *p, int k)
         if (b != 0x11) {
             t = 0;
             if (b >= 0xD && b < 0x11)
-                t = g_0072C82C[b];
+                t = g_0072C860[b - 0xD];
             v = (int)func_00106F40(t);
             s = (v == 0x100 ? 8LL : 7LL) << 0x1E;
             p[0] = 0x10000002;
@@ -1521,21 +1638,9 @@ static u32 *func_001CC450(u32 *p, u32 f)
     return p;
 }
 
-/* 0x001CC500, 0x7C bytes. The shadow matrices block (scratchpad matrix, then `a` and `b`). */
-#ifdef SW2E_PC
-typedef struct { u32 w[16]; } ShMat;
-typedef struct { u32 w[4]; } ShVec;
-#else
-typedef struct { u32 w[16]; } __attribute__((aligned(16))) ShMat;
-typedef struct { u32 w[4]; } __attribute__((aligned(16))) ShVec;
-#endif
-/* The block's words, each its own symbol in the original. */
-extern u32 g_007302E4[];
-extern u32 g_007302E8[];
-extern u32 g_007302EC[];
-extern ShMat g_007302F0[];
-extern ShVec g_00730330[];
-extern ShVec g_00730340[];
+/* 0x001CC500, 0x7C bytes, matching. The shadow matrices block (scratchpad matrix, then `a` and `b`). */
+extern u32 g_007302E4[], g_007302E8[], g_007302EC[];   /* (each its own symbol) */
+extern u32 g_007302F0[], g_00730330[], g_00730340[];
 
 void func_001CC500(u32 *a, u32 *b)
 {
@@ -1543,85 +1648,71 @@ void func_001CC500(u32 *a, u32 *b)
     g_007302E4[0] = 0;
     g_007302E8[0] = 0x11000000;
     g_007302EC[0] = 0x6C060000;
-    *(ShMat *)PS2_PTR(0x007302F0) = *(ShMat *)PS2_PTR(0x70000000);
-    v4_copy(PS2_PTR(0x00730330), a);
-    v4_copy(PS2_PTR(0x00730340), b);
+    m4_copy(g_007302F0, PS2_PTR(0x70000000));
+    v4_copy(g_00730330, a);
+    v4_copy(g_00730340, b);
 }
 
-#define CAM_COPY(p, o, n) do {                                          \
-    int k_;                                                             \
-    for (k_ = 0; k_ < (n); k_++)                                        \
-        (p)[k_] = *(u32 *)(g_0045D2C0 + (o) + k_ * 4);                  \
+/* Four floats copied to and from the stack in one piece. */
+#ifdef SW2E_PC
+typedef struct { float x, y, z, w; } Vec4;
+#else
+typedef struct { float x, y, z, w; } __attribute__((aligned(16))) Vec4;
+#endif
+
+#define VEC_SET(v, a) do {                                              \
+    (v).x = (a).x; (v).y = (a).y; (v).z = (a).z; (v).w = (a).w;         \
 } while (0)
 
-#define QCOPY(p, s) do {                                                \
-    (p)[0] = (s)[0]; (p)[1] = (s)[1]; (p)[2] = (s)[2]; (p)[3] = (s)[3];  \
-} while (0)
-
-#define PACKET_END(p) do {                                              \
-    (p)[0] = 0x10000000; (p)[1] = 0; (p)[2] = 0; (p)[3] = 0x14000000;   \
-} while (0)
-
-/* 0x001CC580, 0x140 bytes. The shadow pass's microcode and camera block. */
+/* 0x001CC580, 0x140 bytes, matching. The shadow pass's microcode and camera block. */
 u32 *func_001CC580(u32 *p, u8 *a, u8 *b, u8 *c)
 {
-    p[0] = 0x50000000;
-    p[1] = (u32)PS2_ADDR(g_003FCEB0);
-    p[2] = 0x11000000;
-    p[3] = 0;
-    p[4] = 0x30000007;
-    p[5] = (u32)PS2_ADDR(g_007302E0);
-    p[6] = 0;
-    p[7] = 0;
-    p[8] = 0x1000000D;
-    p[9] = 0;
-    p[10] = 0x11000000;
-    p[11] = 0x6C0D0006;
-    CAM_COPY(p + 0xC, 0x100, 16);
-    CAM_COPY(p + 0x1C, 0xC0, 16);
-    CAM_COPY(p + 0x2C, 0x1C0, 4);
-    CAM_COPY(p + 0x30, 0x1D0, 4);
-    QCOPY(p + 0x34, (u32 *)a);
-    QCOPY(p + 0x38, (u32 *)b);
-    QCOPY(p + 0x3C, (u32 *)c);
-    PACKET_END(p + 0x40);
-    return p + 0x44;
+    p = put2(p, 0x50000000, (u32)PS2_ADDR(g_003FCEB0));
+    p = put2(p, 0x11000000, 0);
+    p = put2(p, 0x30000007, (u32)PS2_ADDR(g_007302E0));
+    p = put2(p, 0, 0);
+    p = put2(p, 0x1000000D, 0);
+    p = put2(p, 0x11000000, 0x6C0D0006);
+    p = put_matrix(p, g_0045D2C0 + 0x100);
+    p = put_matrix(p, g_0045D2C0 + 0xC0);
+    p = put_vec(p, g_0045D2C0 + 0x1C0);
+    p = put_vec(p, g_0045D2C0 + 0x1D0);
+    p = put_vec(p, a);
+    p = put_vec(p, b);
+    p = put_vec(p, c);
+    return put_end(p);
 }
 
-/* 0x001CC880, 0xEC bytes. Another pass's microcode and camera block. */
+/* 0x001CC880, 0xEC bytes, matching. Another pass's microcode and camera block. */
 u32 *func_001CC880(u32 *p, u8 *a, u8 *b, u8 *c)
 {
-    p[0] = 0x50000000;
-    p[1] = (u32)PS2_ADDR(g_003FFF70);
-    p[2] = 0x11000000;
-    p[3] = 0;
-    p[4] = 0x1000000B;
-    p[5] = 0;
-    p[6] = 0x11000000;
-    p[7] = 0x6C0B0000;
-    CAM_COPY(p + 8, 0x100, 16);
-    CAM_COPY(p + 0x18, 0x140, 16);
-    QCOPY(p + 0x28, (u32 *)a);
-    QCOPY(p + 0x2C, (u32 *)b);
-    QCOPY(p + 0x30, (u32 *)c);
-    PACKET_END(p + 0x34);
-    return p + 0x38;
+    p = put2(p, 0x50000000, (u32)PS2_ADDR(g_003FFF70));
+    p = put2(p, 0x11000000, 0);
+    p = put2(p, 0x1000000B, 0);
+    p = put2(p, 0x11000000, 0x6C0B0000);
+    p = put_matrix(p, g_0045D2C0 + 0x100);
+    p = put_matrix(p, g_0045D2C0 + 0x140);
+    p = put_vec(p, a);
+    p = put_vec(p, b);
+    p = put_vec(p, c);
+    return put_end(p);
 }
+
+extern const Vec4 g_0040C770, g_0040C780;
 
 /* 0x001CC9C0, 0xCC bytes. */
 u32 *func_001CC9C0(u32 *p)
 {
-    p[0] = 0x50000000;
-    p[1] = (u32)PS2_ADDR(g_003FF550);
-    p[2] = 0x11000000;
-    p[3] = 0;
-    p[4] = 0x10000001;
-    p[5] = 0;
-    p[6] = 0x11000000;
-    p[7] = 0x6C010000;
-    QCOPY(p + 8, g_0040C770);
-    PACKET_END(p + 0xC);
-    return p + 0x10;
+    Vec4 v = g_0040C770;
+
+    VEC_SET(v, g_0040C770);
+    p = put2(p, 0x50000000, (u32)PS2_ADDR(g_003FF550));
+    p = put2(p, 0x11000000, 0);
+    p = put2(p, 0x10000001, 0);
+    p = put2(p, 0x11000000, 0x6C010000);
+    VEC_SET(v, g_0040C770);
+    p = put_vec(p, &v);
+    return put_end(p);
 }
 
 /* 0x001CCA90, 0x2C bytes, matching. Sends mesh buffer `m`. */
@@ -1648,17 +1739,16 @@ u32 *func_001CCAC0(u32 *p)
 /* 0x001CCAE0, 0xCC bytes. */
 u32 *func_001CCAE0(u32 *p)
 {
-    p[0] = 0x50000000;
-    p[1] = (u32)PS2_ADDR(g_00400280);
-    p[2] = 0x11000000;
-    p[3] = 0;
-    p[4] = 0x10000001;
-    p[5] = 0;
-    p[6] = 0x11000000;
-    p[7] = 0x6C010000;
-    QCOPY(p + 8, g_0040C780);
-    PACKET_END(p + 0xC);
-    return p + 0x10;
+    Vec4 v = g_0040C780;
+
+    VEC_SET(v, g_0040C780);
+    p = put2(p, 0x50000000, (u32)PS2_ADDR(g_00400280));
+    p = put2(p, 0x11000000, 0);
+    p = put2(p, 0x10000001, 0);
+    p = put2(p, 0x11000000, 0x6C010000);
+    VEC_SET(v, g_0040C780);
+    p = put_vec(p, &v);
+    return put_end(p);
 }
 
 /* 0x001CCBB0, 0x2C bytes, matching. */
@@ -1745,234 +1835,197 @@ void func_001CCFA0(u8 *u)
 
 float sqrtf(float x);
 
-/* `v` scaled to length 1 into `o` (w 0). */
-static void dl_unit(float *o, const float *v)
-{
-    float q = 1.0f / SW2E_NZ(sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
-
-    o[0] = v[0] * q;
-    o[1] = v[1] * q;
-    o[2] = v[2] * q;
-    o[3] = 0.0f;
-}
-
-/* a x b into o (w 0). */
-static void dl_cross(float *o, const float *a, const float *b)
-{
-    o[0] = a[1] * b[2] - b[1] * a[2];
-    o[1] = a[2] * b[0] - b[2] * a[0];
-    o[2] = a[0] * b[1] - b[0] * a[1];
-    o[3] = 0.0f;
-}
-
-/* 0x001C9070, 0x1E4 bytes. The camera's billboard axes for the draw lists (0x00408500..):
+/* 0x001C9070, 0x1E4 bytes, matching. The camera's billboard axes for the draw lists (0x00408500..):
  * the look f (+0x1C0 to +0x1D0) against the up 0x00408540: +0x50 f, +0x30 f x up, +0x00
  * (f x up) x f, +0x20 up x f, +0x10 (up x f) x f, all of length 1; then 0x00200360 on the
  * table 0x006D35D0. */
 void func_001C9070(void)
 {
-    float *t = (float *)PS2_PTR(0x00408500), *up = t + 0x10, f[4], a[4], b[4], c[4], d[4];
-    int i;
+    u8 *a = g_00408530, *up = g_00408540, *f = g_00408550;
 
-    for (i = 0; i < 4; i++)
-        f[i] = ((float *)(g_0045D2C0 + 0x1D0))[i] - ((float *)(g_0045D2C0 + 0x1C0))[i];
-    dl_cross(a, f, up);
-    dl_cross(b, a, f);
-    dl_cross(c, up, f);
-    dl_cross(d, c, f);
-    dl_unit(t + 0x14, f);
-    dl_unit(t + 0xC, a);
-    dl_unit(t + 8, c);
-    dl_unit(t, b);
-    dl_unit(t + 4, d);
-    func_00200360((float *)PS2_PTR(0x006D35D0));
+    v4_sub(f, g_0045D2C0 + 0x1D0, g_0045D2C0 + 0x1C0);
+    v4_cross(a, f, up);
+    v4_cross(g_00408500, a, f);
+    v4_cross(g_00408520, up, f);
+    v4_cross(g_00408510, g_00408520, f);
+    v4_normal(f, f);
+    v4_normal(a, a);
+    v4_normal(g_00408520, g_00408520);
+    v4_normal(g_00408500, g_00408500);
+    v4_normal(g_00408510, g_00408510);
+    func_00200360((float *)g_006D35D0);
 }
 
-/* 0x001CC6C0, 0xF8 bytes. The fog value (x 16) of point `pos` for objects of flags `f`: 0xFF0
+/* 0x001CC6C0, 0xF8 bytes, matching. The fog value (x 16) of point `pos` for objects of flags `f`: 0xFF0
  * (flag 0x80000), 0xB00 (flag 0x1000000), else by 0x001BE7C0 from its depth in the camera
  * (matrix +0; flag 0x4000000: the depth beyond 4000 before the divide by w is skipped) and the
  * camera's fog +0x23C. */
 int func_001CC6C0(u32 f, const float *pos)
 {
-    float *m = (float *)g_0045D2C0, p[4], z;
-    int i;
+    float p[4], z, fog;
+    u8 *cam;
 
     if ((f & 0x80000) != 0)
         return 0xFF0;
     if ((f & 0x1000000) != 0)
         return 0xB00;
-    for (i = 0; i < 4; i++)
-        p[i] = m[i] * pos[0] + m[4 + i] * pos[1] + m[8 + i] * pos[2] + m[12 + i] * pos[3];
-    if ((f & 0x4000000) == 0) {
-        z = p[2] * (1.0f / p[3]);
-    } else {
+    cam = g_0045D2C0;
+    m4_apply(p, cam, pos);
+    if ((f & 0x4000000) != 0) {
         z = p[2] - 4000.0f;
-        if (!(0.0f <= z))
-            z = 0.0f;
+        fog = *(float *)(cam + 0x23C);
+        z = func_001BE7C0(0.0f > z ? 0.0f : z, fog);
+    } else {
+        v4_div(p, p, p[3]);
+        z = func_001BE7C0(p[2], *(float *)(cam + 0x23C));
     }
-    return (int)func_001BE7C0(z, *(float *)(g_0045D2C0 + 0x23C)) << 4;
+    return (int)z << 4;
 }
 
 /* ---- One object drawn (0x001CA520-0x001CAF4C, 0x001CBFB0) ---- */
 
-float cosf(float x);
-float sinf(float x);
-u32 *func_001CAC90(float f, u32 *p, u8 *o, u32 fog);
 
-/* A turn of matrix `m`'s rows about the Z axis (VU0 micro subroutine 0x80, assumed). */
-static void dl_rot_z(float *m, float a)
-{
-    float c = cosf(a), s = sinf(a);
-    int i;
 
-    for (i = 0; i < 4; i++) {
-        float x = m[i * 4], y = m[i * 4 + 1];
-
-        m[i * 4] = x * c - y * s;
-        m[i * 4 + 1] = x * s + y * c;
-    }
-}
-
-/* 0x001CA520, 0xF4 bytes. Turns object matrix `m` (4 rows) to face the camera (billboard,
+/* 0x001CA520, 0xF4 bytes, matching. Turns object matrix `m` (4 rows) to face the camera (billboard,
  * axes 0x00408530 / 0x00408510 / 0x00408550, the scratchpad matrix's position), turned about
  * its z by the angle +8 of `a` (none: kept as it is); its position row kept. */
-void func_001CA520(float *m, u8 *a)
+static void func_001CA520(float *m, u8 *a)
 {
-    float r[16], b[16], keep[4];
-    float *t = (float *)PS2_PTR(0x00408500), *s = (float *)PS2_PTR(0x70000000);
-    int i, k;
+    float r[16], keep[4];
 
     if (a == 0)
         return;
-    for (i = 0; i < 4; i++)
-        keep[i] = m[12 + i];
-    for (i = 0; i < 16; i++)
-        r[i] = s[i];
-    dl_rot_z(r, *(float *)(a + 8));
-    for (i = 0; i < 4; i++) {
-        b[i] = t[0xC + i];
-        b[4 + i] = t[4 + i];
-        b[8 + i] = t[0x14 + i];
-        b[12 + i] = s[12 + i];
-    }
-    for (k = 0; k < 4; k++)
-        for (i = 0; i < 4; i++)
-            m[k * 4 + i] = b[i] * r[k * 4] + b[4 + i] * r[k * 4 + 1] + b[8 + i] * r[k * 4 + 2]
-                         + b[12 + i] * r[k * 4 + 3];
-    for (i = 0; i < 4; i++)
-        m[12 + i] = keep[i];
+    v4_copy(keep, m + 12);
+    m4_turn_z(r, PS2_PTR(0x70000000), *(float *)(a + 8));
+    v4_copy(m, g_00408530);
+    v4_copy(m + 4, g_00408510);
+    v4_copy(m + 8, g_00408550);
+    v4_copy(m + 12, PS2_PTR(0x70000030));
+    m4_mul(m, m, r);
+    v4_copy(m + 12, keep);
 }
 
-/* 0x001CBFB0, 0x270 bytes. A texture upload into the packet `p` (returns the address after):
+/* 0x001CBFB0, 0x270 bytes, matching. A texture upload into the packet `p` (returns the address after):
  * the image of TIM2 file `file` (0x00106F10) to GS page `dbp`, format `psm`, at (x, y), size
  * w x h (its buffer width 0x001069C0, its quadwords 0x001CB880), then its 16 x 16 CLUT to 0x1420. */
 u32 *func_001CBFB0(u32 *p, u8 *file, int dbp, int psm, int x, int y, int w, int h)
 {
-    u8 *t = func_00106F10(file), *img = t + *(u16 *)(t + 0xC);
-    u32 clut = PS2_ADDR(img + *(u32 *)(t + 8));
+    u8 *t = func_00106F10(file);
+    u8 *img = t + *(u16 *)(t + 0xC), *clut = img + *(u32 *)(t + 8);
     int bw = func_001069C0(psm, w);
     u32 q = (u32)func_001CB880(psm, w, h);
 
-    p[0] = 0x10000006;
-    p[1] = 0;
-    p[2] = 0;
-    p[3] = 0x51000006;
-    *(u64 *)(p + 4) = 0x1000000000000004ULL;
-    *(u64 *)(p + 6) = 0xE;
-    *(u64 *)(p + 8) = (u64)(long long)psm << 56 | (u64)(long long)dbp << 32 | (u64)(long long)bw << 48;
-    *(u64 *)(p + 10) = 0x50;
-    *(u64 *)(p + 12) = (u64)(long long)x << 32 | (u64)(long long)y << 48;
-    *(u64 *)(p + 14) = 0x51;
-    *(u64 *)(p + 16) = (u64)(u32)w | (u64)(long long)h << 32;
-    *(u64 *)(p + 18) = 0x52;
-    *(u64 *)(p + 20) = 0;
-    *(u64 *)(p + 22) = 0x53;
-    *(u64 *)(p + 24) = q | 0x800000000008000ULL;
-    *(u64 *)(p + 26) = 0;
-    p[28] = q | 0x30000000;
-    p[29] = PS2_ADDR(img);
-    p[30] = 0;
-    p[31] = q | 0x51000000;
-    p[32] = 0x10000006;
-    p[33] = 0;
-    p[34] = 0;
-    p[35] = 0x51000006;
-    *(u64 *)(p + 36) = 0x1000000000000004ULL;
-    *(u64 *)(p + 38) = 0xE;
-    *(u64 *)(p + 40) = 0x10142000000000ULL;
-    *(u64 *)(p + 42) = 0x50;
-    *(u64 *)(p + 44) = 0;
-    *(u64 *)(p + 46) = 0x51;
-    *(u64 *)(p + 48) = 0x1000000010ULL;
-    *(u64 *)(p + 50) = 0x52;
-    *(u64 *)(p + 52) = 0;
-    *(u64 *)(p + 54) = 0x53;
-    *(u64 *)(p + 56) = 0x800000000008040ULL;
-    *(u64 *)(p + 58) = 0;
-    p[60] = 0x30000040;
-    p[61] = clut;
-    p[62] = 0;
-    p[63] = 0x51000040;
-    return p + 64;
+    p = put4(p, 0x10000006, 0, 0, 0x51000006);
+    p = put_reg(p, 0x1000000000000004ULL, 0xE);
+    p = put_reg(p, (u64)(long long)psm << 56 | ((u64)(long long)dbp << 32 | (u64)(long long)bw << 48), 0x50);
+    p = put_reg(p, (u64)(long long)x << 32 | (u64)(long long)y << 48, 0x51);
+    p = put_reg(p, (u64)(long long)w | (u64)(long long)h << 32, 0x52);
+    p = put_reg(p, 0, 0x53);
+    p = put_reg(p, q | 0x800000000008000ULL, 0);
+    p = put4(p, q | 0x30000000, PS2_ADDR(img), 0, q | 0x51000000);
+    p = put4(p, 0x10000006, 0, 0, 0x51000006);
+    p = put_reg(p, 0x1000000000000004ULL, 0xE);
+    p = put_reg(p, 0x10142000000000ULL, 0x50);
+    p = put_reg(p, 0, 0x51);
+    p = put_reg(p, 0x1000000010ULL, 0x52);
+    p = put_reg(p, 0, 0x53);
+    p = put_reg(p, 0x800000000008040ULL, 0);
+    return put4(p, 0x30000040, PS2_ADDR(clut), 0, 0x51000040);
 }
 
-/* 0x001CAC90, 0x2B4 bytes. Object `o`'s meshes (+0x18, next +0x264) at strength `f`, fog
+typedef struct {
+    signed char b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1;
+} Bits8;
+
+/* Whether two meshes (texture, flags) cannot be in one batch. */
+static inline long long neq(u32 a, u32 b)
+{
+    return a != b;
+}
+
+static inline int mesh_differs(int ta, u32 fa, int tb, u32 fb)
+{
+    int r = neq(ta, tb) || neq(fa & 0x3FF0000, fb & 0x3FF0000);
+
+    return r || neq(fa & 0x10, fb & 0x10);
+}
+
+static inline int kind_page(int b)
+{
+    int n = 0x169;
+
+    if (b < 0x11)
+        n = g_00426230[b];
+    return n;
+}
+
+
+/* 0x001CAC90, 0x2B4 bytes, matching. Object `o`'s meshes (+0x18, next +0x264) at strength `f`, fog
  * `fog`: each mesh's texture (+0x27C) uploaded first when it is a loaded kind (0x00426070 not
  * 0x11: TIM2 file 0x0072C82C, GS page 0x00426230) with a texture flush; meshes with +0x2AC bit 0
  * only close a batch, others their texture and flags (+0x270, 0x001CCD20) and VU1 block
  * (0x001CC7C0, the player's 0x130 one); a batch is closed (0x001CC810) when the next mesh
  * differs (texture, light bits 0x3FF0000, fog bit 0x10), at the last one, or at 0x17 blocks. */
-u32 *func_001CAC90(float f, u32 *p, u8 *o, u32 fog)
+u32 *func_001CAC90(u32 *p, u8 *o, float f, u32 fog)
 {
     u8 *m;
 
     for (m = PS2_LOADP(u8 *, (o + 0x18)); m != 0; m = NEXT(m, 0x264)) {
-        u32 fl = *(u32 *)(m + 0x270);
         u8 *n = NEXT(m, 0x264);
-        int brk;
-        u8 b;
+        u32 fl = *(u32 *)(m + 0x270);
+        u8 *t;
+        int brk, b, page, w;
 
-        if ((u32)SP_COUNT < 0x17) {
-            if (n == 0)
-                brk = 1;
-            else
-                brk = *(int *)(m + 0x27C) != *(int *)(n + 0x27C)
-                      || (fl & 0x3FF0000) != (*(u32 *)(n + 0x270) & 0x3FF0000)
-                      || (fl & 0x10) != (*(u32 *)(n + 0x270) & 0x10);
-        } else {
+        if ((u32)SP_COUNT >= 0x17)
             brk = 1;
-        }
+        else if (n != 0)
+            brk = mesh_differs(*(int *)(m + 0x27C), fl, *(int *)(n + 0x27C), *(u32 *)(n + 0x270));
+        else
+            brk = 1;
         b = g_00426070[*(int *)(m + 0x27C)];
         if (b != 0x11) {
-            u8 *t = 0;
-
-            if (b > 0xC && b < 0x11)
-                t = g_0072C82C[b];
-            p = func_001CBFB0(p, t, TEX_SIZE(b, 0x11) << 5, 0x13, 0, 0, func_00106F20(t), func_00106F40(t));
-            p[0] = 0x10000002;
-            p[1] = 0;
-            p[2] = 0x13000000;
-            p[3] = 0x51000002;
-            *(u64 *)(p + 4) = 0x1000000000008001ULL;
-            *(u64 *)(p + 6) = 0xE;
-            *(u64 *)(p + 8) = 0;
-            *(u64 *)(p + 10) = 0x3F;
-            p += 12;
+            t = 0;
+            if (b >= 0xD && b < 0x11)
+                t = g_0072C860[b - 0xD];
+            page = kind_page(b);
+            w = func_00106F20(t);
+            p = func_001CBFB0(p, t, page << 5, 0x13, 0, 0, w, func_00106F40(t));
+            p = put4(p, 0x10000002, 0, 0x13000000, 0x51000002);
+            p = put_reg(p, 0x1000000000008001ULL, 0xE);
+            p = put_reg(p, 0, 0x3F);
         }
-        if ((m[0x2AC] & 1) != 0) {
-            if (brk && SP_COUNT != 0)
-                p = func_001CC810(f, p, fog);
-        } else {
+        if (!((Bits8 *)(m + 0x2AC))->b0) {
             p = func_001CCD20(p, *(int *)(m + 0x27C), fl);
             p = func_001CC7C0(p, m + SP_BUF * 0x130);
             if (brk)
+                p = func_001CC810(f, p, fog);
+        } else if (brk) {
+            if (SP_COUNT != 0)
                 p = func_001CC810(f, p, fog);
         }
     }
     return p;
 }
 
-/* 0x001CA720, 0x56C bytes. Object `o` into the packet `p` (returns the address after; `a` its
+extern u8 g_00425EF0[], g_00425F00[], g_00425F10[];
+
+/* Whether clip point `c` is outside the view (any of x, y, z beyond +-w). */
+static inline int outside(const float *c)
+{
+    float w = c[3], x = c[0], y, z;
+
+    if (x < -w || !(x <= w))
+        return 1;
+    y = c[1];
+    if (y < -w || !(y <= w))
+        return 1;
+    z = c[2];
+    if (z < -w || !(z <= w))
+        return 1;
+    return 0;
+}
+
+/* 0x001CA720, 0x56C bytes, matching. Object `o` into the packet `p` (returns the address after; `a` its
  * billboard turn for list 7, 0x001CA520): shown unless its point (+0x90 of the player's 0x50
  * block) is outside the camera's clip box (flag +0x34 bit 5 draws it anyway) or it is hidden
  * for the list's side (bit 6 side 1, bit 7 side 0; +0x38 bit 1 drawn); drawn when +0x38 has
@@ -1982,83 +2035,85 @@ u32 *func_001CAC90(float f, u32 *p, u8 *o, u32 fog)
  * and 4 also 4 copies 500 apart (x and z) of the scratchpad matrix. */
 u32 *func_001CA720(u32 *p, u8 *o, int a)
 {
-    u32 f = *(u32 *)(o + 0x34), g;
-    u8 *blk = o + SP_BUF * 0x50;
-    float *m = (float *)(g_0045D2C0 + 0x180), *pos = (float *)(blk + 0x90), c[4], fade;
-    int out, i, k;
-    u32 fog;
+    float turned[16], c[4], fade;
+    u32 f = *(u32 *)(o + 0x34);
+    float *m = (float *)(o + SP_BUF * 0x50 + 0x60);
+    u8 *clip = g_0045D2C0 + 0x180;
+    float *e = c;
+    u32 k, fog, st;
+    int out;
 
-    for (k = 0; k < 4; k++)
-        c[k] = m[k] * pos[0] + m[4 + k] * pos[1] + m[8 + k] * pos[2] + m[12 + k] * pos[3];
-    out = c[0] < -c[3] || !(c[0] <= c[3]) || c[1] < -c[3] || !(c[1] <= c[3])
-          || c[2] < -c[3] || !(c[2] <= c[3]);
-    out = out && (f & 0x20) == 0;
+    m4_apply(e, clip, m + 12);
+    if (outside(c) && (f & 0x20) == 0)
+        out = 1;
+    else
+        out = 0;
     if (((f & 0x40) != 0 && g_0045D378 == 1) || ((f & 0x80) != 0 && g_0045D378 == 0)) {
         FL38(o) &= ~2u;
     } else {
         FL38(o) |= 2;
         if (SP_LIST == 7)
-            func_001CA520((float *)(blk + 0x60), (u8 *)PS2_PTR(a));
+            func_001CA520(m, (u8 *)PS2_PTR(a));
     }
-    g = FL38(o);
-    if (out || (g & 0xC) != 0 || (g & 2) == 0)
-        return p;
-    FL38(o) = g | 1;
-    if ((g & 0x10) != 0)
-        return p;
-    if ((g & 0x20) == 0) {
-        fade = *(float *)(o + 0x2C);
-    } else {
-        float *d = (float *)PS2_PTR(0x006D35D0);
-
-        fade = d[0] * (d[3] - c[2]);
-        fade = fade < 1.0f ? fade : 1.0f;
-        fade = (fade > 0.0f ? fade : 0.0f) * *(float *)(o + 0x2C);
-    }
-    fog = func_001CC6C0(f, pos);
-    if ((f & 0x1C) == 0) {
-        p[0] = 0x30000005;
-        p[1] = PS2_ADDR(blk + 0x50);
-        p[2] = 0;
-        p[3] = 0;
-        p[4] = 0x30000001;
-        p[5] = 0x700000C0;
-        p[6] = 0x11000000;
-        p[7] = 0x6C010017;
-    } else {
-        p[0] = 0x30000001;
-        p[1] = (f & 4) != 0 ? 0x00425EF0 : (f & 8) != 0 ? 0x00425F00 : 0x00425F10;
-        p[2] = 0x11000000;
-        p[3] = 0x6C010017;
-        p[4] = 0x30000001;
-        p[5] = PS2_ADDR(pos);
-        p[6] = 0x11000000;
-        p[7] = 0x6C010016;
-    }
-    SP_COUNT = 0;
-    p = func_001CAC90(fade, p + 8, o, fog);
-    if ((f & 0x40000) != 0 && (f & 0x10) != 0) {
-        float *s = (float *)PS2_PTR(0x70000000);
-
-        for (k = 0; k < 4; k++) {
-            float r[16];
-
-            p[0] = 0x10000004;
-            p[1] = 0;
-            p[2] = 0x11000000;
-            p[3] = 0x6C040013;
-            for (i = 0; i < 16; i++)
-                r[i] = s[i];
-            r[12] = k == 0 || k == 2 ? s[12] + 500.0f : s[12] - 500.0f;
-            r[14] = k == 0 || k == 3 ? s[14] + 500.0f : s[14] - 500.0f;
-            for (i = 0; i < 16; i++)
-                ((float *)p)[4 + i] = r[i];
-            p[20] = 0x30000001;
-            p[21] = 0x700000C0;
-            p[22] = 0x11000000;
-            p[23] = 0x6C010017;
+    st = FL38(o);
+    if (!out && (st & 0xC) == 0 && (st & 2) != 0) {
+        FL38(o) = st | 1;
+        if ((st & 0x10) == 0) {
+            if ((st & 0x20) != 0) {
+                fade = ((float *)g_006D35D0)[0] * (((float *)g_006D35D0)[3] - c[2]);
+                fade = f_min(1.0f, fade);
+                fade = f_max(0.0f, fade);
+                fade *= *(float *)(o + 0x2C);
+            } else {
+                fade = *(float *)(o + 0x2C);
+            }
+            fog = func_001CC6C0(f, m + 12);
+            if ((f & 0x1C) != 0) {
+                if ((f & 4) != 0) {
+                    p = put2(p, 0x30000001, PS2_ADDR(g_00425EF0));
+                    p = put2(p, 0x11000000, 0x6C010017);
+                } else if ((f & 8) != 0) {
+                    p = put2(p, 0x30000001, PS2_ADDR(g_00425F00));
+                    p = put2(p, 0x11000000, 0x6C010017);
+                } else {
+                    p = put2(p, 0x30000001, PS2_ADDR(g_00425F10));
+                    p = put2(p, 0x11000000, 0x6C010017);
+                }
+                p = put2(p, 0x30000001, PS2_ADDR(m + 12));
+                p = put2(p, 0x11000000, 0x6C010016);
+            } else {
+                p = put2(p, 0x30000005, PS2_ADDR(o + SP_BUF * 0x50 + 0x50));
+                p = put2(p, 0, 0);
+                p = put2(p, 0x30000001, 0x700000C0);
+                p = put2(p, 0x11000000, 0x6C010017);
+            }
             SP_COUNT = 0;
-            p = func_001CAC90(fade, p + 24, o, fog);
+            p = func_001CAC90(p, o, fade, fog);
+            if ((f & 0x40000) != 0 && (f & 0x10) != 0) {
+                for (k = 0; k < 4; k++) {
+                    p = put2(p, 0x10000004, 0);
+                    p = put2(p, 0x11000000, 0x6C040013);
+                    m4_copy(turned, PS2_PTR(0x70000000));
+                    if (k == 0) {
+                        turned[12] += 500.0f;
+                        turned[14] += 500.0f;
+                    } else if (k == 1) {
+                        turned[12] -= 500.0f;
+                        turned[14] -= 500.0f;
+                    } else if (k == 2) {
+                        turned[12] += 500.0f;
+                        turned[14] -= 500.0f;
+                    } else {
+                        turned[12] -= 500.0f;
+                        turned[14] += 500.0f;
+                    }
+                    p = put_matrix(p, turned);
+                    p = put2(p, 0x30000001, 0x700000C0);
+                    p = put2(p, 0x11000000, 0x6C010017);
+                    SP_COUNT = 0;
+                    p = func_001CAC90(p, o, fade, fog);
+                }
+            }
         }
     }
     return p;

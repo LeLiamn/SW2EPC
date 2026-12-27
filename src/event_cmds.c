@@ -18,6 +18,7 @@ int func_0032F420(unsigned short);
 #define SW2E_OWN_PROTO_func_001B8800
 #endif
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -1099,32 +1100,30 @@ void func_001D73A0(u8 *e)
     func_00218710(g_00730560[0], g_00730560[1], g_00730560[2], a);
 }
 
-/* 0x001D7180, 0x1B8 bytes. Event command: the player's event camera point (0x001D7740) set to
+extern u8 g_00730DD0[0x10];               /* the event light's direction */
+extern u16 g_00410B70[][2];               /* the event sound ids (by command argument) */
+
+/* 0x001D7180, 0x1B8 bytes, matching. Event command: the player's event camera point (0x001D7740) set to
  * (x, y, z) in the event's frame (turned by its angle +0x2C, moved to its origin +0x30); flag
  * 0x20 when `s` is 0. */
 void func_001D7180(u32 *e)
 {
     u8 *p = (u8 *)e;
-    float *v = (float *)func_001D7740(g_0045D3E0), m[4][4], t[4];
-    short s;
-    int r, c;
+    float *v = (float *)func_001D7740(g_0045D3E0), m[16];
+    u16 s;
 
     ARG(p, &s);
     ARG(p, &v[0]);
     ARG(p, &v[1]);
     ARG(p, &v[2]);
-    for (r = 0; r < 4; r++)
-        for (c = 0; c < 4; c++)
-            m[r][c] = r == c ? 1.0f : 0.0f;
-    vu0_rot_y(m, ((float *)e)[0xB]);
-    for (c = 0; c < 4; c++)
-        t[c] = m[0][c] * v[0] + m[1][c] * v[1] + m[2][c] * v[2] + m[3][c] * v[3];
-    for (c = 0; c < 4; c++)
-        v[c] = t[c] + ((float *)e)[0xC + c];
-    if (s == 0)
-        *e |= 0x20;
+    m4_unit(m);
+    m4_turn_y(m, m, *(float *)(p + 0x2C));
+    m4_apply(v, m, v);
+    v4_add(v, v, p + 0x30);
+    if (s != 0)
+        *(u32 *)p &= ~0x20u;
     else
-        *e &= ~0x20u;
+        *(u32 *)p |= 0x20;
 }
 
 /* 0x002723B0, 0xB0 bytes, matching. The event scene's camera shot (+0x4C): set to `shot`, or (flag
@@ -1368,18 +1367,16 @@ void func_001DF330(u8 *e)
 /* ---- Event commands: lights, shadow colour, actor offsets ---- */
 
 extern u8 *g_0045D3F0[2];                /* (small data) the players' point light records */
-float sqrtf(float x);
 
-/* 0x001DE470, 0x260 bytes. Event command: the player's point light (0x30 bytes): its colour
+/* 0x001DE470, 0x260 bytes, matching. Event command: the player's point light (0x30 bytes): its colour
  * id (+0x10), position (+0 x / y / z, in the event's frame: turned by its angle +0x2C, moved
  * by its origin +0x30), its strength at most (+0x1C) and step (+0x18), reach (+0x20), scale
  * (+0x24); its strength now (+0x14) back to 0. */
 void func_001DE470(u32 *e)
 {
     u8 *p = (u8 *)e, *l = g_0045D3F0[g_0045D3E0];
-    float m[4][4], v[4];
+    float m[16];
     u16 c;
-    int r, k;
 
     ARG(p, &c);
     *(u32 *)(l + 0x10) = c;
@@ -1391,15 +1388,10 @@ void func_001DE470(u32 *e)
     ARG(p, l + 0x20);
     ARG(p, l + 0x24);
     *(float *)(l + 0x14) = 0.0f;
-    for (r = 0; r < 4; r++)
-        for (k = 0; k < 4; k++)
-            m[r][k] = r == k ? 1.0f : 0.0f;
-    vu0_rot_y(m, ((float *)e)[0xB]);
-    for (k = 0; k < 4; k++)
-        v[k] = ((float *)l)[0] * m[0][k] + ((float *)l)[1] * m[1][k] + ((float *)l)[2] * m[2][k]
-               + ((float *)l)[3] * m[3][k];
-    for (k = 0; k < 4; k++)
-        ((float *)l)[k] = v[k] + ((float *)e)[0xC + k];
+    m4_unit(m);
+    m4_turn_y(m, m, *(float *)(p + 0x2C));
+    m4_apply(l, m, l);
+    v4_add(l, l, p + 0x30);
 }
 
 /* 0x001DE6D0, 0xE0 bytes, matching. Event command: the shadow colour (4 bytes, 0x0045D3EC). */
@@ -1420,23 +1412,38 @@ void func_001DE6D0(u32 *e)
     ARG(p, c + 3);
 }
 
-/* 0x001DE7B0, 0xFC bytes. Event command: the event light's direction (0x00730DD0: x, y, z),
+/* 0x001DE7B0, 0xFC bytes, matching. Event command: the event light's direction (0x00730DD0: x, y, z),
  * made of length 1. */
 void func_001DE7B0(u32 *e)
 {
     u8 *p = (u8 *)e;
-    float *d = (float *)PS2_PTR(0x00730DD0), q;
-    int k;
 
-    ARG(p, d);
-    ARG(p, d + 1);
-    ARG(p, d + 2);
-    q = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
-    for (k = 0; k < 4; k++)
-        d[k] = d[k] * q;
+    ARG(p, g_00730DD0);
+    ARG(p, g_00730DD0 + 4);
+    ARG(p, g_00730DD0 + 8);
+    v4_normal(g_00730DD0, g_00730DD0);
 }
 
-/* 0x001DFD30, 0x140 bytes. Event command: moves actor `i` up or down by `y`. */
+/* Event actor `j` (0: none). */
+static inline u8 *act_of(u16 j)
+{
+    return (u8 *)PS2_PTR(*(u32 *)EV_AT(0, j, 4));
+}
+
+/* ev_actor_on with the list's address worked out first */
+static inline int ev_onx(u32 j)
+{
+    u32 *t;
+
+    if ((int)j < (int)EV_LIST(0x34)) {
+        t = (u32 *)PS2_PTR(EV_LIST(0));
+        t += j;
+        return *t != 0;
+    }
+    return 0;
+}
+
+/* 0x001DFD30, 0x140 bytes, matching. Event command: moves actor `i` up or down by `y`. */
 void func_001DFD30(u32 *e)
 {
     u8 *p = (u8 *)e;
@@ -1445,49 +1452,43 @@ void func_001DFD30(u32 *e)
 
     ARG(p, &i);
     ARG(p, &v[1]);
-    if ((int)i < (int)EV_LIST(0x34) && *(u32 *)EV_AT(0, i, 4) != 0) {
-        float *m = (float *)((u8 *)PS2_PTR(*(u32 *)EV_AT(0, i, 4)) + 0x1D0);
-        int k;
+    if (ev_onx(i)) {
+        u8 *m = act_of(i) + 0x1A0;
 
-        for (k = 0; k < 4; k++)
-            m[k] = m[k] + v[k];
+        m4_move(m, m, v);
     }
 }
 
-/* 0x00272460, 0x1B0 bytes. Event command: sound `k` (its id in the table 0x00410B70) played
+/* 0x00272460, 0x1B0 bytes, matching. Event command: sound `k` (its id in the table 0x00410B70) played
  * at a point (x, y, z in the event's frame: turned by its angle +0x2C, moved by its origin
  * +0x30) in a free sound slot (0x00272160; none: skipped). */
 void func_00272460(u32 *e)
 {
     u8 *p = (u8 *)e, *r = func_00272160();
-    float m[4][4], v[4], *s;
-    u16 k;
-    int i, c;
 
-    if (r == 0)
-        return;
-    s = (float *)r;
-    ARG(p, &k);
-    ARG(p, r);
-    ARG(p, r + 4);
-    ARG(p, r + 8);
-    for (i = 0; i < 4; i++)
-        for (c = 0; c < 4; c++)
-            m[i][c] = i == c ? 1.0f : 0.0f;
-    vu0_rot_y(m, ((float *)e)[0xB]);
-    for (c = 0; c < 4; c++)
-        v[c] = s[0] * m[0][c] + s[1] * m[1][c] + s[2] * m[2][c] + s[3] * m[3][c];
-    for (c = 0; c < 4; c++)
-        s[c] = v[c] + ((float *)e)[0xC + c];
-    func_002721F0(r, *(u16 *)PS2_PTR(0x00410B70 + k * 4));
+    if (r != 0) {
+        float m[16];
+        u16 k;
+
+        ARG(p, &k);
+        ARG(p, r);
+        ARG(p, r + 4);
+        ARG(p, r + 8);
+        m4_unit(m);
+        m4_turn_y(m, m, *(float *)(p + 0x2C));
+        m4_apply(r, m, r);
+        v4_add(r, r, p + 0x30);
+        func_002721F0(r, g_00410B70[k][0]);
+    }
 }
 
-/* 0x00272610, 0x164 bytes. Event command: sound `k` played at node `n` of actor `a`
+/* 0x00272610, 0x164 bytes, matching. Event command: sound `k` played at node `n` of actor `a`
  * (0x001E17E0, 0x0014F810) in a free sound slot. */
 void func_00272610(u32 *e)
 {
-    u8 *p = (u8 *)e, *r = func_00272160(), n;
-    u16 a, k;
+    u8 *p = (u8 *)e, *r = func_00272160();
+    float *s = (float *)r;
+    u16 a, k, n;
     int act;
 
     if (r == 0)
@@ -1497,15 +1498,15 @@ void func_00272610(u32 *e)
     ARG(p, &n);
     act = func_001E17E0(a);
     if (act != 0) {
-        float *m = (float *)func_0014F810((u8 *)PS2_PTR(act), n), *s = (float *)r, w;
-        int c;
+        u8 *m = (u8 *)func_0014F810((u8 *)PS2_PTR(act), n);
 
-        for (c = 0; c < 4; c++)
-            s[c] = m[12 + c];
-        w = 1.0f / s[3];
-        for (c = 0; c < 4; c++)
-            s[c] = s[c] * w;
-        func_002721F0(r, *(u16 *)PS2_PTR(0x00410B70 + k * 4));
+        s[0] = 0.0f;
+        s[1] = 0.0f;
+        s[2] = 0.0f;
+        s[3] = 1.0f;
+        m4_apply(s, m, s);
+        v4_scale(s, s, 1.0f / s[3]);
+        func_002721F0(r, g_00410B70[k][0]);
     }
 }
 

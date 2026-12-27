@@ -103,6 +103,8 @@ extern u8 g_007BBC80[0x18];
 extern u8 g_007BBE80[0x18];
 
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 
 #include "sw2e_protos.h"
 
@@ -1643,88 +1645,23 @@ void func_00239E60(u8 *u)
 
 
 
-/* 0x002580C0, 0x68 bytes. */
-
-void func_002580C0(u8 *param_1)
-
+/* 0x002580C0, 0x68 bytes, matching. Puts the sequence's units back where func_00258050 kept them: +0x40
+ * from +0xB70, +0x90 from +0xBB0, +0x50 from +0xBF0. */
+void func_002580C0(u8 *o)
 {
+    int k;
 
-    int iVar1;
+    for (k = 0; k < 4; k++) {
+        u8 *u = PS2_LOADP(u8 *, o + k * 4 + 0x38);
 
-    int iVar5;
+        if (u != 0) {
+            u8 *d = o + k * 0x10;
 
-    int iVar6;
-
-    u32 uVar2;
-
-    u32 uVar3;
-
-    u32 uVar4;
-
-
-
-  
-
-  iVar6 = 0;
-
-  do {
-
-    iVar1 = *(int *)(param_1 + iVar6 * 4 + 0x38);
-
-    if (iVar1 != 0) {
-
-      iVar5 = PS2_ADDR(param_1 + iVar6 * 0x10);
-
-      uVar2 = *(u32 *)((u8 *)PS2_PTR(iVar5) + 0xb74);
-
-      uVar3 = *(u32 *)((u8 *)PS2_PTR(iVar5) + 0xb78);
-
-      uVar4 = *(u32 *)((u8 *)PS2_PTR(iVar5) + 0xb7c);
-
-      *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x40) = *(u32 *)((u8 *)PS2_PTR(iVar5) + 0xb70);
-
-      *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x44) = uVar2;
-
-      *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x48) = uVar3;
-
-      *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x4c) = uVar4;
-
-      uVar2 = *(u32 *)((u8 *)PS2_PTR(iVar5) + 0xbb4);
-
-      uVar3 = *(u32 *)((u8 *)PS2_PTR(iVar5) + 3000);
-
-      uVar4 = *(u32 *)((u8 *)PS2_PTR(iVar5) + 0xbbc);
-
-      *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x90) = *(u32 *)((u8 *)PS2_PTR(iVar5) + 0xbb0);
-
-      *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x94) = uVar2;
-
-      *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x98) = uVar3;
-
-      *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x9c) = uVar4;
-
-      uVar2 = *(u32 *)((u8 *)PS2_PTR(iVar5) + 0xbf4);
-
-      uVar3 = *(u32 *)((u8 *)PS2_PTR(iVar5) + 0xbf8);
-
-      uVar4 = *(u32 *)((u8 *)PS2_PTR(iVar5) + 0xbfc);
-
-      *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x50) = *(u32 *)((u8 *)PS2_PTR(iVar5) + 0xbf0);
-
-      *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x54) = uVar2;
-
-      *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x58) = uVar3;
-
-      *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x5c) = uVar4;
-
+            v4_copy(u + 0x40, d + 0xB70);
+            v4_copy(u + 0x90, d + 0xBB0);
+            v4_copy(u + 0x50, d + 0xBF0);
+        }
     }
-
-    iVar6 = iVar6 + 1;
-
-  } while (iVar6 < 4);
-
-  return;
-
 }
 
 

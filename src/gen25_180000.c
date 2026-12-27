@@ -63,9 +63,7 @@ extern u8 g_007BA7FC[0x18];
 extern u8 g_007BBC80[0x18];
 extern u8 g_007BBE80[0x18];
 #include "sw2e_mem.h"
-#define func_002D7C60 func_002D7C60_old   /* hides an older prototype: defined below as (u8 *, float *, float) */
 #include "sw2e_protos.h"
-#undef func_002D7C60
 
 #define true 1
 #define false 0

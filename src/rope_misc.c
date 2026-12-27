@@ -14,15 +14,16 @@
 int func_002B7C30(unsigned char *, int, int, unsigned char, unsigned char, int);
 #endif
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
+typedef signed char s8;
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 typedef unsigned long long u64;
 
 float sqrtf(float x);
-float vu0_angle(float x, float z);                          /* VU0 micro subroutine 0x30 */
 void vu0_rot_y(float m[4][4], float yaw);                   /* VU0 micro subroutine 0x70 */
 void func_0029DF20(float angle, float m[4][4], float *axis); /* rotation about a unit axis */
 int func_0011B740(int v);                                   /* abs() */
@@ -36,8 +37,11 @@ extern u8 g_007A2034[0x28C];                /* +0x284 open count, +0x288 page re
 #define SP_PKT PS2_GETP(u32 *, 0x70000158)      /* (scratchpad) the packet pointer */
 #define SP_PKT_SET(v) PS2_SETP(0x70000158, v)
 #define SP_BUF (*(int *)PS2_PTR(0x70000150))    /* (scratchpad) double-buffer index */
-#define CAM ((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2C0)))   /* current camera ($gp -0x7930) */
-#define UP_AXIS ((const float *)PS2_PTR(0x00424D00))       /* the up vector */
+extern ps2ptr g_0045D2C0;                       /* the current camera */
+#define CAM ((u8 *)PS2_PTR(g_0045D2C0))
+extern const float g_00424D00[4];               /* the up vector */
+#define UP_AXIS g_00424D00
+extern const float g_00442E00[8], g_00442E20[8]; /* a rope's two edges, seen from each side */
 
 #define PI_F 3.1415927f
 #define TWO_PI_F 6.2831855f
@@ -54,16 +58,167 @@ static void mat_vec(float *out, const float *m, const float *v)
         out[c] = r[c];
 }
 
-/* 1 when a clip-space point lies outside -w..w on x, y or z. */
-static int clip_out(const float *v)
+/* out = a - b, the operands set up first */
+#ifndef SW2E_PC
+static inline void v4_sub_from(const void *a, const void *b, void *out)
 {
-    float w = v[3];
-    int k;
-
-    for (k = 0; k < 3; k++) {
-        if (v[k] < -w || !(v[k] <= w))
-            return 1;
+    asm {
+        .set noreorder
+        lqc2 vf1, 0(a)
+        lqc2 vf2, 0(b)
+        vsub.xyzw vf3, vf1, vf2
+        sqc2 vf3, 0(out)
+        .set reorder
     }
+}
+static inline void m4_apply_to(const void *m, const void *v, void *out)
+{
+    asm {
+        .set noreorder
+        lqc2 vf1, 0(m)
+        lqc2 vf2, 16(m)
+        lqc2 vf3, 32(m)
+        lqc2 vf4, 48(m)
+        lqc2 vf5, 0(v)
+        vmulax.xyzw ACC, vf1, vf5x
+        vmadday.xyzw ACC, vf2, vf5y
+        vmaddaz.xyzw ACC, vf3, vf5z
+        vmaddw.xyzw vf6, vf4, vf5w
+        sqc2 vf6, 0(out)
+        .set reorder
+    }
+}
+static inline void m4_mul_by(const void *a, void *out, const void *b)
+{
+    asm {
+        .set noreorder
+        lqc2 vf4, 0(a)
+        lqc2 vf5, 16(a)
+        lqc2 vf6, 32(a)
+        lqc2 vf7, 48(a)
+        addi $7, $0, 4
+    @loop:
+        lqc2 vf8, 0(b)
+        vmulax.xyzw ACC, vf4, vf8x
+        vmadday.xyzw ACC, vf5, vf8y
+        vmaddaz.xyzw ACC, vf6, vf8z
+        vmaddw.xyzw vf9, vf7, vf8w
+        sqc2 vf9, 0(out)
+        addi $7, $7, -1
+        addi b, b, 16
+        addi out, out, 16
+        bne $0, $7, @loop
+        vnop
+        .set reorder
+    }
+}
+#else
+#define m4_mul_by(a, out, b) m4_mul(out, a, b)
+#define m4_apply_to(m, v, out) m4_apply(out, m, v)
+#define v4_sub_from(a, b, out) v4_sub(out, a, b)
+#endif
+
+/* An event rope. */
+typedef struct {
+    float push[4];
+    ps2ptr pts, prev;                        /* +0x10: float [n][4] */
+    ps2ptr hook;                             /* +0x18: a code address */
+    int n;                                   /* +0x1C */
+    float rest;                              /* +0x20 */
+    int passes;                              /* +0x24 */
+    int unknown_28;
+    u8 left;                                 /* +0x2C */
+} Rope;
+#define ROPE_PTS(r) ((float *)PS2_PTR((r)->pts))
+#define ROPE_PREV(r) ((float *)PS2_PTR((r)->prev))
+
+/* The line between a player's unit and another one. */
+typedef struct {
+    int shown, unknown_4;
+    ps2ptr other;                            /* +8: the other unit */
+    u8 unknown_C[0x374];                     /* +0x30: two buffers of points for each end */
+} UnitLink;
+typedef struct { s8 b0 : 1, b1 : 1, b2 : 6; } UnitBits;
+#define UNIT_BITS(u, off) ((UnitBits *)((u) + (off)))
+#define MODEL_FLAGS(u) (*(u32 *)((u8 *)PS2_PTR(*(u32 *)((u) + 0x210)) + 0x18))
+#define NODE_POS(u, n) ((const float *)((u8 *)func_0016A170(u, n) + 0x30))
+extern u8 g_00574DE0[], g_007A0640[], g_007A1B40[];
+extern u8 g_003FFCD0[];                      /* VU1 microcode call */
+
+/* A camera move: a direction, its tilt, its turn and its length, each with its frames. */
+typedef struct {
+    float dir[4], unknown_10[4];
+    float len0, len1;                        /* +0x20 */
+    float tilt0, tilt1;                      /* +0x28 */
+    float yaw;                               /* +0x30 */
+    u32 tilt_at, tilt_frames;                /* +0x34 */
+    u32 yaw_at, yaw_frames;                  /* +0x3C */
+    u32 len_at, len_frames;                  /* +0x44 */
+} CamMove;
+#define CAM_MOVE(obj) ((CamMove *)(obj))
+
+/* Words at the end of the scratchpad packet. */
+#ifndef SW2E_PC
+#define PKT_AS(T) (*(T **)0x70000158)
+#define PKT_PUT(v) (*PKT_AS(u32)++ = (v))
+#define PKT_PUT2(a, b) { u32 v = (a); u32 *p = PKT_AS(u32); p[0] = v; p[1] = (b); PKT_AS(u32) = p + 2; }
+#define PKT_PUT4(a, b) { u64 v = (a); u64 *p = PKT_AS(u64); p[0] = v; p[1] = (b); PKT_AS(u64) = p + 2; }
+#else
+#define PKT_PUT(v) { u32 *p = SP_PKT; SP_PKT_SET(p + 1); p[0] = (v); }
+#define PKT_PUT2(a, b) { u32 *p = SP_PKT; SP_PKT_SET(p + 2); p[0] = (a); p[1] = (b); }
+#define PKT_PUT4(a, b) { u32 *p = SP_PKT; SP_PKT_SET(p + 4); *(u64 *)p = (a); *(u64 *)(p + 2) = (b); }
+#endif
+
+/* out = m with rows and columns swapped */
+#ifndef SW2E_PC
+static inline void m4_transpose(void *out, const void *m)
+{
+    asm volatile {
+        .set noreorder
+        lq t0, 0(m)
+        lq t1, 16(m)
+        lq t2, 32(m)
+        lq t3, 48(m)
+        pextlw t4, t1, t0
+        pextuw t5, t1, t0
+        pextlw t6, t3, t2
+        pextuw t7, t3, t2
+        pcpyld t0, t6, t4
+        pcpyud t1, t4, t6
+        pcpyld t2, t7, t5
+        pcpyud t3, t5, t7
+        sq t0, 0(out)
+        sq t1, 16(out)
+        sq t2, 32(out)
+        sq t3, 48(out)
+    }
+}
+#else
+static inline void m4_transpose(void *out, const void *m)
+{
+    float r[16];
+    int i;
+
+    for (i = 0; i < 16; i++)
+        r[i] = ((const float *)m)[(i & 3) * 4 + (i >> 2)];
+    m4_copy(out, r);
+}
+#endif
+
+/* 1 when a clip-space point lies outside -w..w on x, y or z. */
+static inline int clip_out(const float *v)
+{
+    float w = v[3], x;
+
+    x = v[0];
+    if (x < -w || !(x <= w))
+        return 1;
+    x = v[1];
+    if (x < -w || !(x <= w))
+        return 1;
+    x = v[2];
+    if (x < -w || !(x <= w))
+        return 1;
     return 0;
 }
 
@@ -84,221 +239,183 @@ static void normalize3(float *v)
     v[3] = 0.0f;
 }
 
-/* out = a x b (x, y, z), out.w = 0. */
-static void cross3(float *out, const float *a, const float *b)
-{
-    float x = a[1] * b[2] - b[1] * a[2];
-    float y = a[2] * b[0] - b[2] * a[0];
-    float z = a[0] * b[1] - b[0] * a[1];
-
-    out[0] = x;
-    out[1] = y;
-    out[2] = z;
-    out[3] = 0.0f;
-}
-
-/* 0x002E9840, 0x324 bytes. Steps rope `r` (Verlet): every point moves by its last move plus the
+/* 0x002E9840, 0x324 bytes, matching. Steps rope `r` (Verlet): every point moves by its last move plus the
  * rope's push (+0x00), then +0x24 passes of the optional hook (+0x18, a code address) and the
  * length constraints (+0x20 rest length between neighbours). Sets +0x2C when the camera sees the
  * rope turn left (the angle from its first point to the camera is 0..pi past the angle to its
  * last point). Points +0x10, previous points +0x14, count +0x1C. */
-void func_002E9840(u8 *r)
+void func_002E9840(u8 *obj)
 {
+    Rope *r = (Rope *)obj;
     u8 *cam = CAM;
-    float *pts, *prev, *a, *b;
-    float d[4], last[4], eye[4];
-    float dist, f, diff;
-    int n, i, it, k;
+    float d[4], move[4], last[4], eye[4];
+    float *pts, *a, *b, *prev;
+    float f, diff;
+    int i, it, k;
 
-    for (i = 0; i < *(int *)(r + 0x1C); i++) {
-        prev = (float *)PS2_PTR(*(u32 *)(r + 0x14)) + i * 4;
-        pts = (float *)PS2_PTR(*(u32 *)(r + 0x10)) + i * 4;
-        for (k = 0; k < 4; k++) {
-            d[k] = pts[k] - prev[k];
-            prev[k] = pts[k];
-        }
-        for (k = 0; k < 4; k++)
-            d[k] += ((float *)r)[k];
-        pts = (float *)PS2_PTR(*(u32 *)(r + 0x10)) + i * 4;
-        for (k = 0; k < 4; k++)
-            pts[k] += d[k];
+    for (i = 0; i < r->n; i++) {
+        prev = ROPE_PREV(r) + i * 4;
+        pts = ROPE_PTS(r) + i * 4;
+        v4_sub(move, pts, prev);
+        v4_copy(prev, pts);
+        v4_add(move, move, r->push);
+        pts = ROPE_PTS(r) + i * 4;
+        v4_add(pts, pts, move);
     }
 
-    for (it = 0; it < *(int *)(r + 0x24); it++) {
-        if (*(u32 *)(r + 0x18) != 0)
-            ((void (*)(u8 *))PS2_FUNC(*(u32 *)(r + 0x18)))(r);
-        for (i = 0; i < *(int *)(r + 0x1C) - 1; i++) {
-            pts = (float *)PS2_PTR(*(u32 *)(r + 0x10));
-            a = pts + i * 4;
-            b = pts + (i + 1) * 4;
-            for (k = 0; k < 4; k++)
-                d[k] = b[k] - a[k];
-            dist = len3(d);
-            f = (dist - *(float *)(r + 0x20)) * 0.5f;
-            for (k = 0; k < 4; k++)
-                d[k] = b[k] - a[k];
-            normalize3(d);
-            for (k = 0; k < 4; k++)
-                d[k] *= f;
-            for (k = 0; k < 4; k++)
-                a[k] += d[k];
-            b = (float *)PS2_PTR(*(u32 *)(r + 0x10)) + (i + 1) * 4;
-            for (k = 0; k < 4; k++)
-                b[k] -= d[k];
+    for (it = 0; it < r->passes; it++) {
+        if (r->hook != 0)
+            ((void (*)(u8 *))PS2_FUNC(r->hook))(obj);
+        for (i = 0; i < r->n - 1; i++) {
+            k = i + 1;
+            a = (float *)PS2_PTR(r->pts);
+            b = a + k * 4;
+            a += i * 4;
+            f = 0.5f * (v_dist(a, b) - r->rest);
+            v4_sub(d, b, a);
+            v4_normal(d, d);
+            v4_scale(d, d, f);
+            v4_add(a, a, d);
+            b = ROPE_PTS(r) + (i + 1) * 4;
+            v4_sub(b, b, d);
         }
     }
 
-    pts = (float *)PS2_PTR(*(u32 *)(r + 0x10));
-    n = *(int *)(r + 0x1C);
-    for (k = 0; k < 4; k++) {
-        last[k] = pts[(n - 1) * 4 + k] - pts[k];
-        eye[k] = ((float *)(cam + 0x1C0))[k] - pts[k];
-    }
-    diff = vu0_angle(eye[0], eye[2]) - vu0_angle(last[0], last[2]);
-    if (!(diff <= PI_F))
+    pts = ROPE_PTS(r);
+    a = pts + (r->n - 1) * 4;
+    v4_sub(last, a, pts);
+    v4_sub_from(cam + 0x1C0, pts, eye);
+    diff = f_angle(eye[0], eye[2]) - f_angle(last[0], last[2]);
+    if (diff > PI_F)
         diff -= TWO_PI_F;
     else if (diff < -PI_F)
         diff += TWO_PI_F;
-    r[0x2C] = 0.0f < diff && diff <= PI_F;
+    r->left = 0.0f < diff && diff <= PI_F;
 }
 
 /* 0x002E9B70, 0x428 bytes. Draws rope `r` as a strip of +0x1C x 2 vertices facing the camera:
  * a GIF packet (RGBAQ + XYZ2 per vertex, colour 0x14/0x0A/0x05/0x80) appended at the scratchpad
  * packet pointer, the two edge points of each rope point from table 0x442E00 (+0x2C set) or
  * 0x442E20. When a point is off screen the rest of the strip is filled with 0x80 bytes. */
-void func_002E9B70(u8 *r)
+void func_002E9B70(u8 *obj)
 {
+    Rope *r = (Rope *)obj;
     u8 *cam = CAM;
-    const float *edge = (const float *)PS2_PTR(r[0x2C] != 0 ? 0x00442E00 : 0x00442E20);
-    const float *cm = (const float *)cam;
-    float t[4][4], m[4][4], q[4][4], v[4], inv;
-    u32 *p = SP_PKT;
-    int n = *(int *)(r + 0x1C);
-    int i, j, k, c;
+    const float *edge = r->left ? g_00442E00 : g_00442E20;
+    float v[4], q[4][4], m[4][4], t[4][4];
+    int iv[4];
+    int i, j;
 
-    /* the camera's rotation inverted (transposed), no translation column */
-    for (k = 0; k < 4; k++) {
-        for (c = 0; c < 4; c++)
-            t[k][c] = cm[c * 4 + k];
-    }
+    m4_transpose(t, cam);
     t[0][3] = 0.0f;
     t[1][3] = 0.0f;
     t[2][3] = 0.0f;
+    PKT_PUT2(0x10000000 | (r->n * 4 + 1), 0);
+    PKT_PUT(0x13000000);
+    PKT_PUT((r->n * 4 + 1) | 0x51000000);
+    PKT_PUT4((u64)(r->n << 1) | 0x2026400000008000ULL, 0x41);
 
-    p[0] = (n * 4 + 1) | 0x10000000;
-    p[1] = 0;
-    p[2] = 0x13000000;
-    p[3] = (*(int *)(r + 0x1C) * 4 + 1) | 0x51000000;
-    *(u64 *)(p + 4) = (u64)(long long)(*(int *)(r + 0x1C) << 1) | 0x2026400000008000ULL;
-    *(u64 *)(p + 6) = 0x41;
-    p += 8;
-
-    for (i = 0; i < *(int *)(r + 0x1C); i++) {
-        const float *pt = (const float *)PS2_PTR(*(u32 *)(r + 0x10)) + i * 4;
-
-        for (k = 0; k < 3; k++) {
-            for (c = 0; c < 4; c++)
-                m[k][c] = t[k][c];
-        }
-        m[3][0] = t[3][0] + pt[0];
-        m[3][1] = t[3][1] + pt[1];
-        m[3][2] = t[3][2] + pt[2];
-        m[3][3] = t[3][3];
-
-        mat_vec(v, (const float *)(cam + 0xC0), m[3]);
+    for (i = 0; i < r->n; i++) {
+        m4_move(m, t, ROPE_PTS(r) + i * 4);
+        m4_apply_to(cam + 0xC0, m[3], v);
         if (clip_out(v)) {
-            n = *(int *)(r + 0x1C) - i;
-            func_001185E0((u8 *)p, n * 0x40, 0x80);
-            p = (u32 *)((u8 *)p + (*(int *)(r + 0x1C) - i) * 0x40);
-            SP_PKT_SET(p);
+            func_001185E0((u8 *)SP_PKT, (r->n - i) * 0x40, 0x80);
+            SP_PKT_SET((u8 *)SP_PKT + (r->n - i) * 0x40);
             return;
         }
-        for (k = 0; k < 4; k++)
-            mat_vec(q[k], (const float *)(cam + 0x100), m[k]);
+        m4_mul_by(cam + 0x100, q, m);
         for (j = 0; j < 2; j++) {
-            mat_vec(v, &q[0][0], edge + j * 4);
-            inv = 1.0f / v[3];
-            for (k = 0; k < 4; k++)
-                v[k] *= inv;
-            p[0] = 0x14;
-            p[1] = 0x0A;
-            p[2] = 0x05;
-            p[3] = 0x80;
-            p[4] = (u32)(int)(v[0] * 16.0f);
-            p[5] = (u32)(int)(v[1] * 16.0f);
-            p[6] = (u32)(int)(v[2] * 16.0f);
-            p[7] = 0;
-            p += 8;
+            m4_apply_to(q, edge + j * 4, v);
+            v4_scale(v, v, 1.0f / v[3]);
+            PKT_PUT(0x14);
+            PKT_PUT(0x0A);
+            PKT_PUT(0x05);
+            PKT_PUT(0x80);
+            v4_ftoi4(iv, v);
+            PKT_PUT(iv[0]);
+            PKT_PUT(iv[1]);
+            PKT_PUT(iv[2]);
+            PKT_PUT(0);
         }
     }
-    SP_PKT_SET(p);
 }
 
-/* One rope of func_002E9FA0: a Hermite curve from the point `table` of matrix `m` to the
- * position of `node` (+0x30), starting tangent straight up by (200 - distance) * 1.8 (at least
- * 0), ending tangent sideways (`side` along the cross product with the up vector, lowered by
- * half the start tangent). */
-static void hermite_rope(u8 *rope, const float *m, const float *node, u32 table, float side)
-{
-    float s[4], p1[4], t0[4], sd[4], d[4];
-    float up, t, step, t2, t3, h00, h10, h01, h11;
-    float *pt;
-    int n, i, k;
+extern const float g_00442E40[4], g_00442E50[4];   /* where the two ropes start */
 
-    mat_vec(s, m, (const float *)PS2_PTR(table));
-    for (k = 0; k < 4; k++) {
-        p1[k] = node[0x30 / 4 + k];
-        d[k] = p1[k] - s[k];
-    }
-    up = (200.0f - len3(d)) * 1.8f;
-    if (!(0.0f <= up))
-        up = 0.0f;
-    t0[0] = 0.0f;
-    t0[1] = up;
-    t0[2] = 0.0f;
-    t0[3] = 0.0f;
-
-    for (k = 0; k < 4; k++)
-        d[k] = s[k] - p1[k];
-    cross3(sd, d, UP_AXIS);
-    normalize3(sd);
-    for (k = 0; k < 4; k++)
-        sd[k] *= side;
-    sd[1] = -up * 0.5f;
-
-    n = *(int *)(rope + 0x1C);
-    step = 1.0f / (float)(n - 1);
-    t = 0.0f;
-    for (i = 0; i < *(int *)(rope + 0x1C); i++) {
-        t2 = t * t;
-        t3 = t * t2;
-        h00 = 1.0f + (2.0f * t3 - 3.0f * t2);
-        h10 = t + ((0.0f + t3) - 2.0f * t2);
-        h01 = (0.0f + 3.0f * t2) + -2.0f * t3;
-        h11 = t3 - t2;
-        pt = (float *)PS2_PTR(*(u32 *)(rope + 0x10)) + i * 4;
-        for (k = 0; k < 4; k++)
-            pt[k] = s[k] * h00;
-        for (k = 0; k < 4; k++)
-            pt[k] += t0[k] * h10;
-        for (k = 0; k < 4; k++)
-            pt[k] += sd[k] * h11;
-        for (k = 0; k < 4; k++)
-            pt[k] += p1[k] * h01;
-        t += step;
-    }
-}
+/* How high a rope of func_002E9FA0 leaves its start. */
+#define ROPE_RISE(at, node) (dist = v_dist(at, (node) + 0x30), dist = reach - dist, dist = slope * dist)
+/* One rope of func_002E9FA0: a Hermite curve from `at` to the position of `node` (+0x30),
+ * starting straight up by ROPE_RISE (at least 0), ending sideways (`width` along the cross
+ * product with the up vector, lowered by half the rise). */
+#define ROPE_CURVE(r, node, width) { \
+    float w = width; \
+    float rise, t, step, t2, t3; \
+    int i; \
+    v4_copy(start, at); \
+    v4_copy(end, (node) + 0x30); \
+    if (!(0.0f <= ROPE_RISE(at, node))) \
+        rise = 0.0f; \
+    else \
+        rise = ROPE_RISE(at, node); \
+    up[0] = 0.0f; \
+    up[1] = rise; \
+    up[2] = 0.0f; \
+    up[3] = 0.0f; \
+    { const float *p = at; v4_sub(side, p, (node) + 0x30); } \
+    v4_cross(side, side, UP_AXIS); \
+    v4_normal(side, side); \
+    v4_scale(side, side, w); \
+    side[1] = 0.5f * -rise; \
+    t = 0.0f; \
+    step = 1.0f / (float)((r)->n - 1); \
+    for (i = 0; i < (r)->n; i++) { \
+        t2 = t * t; \
+        t3 = t * t2; \
+        k[0] = 1.0f + (2.0f * t3 - 3.0f * t2); \
+        k[1] = t + (0.0f + t3 - 2.0f * t2); \
+        k[2] = t3 - t2; \
+        k[3] = 0.0f + 3.0f * t2 + -2.0f * t3; \
+        v4_scale(ROPE_PTS(r) + i * 4, start, k[0]); \
+        v4_scale(tmp, up, k[1]); \
+        v4_add(ROPE_PTS(r) + i * 4, ROPE_PTS(r) + i * 4, tmp); \
+        v4_scale(tmp, side, k[2]); \
+        v4_add(ROPE_PTS(r) + i * 4, ROPE_PTS(r) + i * 4, tmp); \
+        v4_scale(tmp, end, k[3]); \
+        v4_add(ROPE_PTS(r) + i * 4, ROPE_PTS(r) + i * 4, tmp); \
+        t += step; \
+    } }
 
 /* 0x002E9FA0, 0x660 bytes. Lays out two ropes as curves from points of matrix `m` to node
  * `node`: rope `a` from point 0x442E40 (sideways -120), then rope `b` from point 0x442E50
  * (sideways 150). */
 void func_002E9FA0(u8 *b, u8 *a, u8 *node, float *m)
 {
-    hermite_rope(a, m, (const float *)node, 0x00442E40, -120.0f);
-    hermite_rope(b, m, (const float *)node, 0x00442E50, 150.0f);
+    float at[4], k[4], tmp[4], end[4], side[4], up[4], start[4];
+    float dist, reach, slope;
+
+    m4_apply(at, m, g_00442E40);
+    reach = 200.0f;
+    slope = 1.8f;
+    ROPE_CURVE((Rope *)a, node, -120.0f);
+    m4_apply(at, m, g_00442E50);
+    ROPE_CURVE((Rope *)b, node, 150.0f);
 }
 
-/* 0x002EAB50, 0x598 bytes. Draws the links of the two players' units: for each of the 3 link
+static inline u32 *put2(u32 *p, u32 a, u32 b)
+{
+    p[0] = a;
+    p[1] = b;
+    return p + 2;
+}
+static inline u32 *put4(u32 *p, const float *v)
+{
+    u32 *next = p + 4;
+
+    v4_copy(p, v);
+    return next;
+}
+
+/* 0x002EAB50, 0x598 bytes, matching. Draws the links of the two players' units: for each of the 3 link
  * records of a player (0x7A0640 + p * 0xA80 + k * 0x380; +0 drawn?, +8 the other unit) whose
  * units are both shown and on screen (nodes 0x12 / 0x13 of both inside the clip volume of the
  * camera matrix +0x180), appends to the scratchpad packet a VU1 chain (set-up once: microcode
@@ -311,104 +428,79 @@ void func_002EAB50(void)
     u32 pl, k, j;
 
     for (pl = 0; pl < 2; pl++) {
-        u8 *u = (u8 *)PS2_PTR(0x00574DE0 + pl * 0x630);
+        u8 *u = g_00574DE0 + pl * 0x630;
 
         for (k = 0; k < 3; k++) {
-            u32 rec_a = 0x007A0640 + pl * 0xA80 + k * 0x380;
-            u8 *rec = (u8 *)PS2_PTR(rec_a);
+            UnitLink *rec = (UnitLink *)(g_007A0640 + pl * 0xA80) + k;
             const float *pts[4];
-            int ok = 0;
+            float v[4];
+            int ok;
 
-            if (u[0x198] & 2) {
-                u32 oa = *(u32 *)(rec + 8);
-                u8 *o = (u8 *)PS2_PTR(oa);
+            if (UNIT_BITS(u, 0x198)->b1) {
+                u8 *o = (u8 *)PS2_PTR(rec->other);
 
-                ok = oa != 0;
-                if (ok)
-                    ok = *(u32 *)(u + 0x11C) != 0;
-                if (ok)
-                    ok = *(u32 *)(o + 0x11C) != 0;
-                if (ok)
-                    ok = func_00271300(u) != 0;
-                if (ok)
-                    ok = !(u[0x19C] & 2);
-                if (ok)
-                    ok = !(o[0x19C] & 2);
-                if (ok)
-                    ok = !(*(u32 *)((u8 *)PS2_PTR(*(u32 *)(u + 0x210)) + 0x18) & 0x8000000);
-                if (ok)
-                    ok = !(*(u32 *)((u8 *)PS2_PTR(*(u32 *)(o + 0x210)) + 0x18) & 0x8000000);
-                if (ok)
-                    ok = (*(u32 *)((u8 *)PS2_PTR(*(u32 *)(u + 0x210)) + 0x18) & 0x400000) != 0;
-                if (ok)
-                    ok = (*(u32 *)((u8 *)PS2_PTR(*(u32 *)(o + 0x210)) + 0x18) & 0x400000) != 0;
+                ok = o != 0
+                     && *(u32 *)(u + 0x11C) != 0
+                     && *(u32 *)(o + 0x11C) != 0
+                     && func_00271300(u) != 0
+                     && !UNIT_BITS(u, 0x19C)->b1
+                     && !UNIT_BITS(o, 0x19C)->b1
+                     && !(MODEL_FLAGS(u) & 0x8000000)
+                     && !(MODEL_FLAGS(o) & 0x8000000)
+                     && (MODEL_FLAGS(u) & 0x400000) != 0
+                     && (MODEL_FLAGS(o) & 0x400000) != 0;
                 if (ok) {
-                    u8 *self = (u8 *)PS2_PTR(0x00574DE0 + pl * 0x630);
+                    u8 *self = g_00574DE0 + pl * 0x630;
 
-                    pts[0] = (const float *)((u8 *)func_0016A170(self, 0x13) + 0x30);
-                    pts[1] = (const float *)((u8 *)func_0016A170(self, 0x12) + 0x30);
-                    o = (u8 *)PS2_PTR(*(u32 *)(rec + 8));
-                    pts[3] = (const float *)((u8 *)func_0016A170(o, 0x13) + 0x30);
-                    o = (u8 *)PS2_PTR(*(u32 *)(rec + 8));
-                    pts[2] = (const float *)((u8 *)func_0016A170(o, 0x12) + 0x30);
+                    pts[0] = NODE_POS(self, 0x13);
+                    pts[1] = NODE_POS(self, 0x12);
+                    pts[3] = NODE_POS((u8 *)PS2_PTR(rec->other), 0x13);
+                    pts[2] = NODE_POS((u8 *)PS2_PTR(rec->other), 0x12);
                     for (j = 0; j < 4; j++) {
-                        float v[4];
-
-                        mat_vec(v, (const float *)(CAM + 0x180), pts[j]);
+                        m4_apply_to(CAM + 0x180, pts[j], v);
                         if (clip_out(v)) {
                             ok = 0;
                             break;
                         }
                     }
                 }
+            } else {
+                ok = 0;
             }
-            if (!ok || *(u32 *)rec == 0)
-                continue;
+            if (ok && rec->shown != 0) {
+                if (!started) {
+                    u32 *next;
 
-            if (!started) {
-                p[0] = 0x30000003;
-                started = 1;
-                p[1] = 0x007A1B40;
-                p[2] = 0x13000000;
-                p[3] = 0x51000003;
-                p[4] = 0x50000000;
-                p[5] = 0x003FFCD0;
-                p[6] = 0x11000000;
-                p[7] = 0;
-                p[8] = 0x10000000;
-                p[9] = 0;
-                p[10] = 0;
-                p[11] = 0x14000000;
-                p[12] = 0x10000004;
-                p[13] = 0;
-                p[14] = 0x11000000;
-                p[15] = 0x6C040000;
-                for (j = 0; j < 16; j++)
-                    p[16 + j] = ((u32 *)(CAM + 0x100))[j];
-                p += 32;
-            }
-            for (j = 0; j < 2; j++) {
-                const float *e0 = j == 0 ? pts[0] : pts[1];
-                const float *e1 = j == 0 ? pts[2] : pts[3];
-                int c;
-
-                p[0] = 0x10000002;
-                p[1] = 0;
-                p[2] = 0x11000000;
-                p[3] = 0x6C028000;
-                for (c = 0; c < 4; c++) {
-                    ((float *)p)[4 + c] = e0[c];
-                    ((float *)p)[8 + c] = e1[c];
+                    started = 1;
+                    p = put2(p, 0x30000003, PS2_ADDR(g_007A1B40));
+                    p = put2(p, 0x13000000, 0x51000003);
+                    p = put2(p, 0x50000000, PS2_ADDR(g_003FFCD0));
+                    p = put2(p, 0x11000000, 0);
+                    p = put2(p, 0x10000000, 0);
+                    p = put2(p, 0, 0x14000000);
+                    p = put2(p, 0x10000004, 0);
+                    p = put2(p, 0x11000000, 0x6C040000);
+                    next = p + 16;
+                    m4_copy(p, CAM + 0x100);
+                    p = next;
                 }
-                p[12] = 0x3000000D;
-                p[13] = rec_a + j * 0x1B0 + SP_BUF * 0xD0 + 0x30;
-                p[14] = 0x11000000;
-                p[15] = 0x6C0D8002;
-                p[16] = 0x10000000;
-                p[17] = 0;
-                p[18] = 0;
-                p[19] = 0x17000000;
-                p += 20;
+                for (j = 0; j < 2; j++) {
+                    int data = SP_BUF * 0xD0 + (int)PS2_ADDR((u8 *)rec + j * 0x1B0) + 0x30;
+
+                    p = put2(p, 0x10000002, 0);
+                    p = put2(p, 0x11000000, 0x6C028000);
+                    if (j == 0) {
+                        p = put4(p, pts[0]);
+                        p = put4(p, pts[2]);
+                    } else {
+                        p = put4(p, pts[1]);
+                        p = put4(p, pts[3]);
+                    }
+                    p = put2(p, 0x3000000D, data);
+                    p = put2(p, 0x11000000, 0x6C0D8002);
+                    p = put2(p, 0x10000000, 0);
+                    p = put2(p, 0, 0x17000000);
+                }
             }
         }
     }
@@ -417,49 +509,49 @@ void func_002EAB50(void)
 
 /* Turns direction `o` (+0x00) by `angle` about the flat axis across it (-o x up) and gives it
  * length `len` in `out` (w = 0). */
-static void turn_across(const float *o, float angle, float len, float *out)
-{
-    float neg[4], axis[4], m[4][4];
-    int k;
-
-    for (k = 0; k < 4; k++)
-        neg[k] = o[k] * -1.0f;
-    cross3(axis, neg, UP_AXIS);
-    normalize3(axis);
-    func_0029DF20(angle, m, axis);
-    mat_vec(out, &m[0][0], o);
-    normalize3(out);
-    for (k = 0; k < 4; k++)
-        out[k] *= len;
-}
+#define TURN_ACROSS(o, angle, len, out) { \
+    v4_scale(neg, o, -1.0f); \
+    v4_cross(axis, neg, UP_AXIS); \
+    v4_normal(axis, axis); \
+    func_0029DF20(angle, m, axis); \
+    m4_apply(out, m, o); \
+    v4_normal(out, out); \
+    v4_scale(out, out, len); }
 
 /* The length of a camera move object: +0x20 growing to +0x24 over frames +0x44 of +0x48. */
-static float move_length(u8 *obj)
+static inline float move_length(const CamMove *c)
 {
-    u32 c = *(u32 *)(obj + 0x44), f = *(u32 *)(obj + 0x48);
+    float a, b, q, d;
 
-    if (c < f)
-        return 0.0f + *(float *)(obj + 0x20)
-               + (*(float *)(obj + 0x24) - *(float *)(obj + 0x20)) * ((float)c / (float)f);
-    return *(float *)(obj + 0x24);
+    if (c->len_at >= c->len_frames)
+        return c->len1;
+    a = c->len0;
+    b = c->len1;
+    q = (float)c->len_at / (float)c->len_frames;
+    d = b - a;
+    return 0.0f + a + d * q;
 }
 
-/* 0x002EB270, 0x380 bytes. The offset of camera move `obj` for this frame in `out`: direction
+/* 0x002EB270, 0x380 bytes, matching. The offset of camera move `obj` for this frame in `out`: direction
  * +0x00 tilted up / down by the angle +0x28..+0x2C (reached over frames +0x34 of +0x38), with the
  * length of move_length. Returns 1 (and counts the frame) while the tilt is still moving. */
 int func_002EB270(u8 *obj, float *out)
 {
-    float len = move_length(obj);
-    u32 c = *(u32 *)(obj + 0x34), f = *(u32 *)(obj + 0x38);
-    float span = *(float *)(obj + 0x2C) - *(float *)(obj + 0x28);
+    float m[4][4], axis[4], neg[4];
+    float len = move_length(CAM_MOVE(obj));
+    float angle, q;
 
-    if (c < f) {
-        turn_across((const float *)obj, span * ((float)c / (float)f), len, out);
-        *(u32 *)(obj + 0x34) += 1;
-        return 1;
+    if (CAM_MOVE(obj)->tilt_at >= CAM_MOVE(obj)->tilt_frames) {
+        angle = CAM_MOVE(obj)->tilt1 - CAM_MOVE(obj)->tilt0;
+        TURN_ACROSS(CAM_MOVE(obj)->dir, angle, len, out);
+        return 0;
     }
-    turn_across((const float *)obj, span, len, out);
-    return 0;
+    q = (float)CAM_MOVE(obj)->tilt_at / (float)CAM_MOVE(obj)->tilt_frames;
+    angle = (CAM_MOVE(obj)->tilt1 - CAM_MOVE(obj)->tilt0);
+    angle *= q;
+    TURN_ACROSS(CAM_MOVE(obj)->dir, angle, len, out);
+    CAM_MOVE(obj)->tilt_at++;
+    return 1;
 }
 
 /* 0x002EB5F0, 0x4A8 bytes. Turns offset `out` of camera move `obj` about Y by the angle +0x30
@@ -474,7 +566,7 @@ int func_002EB5F0(u8 *obj, float *out)
 
     for (k = 0; k < 16; k++)
         (&m[0][0])[k] = ((const float *)PS2_PTR(0x00413E80))[k];
-    len = move_length(obj);
+    len = move_length((const CamMove *)obj);
     c = *(u32 *)(obj + 0x3C);
     f = *(u32 *)(obj + 0x40);
     moving = c < f;
@@ -492,72 +584,126 @@ int func_002EB5F0(u8 *obj, float *out)
     return moving;
 }
 
-/* The stage of the settings (in mode 2 one of five by 0x669F98). */
-static int setting_stage(void)
+#ifndef SW2E_PC
+static inline void v4_sub_by(const void *b, const void *a, void *out)
 {
-    if (*(int *)PS2_PTR(0x00669DB8) == 2)
-        return *(int *)PS2_PTR(0x00669DD4 + (*(int *)PS2_PTR(0x00669F98) % 5) * 4);
-    return *(int *)PS2_PTR(0x00669DD4);
+    asm {
+        .set noreorder
+        lqc2 vf1, 0(a)
+        lqc2 vf2, 0(b)
+        vsub.xyzw vf3, vf1, vf2
+        sqc2 vf3, 0(out)
+        .set reorder
+    }
+}
+#else
+#define v4_sub_by(b, a, out) v4_sub(out, a, b)
+#endif
+/* The free camera (0x7A1C30). */
+typedef struct {
+    float unknown_0[0x70];
+    float eye[4], at[4];                     /* +0x1C0 */
+    float unknown_1E0[0x18];
+} __attribute__((aligned(16))) FreeCam;
+extern FreeCam g_007A1C30;
+
+extern int g_00669DB8[], g_00669DD4[], g_00669F98[];
+/* The stage of the settings (in mode 2 one of five by 0x669F98). */
+static inline int setting_stage(void)
+{
+    if (g_00669DB8[0] != 2)
+        return g_00669DD4[0];
+    return g_00669DD4[g_00669F98[0] % 5];
 }
 
-/* 0x002ECB80, 0x5C8 bytes. Turns the free camera (0x7A1C30: eye +0x1C0, target +0x1D0) with the
+/* 0.0001 in a register, not in the small data */
+static inline float eps(void)
+{
+#ifndef SW2E_PC
+    float r;
+    int e = 0x38D1B717;
+
+    asm { mtc1 e, r }
+    return r;
+#else
+    return 0.0001f;
+#endif
+}
+/* The two limits of the free camera's height, per stage. */
+extern const float g_00442EA4[][4], g_00442FF4[][4], g_00443530[][3], g_00443534[][3];
+#define CAM_LOW_A (g_00442EA4[setting_stage()][0] * g_00443530[setting_stage()][0])
+#define CAM_LOW_B (g_00442FF4[setting_stage()][0] * g_00443534[setting_stage()][0])
+
+extern u8 g_00500700[][0x88];               /* the pads */
+extern u8 g_00500704[][0x88];               /* their own reports: sticks at +4 */
+static inline int pad_ready(int port)
+{
+    const u8 *p = (u8 *)g_00500700 + port * 0x88;
+
+    return (p[0x64] & 1) ? (p[0x65] & 1) == 1 : 0;
+}
+static inline u8 pad_stick(int port, int k)
+{
+    u32 off = port * 0x88;
+    const u8 *raw;
+
+    if (!pad_ready(port))
+        return 0x80;
+    raw = (u8 *)g_00500704 + off;
+    return raw[k];
+}
+
+static inline void clear_bytes(void *out, u32 n)
+{
+    u8 *p = (u8 *)out;
+    u32 k = n;
+
+    if (p != 0) {
+        while (k != 0) {
+            *p++ = 0;
+            k--;
+        }
+    }
+}
+
+#pragma push
+#pragma optimize_for_size on
+/* 0x002ECB80, 0x5C8 bytes, matching. Turns the free camera (0x7A1C30: eye +0x1C0, target +0x1D0) with the
  * right stick of pad `port`: x past 0x40 from centre turns it about Y (func_0029E070); y past
  * 0x40 tilts a copy, kept only when the turn moved the eye sideways and its height over the
  * target stays above minus the stage's floor value (larger of 0x442EA4 * 0x443530 and
  * 0x442FF4 * 0x443534 for the stage). */
 void func_002ECB80(int port)
 {
-    u8 *cam = (u8 *)PS2_PTR(0x007A1C30);
-    u8 *pad = (u8 *)PS2_PTR(0x00500700 + port * 0x88);
-    float tmp[0x240 / 4];
-    float move[4], d1[4], d2[4];
-    float a, b, floor_h, len2;
-    int ready, dx, dy, k;
+    float eye_to[4], turned[4], move[4], tilt[4];
+    FreeCam tmp;
+    FreeCam *cam = &g_007A1C30;
+    float low;
+    int dx, dy;
 
-    a = *(float *)PS2_PTR(0x00442EA4 + setting_stage() * 0x10)
-        * *(float *)PS2_PTR(0x00443530 + setting_stage() * 0xC);
-    b = *(float *)PS2_PTR(0x00442FF4 + setting_stage() * 0x10)
-        * *(float *)PS2_PTR(0x00443534 + setting_stage() * 0xC);
-    if (b < a)
-        floor_h = *(float *)PS2_PTR(0x00442EA4 + setting_stage() * 0x10)
-                  * *(float *)PS2_PTR(0x00443530 + setting_stage() * 0xC);
-    else
-        floor_h = *(float *)PS2_PTR(0x00442FF4 + setting_stage() * 0x10)
-                  * *(float *)PS2_PTR(0x00443534 + setting_stage() * 0xC);
-
-    ready = (pad[0x64] & 1) ? (pad[0x65] & 1) == 1 : 0;
-    dx = -((ready ? pad[0x08] : 0x80) - 0x80);
-    ready = (pad[0x64] & 1) ? (pad[0x65] & 1) == 1 : 0;
-    dy = -((ready ? pad[0x09] : 0x80) - 0x80);
-
+    low = CAM_LOW_A > CAM_LOW_B ? CAM_LOW_A : CAM_LOW_B;
+    dx = -(pad_stick(port, 4) - 0x80);
+    dy = -(pad_stick(port, 5) - 0x80);
     if (func_0011B740(dx) > 0x40) {
-        for (k = 0; k < 4; k++)
-            move[k] = 0.0f;
+        clear_bytes(move, 0x10);
         move[0] = (float)dx / 128.0f;
-        func_0029E070(cam, move);
+        func_0029E070((u8 *)cam, move);
     }
     if (func_0011B740(dy) > 0x40) {
-        const float *zero = (const float *)PS2_PTR(0x700000C0);
-
-        for (k = 0; k < 4; k++)
-            move[k] = 0.0f;
-        for (k = 0; k < 0x240 / 4; k++)
-            tmp[k] = ((float *)cam)[k];
-        move[2] = (float)dy / 128.0f;
-        for (k = 0; k < 4; k++)
-            d1[k] = ((float *)(cam + 0x1D0))[k] - ((float *)(cam + 0x1C0))[k];
-        len2 = (zero[0] - move[0]) * (zero[0] - move[0]) + (zero[2] - move[2]) * (zero[2] - move[2]);
-        if (len2 > 0.0001f) {
-            func_0029E070((u8 *)tmp, move);
-            for (k = 0; k < 4; k++)
-                d2[k] = tmp[0x1D0 / 4 + k] - tmp[0x1C0 / 4 + k];
-            if (d1[0] * d2[0] > 0.0f && d2[1] + floor_h > 0.0f) {
-                for (k = 0; k < 0x240 / 4; k++)
-                    ((float *)cam)[k] = tmp[k];
-            }
+        clear_bytes(tilt, 0x10);
+        tmp = *cam;
+        tilt[2] = (float)dy / 128.0f;
+        v4_sub_by(cam->eye, cam->at, eye_to);
+        if (v_distxz2(tilt, PS2_PTR(0x700000C0)) > eps()) {
+            func_0029E070((u8 *)&tmp, tilt);
+            v4_sub_by(tmp.eye, tmp.at, turned);
+            if (eye_to[0] * turned[0] > 0.0f && turned[1] + low > 0.0f)
+                *cam = tmp;
         }
     }
 }
+
+#pragma pop
 
 /* 0x002EE530-0x002EE600: the window animation records. */
 

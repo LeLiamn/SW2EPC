@@ -10,6 +10,8 @@
 
 #define SW2E_FILE_STAGE_UNITS_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -104,20 +106,14 @@ int func_00206DF0(float *p, float *out)
 
 /* 0x002071F0, 0x68 bytes. Places battle record `b` at `pos` (moved onto the nearest walkable
  * cell when needed, 0x00207190): its map position +0x18, its position +0x20. */
-#ifdef SW2E_PC
-typedef struct { u32 w[4]; } Q16S;
-#else
-typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16S;   /* a quadword (lq/sq copies) */
-#endif
-
 void func_002071F0(u8 *b, float *pos)
 {
-    Q16S q;
+    float q[4];
 
-    if (func_00207190(PS2_ADDR(pos), PS2_ADDR(&q)) == 0)
-        q = *(Q16S *)pos;
-    func_00191200((float *)(b + 0x18), &q);
-    *(Q16S *)(b + 0x20) = q;
+    if (func_00207190(PS2_ADDR(pos), PS2_ADDR(q)) == 0)
+        v4_copy(q, pos);
+    func_00191200((float *)(b + 0x18), q);
+    v4_copy(b + 0x20, q);
 }
 
 void vu0_sincos(float a, float *s, float *c);   /* VU0 micro subroutine 0x20 */

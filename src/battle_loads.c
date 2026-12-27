@@ -8,6 +8,7 @@
 
 #define SW2E_FILE_BATTLE_LOADS_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -94,7 +95,6 @@ void func_0022E020(u32 k)
 
 float sqrtf(float x), cosf(float x), sinf(float x), fabsf(float x);
 float func_00136E00(float y, float x);   /* atan2f */
-float vu0_angle(float x, float z);       /* VU0 micro subroutine 0x30 */
 extern float g_0045D468[1];              /* (small data) the fog ratio */
 extern int g_0045D470;                   /* (small data) the background's fog switch (0 / 2) */
 #ifdef SW2E_PC
@@ -108,18 +108,16 @@ extern u8 *g_0045D2C0;
 #define SPAD_PLAYER (*(int *)PS2_PTR(0x70000150))     /* (scratchpad) the player drawn */
 #define SPAD_PACKET (*(u32 *)PS2_PTR(0x70000158))     /* (scratchpad) the packet pointer */
 
-/* 0x0022E090, 0xB8 bytes. The camera's view direction (target +0x1D0 minus eye +0x1C0) as a
+/* 0x0022E090, 0xB8 bytes, matching. The camera's view direction (target +0x1D0 minus eye +0x1C0) as a
  * yaw (`yaw`, VU0 0x30 of x, z) and a pitch (`pitch`, minus the angle of y over the ground
  * length). */
 void func_0022E090(float *yaw, float *pitch)
 {
-    float d[3];
-    int c;
+    float d[4];
 
-    for (c = 0; c < 3; c++)
-        d[c] = CAMF(0x1D0 + c * 4) - CAMF(0x1C0 + c * 4);
-    *pitch = func_00136E00(d[1], sqrtf(d[2] * d[2] + d[0] * d[0])) * -1.0f;
-    *yaw = vu0_angle(d[0], d[2]);
+    v4_sub(d, CAM + 0x1D0, CAM + 0x1C0);
+    *pitch = -1.0f * func_00136E00(d[1], v_sqrt(d[0] * d[0] + d[2] * d[2]));
+    *yaw = f_angle(d[0], d[2]);
 }
 
 /* A turn of matrix `m`'s rows about the Z axis (VU0 micro subroutine 0x80, assumed). */

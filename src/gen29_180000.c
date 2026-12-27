@@ -25,6 +25,7 @@ extern u8 g_00794F84[0x18];
 extern u8 g_00794FAC[0x18];
 extern u8 g_00794FC4[0x18];
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 #define true 1
@@ -53,12 +54,6 @@ extern u8 g_0041CDA0[0x40];
 extern u8 g_00424DD0[0x4];
 extern u8 g_00424EC0[0x4];
 extern u8 g_004251F0[0x1];
-extern u8 g_00425E90[0x15];
-extern u8 g_00425E92[0x4];
-extern u8 g_00425E93[0x4];
-extern u8 g_00425EA2[0x4];
-extern u8 g_00425EA3[0x4];
-extern u8 g_004260E0[0x74];
 extern u8 g_0042610D[0x71];
 extern u8 g_00428138[0x4];
 extern u8 g_004281BD[0x4];
@@ -273,129 +268,115 @@ void func_003D5F60(int param_1, int param_2, int param_3, int param_4, int param
 
 /* MISSING ['0x45cc7c', '0x45d2a0', '0x45d2a4', '0x45d2a8', '0x45d2c8'] */
 
-/* 0x00179320, 0x1AC bytes. */
+#ifndef SW2E_PC
+#define TIMER0_READ() (*(volatile u32 *)0x10000000)      /* (the value is not used) */
+#else
+#define TIMER0_READ() ((void)0)
+#endif
+typedef struct { signed char b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1; } UnitBits;
+extern u8 g_00574DE0[], g_005B4BC0[];
+/* 0x00179320, 0x1AC bytes, matching. */
 void func_00179320(void)
 {
-    u8 * iVar1;
-    u8 * iVar2;
-    unsigned long long uVar3;
+    u8 *u = g_00574DE0;
+    u8 *a = func_00391250();
+    u8 *b = func_003766C0();
 
-  
-  iVar1 = func_00391250();
-  iVar2 = func_003766C0();
-  if (((*(u32 *)(g_00669DB8 + 0x0)) == 4) || ((*(u32 *)(g_00669DB8 + 0x0)) == 2)) {
-    if ((*(u32 *)(g_00669DB8 + 0x0)) == 4) {
-      if (*(int *)(iVar1 + 4) == 2) {
-        g_0045D2C0 = 0x5b4bc0;
-        func_0017AFA0((u8 *)PS2_PTR(0x5b4bc0));
-      }
+    if (*(int *)g_00669DB8 != 4 && *(int *)g_00669DB8 != 2)
+        return;
+    if (*(int *)g_00669DB8 == 4) {
+        if (*(int *)(a + 4) == 2) {
+            g_0045D2C0 = PS2_ADDR(g_005B4BC0);
+            func_0017AFA0(g_005B4BC0);
+        }
+    } else if (*(int *)g_00669DB8 == 2 && *(int *)(b + 0xB98) != 0) {
+        g_0045D2C0 = PS2_ADDR(g_005B4BC0);
+        if (*(int *)(b + 0xB4) != 0)
+            func_0017BB10(g_005B4BC0);
     }
-    else if ((((*(u32 *)(g_00669DB8 + 0x0)) == 2) && (*(int *)(iVar2 + 0xb98) != 0)) &&
-            (g_0045D2C0 = 0x5b4bc0, *(int *)(iVar2 + 0xb4) != 0)) {
-      func_0017BB10((u8 *)PS2_PTR(0x5b4bc0));
-    }
-    func_0017AC50((unsigned char *)PS2_PTR(0x5b4bc0));
-    if (g_0045CC80 == 0) {
-      uVar3 = 2;
-    }
-    else {
-      uVar3 = 0x8f;
-    }
-    func_00175A60(uVar3);
-    if (g_0045CC80 != 0) {
-      g_0045CC80 = g_0045CC80 + -1;
-    }
-    if ((*(u32 *)(g_00574E20 + 0xD8)) - 0x3dU < 3) {
-      func_00167AB0((void *)PS2_PTR(0x574de0));
-    }
-    else {
-      func_00166A00((void *)PS2_PTR(0x574de0));
-    }
+    func_0017AC50(g_005B4BC0);
+    TIMER0_READ();
+    TIMER0_READ();
+    func_00175A60(g_0045CC80 != 0 ? 0x8F : 2);
+    if (g_0045CC80 != 0)
+        g_0045CC80--;
+    TIMER0_READ();
+    TIMER0_READ();
+    if (*(u32 *)(u + 0x118) - 0x3D < 3)
+        func_00167AB0(u);
+    else
+        func_00166A00(u);
+    TIMER0_READ();
+    TIMER0_READ();
     func_001724C0();
-    func_001688D0((void *)PS2_PTR(0x574de0));
-    if ((long long)(*(char *)(g_00574E20 + 0x158)) << 0x3b < 0) {
-      (*(u32 *)(g_00574E20 + 0x70)) = (*(u32 *)(g_00574E20 + 0x50));
-      (*(u32 *)(g_00574E20 + 0x74)) = (*(u32 *)(g_00574E20 + 0x54));
-      (*(u32 *)(g_00574E20 + 0x78)) = (*(u32 *)(g_00574E20 + 0x58));
-      (*(u32 *)(g_00574E20 + 0x7C)) = (*(u32 *)(g_00574E20 + 0x5C));
-      (*(u32 *)(g_00574E20 + 0x60)) = (*(u32 *)(g_00574E20 + 0x0));
-      (*(u32 *)(g_00574E20 + 0x64)) = (*(u32 *)(g_00574E20 + 0x4));
-      (*(u32 *)(g_00574E20 + 0x68)) = (*(u32 *)(g_00574E20 + 0x8));
-      (*(u32 *)(g_00574E20 + 0x6C)) = (*(u32 *)(g_00574E20 + 0xC));
+    TIMER0_READ();
+    TIMER0_READ();
+    TIMER0_READ();
+    TIMER0_READ();
+    TIMER0_READ();
+    TIMER0_READ();
+    func_001688D0(u);
+    if (((UnitBits *)(u + 0x198))->b4) {
+        v4_copy(u + 0xB0, u + 0x90);
+        v4_copy(u + 0xA0, u + 0x40);
     }
-  }
-  return;
 }
 /* MISSING ['0x574e20', '0x574e24', '0x574e28', '0x574e2c', '0x574e70', '0x574e74', '0x574e78', '0x574e7c', '0x574e80', '0x574e84', '0x574e88', '0x574e8c', '0x574e90', '0x574e94', '0x574e98', '0x574e9c'] */
 
-/* 0x0017E240, 0x114 bytes. The first parameter is a float (f12). */
-int func_0017E240(float param_1, u32 *param_2, int param_3, int param_4, int param_5)
+/* The units' quad tree: at most 160 nodes, and 8 units too large for it. */
+typedef struct {
+    float pos[4];
+    float r;                             /* +0x10 */
+    int unit;                            /* +0x14 */
+    u32 parent;                          /* +0x18: QuadNode * */
+    u32 unknown_1C;
+    ps2ptr child[4];                     /* +0x20: QuadNode * */
+} QuadNode;
+typedef struct {
+    u32 count;
+    u32 root;                            /* QuadNode * */
+    u32 unknown_8[2];
+    QuadNode node[0xA0];
+    int big[8];                          /* +0x1E10 */
+} QuadTree;
+/* 0x0017E240, 0x114 bytes, matching. Adds unit `unit` at `pos` with radius `r` to a quad tree (`big`: to its
+ * list of 8 units outside the tree); whether there was room. */
+int func_0017E240(float r, u32 *tree, int pos, int unit, int big)
 {
-    int iStack_4;
-    int iVar5;
-    u32 * puVar4;
-    u32 * puVar8;
-    u32 uVar1;
-    u32 uVar2;
-    u32 uVar3;
-    u32 uVar6;
-    u32 uVar7;
+    QuadTree *t = (QuadTree *)tree;
+    float *at = (float *)PS2_PTR(pos);
+    u32 n = t->count;
+    QuadNode *node, *up;
+    int i, k;
 
-  
-  uVar1 = *param_2;
-  if (uVar1 < 0xa0) {
-    if (param_5 == 0) {
-      *param_2 = uVar1 + 1;
-      puVar8 = param_2 + uVar1 * 0xc + 4;
-      puVar4 = (u32 *)PS2_PTR(param_3);
-      if (param_2[1] == 0) {
-        param_2[1] = (u32)PS2_ADDR(puVar8);
-        param_2[uVar1 * 0xc + 10] = 0;
-        param_2[uVar1 * 0xc + 9] = param_4;
-        *(float *)&param_2[uVar1 * 0xc + 8] = param_1;
-        uVar2 = puVar4[1];
-        uVar6 = puVar4[2];
-        uVar7 = puVar4[3];
-        *puVar8 = *puVar4;
-        param_2[uVar1 * 0xc + 5] = uVar2;
-        param_2[uVar1 * 0xc + 6] = uVar6;
-        param_2[uVar1 * 0xc + 7] = uVar7;
-        uVar3 = 1;
-      }
-      else {
-        uVar2 = func_0017E1A0(&iStack_4,param_2[1],(float *)PS2_PTR(param_3));
-        param_2[uVar1 * 0xc + 10] = uVar2;
-        *(ps2ptr *)PS2_PTR((iStack_4 * 4 + uVar2 + 0x20)) = PS2_ADDR(puVar8);
-        param_2[uVar1 * 0xc + 9] = param_4;
-        *(float *)&param_2[uVar1 * 0xc + 8] = param_1;
-        uVar2 = puVar4[1];
-        uVar6 = puVar4[2];
-        uVar7 = puVar4[3];
-        *puVar8 = *puVar4;
-        param_2[uVar1 * 0xc + 5] = uVar2;
-        param_2[uVar1 * 0xc + 6] = uVar6;
-        param_2[uVar1 * 0xc + 7] = uVar7;
-        uVar3 = 1;
-      }
-    }
-    else {
-      iVar5 = 0;
-      puVar4 = param_2;
-      do {
-        if (puVar4[0x784] == 0) {
-          param_2[iVar5 + 0x784] = param_4;
-          return 1;
+    if (n >= 0xA0)
+        return 0;
+    if (big != 0) {
+        for (i = 0; i < 8; i++) {
+            if (t->big[i] == 0) {
+                t->big[i] = unit;
+                return 1;
+            }
         }
-        iVar5 = iVar5 + 1;
-        puVar4 = puVar4 + 1;
-      } while (iVar5 < 8);
-      uVar3 = 0;
+        return 0;
     }
-  }
-  else {
-    uVar3 = 0;
-  }
-  return uVar3;
+    node = &t->node[n];
+    t->count = n + 1;
+    if (t->root != 0) {
+        node->parent = func_0017E1A0(&k, t->root, (float *)PS2_PTR(pos));
+            up = (QuadNode *)PS2_PTR(node->parent);
+        up->child[k] = PS2_ADDR(node);
+        node->unit = unit;
+        node->r = r;
+        v4_copy(node->pos, at);
+        return 1;
+    }
+    t->root = PS2_ADDR(node);
+    node->parent = 0;
+    node->unit = unit;
+    node->r = r;
+    v4_copy(node->pos, at);
+    return 1;
 }
 
 extern u8 g_00669D60[0x8C];
@@ -510,72 +491,48 @@ void func_0017E600(int *u_, u8 *o, int hits, int down, int count)
 
 /* MISSING ['0x73dc64', '0x73dc70', '0x73dc74', '0x73dc80', '0x73dc84', '0x73def4', '0x73df00', '0x73df04', '0x73df10', '0x73df14'] */
 
-/* 0x001C53F0, 0x250 bytes. */
-void func_001C53F0(u8 *param_1, u8 *param_2, int param_3)
+extern const u8 g_00425E90[16], g_00425EA0[16];   /* the corners' u and v picks, per turn */
+extern const u8 g_004260E0[], g_00426150[];      /* the sheets' rows and columns */
+#define UV_CORNER(out, k, u, v) \
+    *(float *)((out) + 0x10 + (k) * 0x30) = (u); \
+    *(float *)((out) + 0x14 + (k) * 0x30) = (v)
+/* 0x001C53F0, 0x250 bytes, matching. The texture corners of sprite `q` for its picture (+0x298) of sheet
+ * +0x27C: flag 0x4000000 mirrors it, 0x10000000-0x40000000 turn it. */
+void func_001C53F0(u8 *q, u8 *out, int flags)
 {
-    float afStack_10[4];
-    int bVar3;
-    int bVar4;
-    int bVar5;
-    int bVar6;
-    float fVar7;
-    int iVar1;
-    int iVar2;
-    int in_v1_lo;
+    float uv[4];
+    int cols = g_00426150[*(int *)(q + 0x27C)];
+    int rows = g_004260E0[*(int *)(q + 0x27C)];
+    int x = (int)*(float *)(q + 0x298) % cols;
+    int y = (int)*(float *)(q + 0x298) / cols;
+    int turn;
+    const u8 *u, *v;
 
-  
-  bVar3 = ((g_004260E0 + 0x70))[*(int *)(param_1 + 0x27c)];
-  iVar2 = (int)*(float *)(param_1 + 0x298) % (int)(u32)bVar3;
-  iVar1 = (int)*(float *)(param_1 + 0x298) / (int)(u32)bVar3;
-  if ((param_3 & 0x4000000) == 0) {
-    afStack_10[0] = (float)iVar2 / (float)bVar3;
-    fVar7 = (float)(u8)((g_004260E0 + 0x0))[*(int *)(param_1 + 0x27c)];
-    afStack_10[1] = (float)iVar1 / fVar7;
-    afStack_10[2] = (float)(iVar2 + 1) / (float)bVar3;
-    afStack_10[3] = (float)(iVar1 + 1) / fVar7;
-  }
-  else {
-    afStack_10[0] = (float)(iVar2 + 1) / (float)bVar3;
-    fVar7 = (float)(u8)((g_004260E0 + 0x0))[*(int *)(param_1 + 0x27c)];
-    afStack_10[1] = (float)iVar1 / fVar7;
-    afStack_10[2] = (float)iVar2 / (float)bVar3;
-    afStack_10[3] = (float)(iVar1 + 1) / fVar7;
-  }
-  if ((param_3 & 0x70000000) == 0) {
-    in_v1_lo = 0;
-  }
-  else if ((param_3 & 0x10000000) == 0) {
-    if ((param_3 & 0x20000000) == 0) {
-      if ((param_3 & 0x40000000) != 0) {
-        in_v1_lo = 0xc;
-      }
+    if ((flags & 0x4000000) == 0) {
+        uv[0] = (float)x / (float)cols;
+        uv[1] = (float)y / (float)rows;
+        uv[2] = (float)(x + 1) / (float)cols;
+        uv[3] = (float)(y + 1) / (float)rows;
+    } else {
+        uv[0] = (float)(x + 1) / (float)cols;
+        uv[1] = (float)y / (float)rows;
+        uv[2] = (float)x / (float)cols;
+        uv[3] = (float)(y + 1) / (float)rows;
     }
-    else {
-      in_v1_lo = 8;
-    }
-  }
-  else {
-    in_v1_lo = 4;
-  }
-  bVar3 = ((g_00425E90 + 0x1))[in_v1_lo];
-  bVar4 = ((g_00425E90 + 0x11))[in_v1_lo];
-  fVar7 = afStack_10[(u8)((g_00425E90 + 0x10))[in_v1_lo]];
-  *(float *)(param_2 + 0x10) = afStack_10[(u8)((g_00425E90 + 0x0))[in_v1_lo]];
-  *(float *)(param_2 + 0x14) = fVar7;
-  bVar5 = *(u8 *)(g_00425EA2 + in_v1_lo);
-  fVar7 = afStack_10[bVar4];
-  bVar4 = *(u8 *)(g_00425E92 + in_v1_lo);
-  *(float *)(param_2 + 0x40) = afStack_10[bVar3];
-  bVar3 = *(u8 *)(g_00425E93 + in_v1_lo);
-  *(float *)(param_2 + 0x44) = fVar7;
-  bVar6 = *(u8 *)(g_00425EA3 + in_v1_lo);
-  fVar7 = afStack_10[bVar5];
-  *(float *)(param_2 + 0x70) = afStack_10[bVar4];
-  *(float *)(param_2 + 0x74) = fVar7;
-  fVar7 = afStack_10[bVar6];
-  *(float *)(param_2 + 0xa0) = afStack_10[bVar3];
-  *(float *)(param_2 + 0xa4) = fVar7;
-  return;
+    if ((flags & 0x70000000) == 0)
+        turn = 0;
+    else if (flags & 0x10000000)
+        turn = 4;
+    else if (flags & 0x20000000)
+        turn = 8;
+    else if (flags & 0x40000000)
+        turn = 12;
+    u = &g_00425E90[turn];
+    v = &g_00425EA0[turn];
+    UV_CORNER(out, 0, uv[u[0]], uv[v[0]]);
+    UV_CORNER(out, 1, uv[u[1]], uv[v[1]]);
+    UV_CORNER(out, 2, uv[u[2]], uv[v[2]]);
+    UV_CORNER(out, 3, uv[u[3]], uv[v[3]]);
 }
 
 /* 0x001ED310, 0x26C bytes, matching. */

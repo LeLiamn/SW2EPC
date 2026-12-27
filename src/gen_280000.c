@@ -84,7 +84,7 @@ extern u8 g_00413960[];
 extern u8 g_00413961[];
 extern u8 g_005BA7C8[0x10];
 extern u8 g_005BD6A8[0x8];
-extern u8 g_005BD6B0[0x8];
+extern u8 g_005BD6B0[0x10];
 extern u8 g_00669D60[0x10];
 extern u8 g_00669DB8[0x20];
 extern u8 g_00669E28[0x13C];
@@ -99,7 +99,8 @@ extern u8 g_006934B9[0x1];
 extern u8 g_006A3A30[0x10];
 extern u8 g_006A3A44[0x118];
 extern u8 g_0073C460[0x20];
-extern u8 g_0073C79B[0x5];
+extern u8 g_0073C79B[0x10];
+extern volatile u8 g_0073C79D[0x10];   /* (reloaded after each write) */
 extern u8 g_0074B824[0x10];
 extern u8 g_0074B7F8[];
 extern u8 g_0076F615[];
@@ -1775,41 +1776,42 @@ int func_002D6890(void)
     return 0;
 }
 
-/* 0x002D6C30, 0x140 bytes. */
+typedef struct {
+    u8 pad_00[0x14];
+    ps2ptr pos;                          /* the unit (+0x40 position) */
+    u8 pad_18[0x50];
+    ps2ptr who;                          /* its status (+6 scene kind) */
+    u8 pad_6C[0x54];
+} PlayerRec;
+
+/* Notes player k's scene kind and position (+0x40 of the unit). */
+static inline void note_player(int k)
+{
+    PlayerRec *of = (PlayerRec *)g_006A3A30 + k;
+    u8 *pos;
+    u32 kind = *(PS2_LOADP(u8 *, &of->who) + 6);
+
+    pos = PS2_LOADP(u8 *, &of->pos) + 0x40;
+    kind = func_0020E440(kind);
+    g_0073C79D[0] = k;
+    g_0073C79B[g_0073C79D[0]] = kind;
+    if (pos != 0)
+        v4_copy(&g_0073C460[g_0073C79D[0] * 16], pos);
+}
+
+/* 0x002D6C30, 0x140 bytes, matching. */
 void func_002D6C30(int param_1)
 {
-    int iVar1;
-    int iVar2;
-    u32 * puVar3;
+    u32 *who = (u32 *)g_005BD6B0;
 
-    iVar1 = *(u32 *)g_006A3A44;
-    puVar3 = (u32 *)PS2_PTR((*(u32 *)g_006A3A44 + 0x40));
-    *(u32 *)(g_0073C79B) = func_0020E440(*(u8 *)PS2_PTR((*(u32 *)(g_006A3A44 + 0x54) + 6)));
-    iVar2 = *(u32 *)(g_006A3A44 + 0xC0);
-    *(u8 *)(g_0073C79B + 0x2) = 0;
-    if (puVar3 != (u32 *)0) {
-        *(u32 *)(g_0073C460) = *puVar3;
-        *(u32 *)(g_0073C460 + 0x4) = *(u32 *)PS2_PTR((iVar1 + 0x44));
-        *(u32 *)(g_0073C460 + 0x8) = *(u32 *)PS2_PTR((iVar1 + 0x48));
-        *(u32 *)(g_0073C460 + 0xC) = *(u32 *)PS2_PTR((iVar1 + 0x4C));
-    }
-    if ((*(u32 *)g_00669F60 & 2) == 0) {
-        func_0020E5C0(param_1, *(u32 *)g_005BD6B0, 0);
-    }
-    else {
-        puVar3 = (u32 *)PS2_PTR((*(u32 *)(g_006A3A44 + 0xC0) + 0x40));
-        *(u32 *)(g_0073C79B + 0x1) = func_0020E440(*(u8 *)PS2_PTR((*(u32 *)(g_006A3A44 + 0x114) + 6)));
-        *(u8 *)(g_0073C79B + 0x2) = 1;
-        if (puVar3 != (u32 *)0) {
-            *(u32 *)(g_0073C460 + 0x10) = *puVar3;
-            *(u32 *)(g_0073C460 + 0x14) = *(u32 *)PS2_PTR((iVar2 + 0x44));
-            *(u32 *)(g_0073C460 + 0x18) = *(u32 *)PS2_PTR((iVar2 + 0x48));
-            *(u32 *)(g_0073C460 + 0x1C) = *(u32 *)PS2_PTR((iVar2 + 0x4C));
-        }
-        func_0020E740(param_1, *(u32 *)g_005BD6B0, 0, *(u32 *)(g_005BD6B0 + 0x4), 0);
+    note_player(0);
+    if ((*(u32 *)g_00669F60 & 2) != 0) {
+        note_player(1);
+        func_0020E740(param_1, who[0], 0, who[1], 0);
+    } else {
+        func_0020E5C0(param_1, who[0], 0);
     }
 }
-/* MISSING ['0x73c460', '0x73c464', '0x73c468', '0x73c46c', '0x73c470', '0x73c474', '0x73c478', '0x73c47c', '0x73c79b', '0x73c79c'] */
 
 /* 0x002D7080, 0x1AC bytes, matching. */
 void func_002D7080(int param_1, int param_2)
@@ -2255,20 +2257,22 @@ void func_002E0540(int param_1)
         *f |= 1;
 }
 
-/* 0x002E1510, 0x90 bytes. */
+/* 0x002E1510, 0x90 bytes, matching. */
 void func_002E1510(int param_1, int param_2)
 {
-    *(u32 *)PS2_PTR(param_1 + 0xBC) = *(u32 *)PS2_PTR(param_1 + 0xBC) & 0xFFF8003F;
-    *(u8 *)PS2_PTR(param_1 + 0x7D) = 2;
-    if (param_2 != 0) {
-        func_00204B60((u8 *)PS2_PTR(param_1), 2);
-    } else if (func_00240E20(*(u32 *)PS2_PTR(param_1 + 0x14)) != 0) {
-        int o = *(int *)PS2_PTR(param_1 + 0x14);
+    u8 *o = (u8 *)PS2_PTR(param_1);
 
-        *(u32 *)PS2_PTR(o + 0x13C) = 0;
-        *(Q128 *)PS2_PTR(o + 0x1D0) = *(Q128 *)PS2_PTR(0x700000C0);
+    *(u32 *)(o + 0xBC) &= 0xFFF8003F;
+    o[0x7D] = 2;
+    if (param_2 != 0) {
+        func_00204B60(o, 2);
+    } else if (func_00240E20(*(u32 *)(o + 0x14)) != 0) {
+        u8 *u = PS2_LOADP(u8 *, o + 0x14);
+
+        *(u32 *)(u + 0x13C) = 0;
+        v4_copy(u + 0x1D0, PS2_PTR(0x700000C0));
     } else {
-        func_00204B60((u8 *)PS2_PTR(param_1), 1);
+        func_00204B60(o, 1);
     }
 }
 

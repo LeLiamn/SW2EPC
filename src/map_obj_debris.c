@@ -15,8 +15,23 @@
  */
 
 #define SW2E_FILE_MAP_OBJ_DEBRIS_C
+#ifndef SW2E_PC
+/* The original callers here pass addresses, not integers. */
+#define SW2E_OWN_PROTO_func_001F3340
+#define SW2E_OWN_PROTO_func_002456C0
+void func_001F3340(void *way, int flags);
+void *func_002456C0(void *owner, const void *cls, void *prm);
+#define PUSH_WAY(way) func_001F3340(way, 1)
+#define START_FX(owner, cls, prm) func_002456C0(owner, cls, prm)
+#else
+#define PUSH_WAY(way) func_001F3340((int)PS2_ADDR(way), 1)
+#define START_FX(owner, cls, prm) \
+    PS2_PTR(func_002456C0((int)PS2_ADDR(owner), (int)PS2_ADDR(cls), (int)PS2_ADDR(prm)))
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -30,21 +45,71 @@ typedef unsigned int u32;
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))    /* (scratchpad) the random seed */
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 /* A random value in [-1, 1] in steps of 1/180. */
-#define RAND_SIGNED() ((float)(RANDOM() % 0x169) / 360.0f * 2.0f - 1.0f)
+#define RAND_SIGNED() (2.0f * ((float)(RANDOM() % 0x169) / 360.0f) - 1.0f)
 
 #define UNIT ((float *)PS2_PTR(0x70000000))         /* (scratchpad) the unit matrix */
 #define ZERO4 ((float *)PS2_PTR(0x700000C0))        /* (scratchpad) the zero vector */
 #define HINGE ((float *)PS2_PTR(0x004429D0))        /* (550, 0, 0, 1): the hinge point? */
 #define HINGE_AXIS ((float *)PS2_PTR(0x004429E0))   /* (0, 0, 1, 0) */
 
-#define g_0045CF90 (*(u32 *)PS2_PTR(0x0045CF90))    /* (gp) child effect parameter words */
-#define g_0045CF98 (*(u32 *)PS2_PTR(0x0045CF98))
-#define g_0045CF9C (*(u32 *)PS2_PTR(0x0045CF9C))
-#define g_0045CFA0 (*(u32 *)PS2_PTR(0x0045CFA0))
-#define g_0045CFA4 (*(u32 *)PS2_PTR(0x0045CFA4))
-#define g_0045CFA8 (*(u32 *)PS2_PTR(0x0045CFA8))
-#define g_0045CFAC (*(u32 *)PS2_PTR(0x0045CFAC))
-#define g_0045CF94 (*(u32 *)PS2_PTR(0x0045CF94))
+typedef struct {
+    u32 cls;                             /* the effect's parameter set (a PS2 address) */
+    u32 node;                            /* the model node it starts from */
+} FxParams;
+
+typedef struct {
+    float m[16];                         /* its matrix */
+    u8 pad_40[0x10];
+    float scale;
+    u16 model;
+} MapObj;
+
+typedef struct {
+    u8 pad_00[4];
+    u16 count;                           /* the nodes, from +0x30 */
+    u8 pad_06[0xA];
+    float lo[4];                         /* the bounding box */
+    float hi[4];
+    u8 nodes[4];
+} ModelNodes;
+
+typedef struct {
+    u8 pad_00[0x10];
+    float place[4];
+} ModelNode;
+
+typedef struct {                         /* a piece of class 0x00442880 */
+    u8 pad_00[6];
+    u8 kind;
+    u8 pad_07[9];
+    float f10;
+    u8 pad_14[0xC];
+    float place[4];
+    float rot[4];
+    float speed[4];
+    float turn[4];
+} Debris;
+
+typedef struct {                         /* a piece of class 0x004428C0 */
+    u8 pad_00[0x10];
+    float place[4];
+    float rot[4];
+    float speed[4];
+    float spin[4];
+} Splinter;
+
+typedef struct {
+    u32 word[16];
+} FxClass;
+
+static inline ModelNodes *model_nodes(u32 id)
+{
+    return (ModelNodes *)func_001FF140(id);
+}
+
+extern FxParams g_0045CF90, g_0045CF98, g_0045CFA0, g_0045CFA8;   /* child effect parameters */
+extern FxClass g_00442880, g_004428C0;   /* the effect classes: debris, splinter */
+extern float g_00442BC4[];
 
 float sqrtf(float x);
 void vu0_rotate(float out[4][4], float in[4][4], float angle);   /* VU0 micro subroutine 0x70 */
@@ -168,8 +233,8 @@ int func_002DF230(float dt, u8 *o)
         return 0;
 
     /* the piece breaks: one splinter per node */
-    prm[0] = g_0045CF90;
-    prm[1] = g_0045CF94;
+    prm[0] = g_0045CF90.cls;
+    prm[1] = g_0045CF90.node;
     node = func_001FF140(func_001FF120(H16(b, 0x54)) & 0xFFFF);
     n = H16(node, 4);
     node += 0x30;
@@ -179,7 +244,7 @@ int func_002DF230(float dt, u8 *o)
     func_002B9F40(rot2, rot1, rot0);
     while (n-- != 0) {
         prm[1] = PS2_ADDR(node);
-        q = (u32)func_002456C0((int)PS2_ADDR(b), 0x004428C0, (int)PS2_ADDR(prm));
+        q = PS2_ADDR(START_FX(b, &g_004428C0, prm));
         if (q != 0) {
             p = (u8 *)PS2_PTR(q);
             mv(FP(p, 0x10), ma, FP(node, 0x10));
@@ -252,7 +317,7 @@ void func_002DF7C0(u32 cls, u32 obj, u32 target, u32 id)
     node += 0x30;
     for (i = 0; i < n; i++) {
         prm[1] = PS2_ADDR(node);
-        q = (u32)func_002456C0((int)obj, 0x00442880, (int)PS2_ADDR(prm));
+        q = PS2_ADDR(START_FX(o, &g_00442880, prm));
         if (q != 0) {
             p = (u8 *)PS2_PTR(q);
             mv(FP(p, 0x20), FP(o, 0), FP(node, 0x10));
@@ -309,63 +374,74 @@ void func_002DF7C0(u32 cls, u32 obj, u32 target, u32 id)
     }
 }
 
-/* 0x002E0080, 0x4B8 bytes. Throws debris (class 0x00442880, parameters 0x0045CF98) from the
+/* 0x002E0080, 0x4B8 bytes, matching. Throws debris (class 0x00442880, parameters 0x0045CF98) from the
  * nodes of the broken model of `o` (func_001FF120 of its id): node places through o's matrix,
  * a random spin (x 4 * 0x00442BC4) with a 300 lift and turns of 1800 about two random axes. */
-void func_002E0080(u8 *o)
+void func_002E0080(u8 *obj)
 {
-    u32 prm[2];
-    u32 id, lvl, n, i, q;
-    int level, c;
-    u8 *node, *p;
-    float scale, r[4];
-    float *pa = &r[0], *pb = &r[1];      /* (stale stack slots in the original for other kinds) */
+    MapObj *o = (MapObj *)obj;
+    FxParams prm;
+    struct {
+        float *a;
+        float *b;
+    } turn;                              /* the two turning axes (in `r`) */
+    float r[4];
+    int level;
+    Debris *p;
+    ModelNodes *model;
+    ModelNode *node;
+    u32 i;
+    u32 n;
+    u32 id;
+    u32 lvl;
+    float scale;
 
-    prm[0] = g_0045CF98;
-    prm[1] = g_0045CF9C;
-    id = H16(o, 0x54);
-    lvl = func_001FF100(id, 7) & 0xFF;
+#ifdef SW2E_PC
+    turn.a = &r[0];                      /* (unset in the original for other kinds) */
+    turn.b = &r[1];
+#endif
+    prm = g_0045CF98;
+    id = o->model;
+    lvl = (u8)func_001FF100(id, 7);
     level = lvl == 0 ? 0x28 : (int)lvl - 1;
     func_001FF140(id);                   /* (result not used) */
-    node = func_001FF140(func_001FF120(id) & 0xFFFF);
-    n = H16(node, 4);
-    scale = F32(o, 0x50);
-    node += 0x30;
-    for (i = 0; i < n; i++) {
-        prm[1] = PS2_ADDR(node);
-        q = (u32)func_002456C0((int)PS2_ADDR(o), 0x00442880, (int)PS2_ADDR(prm));
-        if (q != 0) {
-            p = (u8 *)PS2_PTR(q);
-            mv(FP(p, 0x20), FP(o, 0), FP(node, 0x10));
-            for (c = 0; c < 4; c++)
-                F32(p, 0x30 + c * 4) = UNIT[4 + c] * scale;
+    model = (ModelNodes *)func_001FF140((u16)func_001FF120(id));
+    n = model->count;
+    scale = o->scale;
+    node = (ModelNode *)model->nodes;
+    for (i = 0; i < n; i++, node = (ModelNode *)func_001FF230((u8 *)node)) {
+        prm.node = PS2_ADDR(node);
+        p = (Debris *)START_FX(o, &g_00442880, &prm);
+        if (p != 0) {
+            m4_apply(p->place, o->m, node->place);
+            v4_scale(p->rot, UNIT + 4, scale);
             r[0] = RAND_SIGNED();
             r[1] = RAND_SIGNED();
             r[2] = RAND_SIGNED();
             r[3] = 0.0f;
-            for (c = 0; c < 4; c++)
-                F32(p, 0x40 + c * 4) = r[c] * (4.0f * *(float *)PS2_PTR(0x00442BC4));
-            F32(p, 0x44) -= 300.0f;
-            F32(p, 0x30) = 0.0f;
-            F32(p, 0x34) = scale;
-            F32(p, 0x38) = 0.0f;
-            F32(p, 0x3C) = 0.0f;
-            copy4(r, ZERO4);
-            if (p[6] == 1) {
-                pa = &r[2];
-                pb = &r[1];
-            } else if (p[6] == 0) {
-                pa = &r[0];
-                pb = &r[1];
+            v4_scale(p->speed, r, 4.0f * g_00442BC4[0]);
+            p->speed[1] -= 300.0f;
+            p->rot[0] = 0.0f;
+            p->rot[1] = scale;
+            p->rot[2] = 0.0f;
+            p->rot[3] = 0.0f;
+            v4_copy(r, ZERO4);
+            switch (p->kind) {
+            case 0:
+                turn.a = &r[0];
+                turn.b = &r[1];
+                break;
+            case 1:
+                turn.a = &r[2];
+                turn.b = &r[1];
+                break;
             }
-            *pa = RAND_SIGNED();
-            *pb = RAND_SIGNED();
-            for (c = 0; c < 4; c++)
-                F32(p, 0x50 + c * 4) = r[c] * 1800.0f;
+            *turn.a = RAND_SIGNED();
+            *turn.b = RAND_SIGNED();
+            v4_scale(p->turn, r, 1800.0f);
             if (level < 0x28)
-                F32(p, 0x10) = 0.0f;
+                p->f10 = 0.0f;
         }
-        node = func_001FF230(node);
     }
 }
 
@@ -390,52 +466,51 @@ void func_002E05C0(u8 *o, u8 *u, u32 arg)
     prm.d = 10000.0f;
     prm.pos = u == 0 ? 0x700000C0 : PS2_ADDR(u + 0x90);
     prm.arg = arg;
-    func_002456C0((int)PS2_ADDR(o), (int)PS2_ADDR(g_004428E0), (int)PS2_ADDR(&prm));
+    START_FX(o, g_004428E0, &prm);
 }
 
-/* 0x002E0720, 0x390 bytes. Splinters (class 0x004428C0, parameters 0x0045CFA0) from the nodes
+/* 0x002E0720, 0x390 bytes, matching. Splinters (class 0x004428C0, parameters 0x0045CFA0) from the nodes
  * of the broken model of `o`: each at its node's place, turned by o's scale about the up axis
  * (func_002BA300 into +0x20), thrown along that turn's z axis at 2000-3600 (every second one
  * backwards) with a 800 drop, and spinning at random angles (+0x40). */
-void func_002E0720(u8 *o)
+void func_002E0720(u8 *obj)
 {
-    u32 prm[2];
-    u32 n, i, q;
-    int c;
-    u8 *node, *p;
-    float scale, speed, v[4], m[16];
+    MapObj *o = (MapObj *)obj;
+    FxParams prm;
+    float v[4];
+    float m[16];
+    Splinter *p;
+    ModelNodes *model;
+    ModelNode *node;
+    u32 i;
+    u32 n;
+    float scale;
+    float speed;
 
-    prm[0] = g_0045CFA0;
-    prm[1] = g_0045CFA4;
-    node = func_001FF140(func_001FF120(H16(o, 0x54)) & 0xFFFF);
-    n = H16(node, 4);
-    scale = F32(o, 0x50);
-    node += 0x30;
-    for (i = 0; i < n; i++) {
-        prm[1] = PS2_ADDR(node);
-        q = (u32)func_002456C0((int)PS2_ADDR(o), 0x004428C0, (int)PS2_ADDR(prm));
-        if (q != 0) {
-            p = (u8 *)PS2_PTR(q);
-            mv(FP(p, 0x10), FP(o, 0), FP(node, 0x10));
-            for (c = 0; c < 4; c++)
-                v[c] = UNIT[4 + c] * scale;
-            func_002BA300(FP(p, 0x20), v);
-            func_002B9FF0(m, FP(p, 0x20));
+    prm = g_0045CFA0;
+    model = (ModelNodes *)func_001FF140((u16)func_001FF120(o->model));
+    n = model->count;
+    scale = o->scale;
+    node = (ModelNode *)model->nodes;
+    for (i = 0; i < n; i++, node = (ModelNode *)func_001FF230((u8 *)node)) {
+        prm.node = PS2_ADDR(node);
+        p = (Splinter *)START_FX(o, &g_004428C0, &prm);
+        if (p != 0) {
+            m4_apply(p->place, o->m, node->place);
+            v4_scale(v, UNIT + 4, scale);
+            func_002BA300(p->rot, v);
+            func_002B9FF0(m, p->rot);
             speed = 2000.0f + 1600.0f * (float)RANDOM() / 65535.0f;
-            for (c = 0; c < 3; c++)
-                F32(p, 0x30 + c * 4) = UNIT[8 + c] * speed;
-            F32(p, 0x3C) = UNIT[11];
+            v3_scale(p->speed, UNIT + 8, speed);
             if ((i & 1) == 0)
-                for (c = 0; c < 3; c++)
-                    F32(p, 0x30 + c * 4) *= -1.0f;
-            F32(p, 0x34) = -800.0f;
-            mv(FP(p, 0x30), m, FP(p, 0x30));
-            F32(p, 0x40) = 6.2831855f * (float)RANDOM() / 65535.0f;
-            F32(p, 0x44) = 6.2831855f * (float)RANDOM() / 65535.0f;
-            F32(p, 0x48) = 6.2831855f * (float)RANDOM() / 65535.0f;
-            F32(p, 0x4C) = 0.0f;
+                v3_scale(p->speed, p->speed, -1.0f);
+            p->speed[1] = -800.0f;
+            m4_apply(p->speed, m, p->speed);
+            p->spin[0] = 6.2831855f * (float)RANDOM() / 65535.0f;
+            p->spin[1] = 6.2831855f * (float)RANDOM() / 65535.0f;
+            p->spin[2] = 6.2831855f * (float)RANDOM() / 65535.0f;
+            p->spin[3] = 0.0f;
         }
-        node = func_001FF230(node);
     }
 }
 
@@ -451,8 +526,8 @@ void func_002E0AB0(u8 *o, u8 *u)
     u8 *node, *p;
     float m[4][4], rot[4], l, k;
 
-    prm[0] = g_0045CFA8;
-    prm[1] = g_0045CFAC;
+    prm[0] = g_0045CFA8.cls;
+    prm[1] = g_0045CFA8.node;
     node = func_001FF140(func_001FF120(H16(o, 0x54)) & 0xFFFF);
     n = H16(node, 4);
     node += 0x30;
@@ -461,7 +536,7 @@ void func_002E0AB0(u8 *o, u8 *u)
     func_002BA3E0(rot, &m[0][0]);
     for (i = 0; i < n; i++) {
         prm[1] = PS2_ADDR(node);
-        q = (u32)func_002456C0((int)PS2_ADDR(o), 0x004428C0, (int)PS2_ADDR(prm));
+        q = PS2_ADDR(START_FX(o, &g_004428C0, prm));
         if (q != 0) {
             p = (u8 *)PS2_PTR(q);
             mv(FP(p, 0x10), &m[0][0], FP(node, 0x10));
@@ -497,156 +572,181 @@ void func_002E0AB0(u8 *o, u8 *u)
 }
 
 /* The sphere way record func_001F3340 takes: from / to (PS2 addresses), +0x8, radius, +0x10;
- * the test writes +0x14 and +0x18. */
+ * the test writes the rest (nearest hit, flags, point, normal). */
 typedef struct {
     u32 from;
     u32 to;
     u32 zero;
     float radius;
     float f10;
-    u32 out[3];
+    float near;
+    u32 flags;
+    u32 f1c;
+    float point[4];
+    float normal[4];
 } WayRec;
 
-/* `out` = the point (x, y, z, 1) through o's matrix. */
-static void place(float *out, u8 *o, float x, float y, float z)
-{
-    float v[4];
-
-    v[0] = x;
-    v[1] = y;
-    v[2] = z;
-    v[3] = 1.0f;
-    mv(out, FP(o, 0), v);
-}
-
-/* 0x002E0ED0, 0x2F8 bytes. Pushes things out of the box of object `o`'s model: four ways of 398
+/* 0x002E0ED0, 0x2F8 bytes, matching. Pushes things out of the box of object `o`'s model: four ways of 398
  * (radius 50) run inwards across each side of the box, starting 51 outside it, 100 above its
  * floor, through the box centre's line (func_001F3340, sight flag 1). */
-void func_002E0ED0(u8 *o)
+void func_002E0ED0(u8 *obj)
 {
-    u8 *box = func_001FF140(H16(o, 0x54));
-    float ext[4], mid[4], a[4], b[4], x, y, z;
     WayRec rec;
-    int c;
+    float ext[4];                        /* (made, not used) */
+    float mid[4];
+    float va[4];
+    float a[4];
+    float vb[4];
+    float b[4];
+    u16 id = ((MapObj *)obj)->model;
+    MapObj *o = (MapObj *)obj;
+    ModelNodes *box = model_nodes(id);
 
-    for (c = 0; c < 4; c++) {
-        ext[c] = F32(box, 0x20 + c * 4) - F32(box, 0x10 + c * 4);   /* (not used) */
-        mid[c] = F32(box, 0x20 + c * 4) * 0.5f + F32(box, 0x10 + c * 4) * (1.0f - 0.5f);
-    }
-    (void)ext;
+    v4_sub(ext, box->hi, box->lo);
+    v4_lerp(mid, box->hi, box->lo, 0.5f);
     rec.from = PS2_ADDR(a);
     rec.to = PS2_ADDR(b);
     rec.zero = 0;
-    rec.radius = 50.0f;
     rec.f10 = 100.0f;
-    y = F32(box, 0x14) + 100.0f;
+    rec.radius = 50.0f;
 
     /* the low x side, then the high x side */
-    x = F32(box, 0x10) - 51.0f;
-    place(a, o, x, y, mid[2]);
-    place(b, o, x + 398.0f, y, mid[2]);
-    func_001F3340((int)PS2_ADDR(&rec), 1);
-    x = 51.0f + F32(box, 0x20);
-    place(a, o, x, y, mid[2]);
-    place(b, o, x - 398.0f, y, mid[2]);
-    func_001F3340((int)PS2_ADDR(&rec), 1);
+    va[1] = 100.0f + box->lo[1];
+    va[3] = 1.0f;
+    va[2] = mid[2];
+    va[0] = box->lo[0] - 51.0f;
+    vb[0] = 398.0f + va[0];
+    vb[2] = va[2];
+    vb[3] = 1.0f;
+    vb[1] = va[1];
+    m4_apply(a, FP(o, 0), va);
+    m4_apply(b, FP(o, 0), vb);
+    PUSH_WAY(&rec);
+    va[0] = 51.0f + box->hi[0];
+    vb[0] = va[0] - 398.0f;
+    m4_apply(a, FP(o, 0), va);
+    m4_apply(b, FP(o, 0), vb);
+    PUSH_WAY(&rec);
 
     /* the low z side, then the high z side */
-    z = F32(box, 0x18) - 51.0f;
-    place(a, o, mid[0], y, z);
-    place(b, o, mid[0], y, z + 398.0f);
-    func_001F3340((int)PS2_ADDR(&rec), 1);
-    z = 51.0f + F32(box, 0x28);
-    place(a, o, mid[0], y, z);
-    place(b, o, mid[0], y, z - 398.0f);
-    func_001F3340((int)PS2_ADDR(&rec), 1);
+    va[0] = mid[0];
+    va[2] = box->lo[2] - 51.0f;
+    vb[0] = va[0];
+    vb[2] = 398.0f + va[2];
+    m4_apply(a, FP(o, 0), va);
+    m4_apply(b, FP(o, 0), vb);
+    PUSH_WAY(&rec);
+    va[2] = 51.0f + box->hi[2];
+    vb[2] = va[2] - 398.0f;
+    m4_apply(a, FP(o, 0), va);
+    m4_apply(b, FP(o, 0), vb);
+    PUSH_WAY(&rec);
 }
 
-/* 0x002E11D0, 0x304 bytes. Pushes things out of the box of object `o`'s model with ways of
+/* 0x002E11D0, 0x304 bytes, matching. Pushes things out of the box of object `o`'s model with ways of
  * radius 100 across its short side (start 101 outside, length 202 + the short side), repeated in
  * equal steps along the long side; the step count comes from the 298 reach left beside the way
  * (func_001F3340, sight flag 1). */
-void func_002E11D0(u8 *o)
+void func_002E11D0(u8 *obj)
 {
-    u8 *box = func_001FF140(H16(o, 0x54));
-    float ext[4], mid[4], a[4], b[4], va[4], vb[4], step[4];
-    float span, room, rest;
     WayRec rec;
-    int c, s, l;
-    u32 n, i;
+    float ext[4];
+    float mid[4];                        /* (made, not used) */
+    float va[4];
+    float a[4];
+    float vb[4];
+    float b[4];
+    float step[4];
+    float span;
+    float rest;
+    int s;                               /* the short axis (crossed) */
+    int l;                               /* the long axis (stepped along) */
+    u32 n;
+    u32 i;
+    u16 id = ((MapObj *)obj)->model;
+    MapObj *o = (MapObj *)obj;
+    ModelNodes *box = model_nodes(id);
 
-    for (c = 0; c < 4; c++) {
-        ext[c] = F32(box, 0x20 + c * 4) - F32(box, 0x10 + c * 4);
-        mid[c] = F32(box, 0x20 + c * 4) * 0.5f + F32(box, 0x10 + c * 4) * (1.0f - 0.5f);
-    }
-    (void)mid;
+    v4_sub(ext, box->hi, box->lo);
+    v4_lerp(mid, box->hi, box->lo, 0.5f);
     rec.from = PS2_ADDR(a);
     rec.to = PS2_ADDR(b);
     rec.zero = 0;
-    rec.radius = 100.0f;
     rec.f10 = 100.0f;
-    /* s: the short axis (crossed), l: the long axis (stepped along) */
-    if (ext[0] < ext[2]) {
-        s = 0;
-        l = 2;
-    } else {
+    rec.radius = 100.0f;
+    if (!(ext[0] < ext[2])) {
         s = 2;
         l = 0;
+    } else {
+        s = 0;
+        l = 2;
     }
     span = 202.0f + ext[s];
     rest = ext[l] - 202.0f;
-    room = sqrtf(88804.0f - span * span);
-    n = (u32)(rest / room) + 1;
-
+    n = (u32)(rest / v_sqrt(88804.0f - span * span)) + 1;
     step[s] = 0.0f;
     step[l] = rest / (float)n;
     step[1] = 0.0f;
     step[3] = 0.0f;
-    va[s] = F32(box, 0x10 + s * 4) - 101.0f;
-    va[l] = 101.0f + F32(box, 0x10 + l * 4);
+    va[s] = box->lo[s] - 101.0f;
+    va[l] = 101.0f + box->lo[l];
     va[1] = 0.0f;
     va[3] = 1.0f;
     vb[s] = span + va[s];
     vb[l] = va[l];
     vb[1] = 0.0f;
     vb[3] = 1.0f;
-    mv(a, FP(o, 0), va);
-    mv(b, FP(o, 0), vb);
-    mv(step, FP(o, 0), step);
+    m4_apply(a, o->m, va);
+    m4_apply(b, o->m, vb);
+    m4_apply(step, o->m, step);
     for (i = 0; i < n; i++) {
-        for (c = 0; c < 4; c++)
-            b[c] += step[c];
-        func_001F3340((int)PS2_ADDR(&rec), 1);
-        for (c = 0; c < 4; c++)
-            a[c] += step[c];
+        v4_add(b, b, step);
+        PUSH_WAY(&rec);
+        v4_add(a, a, step);
     }
 }
 
-/* 0x002E1700, 0x114 bytes. Ends unit `u`'s push: clears its state bits 6-18 (+0xBC) and +0x7D,
+/* Whether unit `u` has a target. */
+static inline int has_target(u8 *u)
+{
+    u32 target = W32(u, 8);
+
+    return target != 0;
+}
+
+static inline float square(float x)
+{
+    return x * x;
+}
+
+/* 0x002E1700, 0x114 bytes, matching. Ends unit `u`'s push: clears its state bits 6-18 (+0xBC) and +0x7D,
  * the body's +0x13C and its push speed (+0x1D0). Unless the unit has a target (+0x8) in front of
  * it (facing +0x70 within 45 degrees of the horizontal way to it), it gets flag 0x80000
  * (func_00204CD0). */
 void func_002E1700(u8 *u)
 {
-    u8 *body, *tb;
-    float v[4], d;
+    float v[4];
+    u8 *body;
+    u8 *target;
+    u8 *tb;
+    float *from;
+    float d;
 
     W32(u, 0xBC) &= 0xFFF8003F;
     u[0x7D] = 0;
     body = (u8 *)PS2_PTR(W32(u, 0x14));
     W32(body, 0x13C) = 0;
-    copy4(FP(body, 0x1D0), ZERO4);
-    if (W32(u, 8) != 0) {
-        tb = (u8 *)PS2_PTR(W32((u8 *)PS2_PTR(W32(u, 8)), 0x14));
-        v[0] = F32(tb, 0x90) - F32(body, 0x90);
+    v4_copy(FP(body, 0x1D0), ZERO4);
+    if (has_target(u) != 0) {
+        target = (u8 *)PS2_PTR(W32(u, 8));
+        tb = (u8 *)PS2_PTR(W32(target, 0x14));
+        body = (u8 *)PS2_PTR(W32(u, 0x14));
+        from = FP(body, 0x90);
+        v4_sub(v, FP(tb, 0x90), from);
         v[1] = 0.0f;
-        v[2] = F32(tb, 0x98) - F32(body, 0x98);
-        v[3] = F32(tb, 0x9C) - F32(body, 0x9C);
-        normalize3(v);
-        d = dot3(v, FP(body, 0x70));
-        if (d < 0.0f)
-            return;
-        if (d * d < 0.5f)
+        v4_normal(v, v);
+        d = v_dot(v, FP(body, 0x70));
+        if (d < 0.0f || square(d) < 0.5f)
             return;
     }
     func_00204CD0(u, 0x80000);

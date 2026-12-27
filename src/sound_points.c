@@ -14,7 +14,17 @@
 #define SW2E_OWN_PROTO_func_002D6AE0
 #endif
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
+#define func_002A5C40 old_002A5C40
+#define func_002A63E0 old_002A63E0
+#define func_002A6430 old_002A6430
+#define func_002A6A00 old_002A6A00
 #include "sw2e_protos.h"
+#undef func_002A5C40
+#undef func_002A63E0
+#undef func_002A6430
+#undef func_002A6A00
 #ifndef SW2E_PC
 int func_002D6A40(unsigned char *);
 int func_002D6AE0(unsigned char *, int);
@@ -31,6 +41,38 @@ extern u8 g_007732B0[];                  /* the two listener records (0xA0 bytes
 #define LISTENER(k) (((u8 (*)[0xA0])g_007732B0)[k])
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))   /* (scratchpad) the random seed */
 
+/* What a unit is playing (0x70 bytes). */
+typedef struct {
+    u8 _0[0x50];
+    ps2ptr pos;                         /* +0x50: its place (four floats) */
+    int f54;
+    u8 _58[0xC];
+    int voice;                          /* +0x64: its voice, 0xFF: none */
+    u8 _68[8];
+} UnitSound;
+/* A 3D voice slot (0x20 bytes, at 0x0077BE70). */
+typedef struct {
+    float at[4];
+    int channel;                        /* +0x10 */
+    int sound;                          /* +0x14 */
+    int taken;                          /* +0x18 */
+    int _1C;
+} VoiceSlot;
+/* The 3D sound object at 0x007732B0. */
+typedef struct {
+    u8 _0[0x140];
+    UnitSound unit[0x13C];
+    u8 _8B80[0x40];
+    VoiceSlot slot[4];                  /* +0x8BC0 */
+    int next;                           /* +0x8C40: the next point channel (from 0xF3) */
+} Sounds;
+extern u8 g_0077BE70[];                 /* the four voice slots */
+extern u8 g_005B4BC0[2][0x240];         /* the cameras (+0x1E0 the direction) */
+extern u8 g_00693970[];                 /* the game's state */
+extern int g_0074B7DC[];                /* the players' voice banks */
+extern u8 g_0074B7F8[];                 /* the music object (+0x28: the officers' voices said) */
+#define OFFICER_OF(unit) (*(ps2ptr *)(g_00693970 + (unit) * 0xC0 + 0x10000 + 0x128))
+
 extern u8 g_00440DA0[0xE4];
 extern u8 g_00440FB0[0x1F4];
 extern u8 g_0077A72C[];
@@ -39,8 +81,8 @@ extern u8 g_0077A734[];
 extern u8 g_0077A738[];
 extern u8 g_0077BEF4[];
 
+#define VF(v, o) (*(float *)((v) + (o)))
 #define RAND16() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, (g_7000015C >> 0x10) & 0xFFFF)
-#define SOUND_REC(h) ((u8 *)PS2_PTR(0x007732B0) + (h) * 0x70)
 #define POINT_SOUNDS (*(int *)PS2_PTR(0x0077BEF0))   /* point channels in use */
 
 /* 0x00114470, 0x14 bytes, matching (sound library). Sets a voice's distance curve: +0x20 near, +0x24
@@ -90,27 +132,166 @@ void func_002A5B10(u32 h)
     }
 }
 
-/* 0x002A6910, 0xB4 bytes. Plays sound `id` on a free point channel at `pos` (followed when
+/* The point (x, y, z) into the three floats at `d`. */
+static inline void set3(float *d, float x, float y, float z)
+{
+    d[0] = x;
+    d[1] = y;
+    d[2] = z;
+}
+
+/* 0x002A5C40, 0xC0 bytes, matching. Gives the point `p` (its address, PS2) a free point channel (0xF3-0x106);
+ * the channel, or 0x107 when all are in use. */
+static int func_002A5C40(u32 p)
+{
+    Sounds *s = (Sounds *)g_007732B0;
+    u32 i, n;
+
+    if (POINT_SOUNDS >= 0x107)
+        return 0x107;
+    i = s->next;
+    for (n = 0xF3; n < 0x107; n++) {
+        UnitSound *c = &s->unit[i];
+        if (c->pos == 0) {
+            c->pos = p;
+            c->f54 = 0;
+            break;
+        }
+        i++;
+        if (i >= 0x107)
+            i = 0xF3;
+    }
+    if (n >= 0x107)
+        return 0x107;
+    s->next++;
+    return i;
+}
+
+/* 0x002A6910, 0xB4 bytes, matching. Plays sound `id` on a free point channel at `pos` (followed when
  * `follow`, else a copy of it); the channel, or 0x107 for none. */
 u32 func_002A6910(u32 id, int follow, u8 *pos)
 {
-    u32 h = func_002A5C40(PS2_ADDR(pos));
+    int h = func_002A5C40(PS2_ADDR(pos));
+    u8 *g, *v;
 
     if (h == 0x107)
         return 0x107;
+    g = g_007732B0;
+    v = g + h * 0x70 + 0x140;
     if (follow == 0) {
-        u8 *slot = (u8 *)PS2_PTR(0x0077BF00) + (h - 0xF3) * 0x10;
+        u8 *slot = g + (h - 0xF3) * 0x10 + 0x8C50;
 
-        *(u32 *)slot = *(u32 *)pos;
-        *(u32 *)(slot + 4) = *(u32 *)(pos + 4);
-        *(u32 *)(slot + 8) = *(u32 *)(pos + 8);
-        *(u32 *)(slot + 0xC) = *(u32 *)(pos + 0xC);
-        *(u32 *)(SOUND_REC(h) + 0x190) = PS2_ADDR(slot);
+        v4_copy(slot, pos);
+        *(u32 *)(v + 0x50) = PS2_ADDR(slot);
     }
     if (func_002A6550(h, id, 1) != 0)
         return h;
     func_002A5B10(h);
     return 0x107;
+}
+
+/* 0x002A63E0, 0x50 bytes, matching. Puts sound `a` in voice slot `k` at `v` (copied), on a point channel;
+ * `b`: what the slot is taken for. */
+static void func_002A63E0(int k, u8 *v, int a, int b)
+{
+    VoiceSlot *s = &((Sounds *)g_007732B0)->slot[k];
+
+    v4_copy(s->at, v);
+    s->channel = func_002A5C40(PS2_ADDR(s));
+    s->sound = a;
+    s->taken = b;
+}
+
+/* 0x002A6430, 0x38 bytes, matching. The first free voice slot (4: none). */
+static int func_002A6430(void)
+{
+    int i;
+
+    for (i = 0; i < 4; i++)
+        if (*(int *)(g_0077BE70 + i * 0x20 + 0x18) <= 0)
+            break;
+    return i;
+}
+
+/* Whether voice `voice` is said for the first time in the battle. */
+static inline int first_time(int voice)
+{
+    u32 *w = (u32 *)g_0074B7F8;         /* (word 10: a bit per voice) */
+    int fresh = 1;
+    u32 bit = 1 << voice;
+
+    if ((w[10] & bit) != 0)
+        fresh = 0;
+    else
+        w[10] = w[10] | bit;
+    return fresh;
+}
+
+/* 0x002A6A00, 0x31C bytes, matching. Plays voice `voice` of unit `unit` (< 0x7A), stopping its previous
+ * one. Players' voices 5 and 6 are played twice, 150 units left and right of the unit across the
+ * player's view, when two voice slots are free; other units' voices come from their officer
+ * record (+5 byte), each voice once per battle. */
+void func_002A6A00(u32 unit, int voice)
+{
+    float pos[4] __attribute__((aligned(16))), side[4] __attribute__((aligned(16)));
+    int slots[2];
+    UnitSound *s;
+    float *ahead;
+    int who, base, v, k, fresh;
+    u32 n, i;
+
+    if (unit >= 0x7A)
+        return;
+    s = &((Sounds *)g_007732B0)->unit[unit];
+    if (s->voice != 0xFF) {
+        func_002A6770(unit, s->voice);
+        s->voice = 0xFF;
+    }
+    if (unit == 0)
+        who = 0;
+    else if (unit == 1)
+        who = 1;
+    else
+        who = 2;
+
+    if (who != 2) {
+        base = g_0074B7DC[who];
+        if ((u32)(voice - 5) < 2) {
+            for (n = 0; n < 2; n++) {
+                k = func_002A6430();
+                if (k >= 4)
+                    break;
+                slots[n] = k;
+                ((Sounds *)g_007732B0)->slot[k].taken = 1;
+            }
+            if (n >= 2) {
+                s->voice = (base << 8) + voice;
+                ahead = (float *)(g_005B4BC0[who] + 0x1E0);
+                v4_cross(side, ahead, PS2_PTR(0x70000010));     /* (the view matrix's up) */
+                v4_normal(side, side);
+                v4_scale(side, side, 150.0f);
+                for (i = 0; i < 2; i++) {
+                    v4_add(pos, PS2_PTR(s->pos), side);
+                    func_002A63E0(slots[i], (u8 *)pos, s->voice, i * 4 + 1);
+                    v4_scale(side, side, -1.0f);
+                }
+                return;
+            }
+        }
+    } else {
+        fresh = first_time(voice);
+        if (!fresh)
+            return;
+        v = ((u8 *)PS2_PTR(OFFICER_OF(unit)))[5];
+        if (v < 0 || !(v < 0x33))
+            base = 0xCB;
+        else
+            base = v + 0x33;
+        if (base == 0x56 && RAND16() % 3 == 0)
+            base = 0x55;
+    }
+    s->voice = (base << 8) + voice;
+    func_002A6550(unit, s->voice, 0);
 }
 
 /* 0x002A62B0, 0x20 bytes, matching. Sets listener `k`'s point (an address; 0xA0-byte records at
@@ -136,14 +317,12 @@ void func_002A5FD0(u32 h, u32 pos)
 /* ---- The battle's area music and ambient sounds (the music object at 0x0074B7F8) ---- */
 
 extern int g_0074B824[4];                /* the music groups 4-7 stand for */
-extern u8 g_0074B7F8[];                  /* the music object (+0x2C: g_0074B824) */
 extern u8 g_00669D60[];                  /* the settings */
 extern u8 g_0073E020[10];                /* per light entry: flickers */
 
 float sqrtf(float x);
 
 #define MUSIC_OBJ ((u8 *)PS2_PTR(0x0074B7F8))
-#define LISTENER_REC ((u8 *)PS2_PTR(0x007732B0))
 
 /* A music id of an area table (group << 8 | tune), groups 4-7 standing for the stage's own. */
 static int music_id(int v)
@@ -211,54 +390,49 @@ int func_002A71A0(u8 *obj, u8 *rec, int cur)
 }
 #pragma pop
 
-/* 0x002A6D50, 0x294 bytes. The ambient sounds of music object `obj` (+0x3C points, +0x40 ids,
+/* Whether an ambient sound of kind `kind` starts now. */
+static inline int ambient_starts(u8 kind)
+{
+    switch (kind) {
+    case 0:
+        return 1;
+    case 1:
+        return RAND16() % 300 == 0x32;
+    case 2:
+        return RAND16() % 500 == 0x32;
+    case 3:
+        return RAND16() % 1000 == 0x32;
+    case 4:
+    default:
+        return 0;
+    }
+}
+
+/* 0x002A6D50, 0x294 bytes, matching. The ambient sounds of music object `obj` (+0x3C points, +0x40 ids,
  * +0x44 kinds, +0x48 count), on channels 0x8F..: an idle channel within its range of the
  * listener starts its sound (kind 0 always, 1-3 at chances of 1/300, 1/500, 1/1000, 4 never); a
  * playing one whose two fades are over is stopped. */
 void func_002A6D50(u8 *obj, u8 *rec)
 {
-    float *pos = *(u32 *)(obj + 0x3C) != 0 ? (float *)PS2_PTR(*(u32 *)(obj + 0x3C)) : 0;
-    u32 *ids = *(u32 *)(obj + 0x40) != 0 ? (u32 *)PS2_PTR(*(u32 *)(obj + 0x40)) : 0;
-    char *kind = *(u32 *)(obj + 0x44) != 0 ? (char *)PS2_PTR(*(u32 *)(obj + 0x44)) : 0;
     u32 n, i;
-    int h = 0x8F;
+    int h;
+    u8 *pos = PS2_LOADP(u8 *, obj + 0x3C);
+    u32 *ids = PS2_LOADP(u32 *, obj + 0x40);
+    u8 *kind = PS2_LOADP(u8 *, obj + 0x44);
 
     if (pos == 0 || ids == 0 || kind == 0)
         return;
     n = *(u32 *)(obj + 0x48);
-    for (i = 0; i < n; i++, h++, pos += 4, ids++, kind++) {
-        u8 *r = SOUND_REC(h);
+    h = 0x8F;
+    for (i = 0; i < n; i++, h++, pos += 0x10, ids++, kind++) {
+        u8 *v = g_007732B0 + h * 0x70 + 0x140;
 
-        if (*(int *)(r + 0x194) < 1) {
-            float *l = (float *)PS2_PTR(*(u32 *)(rec + 0x90)), x, y, z;
-            int play;
-
-            x = pos[0] - l[0];
-            y = pos[1] - l[1];
-            z = pos[2] - l[2];
-            if (!(sqrtf(x * x + y * y + z * z) < *(float *)(r + 0x184)))
-                continue;
-            switch (*kind) {
-            case 0:
-                play = 1;
-                break;
-            case 1:
-                play = RAND16() % 300 == 0x32;
-                break;
-            case 2:
-                play = RAND16() % 500 == 0x32;
-                break;
-            case 3:
-                play = RAND16() % 1000 == 0x32;
-                break;
-            default:
-                play = 0;
-                break;
-            }
-            if (play)
+        if (*(int *)(v + 0x54) > 0) {
+            if (VF(v, 0x34) <= 0.0f && VF(v, 0x38) <= 0.0f)
+                func_002A6770(h, *ids);
+        } else if (v_dist(PS2_LOADP(u8 *, rec + 0x90), pos) < VF(v, 0x44)) {
+            if (ambient_starts(*kind))
                 func_002A6D20(h, *ids);
-        } else if (*(float *)(r + 0x174) <= 0.0f && *(float *)(r + 0x178) <= 0.0f) {
-            func_002A6770(h, *ids);
         }
     }
 }
@@ -304,8 +478,7 @@ void func_002A7560(void)
 /* ---- The two listeners (0xA0-byte records at 0x007732B0: +0 view matrix, +0x40 point,
  * +0x50 front, +0x60 up, +0x90 the point followed) ---- */
 
-extern u8 g_005B4BC0[2][0x240];          /* the players' views (+0x1E0 the view direction) */
-extern u32 g_0073C480;                   /* the event views (an address) */
+extern u32 g_0073C480[];                 /* the event views (an address) */
 
 /* `v` normalized (x, y, z; w 0). A zero vector stays zero (the VU0 divide gives its largest
  * value, times 0). */
@@ -349,35 +522,31 @@ void func_001142A0(u8 *r)
     m[15] = 1.0f;
 }
 
-/* 0x002A60C0, 0x1D0 bytes. The two listeners each frame: at the point they follow, facing the
+/* 0x002A60C0, 0x1D0 bytes, matching. The two listeners each frame: at the point they follow, facing the
  * player's view direction (the event view's in event battles; straight ahead +z when it is
  * zero), up being -y. */
 void func_002A60C0(void)
 {
-    int k, c;
+    int k;
 
     for (k = 0; k < 2; k++) {
-        u8 *r = LISTENER_REC + k * 0xA0;
-        float *v, n[4];
+        u8 *r = g_007732B0 + k * 0xA0, *at = PS2_LOADP(u8 *, r + 0x90);
 
-        if (*(u32 *)(r + 0x90) == 0)
-            continue;
-        for (c = 0; c < 3; c++)
-            ((float *)(r + 0x40))[c] = ((float *)PS2_PTR(*(u32 *)(r + 0x90)))[c];
-        if ((*(u32 *)(g_00669D60 + 0x200) & 0x100000) == 0)
-            v = (float *)(g_005B4BC0[k] + 0x1E0);
-        else
-            v = (float *)((u8 *)PS2_PTR(g_0073C480) + k * 0x240 + 0x1E0);
-        unit_xyz(n, v);
-        if (0.0f == n[0] && 0.0f == n[1] && 0.0f == n[2])
-            for (c = 0; c < 3; c++)
-                n[c] = ((float *)PS2_PTR(0x70000020))[c];
-        for (c = 0; c < 3; c++)
-            ((float *)(r + 0x50))[c] = n[c];
-        *(float *)(r + 0x60) = 0.0f;
-        *(float *)(r + 0x64) = -1.0f;
-        *(float *)(r + 0x68) = 0.0f;
-        func_001142A0(r);
+        if (at != 0) {
+            float p[4], n[4];
+
+            v4_copy(p, at);
+            set3((float *)(r + 0x40), p[0], p[1], p[2]);
+            if (*(u32 *)(g_00669D60 + 0x200) & 0x100000)
+                v4_normal(n, (u8 *)PS2_PTR(g_0073C480[0]) + k * 0x240 + 0x1E0);
+            else
+                v4_normal(n, g_005B4BC0[k] + 0x1E0);
+            if (0.0f == n[0] && 0.0f == n[1] && 0.0f == n[2])
+                v4_copy(n, PS2_PTR(0x70000020));
+            set3((float *)(r + 0x50), n[0], n[1], n[2]);
+            set3((float *)(r + 0x60), 0.0f, -1.0f, 0.0f);
+            func_001142A0(r);
+        }
     }
 }
 
@@ -385,7 +554,6 @@ void func_002A60C0(void)
  * +0x28 roll-off, +0x2C Doppler factor, +0x30 level, +0x34 / +0x38 left / right out, +0x3C
  * pitch ratio out, +0x40 centre radius, +0x44 fade end) ---- */
 
-#define VF(v, o) (*(float *)((v) + (o)))
 
 /* 0x00114490, 0x3FC bytes (sound library). Voice `v` heard by listener `l` (+0x70 its
  * velocity, +0x84 roll-off scale, +0x88 Doppler scale, +0x8C speed of sound): its pan from its
@@ -457,39 +625,41 @@ void func_00114490(u8 *v, u8 *l)
     }
 }
 
-/* 0x002A5880, 0x164 bytes. The 0x107 sound records' voices each frame: those playing at a
+/* The point a listener follows. The original reads address 0 without one: zeros on the PC. */
+#ifdef SW2E_PC
+#define FOLLOWED(l) (*(u32 *)((l) + 0x90) != 0 ? PS2_LOADP(u8 *, (l) + 0x90) : (u8 *)PS2_PTR(0x700000C0))
+#else
+#define FOLLOWED(l) PS2_LOADP(u8 *, (l) + 0x90)
+#endif
+
+/* 0x002A5880, 0x164 bytes, matching. The 0x107 sound records' voices each frame: those playing at a
  * point take its position and are heard by the nearer listener (the second one when it has a
  * point and is at most as far). */
 void func_002A5880(void)
 {
     u32 h;
+    u8 *l0 = g_007732B0, *l1 = g_007732B0 + 0xA0, *v = g_007732B0 + 0x140;
 
-    for (h = 0; h < 0x107; h++) {
-        u8 *v = SOUND_REC(h) + 0x140, *l = LISTENER_REC;
-        float *pt, *l0, *l1, a, b, d[3];
-        int c;
+    for (h = 0; h < 0x107; h++, v += 0x70) {
+        u8 *at = PS2_LOADP(u8 *, v + 0x50);
+        float p[4];
 
-        if (*(u32 *)(v + 0x50) == 0 || *(int *)(v + 0x54) <= 0)
-            continue;
-        pt = (float *)PS2_PTR(*(u32 *)(v + 0x50));
-        for (c = 0; c < 3; c++)
-            VF(v, c * 4) = pt[c];
-        if (*(u32 *)(LISTENER_REC + 0xA0 + 0x90) != 0) {
-            static const float zero[4];  /* (the original reads PS2 address 0 without a point) */
+        if (at != 0 && *(int *)(v + 0x54) > 0) {
+            u8 *to, *l;
 
-            l0 = *(u32 *)(LISTENER_REC + 0x90) != 0 ? (float *)PS2_PTR(*(u32 *)(LISTENER_REC + 0x90))
-                                                     : (float *)zero;
-            l1 = (float *)PS2_PTR(*(u32 *)(LISTENER_REC + 0xA0 + 0x90));
-            for (c = 0; c < 3; c++)
-                d[c] = l0[c] - pt[c];
-            a = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-            for (c = 0; c < 3; c++)
-                d[c] = l1[c] - pt[c];
-            b = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-            if (b <= a)
-                l = LISTENER_REC + 0xA0;
+            v4_copy(p, at);
+            set3((float *)v, p[0], p[1], p[2]);
+            to = PS2_LOADP(u8 *, l1 + 0x90);
+            if (to != 0) {
+                if (v_dist2(p, FOLLOWED(l0)) < v_dist2(p, to))
+                    l = l0;
+                else
+                    l = l1;
+            } else {
+                l = l0;
+            }
+            func_00114490(v, l);
         }
-        func_00114490(v, l);
     }
 }
 

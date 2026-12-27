@@ -28,6 +28,7 @@ void func_0027F160(int, char);
 #endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+int func_002BBF60(float *lo, float *hi);
 
 typedef unsigned char u8;
 typedef unsigned short u16;

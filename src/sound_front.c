@@ -842,44 +842,56 @@ void func_0023BC50(void)
 
 extern u8 g_00693970[];                  /* the game state (units first, 0x88 bytes) */
 
+/* The voice bank of soldier kind `k`; 0xCB: none. */
+static inline int kind_bank(int k)
+{
+    if (k < 0 || k >= 0x33)
+        return 0xCB;
+    return k + 0x33;
+}
+
+#pragma push
+#pragma opt_unroll_loops on
 /* 0x0023BA20, 0x1C0 bytes. Loads the voice banks of the soldier kinds on the field (up to 15
  * different kinds among the living soldiers, flag 0x400; not kinds 0x22-0x26, which have
  * none). */
 void func_0023BA20(void)
 {
-    u32 kinds[15], n = 0, i, k;
+    int kinds[15];
+    u32 n, i;
 
     for (i = 0; i < 15; i++)
         kinds[i] = 0x33;
+    n = 0;
     for (i = 0; i < 0x1AD; i++) {
         u8 *u = g_00693970 + i * 0x88;
-        u32 f = *(u32 *)(u + 0x80), bank;
+        u32 f = *(u32 *)(u + 0x80), j;
+        int k, bank;
 
         if ((f & 1) == 0 || (f & 0x400) == 0 || (f & 0x30) != 0 || (f & 0x180) != 0)
             continue;
         k = ((u8 *)PS2_PTR(*(u32 *)(u + 8)))[5];
-        bank = k < 0x33 ? k + 0x33 : 0xCB;
+        bank = kind_bank(k);
         if (bank == 0xCB || (bank >= 0x55 && bank <= 0x59))
             continue;
-        {
-            u32 j;
-
-            for (j = 0; j < n && kinds[j] != k; j++)
-                ;
-            if (j < n)
-                continue;
+        for (j = 0; j < n; j++) {
+            if (kinds[j] == k)
+                break;
         }
-        if (n >= 15)
+        if (j < n)
+            continue;
+        if (n > 14)
             break;
         kinds[n++] = k;
     }
     for (i = 0; i < n; i++) {
-        int bank = (int)kinds[i] < 0 || (int)kinds[i] > 0x32 ? 0xCB : (int)kinds[i] + 0x33;
+        int bank = kind_bank(kinds[i]);
 
         if (bank != 0xCB)
             func_0023AF50(bank, 1);
     }
 }
+#pragma pop
 
 void func_0017DF10(void);
 void func_0017DE50(void);

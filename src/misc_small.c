@@ -9,6 +9,8 @@
 
 #define SW2E_FILE_MISC_SMALL_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -17,31 +19,42 @@ typedef unsigned int u32;
 
 #define RANDOM_NEXT() (*(u32 *)PS2_PTR(0x7000015C) = *(u32 *)PS2_PTR(0x7000015C) * 0x41C64E6D + 0x3039)
 
-/* 0x00208470, 0xC0 bytes. Appends to the VIF packet `p` a call of the microprogram at 0x400870
+#ifdef SW2E_PC                /* the camera */
+extern ps2ptr g_0045D2C0_a;
+#define g_0045D2C0 ((u8 *)PS2_PTR(g_0045D2C0_a))
+#else
+extern u8 *g_0045D2C0;
+#endif
+
+extern u8 g_00400870[];                   /* its microprogram */
+
+static inline u32 *put2(u32 *p, u32 a, u32 b)
+{
+    p[0] = a;
+    p[1] = b;
+    return p + 2;
+}
+
+/* 0x00208470, 0xC0 bytes, matching. Appends to the VIF packet `p` a call of the microprogram at 0x400870
  * and an upload of the two matrices of the current camera (0x45D2C0: +0x100 then +0xC0) to VU1
  * address 0, then an end of DMA list (0x14000000 = MSCAL?). Returns the next free word. */
 u32 *func_00208470(u32 *p)
 {
-    u32 *cam = (u32 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2C0));
-    int k;
+    u32 *q, *r;
 
-    p[0] = 0x50000000;
-    p[1] = 0x00400870;
-    p[2] = 0x11000000;
-    p[3] = 0;
-    p[4] = 0x10000008;
-    p[5] = 0;
-    p[6] = 0x11000000;
-    p[7] = 0x6C080000;
-    for (k = 0; k < 16; k++)
-        p[8 + k] = cam[0x40 + k];
-    for (k = 0; k < 16; k++)
-        p[0x18 + k] = cam[0x30 + k];
-    p[0x28] = 0x10000000;
-    p[0x29] = 0;
-    p[0x2A] = 0;
-    p[0x2B] = 0x14000000;
-    return p + 0x2C;
+    p = put2(p, 0x50000000, PS2_ADDR(&g_00400870));
+    p = put2(p, 0x11000000, 0);
+    p = put2(p, 0x10000008, 0);
+    p = put2(p, 0x11000000, 0x6C080000);
+    q = p + 0x10;
+    m4_copy(p, g_0045D2C0 + 0x100);
+    r = q + 0x10;
+    m4_copy(q, g_0045D2C0 + 0xC0);
+    r[0] = 0x10000000;
+    r[1] = 0;
+    r[2] = 0;
+    r[3] = 0x14000000;
+    return r + 4;
 }
 
 /* 0x001EE150, 0xB8 bytes. The first scenario object of kind 0x215 (base guard?) whose officer

@@ -60,14 +60,6 @@ static inline void midpoint(float *out, const float *p, const float *q)
     v4_add(out, out, p);
 }
 
-/* `out` = `p` + (`q` - `p`) * `t`. */
-static inline void lerp4(float *out, const float *p, const float *q, float t)
-{
-    v4_sub(out, q, p);
-    v4_scale(out, out, t);
-    v4_add(out, out, p);
-}
-
 /* Node `n`'s position of actor `a`. */
 #define NODE_POS(a, n) ((float *)(((u8 *)func_0016A170((a), (n))) + 0x30))
 
@@ -147,30 +139,42 @@ int func_0024FB50(u8 *a, u32 *st)
     return 0;
 }
 
-/* 0x0024FCB0, 0x224 bytes. The ring status: sparks run along the body's node chains. */
+/* 0x0024FCB0, 0x224 bytes, matching. The ring status: sparks run along the body's node chains. */
 void func_0024FCB0(u8 *a, u32 *st)
 {
-    float t = *(float *)&st[7] + *(float *)&st[8];
+    float d[4], *p, *q, *e;
+    int f;
 
-    *(float *)&st[7] = t;
-    if (t < 1.0f)
-        return;
-    st[7] = 0;
-    st[2] = (st[2] + 1) % 0xC;
+    *(float *)&st[7] += *(float *)&st[8];
+    if (*(float *)&st[7] >= 1.0f) {
+        st[7] = 0;
+        st[2] = (st[2] + 1) % 0xC;
+    }
     if (st[2] >= 0xB) {
         func_0024FB50(a, st);
         return;
     }
     if (g_00410A40[st[2] + 1] != '.') {
-        u32 f = fx_flags(a);
-
+        f = fx_flags(a);
         g_70000D60 = 0;
-        lerp4((float *)((u8 *)st + 0x70), NODE_POS(a, g_00410A40[st[2]]),
-              NODE_POS(a, g_00410A40[(st[2] + 1) % 0xC]), *(float *)&st[7]);
-        func_001C7F30(0xF, (float *)((u8 *)st + 0x70), 0, f | 8);
-        lerp4((float *)((u8 *)st + 0x80), NODE_POS(a, g_00410A50[st[2]]),
-              NODE_POS(a, g_00410A50[(st[2] + 1) % 0xC]), *(float *)&st[7]);
-        func_001C7F30(0xF, (float *)((u8 *)st + 0x80), 0, f | 8);
+        p = func_0016A170(a, g_00410A40[st[2]]);
+        q = func_0016A170(a, g_00410A40[(st[2] + 1) % 0xC]);
+        e = d;
+        q += 0xC;
+        p += 0xC;
+        v4_sub(e, q, p);
+        v4_scale(e, e, *(float *)&st[7]);
+        v4_add(st + 0x1C, e, p);
+        func_001C7F30(0xF, (float *)(st + 0x1C), 0, f | 8);
+        p = func_0016A170(a, g_00410A50[st[2]]);
+        q = func_0016A170(a, g_00410A50[(st[2] + 1) % 0xC]);
+        e = d;
+        q += 0xC;
+        p += 0xC;
+        v4_sub(e, q, p);
+        v4_scale(e, e, *(float *)&st[7]);
+        v4_add(st + 0x20, e, p);
+        func_001C7F30(0xF, (float *)(st + 0x20), 0, f | 8);
     }
 }
 
@@ -298,28 +302,25 @@ void func_00250330(u8 *a, u32 *st)
 /* Starts a head halo `k` turned toward the camera. */
 static inline int halo_start(u8 *a, u32 *st, int k)
 {
-    float *h = NODE_POS(a, 10), *p = (float *)((u8 *)st + 0x70), *d = (float *)((u8 *)st + 0x90);
-    u32 f;
+    u8 *n = (u8 *)func_0016A170(a, 10);
+    float *p, *d;
+    int f;
 
-    if (g_0045D344 == 0) {
-        st[0xA] = 1;
-        return 0;
+    if (g_0045D344 != 0) {
+        f = fx_flags(a);
+        g_70000D60 = 0;
+        p = (float *)(st + 0x1C);
+        v4_copy(p, n + 0x30);
+        d = (float *)(st + 0x24);
+        v4_copy(d, g_70000030);
+        st[0xC] = (u32)PS2_ADDR(func_001C8340(k, (unsigned char *)p, PS2_ADDR(d), f | 1));
+        return 1;
     }
-    f = fx_flags(a);
-    g_70000D60 = 0;
-    p[0] = h[0];
-    p[1] = h[1];
-    p[2] = h[2];
-    p[3] = h[3];
-    d[0] = g_70000030[0];
-    d[1] = g_70000030[1];
-    d[2] = g_70000030[2];
-    d[3] = g_70000030[3];
-    st[0xC] = (u32)PS2_ADDR(func_001C8340(k, (unsigned char *)(p), PS2_ADDR(d), f | 1));
-    return 1;
+    st[0xA] = 1;
+    return 0;
 }
 
-/* 0x00250350, 0xB8 bytes. Starts the halo status (effect 0xE). */
+/* 0x00250350, 0xB8 bytes, matching. Starts the halo status (effect 0xE). */
 int func_00250350(u8 *a, u32 *st)
 {
     return halo_start(a, st, 0xE);
@@ -346,38 +347,52 @@ void func_00250490(u8 *a, u32 *st)
     func_00250570(a, st);
 }
 
-/* 0x002504B0, 0xB8 bytes. Starts the second halo status (effect 0xD8). */
+/* 0x002504B0, 0xB8 bytes, matching. Starts the second halo status (effect 0xD8). */
 int func_002504B0(u8 *a, u32 *st)
 {
     return halo_start(a, st, 0xD8);
 }
 
-/* 0x00250570, 0x64 bytes. The second halo sits a little higher. */
+typedef struct {             /* a status record drawn as a halo */
+    u8 pad0[0x70];
+    float pos[4];
+    u8 pad80[0x14];
+    float turn;              /* +0x94 */
+} HaloStatus;
+
+/* 0x00250570, 0x64 bytes, matching. The second halo sits a little higher. */
 void func_00250570(u8 *a, u32 *st)
 {
     u8 *n = (u8 *)func_0016A170(a, 10);
-    float *p = (float *)((u8 *)st + 0x70);
+    HaloStatus *h = (HaloStatus *)st;
 
-    qcopy(p, n + 0x30);
-    p[1] += g_0045CDE4;
-    *(float *)((u8 *)st + 0x94) += 0.0418879f;
+    v4_copy(h->pos, n + 0x30);
+    h->pos[1] += g_0045CDE4;
+    h->turn += 0.0418879f;
 }
 
-/* 0x002505E0, 0x14C bytes. Starts effect `k` between the hands. */
+/* 0x002505E0, 0x14C bytes, matching. Starts effect `k` between the hands. */
 int func_002505E0(u8 *a, u32 *st, int k)
 {
-    float *r = NODE_POS(a, 7), *l = NODE_POS(a, 6), *p = (float *)(st + 0x1C);
-    u32 f;
+    u8 *r = (u8 *)func_0016A170(a, 7), *l = (u8 *)func_0016A170(a, 6), *from;
+    float *p, half;
+    int f;
 
-    if (g_0045D344 == 0) {
-        status_end(a, st);
-        return 0;
+    if (g_0045D344 != 0) {
+        f = fx_flags(a);
+        l = l + 0x30;
+        from = r + 0x30;
+        p = (float *)(st + 0x1C);
+        v4_sub(p, l, from);
+        half = 0.5f;
+        v4_scale(p, p, half);
+        v4_add(p, p, from);
+        g_70000D60 = 0;
+        st[0xC] = (u32)PS2_ADDR(func_001C8340(k, (unsigned char *)p, 0, f));
+        return 1;
     }
-    f = fx_flags(a);
-    midpoint(p, r, l);
-    g_70000D60 = 0;
-    st[0xC] = (u32)PS2_ADDR(func_001C8340(k, (unsigned char *)(p), 0, f));
-    return 1;
+    status_end(a, st);
+    return 0;
 }
 
 /* 0x00250730, 0x134 bytes, matching. The effect between the hands follows them (ends with it). */
@@ -778,12 +793,13 @@ void func_00251AB0(u8 *a, u32 *st)
         status_end(a, st);
 }
 
-/* 0x00251B20, 0xF8 bytes. It follows the root; in its last 18 counts the effect is left behind to
+/* 0x00251B20, 0xF8 bytes, matching. It follows the root; in its last 18 counts the effect is left behind to
  * fade; restarted when lost. */
 void func_00251B20(u8 *a, u32 *st)
 {
-    float *p = NODE_POS(a, 0);
+    u8 *n = (u8 *)func_0016A170(a, 0);
     u16 t = *(u16 *)(a + 0x15C);
+    float *q;
 
     if (t == 0) {
         if (st[0xC] != 0) {
@@ -792,27 +808,22 @@ void func_00251B20(u8 *a, u32 *st)
         }
     } else if (t < 0x12) {
         if (st[0xC] != 0) {
-            float *q = (float *)(st + 0x1C);
-
             *(u32 *)((u8 *)PS2_PTR(st[0xC]) + 0x34) |= 0x800;
-            q[0] = p[0];
-            q[1] = p[1];
-            q[2] = p[2];
-            q[3] = p[3];
+            q = (float *)(st + 0x1C);
+            v4_copy(q, n + 0x30);
             PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC]) + 0xF0), q);
             st[0xC] = 0;
         }
-    } else if (st[0xC] == 0) {
-        func_002519A0(a, st, st[1]);
-    } else {
-        PS2_STOREP(float *, ((u8 *)PS2_PTR(st[0xC]) + 0xF0), p);
+    } else if (st[0xC] != 0) {
+        PS2_STOREP(u8 *, ((u8 *)PS2_PTR(st[0xC]) + 0xF0), n + 0x30);
         *(float *)((u8 *)PS2_PTR(st[0xC]) + 0x2C) = (float)(int)a[0x14D] / 128.0f;
+    } else {
+        func_002519A0(a, st, st[1]);
     }
 }
 
 extern u8 g_005B4D80[], g_005B4FC0[];    /* two screen-corner positions (by player) */
 extern u8 g_005755A8[];
-
 
 /* Copies node `n`'s position into the record's first vector. */
 static inline float *copy_node(u8 *a, u32 *st, int n)
@@ -1047,21 +1058,23 @@ void func_002525C0(u8 *a, u32 *st)
     func_00252740(a, st);
 }
 
-/* 0x00252600, 0xB4 bytes. Starts a root status (effect `k`). */
+/* 0x00252600, 0xB4 bytes, matching. Starts a root status (effect `k`). */
 int func_00252600(u8 *a, u32 *st, int k)
 {
+    u8 *n = (u8 *)func_0016A170(a, 0);
     float *p;
-    u32 f;
+    int f;
 
-    if (g_0045D344 == 0) {
-        st[0xA] = 1;
-        return 0;
+    if (g_0045D344 != 0) {
+        f = fx_flags(a);
+        p = (float *)(st + 0x1C);
+        v4_copy(p, n + 0x30);
+        g_70000D60 = 0;
+        st[0xC] = (u32)PS2_ADDR(func_001C84B0(k, (unsigned char *)p, 0, f | 0x109));
+        return 1;
     }
-    f = fx_flags(a);
-    p = copy_node(a, st, 0);
-    g_70000D60 = 0;
-    st[0xC] = (u32)PS2_ADDR(func_001C84B0(k, (unsigned char *)(p), 0, f | 0x109));
-    return 1;
+    st[0xA] = 1;
+    return 0;
 }
 
 /* 0x002526C0, 0x7C bytes, matching. It ends when +0x157 and +0x194 are both clear. */
@@ -1099,22 +1112,24 @@ void func_002527D0(u8 *a, u32 *st)
     func_00252940(a, st);
 }
 
-/* 0x00252810, 0xB8 bytes. Starts the ground shadow status (effect 0xE4 on the ground). */
+/* 0x00252810, 0xB8 bytes, matching. Starts the ground shadow status (effect 0xE4 on the ground). */
 int func_00252810(u8 *a, u32 *st)
 {
+    u8 *n = (u8 *)func_0016A170(a, 0);
     float *p;
-    u32 f;
+    int f;
 
-    if (g_0045D344 == 0) {
-        st[0xA] = 1;
-        return 0;
+    if (g_0045D344 != 0) {
+        f = fx_flags(a);
+        p = (float *)(st + 0x1C);
+        g_70000D60 = 0;
+        v4_copy(p, n + 0x30);
+        p[1] = func_001F2B70((unsigned char *)p);
+        st[0xC] = (u32)PS2_ADDR(func_001C84B0(0xE4, (unsigned char *)p, 0, f | 0x11));
+        return 1;
     }
-    f = fx_flags(a);
-    g_70000D60 = 0;
-    p = copy_node(a, st, 0);
-    p[1] = func_001F2B70((unsigned char *)(p));
-    st[0xC] = (u32)PS2_ADDR(func_001C84B0(0xE4, (unsigned char *)(p), 0, f | 0x11));
-    return 1;
+    st[0xA] = 1;
+    return 0;
 }
 
 /* 0x002528D0, 0x70 bytes, matching. It ends with bit 3 of +0x19D. */
@@ -1124,16 +1139,17 @@ void func_002528D0(u8 *a, u32 *st)
         status_end(a, st);
 }
 
-/* 0x00252940, 0xC4 bytes. It follows the actor on the ground (left behind in states 0xA5-0xA6). */
+/* 0x00252940, 0xC4 bytes, matching. It follows the actor on the ground (left behind in states 0xA5-0xA6). */
 void func_00252940(u8 *a, u32 *st)
 {
+    u8 *n = (u8 *)func_0016A170(a, 0);
     u16 *s = PS2_LOADP(u16 *, (a + 0x210));
 
-    NODE_POS(a, 0);
-    if ((a[0x19D] & 8) != 0 && st[0xC] != 0) {
-        float *p = copy_node(a, st, 0);
+    if (SBIT(a[0x19D], 3) && st[0xC] != 0) {
+        float *p = (float *)(st + 0x1C);
 
-        p[1] = func_001F2B70((unsigned char *)(p));
+        v4_copy(p, n + 0x30);
+        p[1] = func_001F2B70((unsigned char *)p);
         if (s != 0 && (u32)(*s - 0xA5) < 2)
             FX_LEAVE(st);
     } else if (st[0xC] != 0) {

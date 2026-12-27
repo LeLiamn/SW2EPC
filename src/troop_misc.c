@@ -415,98 +415,86 @@ void func_001F3930(u8 *r)
 
 int func_001F2C60(u8 *u);
 
-/* Sets up the step of record `r` (from, to): its vector, length and direction at SP 0x6E0; the
- * flat length (x, z). */
-static float sight_step(u8 *r)
-{
-    float *a = (float *)PS2_PTR(*(u32 *)r), *b = (float *)PS2_PTR(*(u32 *)(r + 4));
-    float *dir = (float *)(RAY - 0x20), *u = (float *)(RAY - 0x10), q;
-    int c;
+/* The step of a ray from `a` to `b`: its vector (SP 0x6E0), length (0x700) and direction (0x6F0),
+ * the kind of the test (0x708); `flat` = its length on the ground (x, z). */
+#define sight_step(a, b, kind, flat)                                    \
+    do {                                                                \
+        v4_sub(RAY - 0x20, b, a);                                       \
+        RAY_F(0) = v_dist(RAY - 0x20, PS2_PTR(0x700000C0));             \
+        v4_normal(RAY - 0x10, RAY - 0x20);                              \
+        RAY[8] = kind;                                                  \
+        flat = v_distxz(RAY - 0x20, PS2_PTR(0x700000C0));               \
+    } while (0)
 
-    for (c = 0; c < 4; c++)
-        dir[c] = b[c] - a[c];
-    RAY_F(0) = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-    q = 1.0f / SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]));
-    for (c = 0; c < 3; c++)
-        u[c] = dir[c] * q;
-    u[3] = 0.0f;
-    return sqrtf(dir[0] * dir[0] + dir[2] * dir[2]);
-}
-
-/* 0x001F2CE0, 0x208 bytes. After a push (flag 0x20): the way from record `r`'s start to its
+/* 0x001F2CE0, 0x208 bytes, matching. After a push (flag 0x20): the way from record `r`'s start to its
  * pushed point (a copy at SP 0x720) tested again against the terrain (mode 3 for units of kind
  * 0x3C, mode 0) and the area walls (0x002E4340 for units that need them); a hit there drops the
  * push. A flat way under 0.1 is flag 0x8000. */
 void func_001F2CE0(u8 *r)
 {
-    u8 *q = RAY + 0x20;
     float flat;
 
-    *(u32 *)(q + 0) = *(u32 *)r;
-    *(u32 *)(q + 4) = PS2_ADDR(r + 0x20);
-    *(u32 *)(q + 8) = *(u32 *)(r + 8);
-    *(u32 *)(q + 0xC) = *(u32 *)(r + 0xC);
-    *(u32 *)(q + 0x10) = *(u32 *)(r + 0x10);
-    *(u32 *)(q + 0x18) = 0;
-    *(float *)(q + 0x14) = 1.0f;
-    flat = sight_step(q);
-    RAY[8] = 0;
-    if (flat < 0.1f) {
+    RAY_W(0x20) = *(u32 *)r;
+    RAY_W(0x24) = PS2_ADDR(r + 0x20);
+    RAY_W(0x28) = *(u32 *)(r + 8);
+    RAY_F(0x2C) = *(float *)(r + 0xC);
+    RAY_F(0x30) = *(float *)(r + 0x10);
+    RAY_W(0x38) = 0;
+    RAY_F(0x34) = 1.0f;
+    sight_step(PS2_PTR(RAY_W(0x20)), PS2_PTR(RAY_W(0x24)), 0, flat);
+    if (0.1f > flat) {
         *(u32 *)(r + 0x18) |= 0x8000;
         return;
     }
-    RAY[9] = (u8)func_002E49A0(q);
-    if (*(int *)((u8 *)PS2_PTR(*(u32 *)(q + 8)) + 0x118) == 0x3C)
-        func_002E41F0(q, 3);
+    RAY[9] = (u8)func_002E49A0(RAY + 0x20);
+    if (*(int *)((u8 *)PS2_PTR(RAY_W(0x28)) + 0x118) == 0x3C)
+        func_002E41F0(RAY + 0x20, 3);
     if (RAY[9] != 0)
-        func_002E41F0(q, 0);
-    if (func_001F2C60((u8 *)PS2_PTR(*(u32 *)(q + 8))) != 0)
-        func_002E4340(q);
-    if (q[0x18] != 0)
+        func_002E41F0(RAY + 0x20, 0);
+    if (func_001F2C60((u8 *)PS2_PTR(RAY_W(0x28))) != 0)
+        func_002E4340(RAY + 0x20);
+    if (RAY[0x38] != 0)
         *(u32 *)(r + 0x18) &= ~0x20u;
 }
 
-/* 0x001F2EF0, 0x258 bytes. Whether anything stands on record `r`'s way (from, to, unit +8,
+/* 0x001F2EF0, 0x258 bytes, matching. Whether anything stands on record `r`'s way (from, to, unit +8,
  * radius +0xC, range +0x10), with sight blocking looked for (SP 0x708 bit 1): a flat way under
  * 0.1 only tests the soft parts there (none: 0x8000); else the terrain (mode 3 for kind 0x3C:
  * flag 4 on a hit), the walls, the stage units and soft parts (a push checked by 0x001F2CE0),
  * and the area walls (flag 2). */
 void func_001F2EF0(u8 *r)
 {
-    u8 *unit;
     float flat;
 
     *(u32 *)(r + 0x18) = 0;
     *(float *)(r + 0x14) = 1.0f;
-    flat = sight_step(r);
-    RAY[8] = 2;
-    if (flat < 0.1f) {
+    sight_step(PS2_LOADP(u8 *, r), PS2_LOADP(u8 *, r + 4), 2, flat);
+    if (0.1f > flat) {
         RAY[9] = (u8)func_002E49A0(r);
         if (RAY[9] != 0) {
             func_0020D260(r);
-            if ((*(u32 *)(r + 0x18) & 0x20) != 0)
+            if (*(u32 *)(r + 0x18) & 0x20)
                 func_001F2CE0(r);
         }
         if (r[0x18] == 0)
             *(u32 *)(r + 0x18) |= 0x8000;
-        return;
+    } else {
+        RAY[9] = (u8)func_002E49A0(r);
+        if (*(int *)(PS2_LOADP(u8 *, r + 8) + 0x118) == 0x3C) {
+            func_002E41F0(r, 3);
+            if (r[0x18] != 0)
+                *(u32 *)(r + 0x18) |= 4;
+        }
+        if (RAY[9] != 0) {
+            func_002E41F0(r, 0);
+            func_0020CFF0(r);
+            func_0020D260(r);
+            if (*(u32 *)(r + 0x18) & 0x20)
+                func_001F2CE0(r);
+        }
+        if (func_001F2C60(PS2_LOADP(u8 *, r + 8)) != 0 && func_002E4340(r) != 0)
+            *(u32 *)(r + 0x18) |= 2;
     }
-    RAY[9] = (u8)func_002E49A0(r);
-    unit = (u8 *)PS2_PTR(*(u32 *)(r + 8));
-    if (*(int *)(unit + 0x118) == 0x3C) {
-        func_002E41F0(r, 3);
-        if (r[0x18] != 0)
-            *(u32 *)(r + 0x18) |= 4;
-    }
-    if (RAY[9] != 0) {
-        func_002E41F0(r, 0);
-        func_0020CFF0(r);
-        func_0020D260(r);
-        if ((*(u32 *)(r + 0x18) & 0x20) != 0)
-            func_001F2CE0(r);
-    }
-    if (func_001F2C60((u8 *)PS2_PTR(*(u32 *)(r + 8))) != 0 && func_002E4340(r) != 0)
-        *(u32 *)(r + 0x18) |= 2;
 }
 
 /* 0x001F3700, 0x224 bytes. Whether `pos` is within `radius` (x, z) of a blocked area cell
@@ -1501,21 +1489,16 @@ float func_0029DEF0(float *pos, int top)
     return func_001F2BB0((u8 *)pos);
 }
 
-/* 0x001F2BF0, 0x6C bytes. */
+/* 0x001F2BF0, 0x6C bytes, matching. Sets search `p` up (kind 0xC, all sides): the zero vector at +0x10 and
+ * the one at SP 0x130 at +0x30, prepared by 0x002E3D90, then run by 0x002098E0. */
 void func_001F2BF0(u8 *p)
 {
     p[4] = 0xC;
     p[5] = 0xFF;
-    *(u32 *)(p + 0x10) = *(u32 *)PS2_PTR(0x700000C0);
-    *(u32 *)(p + 0x14) = *(u32 *)PS2_PTR(0x700000C4);
-    *(u32 *)(p + 0x18) = *(u32 *)PS2_PTR(0x700000C8);
-    *(u32 *)(p + 0x1C) = *(u32 *)PS2_PTR(0x700000CC);
-    *(u32 *)(p + 0x30) = *(u32 *)PS2_PTR(0x70000130);
-    *(u32 *)(p + 0x34) = *(u32 *)PS2_PTR(0x70000134);
-    *(u32 *)(p + 0x38) = *(u32 *)PS2_PTR(0x70000138);
-    *(u32 *)(p + 0x3C) = *(u32 *)PS2_PTR(0x7000013C);
+    v4_copy(p + 0x10, PS2_PTR(0x700000C0));
+    v4_copy(p + 0x30, PS2_PTR(0x70000130));
     func_002E3D90(p);
-    *(u32 *)(p + 0x14) = *(u32 *)(p + 0x10);
+    *(float *)(p + 0x14) = *(float *)(p + 0x10);
     func_002098E0(PS2_ADDR(p));
 }
 

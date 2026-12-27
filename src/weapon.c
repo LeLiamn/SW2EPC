@@ -18,7 +18,16 @@
 #define SW2E_FILE_WEAPON_C
 #include "sw2e_mem.h"
 #include "sw2e_asm.h"
+#define SW2E_OWN_PROTO_func_0016D220
+#ifndef SW2E_PC
+/* The original caller does not mask the last argument of this one. */
+#define func_00208820 func_00208820_byte
+#endif
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+#undef func_00208820
+void func_00208820(unsigned char *, unsigned int *, unsigned int *, int);
+#endif
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -184,8 +193,7 @@ void func_0016D160(u8 *w)
  * direction (+0x10), the current (+0x20, +0x30) and previous (+0x40, +0x50) ends; +0x64 = 1. */
 void func_0016D180(u8 *e, const float *p)
 {
-    float t[4];
-    int k;
+    float end[4];
 
     F32(e, 0) = p[0];
     F32(e, 4) = p[1];
@@ -195,104 +203,83 @@ void func_0016D180(u8 *e, const float *p)
     F32(e, 0x14) = p[4];
     F32(e, 0x18) = p[5];
     F32(e, 0x1C) = 0.0f;
-    for (k = 0; k < 4; k++)
-        t[k] = F32(e, 0x10 + k * 4) + F32(e, k * 4);
-    for (k = 0; k < 4; k++) {
-        F32(e, 0x20 + k * 4) = F32(e, k * 4);
-        F32(e, 0x40 + k * 4) = F32(e, k * 4);
-    }
-    for (k = 0; k < 4; k++) {
-        F32(e, 0x30 + k * 4) = t[k];
-        F32(e, 0x50 + k * 4) = t[k];
-    }
+    v4_add(end, e + 0x10, e);
+    v4_copy(e + 0x20, e);
+    v4_copy(e + 0x40, e);
+    v4_copy(e + 0x30, end);
+    v4_copy(e + 0x50, end);
     F32(e, 0x64) = 1.0f;
 }
 
-/* The squared distance between two points, as the original's VU0 code sums it (by the weights
- * in vf31, taken here as the first two components?). */
-static inline float dist2(const float *a, const float *b)
-{
-    float x = b[0] - a[0], y = b[1] - a[1];
+#define SCRATCH_W ((float *)PS2_PTR(0x70000030))   /* (scratchpad) the point (0, 0, 0, 1) */
 
-    return x * x + y * y;
+/* Keeps an edge's ends as its previous ones (+0x20 / +0x30 into +0x40 / +0x50). */
+static inline void keep_ends(u8 *w)
+{
+    int i;
+
+    for (i = 0; i < 2; i++)
+        v4_copy(w + i * 0x10 + 0x40, w + i * 0x10 + 0x20);
 }
 
-/* m (four rows of four) times v, into out. */
-static inline void mat_vec(float *out, const float *m, const float *v)
-{
-    float t[4];
-    int k;
+/* Point `v` placed by matrix `m` (divided by its w) into `out`. */
+#define place(out, m, v)                                \
+    do {                                                \
+        m4_apply(out, m, v);                            \
+        v4_div(out, out, (out)[3]);                     \
+    } while (0)
 
-    for (k = 0; k < 4; k++)
-        t[k] = m[k] * v[0] + m[4 + k] * v[1] + m[8 + k] * v[2] + m[12 + k] * v[3];
-    for (k = 0; k < 4; k++)
-        out[k] = t[k];
-}
-
-/* 0x0016D220, 0x1C4 bytes. Moves a weapon edge with matrix `m` (kept at +0x70): the previous
+/* 0x0016D220, 0x1C4 bytes, matching. Moves a weapon edge with matrix `m` (kept at +0x70): the previous
  * ends (+0x40, +0x50) kept; the base (+0) and its end (along x: the length +0x10 lengthened by
  * `grow`, times `scale` plus `add`, times `k`) placed into +0x20 / +0x30; `scale` kept at +0x64.
  * The divide by w of the second point is tested with the first point's w, as in the original. */
-float func_0016D220(float grow, float scale, float add, float k, float *e, const float *m)
+void func_0016D220(float grow, float scale, float add, float k, float *e, const float *m)
 {
-    float len, x, y, z, w = 0.0f;
-    int i;
+    float end[4], x;
+    u32 i;
 
-    for (i = 0; i < 8; i++)
-        e[0x10 + i] = e[8 + i];
-    for (i = 0; i < 16; i++)
-        e[0x1C + i] = m[i];
+    for (i = 0; i < 2; i++)
+        v4_copy(e + i * 4 + 0x10, e + i * 4 + 8);
+    m4_copy(e + 0x1C, m);
     e[0x19] = scale;
     if (e[3] != 1.0f)
         e[3] = 1.0f;
-    len = e[4] < 0.0f ? e[4] - grow : e[4] + grow;
-    x = e[0];
-    y = e[1];
-    z = e[2];
-    for (i = 0; i < 4; i++)
-        e[8 + i] = e[i];
-    mat_vec(&e[8], &e[0x1C], &e[8]);
-    if (e[0xB] != 0.0f) {
-        float q = 1.0f / e[0xB];
-
-        for (i = 0; i < 4; i++)
-            e[8 + i] = e[8 + i] * q;
-    }
-    e[0xC] = x + (len * scale + add) * k;
-    e[0xD] = y + e[5];
-    e[0xE] = z + e[6];
-    e[0xF] = 1.0f;
-    mat_vec(&e[0xC], &e[0x1C], &e[0xC]);
-    if (e[0xB] != 0.0f) {
-        float q;
-
-        w = e[0xF];
-        q = 1.0f / w;
-        for (i = 0; i < 4; i++)
-            e[0xC + i] = e[0xC + i] * q;
-    }
-    return w;
+    x = e[4] < 0.0f ? e[4] - grow : e[4] + grow;
+    x *= scale;
+    x += add;
+    x *= k;
+    end[0] = e[0] + x;
+    end[1] = e[1] + e[5];
+    end[2] = e[2] + e[6];
+    end[3] = 1.0f;
+    v4_copy(e + 8, e);
+    m4_apply(e + 8, e + 0x1C, e + 8);
+    if (e[0xB] != 0.0f)
+        v4_div(e + 8, e + 8, e[0xB]);
+    v4_copy(e + 0xC, end);
+    m4_apply(e + 0xC, e + 0x1C, e + 0xC);
+    if (e[0xB] != 0.0f)
+        v4_div(e + 0xC, e + 0xC, e[0xF]);
 }
 
-/* 0x0016D3F0, 0x18C bytes. Whether a circle of radius `r` at `p` touches the segment a-b. */
+/* 0x0016D3F0, 0x18C bytes, matching. Whether a circle of radius `r` at `p` touches the segment a-b. */
 int func_0016D3F0(float r, const float *p, const float *a, const float *b)
 {
     float r2 = r * r, dx, dy, t, q[4];
+    int hit = 0;
 
-    if (!(r2 < dist2(p, a)) || !(r2 < dist2(p, b)))
+    if (!(r2 < v_distxy2(p, a)) || !(r2 < v_distxy2(p, b)))
         return 1;
-    dy = b[1] - a[1];
     dx = b[0] - a[0];
+    dy = b[1] - a[1];
     t = (dx * (p[0] - a[0]) + dy * (p[1] - a[1])) / (dx * dx + dy * dy);
-    if (t < 0.0f)
-        return 0;
-    if (1.0f < t)
-        return 0;
-    q[0] = dx * t + a[0] + 0.0f;
-    q[1] = dy * t + a[1] + 0.0f;
-    if (r2 < dist2(p, q))
-        return 0;
-    return 1;
+    if (0.0f <= t && !(1.0f < t)) {
+        q[0] = dx * t + a[0];
+        q[1] = dy * t + a[1];
+        if (!(r2 < v_distxy2(p, q)))
+            hit = 1;
+    }
+    return hit;
 }
 
 #define SEG_MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -445,18 +432,21 @@ int func_0016E300(u8 *slot, int kind, u8 node, int actor, int pair, int no_parts
     return 1;
 }
 
-/* 0x0016E860, 0xB0 bytes. Stops the trails of a weapon's parts. */
+typedef struct { u8 u[0x50]; ps2ptr a[2], b[2]; } PartSlots;
+#define PART_A(q) ((u8 *)PS2_PTR(((PartSlots *)(q))->a[0]))
+#define PART_B(q) ((u8 *)PS2_PTR(((PartSlots *)(q))->b[0]))
+/* 0x0016E860, 0xB0 bytes, matching. Stops the trails of a weapon's parts. */
 void func_0016E860(u8 *slot)
 {
+    u32 i, k;
     u8 *q;
-    u32 i;
 
     for (i = 0, q = slot; i < 2; i++, q += 4) {
         u8 *p = PTR(q, 0x50);
 
         if (p != 0 && PTR(p, 0x68) != 0) {
             func_002088C0(PTR(p, 0x68));
-            PTR_SET(PTR(q, 0x50), 0x68, 0);
+            PTR_SET(PART_A(q), 0x68, 0);
         }
     }
     for (i = 0; i < 2; i++, slot += 4) {
@@ -464,7 +454,7 @@ void func_0016E860(u8 *slot)
 
         if (p != 0 && PTR(p, 0x68) != 0) {
             func_002088C0(PTR(p, 0x68));
-            PTR_SET(PTR(slot, 0x58), 0x68, 0);
+            PTR_SET(PART_B(slot), 0x68, 0);
         }
     }
 }
@@ -516,32 +506,31 @@ typedef struct { u32 w[4]; } Q16W;
 typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16W;
 #endif
 
-/* 0x0016EAB0, 0x68 bytes. Starts a part's trail (+0x68) on its edge: from the base to the base
+/* 0x0016EAB0, 0x68 bytes, matching. Starts a part's trail (+0x68) on its edge: from the base to the base
  * plus the length (lengthened by `grow`) times the scale +0x64. */
 void func_0016EAB0(float grow, float *e)
 {
     u8 *t = PS2_LOADP(u8 *, &e[0x1A]);
-    float *s = (float *)PS2_PTR(0x70000030), len;
+    float len;
 
-    v4_copy(t + 0x20, s);
-    v4_copy(t + 0x30, s);
+    v4_copy(t + 0x20, SCRATCH_W);
+    v4_copy(t + 0x30, SCRATCH_W);
     len = e[4] < 0.0f ? e[4] - grow : e[4] + grow;
-    F32(t, 0x20) = e[0] + len * e[0x19];
+    len *= e[0x19];
+    F32(t, 0x20) = e[0] + len;
     F32(t, 0x30) = e[0];
 }
 
-/* 0x0016EB20, 0x6C bytes. The same without the scale, when the part has a trail. */
+/* 0x0016EB20, 0x6C bytes, matching. The same without the scale, when the part has a trail. */
 void func_0016EB20(float grow, float *e)
 {
     u8 *t = PS2_LOADP(u8 *, &e[0x1A]);
-    float *s = (float *)PS2_PTR(0x70000030), len;
 
     if (t == 0)
         return;
-    v4_copy(t + 0x20, s);
-    v4_copy(t + 0x30, s);
-    len = e[4] < 0.0f ? e[4] - grow : e[4] + grow;
-    F32(t, 0x20) = e[0] + len;
+    v4_copy(t + 0x20, SCRATCH_W);
+    v4_copy(t + 0x30, SCRATCH_W);
+    F32(t, 0x20) = e[0] + (e[4] < 0.0f ? e[4] - grow : e[4] + grow);
     F32(t, 0x30) = e[0];
 }
 
@@ -573,7 +562,6 @@ typedef unsigned long long u64;
 
 #define g_70000158 PS2_GETP(u32 *, 0x70000158)         /* the DMA chain's write cursor */
 #define g_70000158_SET(v) PS2_SETP(0x70000158, v)
-#define SCRATCH_W ((const float *)PS2_PTR(0x70000030))   /* (scratchpad) the point (0, 0, 0, 1) */
 
 /* ---- Weapon slots: the parts follow the holder's nodes ---- */
 
@@ -761,56 +749,32 @@ extern float g_004065A0[0x38];           /* the same, on the other side */
 u32 *func_0016F9B0(u32 *d, float *a, float *b, int r, int g, int bl, int al);
 u32 *func_0016FD00(u32 *d, float *a, float *b, int r, int g, int bl, int al);
 
-/* The point (x, 0, 0, 1) placed by matrix m (divided by its w) into out. */
-static inline void place_x(float *out, const float *m, float x)
-{
-    float v[4];
-    int k;
-
-    v[0] = x;
-    v[1] = SCRATCH_W[1];
-    v[2] = SCRATCH_W[2];
-    v[3] = SCRATCH_W[3];
-    mat_vec(out, m, v);
-    v[3] = 1.0f / out[3];
-    for (k = 0; k < 4; k++)
-        out[k] = out[k] * v[3];
-}
-
-/* Keeps an edge's ends as its previous ones (+0x20 / +0x30 into +0x40 / +0x50). */
-static inline void keep_ends(u8 *w)
-{
-    int i, k;
-
-    for (i = 0; i < 2; i++)
-        for (k = 0; k < 4; k++)
-            F32(w, 0x40 + i * 0x10 + k * 4) = F32(w, 0x20 + i * 0x10 + k * 4);
-}
-
-/* 0x0016F8E0, 0xD0 bytes. Starts a trail for an edge: from its end (the length lengthened by
+/* 0x0016F8E0, 0xD0 bytes, matching. Starts a trail for an edge: from its end (the length lengthened by
  * `grow`, times the scale) to its base. Whether it started. */
 int func_0016F8E0(float grow, float *e, int player)
 {
-    float a[4], b[4], len;
+    float a[4], b[4];
     u8 *t;
 
     if (e == 0)
         return 0;
-    a[1] = SCRATCH_W[1];
-    a[2] = SCRATCH_W[2];
-    a[3] = SCRATCH_W[3];
-    b[1] = SCRATCH_W[1];
-    b[2] = SCRATCH_W[2];
-    b[3] = SCRATCH_W[3];
-    len = e[4] < 0.0f ? e[4] - grow : e[4] + grow;
+    v4_copy(a, SCRATCH_W);
+    v4_copy(b, SCRATCH_W);
+    a[0] = e[4];
+    if (a[0] < 0.0f)
+        a[0] = a[0] - grow;
+    else
+        a[0] = a[0] + grow;
+    a[0] *= e[0x19];
     b[0] = e[0];
-    a[0] = len * e[0x19] + b[0];
+    a[0] += b[0];
     t = func_002087A0();
     PS2_STOREP(u8 *, &e[0x1A], t);
-    if (t == 0)
-        return 0;
-    func_00208820(t, (unsigned int *)(a), (unsigned int *)(b), player);
-    return 1;
+    if (t != 0) {
+        func_00208820(t, (u32 *)a, (u32 *)b, player);
+        return 1;
+    }
+    return 0;
 }
 
 /* 0x001700A0, 0x50 bytes, matching. Draws a slot's weapon object (not with flag 0x80): a model actor
@@ -825,77 +789,129 @@ void func_001700A0(u8 *slot, u32 alpha)
     }
 }
 
-/* 0x001700F0, 0x20C bytes. Places the edge (+0x58) of a two-handed weapon held between two
+/* Whether an edge is drawn (+0x60 bit 1). */
+static inline void edge_on(u8 *w, signed char on)
+{
+    BIT(w, 0x60, 1) = on;
+}
+
+/* The slot's first frame (+0x4C bit 6). */
+static inline void first_frame(u8 *slot, int on)
+{
+    BIT(slot, 0x4C, 6) = on;
+}
+
+/* 0x001700F0, 0x20C bytes, matching. Places the edge (+0x58) of a two-handed weapon held between two
  * nodes (`on`): from node `ma` to the kind's reach along node `mb` (the table by `side`); on
  * the first frame (flag 0x40 of +0x4C) the previous ends too. */
 void func_001700F0(u8 *slot, int on, float *ma, float *mb, int side)
 {
     u8 *w = PTR(slot, 0x58);
+    float a[4], b[4];
 
-    U8(w, 0x60) = (U8(w, 0x60) & ~2) | (on & 1) << 1;
+    edge_on(w, on);
     if (on == 0)
         return;
     keep_ends(w);
-    place_x(&F32(w, 0x20), ma, SCRATCH_W[0]);
-    if (side == 0)
-        place_x(&F32(w, 0x30), mb, g_00406580[U8(slot, 0x48)]);
-    else
-        place_x(&F32(w, 0x30), mb, g_004065A0[U8(slot, 0x48)]);
+    v4_copy(b, SCRATCH_W);
+    m4_apply(a, ma, SCRATCH_W);
+    v4_div(w + 0x20, a, a[3]);
+    if (side != 0) {
+        b[0] = g_004065A0[U8(slot, 0x48)];
+        m4_apply(b, mb, b);
+        v4_div(w + 0x30, b, b[3]);
+    } else {
+        b[0] = g_00406580[U8(slot, 0x48)];
+        m4_apply(b, mb, b);
+        v4_div(w + 0x30, b, b[3]);
+    }
     if (BIT(slot, 0x4C, 6))
         keep_ends(w);
-    BIT(slot, 0x4C, 6) = 0;
+    first_frame(slot, 0);
 }
 
-/* 0x00170300, 0x204 bytes. Draws a two-handed weapon's two lines (from node `ma` to the reaches
+/* Appends a DMA tag, a VIF word to the frame's packet (SP 0x158). */
+#ifdef SW2E_PC
+#define PK_WORD(v) ((*(u32 *)PS2_PTR(0x70000158)) += 4, *(u32 *)PS2_PTR((*(u32 *)PS2_PTR(0x70000158)) - 4) = (v))
+#define PK_TAG(v) (PK_WORD(v), PK_WORD(0))
+#else
+#define PK_AT (*(u32 **)0x70000158)
+#define PK_WORD(v) (*PK_AT++ = (v))
+#define PK_TAG(v)                                        \
+    do {                                                \
+        u32 *w_ = PK_AT;                                \
+                                                        \
+        w_[0] = (v);                                    \
+        w_[1] = 0;                                      \
+        PK_AT = w_ + 2;                                 \
+    } while (0)
+#endif
+
+/* 0x00170300, 0x204 bytes, matching. Draws a two-handed weapon's two lines (from node `ma` to the reaches
  * along `mb` and `mc`) as a GS packet. */
 void func_00170300(u8 *slot, float *ma, float *mb, float *mc)
 {
     float a[4], b[4], c[4];
-    u32 *d;
-    u64 *q;
 
-    place_x(a, ma, SCRATCH_W[0]);
-    place_x(b, mb, g_00406580[U8(slot, 0x48)]);
-    place_x(c, mc, g_004065A0[U8(slot, 0x48)]);
-    d = g_70000158;
-    d[0] = 0x10000002;
-    d[1] = 0;
-    d[2] = 0x11000000;
-    d[3] = 0x50000002;
-    q = (u64 *)(d + 4);
-    q[0] = 0x1000000000008001ULL;
-    q[1] = 0xE;
-    q[2] = 0;
-    q[3] = 8;
-    d = func_0016FD00((u32 *)(q + 4), a, b, 0x80, 0x80, 0x80, 0x80);
-    g_70000158_SET(d);
-    g_70000158_SET(func_0016FD00(d, a, c, 0x80, 0x80, 0x80, 0x80));
+    v4_copy(b, SCRATCH_W);
+    v4_copy(c, SCRATCH_W);
+    b[0] = g_00406580[U8(slot, 0x48)];
+    c[0] = g_004065A0[U8(slot, 0x48)];
+    m4_apply(a, ma, SCRATCH_W);
+    v4_div(a, a, a[3]);
+    place(b, mb, b);
+    place(c, mc, c);
+    PK_TAG(0x10000002);
+    PK_WORD(0x11000000);
+    PK_WORD(0x50000002);
+    {
+        u64 *q = (u64 *)g_70000158;
+
+        q[0] = 0x1000000000008001ULL;
+        q[1] = 0xE;
+        q[2] = 0;
+        q[3] = 8;
+        g_70000158_SET((u32 *)(q + 4));
+    }
+    g_70000158_SET(func_0016FD00(g_70000158, a, b, 0x80, 0x80, 0x80, 0x80));
+    g_70000158_SET(func_0016FD00(g_70000158, a, c, 0x80, 0x80, 0x80, 0x80));
 }
 
-/* 0x00170510, 0x18C bytes. The edge of the kinds held at both ends (0x14-0x1B): from 16 along
+/* 0x00170510, 0x18C bytes, matching. The edge of the kinds held at both ends (0x14-0x1B): from 16 along
  * node `ma` to 14 along `mb`. */
 void func_00170510(u8 *slot, int on, float *ma, float *mb)
 {
     u8 *w = PTR(slot, 0x58);
+    float a[4], b[4];
 
-    U8(w, 0x60) = (U8(w, 0x60) & ~2) | (on & 1) << 1;
+    edge_on(w, on);
     if (on == 0)
         return;
     keep_ends(w);
-    place_x(&F32(w, 0x20), ma, 16.0f);
-    place_x(&F32(w, 0x30), mb, 14.0f);
+    v4_copy(a, SCRATCH_W);
+    v4_copy(b, SCRATCH_W);
+    a[0] = 16.0f;
+    b[0] = 14.0f;
+    m4_apply(a, ma, a);
+    v4_div(w + 0x20, a, a[3]);
+    m4_apply(b, mb, b);
+    v4_div(w + 0x30, b, b[3]);
     if (BIT(slot, 0x4C, 6))
         keep_ends(w);
-    BIT(slot, 0x4C, 6) = 0;
+    first_frame(slot, 0);
 }
 
-/* 0x001706A0, 0x100 bytes. Draws that weapon's line (16 along `ma` to 14 along `mb`). */
+/* 0x001706A0, 0x100 bytes, matching. Draws that weapon's line (16 along `ma` to 14 along `mb`). */
 void func_001706A0(u8 *slot, float *ma, float *mb)
 {
     float a[4], b[4];
 
-    place_x(a, ma, 16.0f);
-    place_x(b, mb, 14.0f);
+    v4_copy(a, SCRATCH_W);
+    v4_copy(b, SCRATCH_W);
+    a[0] = 16.0f;
+    b[0] = 14.0f;
+    place(a, ma, a);
+    place(b, mb, b);
     g_70000158_SET(func_0016F9B0(g_70000158, a, b, 0xBE, 0x80, 0x80, 0x42));
 }
 

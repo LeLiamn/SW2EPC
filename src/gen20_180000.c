@@ -19,9 +19,8 @@ int func_003DD4F0(int);
 #endif
 
 #include "sw2e_mem.h"
-#define func_002CC190 func_002CC190_old   /* param 2 is a 64-bit TEX0 (header still has int until regenerated) */
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
-#undef func_002CC190
 
 #define true 1
 #define false 0
@@ -124,7 +123,7 @@ void func_001D0970(u8 *u)
     if (id == 0x18B)
         return;
     if ((u32)(id - 0xE1) < 2) {
-        v = *(Vec4_1D0970 *)(u + 0x40);
+        v4_copy(v.f, u + 0x40);
         v.f[1] = *(float *)(u + 0xE4);
         g_70000D60 = 0;
         func_001C7F30(id, v.f, 0, f);
@@ -430,24 +429,47 @@ void func_002CCE60(int d, int font, int x, int y, int z, int w, int h, int a, in
     func_00105900(s, layer);
 }
 
+#ifndef SW2E_PC
+double func_00125450(int v);             /* soft-float: int to double */
+double func_001251A0(double a, double b);   /* soft-float: divide */
+int func_00125508(double a);             /* soft-float: double to int */
+double func_00136DE8(double x, double y);   /* pow */
+/* The leading digit of `v`, which has `n` digits. */
+static inline int LEAD_DIGIT(int v, int n)
+{
+    double p = func_00136DE8(10.0, func_00125450(n - 1));
+
+    return func_00125508(func_001251A0(func_00125450(v), p));
+}
+#else
+static int LEAD_DIGIT(int v, int n)
+{
+    double p = 1.0;
+
+    while (--n > 0)
+        p *= 10.0;
+    return (int)((double)v / p);
+}
+#endif
+#pragma push
+#pragma opt_unroll_loops on
 /* 0x002CD780, 0x1A0 bytes. Draws number `v` right to left from x (digits w apart, by
- * 0x002CCE60; their count by 0x001A2970). The original computes each digit with the double
- * precision library (v / 10^(n-1), by pow). */
+ * 0x002CCE60; their count by 0x001A2970). */
 void func_002CD780(int v, int font, int x, int y, int z, int w, int h, int a, int layer)
 {
-    int n = func_001A2970(v), off = n * w;
+    int n = func_001A2970(v), off;
 
-    while (n > 0) {
-        int p = 1, k;
+    for (off = n * w; n > 0; n--, off -= w) {
+        int p, k;
 
+        func_002CCE60(LEAD_DIGIT(v, n), font, x - off, y, z, w, h, a, layer);
+        p = 1;
         for (k = n - 1; k > 0; k--)
             p *= 10;
-        func_002CCE60((int)((double)v / (double)p), font, x - off, y, z, w, h, a, layer);
-        n--;
         v %= p;
-        off -= w;
     }
 }
+#pragma pop
 
 /* 0x002D0540, 0x25C bytes, matching. */
 void func_002D0540(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, u8 param_9, int param_10, int param_11, int param_12, int param_13, int param_14)

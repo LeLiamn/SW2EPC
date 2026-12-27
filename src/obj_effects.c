@@ -12,6 +12,8 @@
 
 #define SW2E_FILE_OBJ_EFFECTS_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -41,7 +43,7 @@ extern u8 *g_0045D2C0;
 #endif
 extern u8 g_004004B0[];
 extern u8 g_00441570[0x28];
-extern int g_00441430[0x28], g_004414D0[0x28], g_00441390[0x28], g_004412F0[0x28];
+extern const int g_00441430[0x28], g_004414D0[0x28], g_00441390[0x28], g_004412F0[0x28];
 
 #define SP_PKT PS2_GETP(u32 *, 0x70000158)
 #define SP_PKT_SET(v) PS2_SETP(0x70000158, v)
@@ -63,28 +65,32 @@ void func_002ADA00(void);
 void func_002ADDE0(void);
 u32 *func_002AE2A0(float f, u32 *p, u8 *slot, float *cam);
 
-/* 0x002AE090, 0xC0 bytes. The effects' microcode and camera block. */
+/* Two words at p; the word after them. */
+static inline u32 *put2(u32 *p, u32 a, u32 b)
+{
+    p[0] = a;
+    p[1] = b;
+    return p + 2;
+}
+
+/* 0x002AE090, 0xC0 bytes, matching. The effects' microcode and camera block. */
 u32 *func_002AE090(u32 *p)
 {
-    int k;
+    u32 *q, *r;
 
-    p[0] = 0x50000000;
-    p[1] = (u32)PS2_ADDR(g_004004B0);
-    p[2] = 0x11000000;
-    p[3] = 0;
-    p[4] = 0x10000008;
-    p[5] = 0;
-    p[6] = 0x11000000;
-    p[7] = 0x6C080000;
-    for (k = 0; k < 16; k++)
-        p[8 + k] = *(u32 *)(g_0045D2C0 + 0x100 + k * 4);
-    for (k = 0; k < 16; k++)
-        p[0x18 + k] = *(u32 *)(g_0045D2C0 + 0xC0 + k * 4);
-    p[0x28] = 0x10000000;
-    p[0x29] = 0;
-    p[0x2A] = 0;
-    p[0x2B] = 0x14000000;
-    return p + 0x2C;
+    p = put2(p, 0x50000000, PS2_ADDR(g_004004B0));
+    p = put2(p, 0x11000000, 0);
+    p = put2(p, 0x10000008, 0);
+    p = put2(p, 0x11000000, 0x6C080000);
+    q = p + 0x10;
+    m4_copy(p, g_0045D2C0 + 0x100);
+    r = q + 0x10;
+    m4_copy(q, g_0045D2C0 + 0xC0);
+    r[0] = 0x10000000;
+    r[1] = 0;
+    r[2] = 0;
+    r[3] = 0x14000000;
+    return r + 4;
 }
 
 /* 0x002AE150, 0x20 bytes, matching. */
@@ -98,7 +104,7 @@ u32 *func_002AE150(u32 *p)
 }
 
 /* 0x002AE170, 0x80 bytes, matching. Takes a drawn slot (0x40: none). */
-u32 func_002AE170(void)
+static u32 func_002AE170(void)
 {
     int r = 0x40;
     u8 *b;
@@ -144,11 +150,12 @@ void func_002AE1F0(u32 k)
     g_0045CECC++;
 }
 
+#pragma push
+#pragma opt_unroll_loops on
 /* 0x002AEBB0, 0x150 bytes. Clears every request and slot. */
 void func_002AEBB0(void)
 {
     u32 k;
-    int j;
 
     g_0045D57C = 0;
     g_0045CEC8 = 0xFF;
@@ -168,8 +175,7 @@ void func_002AEBB0(void)
         *(u32 *)(b + 4) = 0;
         *(u32 *)(b + 8) = 0x11000000;
         *(u32 *)(b + 0xC) = 0x6C040013;
-        for (j = 0; j < 16; j++)
-            *(u32 *)(b + 0x10 + j * 4) = ((u32 *)PS2_PTR(0x70000000))[j];
+        m4_copy(b + 0x10, PS2_PTR(0x70000000));
     }
     for (k = 0; k < 0x28; k++)
         g_00791FD0[k] = 0;
@@ -179,39 +185,41 @@ void func_002AEBB0(void)
     g_0045D588 = 0;
     g_0045D58C = 0;
 }
+#pragma pop
 
+static inline float neg1(float x)
+{
+    return -1.0f * x;
+}
 /* 0x002AED00, 0x100 bytes. A new effect request of kind `kind` at `pos`; its index (0xFF:
  * none). */
 u32 func_002AED00(float f, int kind, u32 *pos, int b)
 {
-    u8 *a;
-    u32 r;
+    u32 r = 0xFF;
 
-    if (g_0045D57C >= 0xFF)
-        return 0xFF;
-    a = REQ(g_0045D57C);
-    a[0xC] = 1;
-    *(int *)(a + 0x18) = kind;
-    *(int *)(a + 4) = b;
-    if (g_00441570[kind] != 0)
-        f = f * -1.0f;
-    *(float *)(a + 8) = f;
-    g_0045CEC8--;
-    *(int *)(a + 0x1C) = g_00441430[kind];
-    *(int *)(a + 0x10) = 0x107;
-    g_0045D58C++;
-    a[0xD] = 0x40;
-    *(int *)(a + 0x20) = 0;
-    *(int *)(a + 0x24) = 0;
-    *(u32 *)(a + 0x30) = pos[0];
-    *(u32 *)(a + 0x34) = pos[1];
-    *(u32 *)(a + 0x38) = pos[2];
-    *(u32 *)(a + 0x3C) = pos[3];
-    *(int *)(a + 0x14) = 0;
-    r = *(u32 *)a;
-    for (; g_0045D57C < 0xFF; g_0045D57C++) {
-        if (REQ(g_0045D57C)[0xC] == 0)
-            return r;
+    if (g_0045D57C < 0xFF) {
+        u8 *a = REQ(g_0045D57C);
+
+        a[0xC] = 1;
+        *(int *)(a + 0x18) = kind;
+        *(int *)(a + 4) = b;
+        if (g_00441570[kind] != 0)
+            f = neg1(f);
+        *(float *)(a + 8) = f;
+        *(int *)(a + 0x1C) = g_00441430[kind];
+        *(int *)(a + 0x10) = 0x107;
+        g_0045CEC8--;
+        a[0xD] = 0x40;
+        *(int *)(a + 0x20) = 0;
+        g_0045D58C++;
+        *(int *)(a + 0x24) = 0;
+        v4_copy(a + 0x30, pos);
+        *(int *)(a + 0x14) = 0;
+        r = *(u32 *)a;
+        for (; g_0045D57C < 0xFF; g_0045D57C++) {
+            if (REQ(g_0045D57C)[0xC] == 0)
+                break;
+        }
     }
     return r;
 }
@@ -457,4 +465,153 @@ void func_002AF470(int v, u8 *a, u8 *b, u8 *d)
         }
     }
     SP_PKT_SET(p);
+}
+
+/* ---- Requests made visible (0x002AE5B0-0x002AEBAC). Request: +0x00 index, +0x04 rotation vector
+ * address, +0x08 yaw offset, +0x0D drawn slot, +0x10 sound, +0x14 model, +0x18 kind, +0x1C state,
+ * +0x30 position. ---- */
+
+#ifndef SW2E_PC
+#pragma always_inline on
+#endif
+extern u8 g_00793870[], g_00793D70[];    /* the packets of kinds 0x1B and 0x15 */
+extern float g_005B4C80[16], g_005B4EC0[16];    /* the clip matrices of the two views */
+extern u8 g_005755A8[16];
+/* The second player's view is on. */
+#define PLAYER2_ON (((struct { signed char b0 : 1, b1 : 1; } *)&g_005755A8)->b1)
+#define F32(p, o) (*(float *)((p) + (o)))
+
+/* Gives request `req` a drawn slot when it has none: the slot, or 0. */
+#define FX_TAKE_SLOT(b, req)                                            \
+    if ((req)[0xD] < 0x40)                                              \
+        return;                                                         \
+    (req)[0xD] = func_002AE170();                                       \
+    if ((req)[0xD] >= 0x40)                                             \
+        return;                                                         \
+    (b) = slot_at((req)[0xD])
+
+/* The matrix of slot `b` from request `req`'s rotation (yaw plus +0x08), kept in `rot`, and
+ * its position. */
+static inline void fx_place_slot(u8 *b, u8 *req, float *rot)
+{
+    *(short *)(b + 0x5C) = *(int *)req;
+    v4_copy(rot, PS2_LOADP(float *, (req + 4)));
+    rot[1] = rot[1] + F32(req, 8);
+    m4_rot_pos(b + 0x10, rot, req + 0x30);
+}
+
+/* 0x002AE5B0, 0xCC bytes, matching. Shows request `req` (kind 0x1B) in a drawn slot with the packet at
+ * 0x00793870. */
+void func_002AE5B0(u8 *req)
+{
+    float rot[4];
+    u8 *b;
+
+    FX_TAKE_SLOT(b, req);
+    *(u32 *)(b + 0x50) = PS2_ADDR(g_00793870);
+    fx_place_slot(b, req, rot);
+    g_0045D588++;
+}
+
+/* 0x002AE680, 0xCC bytes, matching. Shows request `req` (kind 0x15) in a drawn slot with the packet at
+ * 0x00793D70. */
+void func_002AE680(u8 *req)
+{
+    float rot[4];
+    u8 *b;
+
+    FX_TAKE_SLOT(b, req);
+    *(u32 *)(b + 0x54) = PS2_ADDR(g_00793D70);
+    fx_place_slot(b, req, rot);
+    g_0045D584++;
+}
+
+/* 0x002AE750, 0x174 bytes, matching. Shows request `req` in a drawn slot of its kind's shared model (the
+ * model is made on first use with flags `f` | 1, and started when `start` is set); also starts
+ * the kind's sound. */
+void func_002AE750(u8 *req, u32 f, int start)
+{
+    int kind = *(int *)(req + 0x18);
+    float rot[4];
+    u8 *b, *m;
+
+    FX_TAKE_SLOT(b, req);
+    fx_place_slot(b, req, rot);
+    b[0x58] = kind;
+    if (g_00441390[kind] != 0xFF)
+        *(u32 *)(req + 0x10) = func_002A6910(g_00441390[kind], 0, req + 0x30);
+    if (g_00791FD0[kind] == 0) {
+#ifdef SW2E_PC
+        m = func_001C7F30(g_004412F0[kind], (float *)(req + 0x30), rot, f | 1);
+        g_00791FD0[kind] = PS2_ADDR(m);
+#else
+        m = g_00791FD0[kind] = func_001C7F30(g_004412F0[kind], (float *)(req + 0x30), rot, f | 1);
+#endif
+        if (m != 0 && start != 0)
+            func_001C8E80(m);
+    }
+}
+
+/* Whether clip point `c` is outside the view (any of x, y, z beyond +-w). */
+static inline int outside(const float *c)
+{
+    float w = c[3], x = c[0], y, z;
+
+    if (x < -w || !(x <= w))
+        return 1;
+    y = c[1];
+    if (y < -w || !(y <= w))
+        return 1;
+    z = c[2];
+    if (z < -w || !(z <= w))
+        return 1;
+    return 0;
+}
+
+/* 0x002AE8D0, 0x2E0 bytes, matching. Places request `req`'s own model (flags `f` | 3, started when
+ * `start` is set) unless it is kind 3 and off screen in every view; strength `s` goes to the
+ * model's +0x2C unless the request's state is 2 (then the request keeps the model). */
+void func_002AE8D0(float s, u8 *req, u32 f, int start)
+{
+    int kind = *(int *)(req + 0x18);
+    u8 *m;
+    float *pos = (float *)(req + 0x30);
+    float c[4], *e, *from;
+    int out;
+
+    if (kind == 3) {
+        from = g_005B4C80;
+        m4_apply(c, from, pos);
+        out = outside(c);
+        if (PLAYER2_ON) {
+            from = g_005B4EC0;
+            m4_apply(c, from, pos);
+            out = out && outside(c);
+        }
+    } else {
+        out = 0;
+    }
+    if (!out) {
+        from = PS2_LOADP(float *, (req + 4));
+        e = c;
+        v4_copy(e, from);      /* the rotation */
+        c[1] = c[1] + F32(req, 8);
+        m = func_001C7F30(g_004412F0[kind], pos, e, f | 3);
+        if (m != 0) {
+            if (kind == 0x11)
+                *(u32 *)(m + 0x38) |= 0x20;
+            if (start != 0)
+                func_001C8E80(m);
+            if (g_00441390[kind] != 0xFF)
+                *(u32 *)(req + 0x10) = func_002A6910(g_00441390[kind], 0, (u8 *)pos);
+            if (*(int *)(req + 0x1C) != 2) {
+                F32(m, 0x2C) = s;
+                *(u32 *)(m + 0x34) &= ~1;
+                *(u32 *)(m + 0x34) &= ~2;
+            } else {
+                *(u32 *)(m + 0x100) = *(u32 *)req;
+                *(u32 *)(req + 0x14) = PS2_ADDR(m);
+            }
+        }
+    }
 }

@@ -9,6 +9,18 @@
 
 #define SW2E_FILE_WAY_TESTS_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#ifndef SW2E_PC
+#pragma always_inline on            /* the vector helpers are inlined whatever their size */
+#endif
+#include "sw2e_asm.h"
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001FD4B0
+void func_001FD4B0(unsigned char *o, unsigned int id, unsigned char *m, float f);
+#define OBJ_DRAW(f, o, id, m) func_001FD4B0(o, id, (unsigned char *)(m), f)
+#else
+#define OBJ_DRAW(f, o, id, m) func_001FD4B0(f, PS2_ADDR(o), id, PS2_ADDR(m))
+#endif
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -28,6 +40,69 @@ void vu0_rot_y(float m[4][4], float yaw);        /* VU0 micro subroutine 0x70 */
 #define RAY_W(o) (*(u32 *)(RAY + (o)))
 #define REC (RAY + 0x20)
 #define SCRATCH_ID ((float *)PS2_PTR(0x70000000))   /* the scratchpad's unit matrix */
+#define STEP ((float *)PS2_PTR(0x700006E0))         /* the step's vector, */
+#define STEP_UNIT ((float *)PS2_PTR(0x700006F0))    /* its unit vector */
+#define ZERO4 ((float *)PS2_PTR(0x700000C0))        /* the scratchpad's zero vector */
+#define PI 3.1415927f
+
+#ifndef SW2E_PC
+/* The box of two points: out[0] the smaller, out[1] the larger coordinates; then a box grown to
+ * hold a point. */
+static inline void box_of(void *b, void *a, void *out)
+{
+    asm {
+        .set noreorder
+        lqc2 vf4, 0(a)
+        lqc2 vf5, 0(b)
+        vmini.xyzw vf6, vf4, vf5
+        vmax.xyzw vf7, vf4, vf5
+        sqc2 vf6, 0(out)
+        sqc2 vf7, 16(out)
+        .set reorder
+    }
+}
+
+static inline void box_add(void *p, void *box)
+{
+    asm {
+        .set noreorder
+        lqc2 vf4, 0(box)
+        lqc2 vf5, 16(box)
+        lqc2 vf6, 0(p)
+        vmini.xyzw vf7, vf4, vf6
+        vmax.xyzw vf8, vf5, vf6
+        sqc2 vf7, 0(box)
+        sqc2 vf8, 16(box)
+        .set reorder
+    }
+}
+#else
+static inline void box_of(void *b, void *a, void *out)
+{
+    float *x = (float *)a, *y = (float *)b, *o = (float *)out;
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        float p = x[i], q = y[i];
+
+        o[i] = p < q ? p : q;
+        o[4 + i] = p < q ? q : p;
+    }
+}
+
+static inline void box_add(void *p, void *box)
+{
+    float *x = (float *)p, *o = (float *)box;
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        if (x[i] < o[i])
+            o[i] = x[i];
+        if (x[i] > o[4 + i])
+            o[4 + i] = x[i];
+    }
+}
+#endif
 
 static float len3(const float *v)
 {
@@ -208,7 +283,6 @@ int func_001EF900(u8 *u, u8 *v)
 }
 
 
-
 /* 0x001F0CD0, 0x2E4 bytes. Picks a free 1000-unit cell behind troop `t`'s unit (+0x14: point
  * +0x40, facing +0x70): ten tries, 500 or 1000 behind and sideways by the five offsets of the
  * table at 0x0040CD80; a try is taken when its cell is free (0x0018C160) and the route back to
@@ -248,25 +322,30 @@ void func_001F0CD0(u8 *t, u8 *cell)
     func_001F1640((u8 *)PS2_PTR(*(u32 *)(t + 0x10)) + 0x40, (short *)cell);
 }
 
-/* 0x001F3150, 0x1C4 bytes. Tests record `r` (a PS2 address: from, to) against the terrain walls
+/* 0x001F3150, 0x1C4 bytes, matching. Tests record `r` (a PS2 address: from, to) against the terrain walls
  * (0x002E41F0 mode 2) and, unless `keep` is set while the settings flag 8 (0x00669F60) is on, the
  * stage objects (0x0020DDF0 kind 0); sight blocking (SP 0x708 = 2) with `keep`. A flat way under
  * 0.1 is flag 0x8000. The second argument is not used. */
 void func_001F3150(int r, int unused, int keep)
 {
     u8 *rec = (u8 *)PS2_PTR(r);
-    float flat;
 
     (void)unused;
     *(u32 *)(rec + 0x18) = 0;
     *(float *)(rec + 0x14) = 1.0f;
-    flat = ray_step((float *)PS2_PTR(*(u32 *)rec), (float *)PS2_PTR(*(u32 *)(rec + 4)));
-    if (flat < 0.1f) {
+    {
+        u8 *from = (u8 *)PS2_PTR(*(u32 *)rec), *to = (u8 *)PS2_PTR(*(u32 *)(rec + 4));
+
+        v4_sub(STEP, to, from);
+    }
+    RAY_F(0) = v_dist(STEP, ZERO4);
+    v4_normal(STEP_UNIT, STEP);
+    if (0.1f > v_distxz(STEP, ZERO4)) {
         *(u32 *)(rec + 0x18) = 0x8000;
         return;
     }
     RAY[8] = keep != 0 ? 2 : 0;
-    RAY[9] = (u8)func_002E49A0(rec);
+    RAY[9] = func_002E49A0(rec);
     if (RAY[9] != 0) {
         func_002E41F0(rec, 2);
         if (keep == 0 || (*(u32 *)PS2_PTR(0x00669F60) & 8) == 0)
@@ -274,81 +353,73 @@ void func_001F3150(int r, int unused, int keep)
     }
 }
 
-/* 0x001F3360, 0x188 bytes. A weapon sphere's way (`probe`: from, to, unit, radius, range) against
+/* 0x001F3360, 0x188 bytes, matching. A weapon sphere's way (`probe`: from, to, unit, radius, range) against
  * the stage objects (0x0020DDF0 kind 3) with attack `atk` (SP 0x70C); SP 0x708 is set when the
  * way is flat (under 0.1). Returns flag 0x200 of the scratchpad record's result (an object
  * struck?). */
 int func_001F3360(void *probe, u8 *atk)
 {
-    u8 *rec = (u8 *)probe;
-    float flat;
+    u8 *rec = (u8 *)probe, *from, *to;
 
     *(u32 *)(rec + 0x18) = 0;
     *(float *)(rec + 0x14) = 1.0f;
-    flat = ray_step((float *)PS2_PTR(*(u32 *)rec), (float *)PS2_PTR(*(u32 *)(rec + 4)));
-    RAY[8] = flat < 0.1f;
+    from = (u8 *)PS2_PTR(*(u32 *)rec);
+    to = (u8 *)PS2_PTR(*(u32 *)(rec + 4));
+    v4_sub(STEP, to, from);
+    v4_normal(STEP_UNIT, STEP);
+    RAY_F(0) = v_dist(STEP, ZERO4);
+    RAY[8] = 0;
     RAY_W(0xC) = PS2_ADDR(atk);
-    RAY[9] = (u8)func_002E49A0(rec);
+    if (0.1f > v_distxz(STEP, ZERO4))
+        RAY[8] = RAY[8] | 1;
+    RAY[9] = func_002E49A0(rec);
     if (RAY[9] != 0)
         func_0020DDF0(PS2_ADDR(rec), 3);
     return RAY_W(0x38) & 0x200;
 }
 
-/* 0x001F34F0, 0x20C bytes. A weapon blade `obj` (two points +0x40 / +0x50, two +0x20 / +0x30) of
+#pragma push
+#pragma opt_loop_invariants off
+/* 0x001F34F0, 0x20C bytes, matching. A weapon blade `obj` (two points +0x40 / +0x50, two +0x20 / +0x30) of
  * unit `u` against the stage objects: the cells around the box of the four points are listed
  * (0x002E49A0), then the four ways (+0x40 or +0x50 to +0x20 or +0x30) longer than 0.1 tested
  * (0x0020DDF0 kind 3, attack `atk`) until one strikes (flag 0x200, returned). */
 int func_001F34F0(u8 *obj, u8 *u, u8 *atk)
 {
-    float box[2][4];
-    int i, c;
+    float box[2][4], min;
+    int i;
 
     RAY_W(0x28) = PS2_ADDR(u);
     RAY_W(0x2C) = 0;
     RAY_W(0x30) = 0;
     RAY_W(0x38) = 0;
     RAY_F(0x34) = 1.0f;
-    for (c = 0; c < 4; c++) {
-        float a = ((float *)(obj + 0x40))[c], b = ((float *)(obj + 0x50))[c];
-        float lo = a < b ? a : b, hi = a < b ? b : a;
-        float e = ((float *)(obj + 0x20))[c], f = ((float *)(obj + 0x30))[c];
-
-        lo = lo < e ? lo : e;
-        hi = hi > e ? hi : e;
-        lo = lo < f ? lo : f;
-        hi = hi > f ? hi : f;
-        box[0][c] = lo;
-        box[1][c] = hi;
-    }
+    box_of(obj + 0x50, obj + 0x40, box);
+    box_add(obj + 0x20, box);
+    box_add(obj + 0x30, box);
     RAY_W(0x20) = PS2_ADDR(box[0]);
     RAY_W(0x24) = PS2_ADDR(box[1]);
     RAY[8] = 0;
-    RAY[9] = (u8)func_002E49A0(REC);
+    RAY[9] = func_002E49A0(REC);
     RAY_W(0xC) = PS2_ADDR(atk);
     if (RAY[9] != 0) {
-        for (i = 0; i < 4; i++) {
-            float *from = (float *)(obj + 0x40 + (i >> 1) * 0x10);
-            float *to = (float *)(obj + 0x20 + (i & 1) * 0x10);
-            float *dir = (float *)(RAY - 0x20), *un = (float *)(RAY - 0x10), q;
-
-            RAY_W(0x20) = PS2_ADDR(from);
-            RAY_W(0x24) = PS2_ADDR(to);
-            for (c = 0; c < 4; c++)
-                dir[c] = to[c] - from[c];
-            RAY_F(0) = len3(dir);
-            if (RAY_F(0) >= 0.1f) {
-                q = 1.0f / SW2E_NZ(len3(dir));
-                for (c = 0; c < 3; c++)
-                    un[c] = dir[c] * q;
-                un[3] = 0.0f;
+        min = 0.1f;
+        for (i = 0; i <= 3; i++) {
+            RAY_W(0x20) = PS2_ADDR(obj + (i >> 1) * 0x10 + 0x40);
+            RAY_W(0x24) = PS2_ADDR(obj + (i & 1) * 0x10 + 0x20);
+            v4_sub(STEP, PS2_PTR(RAY_W(0x24)), PS2_PTR(RAY_W(0x20)));
+            RAY_F(0) = v_dist(STEP, ZERO4);
+            if (min <= RAY_F(0)) {
+                v4_normal(STEP_UNIT, STEP);
                 func_0020DDF0(PS2_ADDR(REC), 3);
-                if ((RAY_W(0x38) & 0x200) != 0)
+                if (RAY_W(0x38) & 0x200)
                     break;
             }
         }
     }
     return RAY_W(0x38) & 0x200;
 }
+#pragma pop
 
 /* 0x001F3CF0, 0x2C4 bytes. Whether a sphere of radius 45 moves from `a` to `b` without stopping:
  * steps of about 1250 units, each tested 50 lower against the terrain walls (0x002E41F0 mode 0)
@@ -582,39 +653,34 @@ void func_001FC020(void)
     }
 }
 
-/* Lists the sub-model records of group `g` (0x001FF140) in `list` (PS2 addresses) and orders
- * them (0x001FF6E0); returns their count. */
-static u32 list_parts(u8 *g, u32 *list)
-{
-    u32 n = *(u16 *)(g + 4), k;
-    u8 *part = g + 0x30;
-
-    for (k = 0; k < n; k++) {
-        list[k] = PS2_ADDR(part);
-        part = func_001FF230(part);
-    }
-    func_001FF6E0(n, list);
-    return n;
-}
+extern u8 g_00574DE0[];                  /* the units (0x630 bytes each) */
 
 /* 0x001FF760, 0x184 bytes. Draws map object `obj`'s sub-models on the nodes of its unit (+0x6B;
  * when it has a model): each node's matrix (0x0016A190) turned half a turn about Y, times the
  * unit's matrix, strength `f` (0x001FD4B0). */
 void func_001FF760(float f, u8 *obj)
 {
-    u8 *unit = (u8 *)PS2_PTR(0x00574DE0 + obj[0x6B] * 0x630);
+    float m[4][4];
+    u8 *unit = &g_00574DE0[obj[0x6B] * 0x630], *e, *node;
+    u32 i;
     u32 list[16], n, k;
 
-    if (*(u32 *)(unit + 0x11C) == 0)
-        return;
-    n = list_parts(func_001FF140(*(u16 *)(obj + 0x54)), list);
-    for (k = 0; k < n; k++) {
-        float m[4][4];
-
-        mat_copy(m, (float *)func_0016A190(unit, k & 0xFF));
-        vu0_rot_y(m, 3.1415927f);
-        mat_mul(m, m, (float *)unit);
-        func_001FD4B0(f, PS2_ADDR(obj), *(u16 *)PS2_PTR(list[k]), PS2_ADDR(m));
+    if (*(u32 *)(unit + 0x11C) != 0) {
+        e = func_001FF140(*(u16 *)(obj + 0x54));
+        n = *(u16 *)(e + 4);
+        e += 0x30;
+        for (k = 0; k < n; ) {
+            list[k++] = PS2_ADDR(e);
+            e = (u8 *)func_001FF230(e);
+        }
+        func_001FF6E0(n, list);
+        for (i = 0; i < n; i++) {
+            node = func_0016A190(unit, i & 0xFF);
+            m4_turn_y(m, node, PI);
+            m4_mul(m, unit, m);
+            e = (u8 *)PS2_PTR(list[i]);
+            OBJ_DRAW(f, obj, *(u16 *)e, m);
+        }
     }
 }
 
@@ -623,18 +689,26 @@ void func_001FF760(float f, u8 *obj)
  * (+0x1A0), at full strength. */
 void func_001FF8F0(u8 *obj, u8 *u)
 {
+    float m[4][4];
     u32 list[16], n, k;
-    u8 *node;
+    u8 *e, *node, *mat;
+    u32 i;
 
-    n = list_parts(func_001FF140(*(u16 *)(obj + 0x54)), list);
+    e = func_001FF140(*(u16 *)(obj + 0x54));
+    n = *(u16 *)(e + 4);
+    e += 0x30;
+    for (k = 0; k < n; ) {
+        list[k++] = PS2_ADDR(e);
+        e = (u8 *)func_001FF230(e);
+    }
+    func_001FF6E0(n, list);
     node = (u8 *)PS2_PTR(*(u32 *)(u + 0x208));
-    for (k = 0; k < n; k++, node += 0x70) {
-        float m[4][4];
-
-        mat_copy(m, (float *)(node + 0x20));
-        vu0_rot_y(m, 3.1415927f);
-        mat_mul(m, m, (float *)(u + 0x1A0));
-        func_001FD4B0(1.0f, PS2_ADDR(obj), *(u16 *)PS2_PTR(list[k]), PS2_ADDR(m));
+    for (i = 0; i < n; i++, node += 0x70) {
+        m4_turn_y(m, node + 0x20, PI);
+        mat = u + 0x1A0;
+        m4_mul(m, mat, m);
+        e = (u8 *)PS2_PTR(list[i]);
+        OBJ_DRAW(1.0f, obj, *(u16 *)e, m);
     }
 }
 
@@ -686,7 +760,7 @@ void func_001FFAC0(float f, u8 *obj)
             func_003BF990(PS2_ADDR(obj), k);
         kind = *(int *)(part + 0xC);
         if (kind == 3) {
-            func_001FD4B0(f, PS2_ADDR(obj), id, PS2_ADDR(obj));
+            OBJ_DRAW(f, obj, id, obj);
         } else {
             float m[4][4], *at = (float *)(part + 0x10);
             int c;
@@ -703,7 +777,7 @@ void func_001FFAC0(float f, u8 *obj)
                     m[3][c] += at[c];
             }
             mat_mul(m, m, (float *)obj);
-            func_001FD4B0(f, PS2_ADDR(obj), id, PS2_ADDR(m));
+            OBJ_DRAW(f, obj, id, m);
         }
         if (lit)
             func_003BF9C0();

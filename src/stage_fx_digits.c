@@ -10,6 +10,8 @@
 
 #define SW2E_FILE_STAGE_FX_DIGITS_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #ifndef SW2E_PC
 /* The original callers set the floats up in the callee's real order (same registers). */
 #define SW2E_OWN_PROTO_func_001ABCE0
@@ -18,7 +20,34 @@ void func_001ABCE0(unsigned char *, int, float *, const unsigned int *, float, f
 #else
 #define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(f1, f2, p, id, pos, rgba, a, b)
 #endif
+#ifndef SW2E_PC
+/* The original caller does not mask the last argument of this one. */
+#define func_0027E990 func_0027E990_byte
+/* The direction is a pointer for it. */
+#define func_001C84B0 func_001C84B0_address
+/* The time step (f12) is set last for these. */
+#define func_002BAF70 func_002BAF70_step_first
+#define func_002BAF90 func_002BAF90_step_first
+#endif
 #include "sw2e_protos.h"
+float func_002B9DC0(float a, float b);
+#ifndef SW2E_PC
+#undef func_0027E990
+#undef func_001C84B0
+#undef func_002BAF70
+#undef func_002BAF90
+void *func_0027E990(int, unsigned char *, int);
+unsigned char *func_001C84B0(int, unsigned char *, const void *, int);
+#define START_1C84B0(id, pos, dir, mode) func_001C84B0(id, pos, dir, mode)
+void func_002BAF70(unsigned char *, float);
+int func_002BAF90(unsigned char *, float *, float);
+#define STEP_2BAF70(dt, body) func_002BAF70(body, dt)
+#define STEP_2BAF90(dt, body, m) func_002BAF90(body, m, dt)
+#else
+#define STEP_2BAF70(dt, body) func_002BAF70(dt, body)
+#define STEP_2BAF90(dt, body, m) func_002BAF90(dt, body, m)
+#define START_1C84B0(id, pos, dir, mode) func_001C84B0(id, pos, PS2_ADDR(dir), mode)
+#endif
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -28,7 +57,6 @@ typedef long long s64;
 
 /* Callees not in sw2e_protos.h (arguments as the machine code reads them). */
 int func_001204B0(char *buf, const char *fmt, ...);    /* sprintf */
-float sqrtf(float x);
 
 #define F32(o, off) (*(float *)((u8 *)(o) + (off)))
 #define W32(o, off) (*(u32 *)((u8 *)(o) + (off)))
@@ -38,7 +66,6 @@ float sqrtf(float x);
 #define SEED (*(u32 *)PS2_PTR(0x7000015C))            /* (scratchpad) the random seed */
 #define SPAD_D60 (*(int *)PS2_PTR(0x70000D60))        /* (scratchpad) a draw mode? */
 #define SCREEN_SCALE (*(int *)PS2_PTR(0x70000154))    /* (scratchpad) the screen's vertical scale */
-#define SETTINGS_FLAGS (*(u32 *)PS2_PTR(0x00669F60))  /* settings flags (0x100000: effects on?) */
 #ifdef SW2E_PC
 #define G_0045D2FC (*(u32 *)PS2_PTR(0x0045D2FC))      /* (small data) PS2 address of a 0x48-byte record table */
 #define G_0045D5C4 (*(u8 *)PS2_PTR(0x0045D5C4))       /* (small data) */
@@ -87,29 +114,9 @@ static float frame_step(void)
     return func_0027F2B0();
 }
 
-/* VU0 matrix x vector: rows m[0..3] weighted by v's x, y, z, w. */
-static void mat_vec4(float *out, const float *m, const float *v)
-{
-    float r[4];
-    int i;
-
-    for (i = 0; i < 4; i++)
-        r[i] = m[i] * v[0] + m[4 + i] * v[1] + m[8 + i] * v[2] + m[12 + i] * v[3];
-    for (i = 0; i < 4; i++)
-        out[i] = r[i];
-}
-
-static void copy4(float *d, const float *s)
-{
-    d[0] = s[0];
-    d[1] = s[1];
-    d[2] = s[2];
-    d[3] = s[3];
-}
-
 /* ------------------------------------------------------------------------------------------- */
 
-/* 0x002C1A60, 0x128 bytes. Spawner handler (table at 0x004122D0): for scripted object `a` (an
+/* 0x002C1A60, 0x128 bytes, matching. Spawner handler (table at 0x004122D0): for scripted object `a` (an
  * action record: +0 the object, PS2 address) runs effect 2 on each of its model's parts (from the
  * object's +0x5A), then plays sound 0x219 at the middle of the model's two points (+0x10, +0x20)
  * moved by the object's matrix; when a sound handle is returned (not 0x107) its 3D range is set
@@ -117,39 +124,42 @@ static void copy4(float *d, const float *s)
 void func_002C1A60(int e, int *a)
 {
     u8 *o = (u8 *)PS2_PTR(a[0]);
-    u8 first = o[0x5A];
-    u8 *md = func_001FF140(H16(o, 0x54));
+    u32 first = o[0x5A];
+    u16 *md = (u16 *)func_001FF140(H16(o, 0x54));
     float pos[4];
-    u32 i, h;
-    int k;
+    u32 i;
+    int h;
 
     (void)e;
-    for (i = 0; i < H16(md, 2); i++)
-        func_002AEE00(first + i, 2);
-    for (k = 0; k < 4; k++)
-        pos[k] = F32(md, 0x20 + k * 4) * 0.5f + F32(md, 0x10 + k * 4) * (1.0f - 0.5f);
-    mat_vec4(pos, (const float *)o, pos);
+    for (i = 0; i < md[1]; i++) {
+        int k = first + i;
+
+        func_002AEE00(k, 2);
+    }
+    v4_lerp(pos, md + 0x10, md + 8, 0.5f);
+    m4_apply(pos, o, pos);
     h = func_002A6910(0x219, 0, (u8 *)pos);
     if (h != 0x107)
         func_002A5A60(h, 0.0f, 600.0f, 3000.0f, 5000.0f, 0.5f);
 }
 
-/* 0x002C1CC0, 0xF8 bytes. Launches a projectile of record SC[0] (table G_0045D2FC + 0x10, 0x48
+/* 0x002C1CC0, 0xF8 bytes, matching. Launches a projectile of record SC[0] (table G_0045D2FC + 0x10, 0x48
  * bytes each) from the set-up's start point to its target, both moved by matrix `m` (object
  * space -> world), and plays sound 0x700 + SC[2] at the start. */
 void func_002C1CC0(u8 *m)
 {
-    u8 *rec = (u8 *)PS2_PTR(G_0045D2FC + 0x10 + SC[0] * 0x48);
+    int k = SCA[0];
+    u8 *tab = (u8 *)PS2_PTR(G_0045D2FC) + 0x10, *rec = tab + k * 0x48;
     float from[4], to[4];
     u8 *p;
 
-    mat_vec4(from, (const float *)m, (const float *)(SC + 0x10));
-    mat_vec4(to, (const float *)m, (const float *)(SC + 0x20));
+    m4_apply(from, m, SCA + 0x10);
+    m4_apply(to, m, SCA + 0x20);
     p = func_00177ED0();
     if (p != 0) {
         func_001ACA70(p, rec, from, to, 0);
         H16(p, 0x96) = G_0045D5C4;
-        func_002A6910(SC[2] + 0x700, 0, (u8 *)from);
+        func_002A6910(SCA[2] + 0x700, 0, (u8 *)from);
     }
 }
 
@@ -205,7 +215,35 @@ int func_002C1EF0(u8 *a)
     return !(((u8 *)PS2_PTR(W32(a, 0)))[0x69] & 8);
 }
 
-/* 0x002C25B0, 0x1FC bytes. Kind step (table 0x0043FE40 +0x18): moves the free pieces of
+/* A free piece of a broken object. */
+typedef struct {
+    float pos[4], turn[4];               /* position, rotation quaternion */
+    float vel[4], spin[4];
+} Piece;
+
+/* The rigid body made from one for a step. */
+typedef struct {
+    float m[16], inv[16], x_80[0x90 / 4];
+    u32 piece, model, set, handlers;     /* PS2 addresses */
+    float x_120, x_124;
+    u32 x_128, x_12c;
+} Body;
+
+extern Piece g_007957A0[][0x10];         /* blocks of free pieces */
+extern u8 g_00795FA0[], g_00441F10[];
+
+/* Quaternion q normalised. */
+#define quat_normal(q)                                              \
+    do {                                                            \
+        float s_[4];                                                \
+                                                                    \
+        v4_mul(s_, q, q);                                           \
+        v4_div(q, q, v_sqrt(s_[3] + (s_[2] + (s_[0] + s_[1]))));    \
+    } while (0)
+
+#pragma push
+#pragma opt_loop_invariants off
+/* 0x002C25B0, 0x1FC bytes, matching. Kind step (table 0x0043FE40 +0x18): moves the free pieces of
  * action `a`'s object (block 0x7957A0 + a[0xA] * 0x400, 0x40 bytes per model part: +0 position,
  * +0x10 rotation quaternion, +0x20 velocity, +0x30 spin): position += velocity * dt, rotation
  * turned by spin * dt and normalised, then a rigid body (0x130 bytes on the stack: +0x110 the
@@ -213,50 +251,68 @@ int func_002C1EF0(u8 *a)
  * +0x124 from 0x795FB4 / 0x795FB8) is set up from it and stepped (func_002BAF70 / func_002BAF90). */
 int func_002C25B0(u8 *a)
 {
-    u8 *base = (u8 *)PS2_PTR(0x007957A0 + a[10] * 0x400);
+    Piece *base = g_007957A0[a[10]];
     u8 *md = func_001FF140(H16(PS2_PTR(W32(a, 0)), 0x54));
-    float dt = frame_step();
-    u32 n = H16(md, 4);
-    u8 *e = md + 0x30;
-    u32 i;
+    float dt = func_0027F2B0();
+    u32 n, i;
+    u8 *e;
 
-    for (i = 0; i < n; i++) {
-        float bodyf[0x130 / 4];
-        u8 *body = (u8 *)bodyf;
-        float copy[16], move[4], spin[4], dq[4], sq[4], len;
-        float *p = (float *)(base + i * 0x40);
-        int k;
+    n = H16(md, 4);
+    i = 0;
+    e = md + 0x30;
+    for (; i < n; i++) {
+        float move[4], spin[4], turn[4];
+        Piece old;
+        Body b;
+        Piece *p;
 
-        W32(body, 0x110) = PS2_ADDR(p);
-        W32(body, 0x114) = PS2_ADDR(func_00207D60(H16(e, 0)));
-        W32(body, 0x118) = 0x00795FA0;
-        W32(body, 0x12C) = 0;
-        W32(body, 0x11C) = 0x00441F10;
-        F32(body, 0x124) = *(float *)PS2_PTR(0x00795FB8);
-        F32(body, 0x120) = *(float *)PS2_PTR(0x00795FB4);
-        func_00118AC0((u32 *)copy, (u8 *)p, 0x40);
-        for (k = 0; k < 4; k++)
-            move[k] = copy[8 + k] * dt;
-        for (k = 0; k < 4; k++)
-            p[k] = copy[k] + move[k];
-        for (k = 0; k < 4; k++)
-            spin[k] = copy[12 + k] * dt;
-        func_002BA300(dq, spin);      /* the turn by spin * dt as a quaternion */
-        func_002B9F40(p + 4, copy + 4, dq);   /* quaternion product */
-        for (k = 0; k < 4; k++)
-            sq[k] = p[4 + k] * p[4 + k];
-        len = SW2E_NZ(sqrtf(sq[3] + (sq[2] + (sq[0] + sq[1]))));
-        for (k = 0; k < 4; k++)
-            p[4 + k] = p[4 + k] * (1.0f / len);
-        func_002BA140(bodyf, bodyf + 0x10, p + 4);
-        func_002BAF70(dt, body);
-        func_002BAF90(dt, body, 0);   /* (returns a value not used here) */
+        b.piece = PS2_ADDR(&base[i]);
+        b.model = PS2_ADDR(func_00207D60(H16(e, 0)));
+        b.set = PS2_ADDR(g_00795FA0);
+        b.x_12c = 0;
+        b.handlers = PS2_ADDR(g_00441F10);
+        b.x_124 = F32(g_00795FA0, 0x18);
+        b.x_120 = F32(g_00795FA0, 0x14);
+        p = (Piece *)PS2_PTR(b.piece);
+        func_00118AC0((u32 *)&old, (u8 *)p, 0x40);
+        v4_scale(move, old.vel, dt);
+        p = (Piece *)PS2_PTR(b.piece);
+        v4_add(p->pos, old.pos, move);
+        v4_scale(spin, old.spin, dt);
+        func_002BA300(turn, spin);      /* the turn by spin * dt as a quaternion */
+        func_002B9F40(((Piece *)PS2_PTR(b.piece))->turn, old.turn, turn);
+        {
+            float *q = ((Piece *)PS2_PTR(b.piece))->turn;
+
+            quat_normal(q);
+        }
+        func_002BA140(b.m, b.inv, ((Piece *)PS2_PTR(b.piece))->turn);
+        STEP_2BAF70(dt, (u8 *)&b);
+        STEP_2BAF90(dt, (u8 *)&b, 0);   /* (returns a value not used here) */
         e = func_001FF230(e);
     }
     return 0;
 }
+#pragma pop
 
-/* 0x002C27B0, 0x260 bytes. Kind apply (table 0x0043FE40 +0x1C) for object `u`: with `how` 0 or
+extern u8 g_00795FB0[];                  /* how much a new piece is lowered */
+extern u8 g_00669F60[];                  /* settings flags (0x100000: effects on?) */
+
+/* Whether an object broken `how` breaks into free pieces. */
+static inline int breaks_up(u8 how)
+{
+    switch (how) {
+    case 0:
+    case 2:
+        return 1;
+    case 1:
+    case 3:
+        return 0;
+    }
+    return 0;
+}
+
+/* 0x002C27B0, 0x260 bytes, matching. Kind apply (table 0x0043FE40 +0x1C) for object `u`: with `how` 0 or
  * 2 breaks it into free pieces (next block of 0x7957A0, counter G_0045D5C0): each model part's
  * piece starts at the part's point moved by the object's matrix (or at the object's position
  * when the part has flag 1), lowered by 0x795FB0, turned by the object's angle (+0x50) about the
@@ -265,48 +321,37 @@ int func_002C25B0(u8 *a)
  * the flags and starts action 0x14 (its +0xA = the block). Returns 1. */
 int func_002C27B0(u8 *u, int how)
 {
-    u8 h = (u8)how;
-    int breaks;
-
-    if (h == 3 || h == 1)
-        breaks = 0;
-    else if (h == 2 || h == 0)
-        breaks = 1;
-    else
-        breaks = 0;
-
-    if (breaks) {
-        u8 *base = (u8 *)PS2_PTR(0x007957A0 + G_0045D5C0 * 0x400);
-        u8 *md = func_001FF140(H16(u, 0x54));
-        u32 n = H16(md, 4);
-        float angle = F32(u, 0x50);
-        const float *up = (const float *)PS2_PTR(0x70000010);
-        const float *zero = (const float *)PS2_PTR(0x700000C0);
-        u8 *e = md + 0x30;
+    if (breaks_up(how)) {
+        u8 *base, *md;
+        u32 n;
+        float angle;
         u32 i;
+        u8 *e, *p;
 
-        for (i = 0; i < n; i++) {
-            float *p = (float *)(base + i * 0x40);
+        base = (u8 *)g_007957A0[G_0045D5C0];
+        md = func_001FF140(H16(u, 0x54));
+        angle = F32(u, 0x50);
+        i = 0;
+        n = H16(md, 4);
+        e = md + 0x30;
+        for (; i < n; i++) {
             float v[4];
-            int k;
 
             if ((W32(e, 0xC) & 1) == 0)
-                mat_vec4(p, (const float *)u, (const float *)(e + 0x10));
+                m4_apply(base + i * 0x40, u, e + 0x10);
             else
-                copy4(p, (const float *)(u + 0x30));
-            p[1] = p[1] - *(float *)PS2_PTR(0x00795FB0);
-            for (k = 0; k < 4; k++)
-                v[k] = up[k] * angle;
-            func_002BA300(p + 4, v);
+                v4_copy(base + i * 0x40, u + 0x30);
+            p = base + i * 0x40;
+            F32(p, 4) = F32(p, 4) - *(float *)(g_00795FB0);
+            v4_scale(v, PS2_PTR(0x70000010), angle);
+            func_002BA300((float *)(p + 0x10), v);
             if ((W32(e, 0xC) & 2) == 0) {
-                float t = F32(e, 4);
-
-                for (k = 0; k < 4; k++)
-                    v[k] = up[k] * t;
-                func_002BA300(p + 4, v);
+                v4_scale(v, PS2_PTR(0x70000010), F32(e, 4));
+                p = base + i * 0x40;
+                func_002BA300((float *)(p + 0x10), v);
             }
-            copy4(p + 8, zero);
-            copy4(p + 12, zero);
+            v4_copy(p + 0x20, PS2_PTR(0x700000C0));
+            v4_copy(base + i * 0x40 + 0x30, PS2_PTR(0x700000C0));
             e = func_001FF230(e);
         }
         u[0x68] = 0;
@@ -317,7 +362,7 @@ int func_002C27B0(u8 *u, int how)
 
         u[0x68] = 0xB;
         u[0x69] &= 0xF8;
-        act = (u8 *)func_0027E990(0x14, u, h);
+        act = (u8 *)func_0027E990(0x14, u, how);
         if (act != 0)
             act[10] = (u8)G_0045D5C0;
     }
@@ -325,7 +370,24 @@ int func_002C27B0(u8 *u, int how)
     return 1;
 }
 
-/* 0x002C2FC0, 0x298 bytes. Kind step (table 0x0043FE40 +0x18) of the launched effects (when the
+/* A launched effect: its files, times, speed, landing point and direction. */
+typedef struct {
+    u32 x_00, trail1, trail2, landing;
+    float start, time, speed, gravity;
+    float to[4], dir[4];
+} Launched;
+
+/* The flight of one. */
+typedef struct {
+    float step, fall;                   /* length of a step, vertical speed */
+    u32 trail1, trail2;                 /* PS2 addresses of the two trails */
+    float pos[4];
+} Flight;
+
+extern Launched g_00795690[];
+extern Flight g_00795610[];
+
+/* 0x002C2FC0, 0x298 bytes, matching. Kind step (table 0x0043FE40 +0x18) of the launched effects (when the
  * effects setting is on; returns 1 otherwise or when all are done). Records at 0x795690 (0x40
  * bytes: +4/+8/+0xC effect files, +0x10 start time, +0x14 flight time, +0x18 speed, +0x1C
  * gravity, +0x20 landing point, +0x30 direction), state at 0x795610 (0x20 bytes: +0 step length,
@@ -335,67 +397,54 @@ int func_002C27B0(u8 *u, int how)
  * Returns 0 while one is still flying. */
 int func_002C2FC0(u8 *a)
 {
-    float dt = frame_step();
-    float now = F32(a, 4);
-    float prev = now - dt;
-    u32 n = G_0045D5BC;
     int done = 1;
-    u32 i;
+    float dt = func_0027F2B0(), now = F32(a, 4), prev = now - dt;
+    u32 n = G_0045D5BC, i;
 
-    if ((SETTINGS_FLAGS & 0x100000) == 0)
-        return 1;
-    SPAD_D60 = 0xB;
+    if (W32(g_00669F60, 0) & 0x100000)
+        SPAD_D60 = 0xB;
+    else
+        return done;
     for (i = 0; i < n; i++) {
-        u8 *r = (u8 *)PS2_PTR(0x00795690 + i * 0x40);
-        u8 *s = (u8 *)PS2_PTR(0x00795610 + i * 0x20);
-        float start = F32(r, 0x10);
-        float dur = F32(r, 0x14);
-        float end = start + dur;
-        float *pos = (float *)(s + 0x10);
-        const float *dir = (const float *)(r + 0x30);
-        float v[4];
-        int k;
+        Launched *r = &g_00795690[i];
+        Flight *s = &g_00795610[i];
+        float start = r->start, dur = r->time, end = start + dur;
 
         if (prev <= start && start < now) {
-            float speed = F32(r, 0x18);
-            float t = speed * dur;
-            u8 *fx;
+            float v[4], speed = r->speed;
 
-            for (k = 0; k < 3; k++)
-                v[k] = dir[k] * t;
-            v[3] = dir[3];
-            for (k = 0; k < 4; k++)
-                pos[k] = F32(r, 0x20 + k * 4) - v[k];
-            pos[1] = (0.0f + pos[1]) - F32(r, 0x1C) * (0.5f * dur * dur);
-            F32(s, 0) = speed * dt;
-            F32(s, 4) = 0.0f;
-            fx = func_001C84B0(W32(r, 4) + 0xE5, (u8 *)pos, PS2_ADDR(dir), 1);
-            W32(s, 8) = PS2_ADDR(fx);
-            fx = func_001C84B0(W32(r, 8) + 0xE5, (u8 *)pos, PS2_ADDR(dir), 0x2001);
-            W32(s, 0xC) = PS2_ADDR(fx);
+            v3_scale(v, r->dir, speed * dur);
+            v4_sub(s->pos, r->to, v);
+            s->pos[1] = s->pos[1] - r->gravity * (0.5f * dur * dur);
+            s->step = speed * dt;
+            s->fall = 0.0f;
+            s->trail1 = PS2_ADDR(START_1C84B0(r->trail1 + 0xE5, (u8 *)s->pos, r->dir, 1));
+            s->trail2 = PS2_ADDR(START_1C84B0(r->trail2 + 0xE5, (u8 *)s->pos, r->dir, 0x2001));
         }
         if (prev <= end && end < now) {
-            if (W32(s, 8) != 0)
-                W32(PS2_PTR(W32(s, 8)), 0x38) |= 8;
-            if (W32(s, 0xC) != 0)
-                W32(PS2_PTR(W32(s, 0xC)), 0x38) |= 8;
-            func_001C7FC0(W32(r, 0xC) + 0xE5, PS2_ADDR(r + 0x20), 0, 0);
+            if (s->trail1 != 0)
+                W32(PS2_PTR(s->trail1), 0x38) |= 8;
+            if (s->trail2 != 0)
+                W32(PS2_PTR(s->trail2), 0x38) |= 8;
+            func_001C7FC0(r->landing + 0xE5, PS2_ADDR(r->to), 0, 0);
         }
         if (now <= end) {
             done = 0;
             if (!(prev <= start)) {
-                for (k = 0; k < 3; k++)
-                    v[k] = dir[k] * F32(s, 0);
-                v[3] = dir[3];
-                F32(s, 4) = (0.0f + F32(s, 4)) + F32(r, 0x1C) * dt;
-                v[1] = (0.0f + v[1]) + F32(s, 4) * dt;
-                for (k = 0; k < 4; k++)
-                    pos[k] = pos[k] + v[k];
+                float v[4];
+
+                v3_scale(v, r->dir, s->step);
+                s->fall = s->fall + r->gravity * dt;
+                v[1] = v[1] + s->fall * dt;
+                v4_add(s->pos, s->pos, v);
             }
         }
     }
     return done;
 }
+
+extern u8 g_00795460[], g_00795470[], g_00795480[], g_00795490[];     /* the particles' set-up */
+#define RANDOM_F() (SEED = SEED * 0x41C64E6D + 0x3039, (float)((SEED >> 16) & 0xFFFF))
 
 /* 0x002C46B0, 0x320 bytes. Kind step (table 0x0043FE40 +0x18) of drifting particles (when the
  * effects setting is on; returns 1 otherwise, else 0). Moves each used node (0x40 bytes: +0 next,
@@ -406,56 +455,37 @@ int func_002C2FC0(u8 *a)
  * 0x795464, picks the next time in 0x795468..0x79546C and restarts the action's time. */
 int func_002C46B0(u8 *a)
 {
-    float dt = frame_step();
-    u32 *link;
+    float dt = func_0027F2B0(), box[4], p[4];
+    u8 *n, *link;
 
-    if ((SETTINGS_FLAGS & 0x100000) == 0)
+    if (W32(g_00669F60, 0) & 0x100000)
+        SPAD_D60 = 0xB;
+    else
         return 1;
-    SPAD_D60 = 0xB;
-
-    link = (u32 *)PS2_PTR(0x0045D590);
-    while (*link != 0) {
-        u8 *n = (u8 *)PS2_PTR(*link);
-        int k;
-
+    link = (u8 *)&G_0045D590;
+    while ((n = PS2_LOADP(u8 *, link)) != 0) {
         if (F32(n, 8) <= 0.0f || W32(n, 4) == 0) {
-            func_002C4530(link);     /* unlinks *link: look at the same link again */
+            func_002C4530((u32 *)link);     /* unlinks *link: look at the same link again */
         } else {
             F32(n, 8) = F32(n, 8) - dt;
-            for (k = 0; k < 4; k++)
-                F32(n, 0x10 + k * 4) = F32(n, 0x10 + k * 4) + F32(n, 0x20 + k * 4);
-            link = (u32 *)n;
+            v4_add(n + 0x10, n + 0x10, n + 0x20);
+            link = n;
         }
     }
-
     if (G_0045D5A0 != 0 && !(F32(a, 4) < G_0045D598)) {
-        u8 *n = func_002C4500();     /* the free head, moved to the used list */
-
+        n = func_002C4500();                /* the free head, moved to the used list */
         if (n != 0) {
-            const float *lo = (const float *)PS2_PTR(0x00795470);
-            const float *hi = (const float *)PS2_PTR(0x00795480);
-            float d[4], p[4];
-            u8 *fx;
-            int k;
-
-            copy4((float *)(n + 0x10), (const float *)((u8 *)PS2_PTR(G_0045D5A0) + 0x30));
-            for (k = 0; k < 4; k++)
-                d[k] = hi[k] - lo[k];
-            SEED = SEED * 0x41C64E6D + 0x3039;
-            d[0] = (d[0] * (float)((SEED >> 16) & 0xFFFF)) / 65535.0f;
-            SEED = SEED * 0x41C64E6D + 0x3039;
-            d[1] = (d[1] * (float)((SEED >> 16) & 0xFFFF)) / 65535.0f;
-            SEED = SEED * 0x41C64E6D + 0x3039;
-            d[2] = (d[2] * (float)((SEED >> 16) & 0xFFFF)) / 65535.0f;
-            for (k = 0; k < 4; k++)
-                p[k] = d[k] + lo[k];
-            for (k = 0; k < 4; k++)
-                F32(n, 0x20 + k * 4) = p[k] * dt;
-            copy4((float *)(n + 0x30), (const float *)PS2_PTR(0x00795490));
-            fx = func_001C8340(*(int *)PS2_PTR(0x00795460) + 0x115, n + 0x10, PS2_ADDR(n + 0x30), 0);
-            W32(n, 4) = PS2_ADDR(fx);
-            F32(n, 8) = *(float *)PS2_PTR(0x00795464);
-            G_0045D598 = func_002B9DC0(*(float *)PS2_PTR(0x00795468), *(float *)PS2_PTR(0x0079546C));
+            v4_copy(n + 0x10, (u8 *)PS2_PTR(G_0045D5A0) + 0x30);
+            v4_sub(box, g_00795480, g_00795470);
+            box[0] = box[0] * RANDOM_F() / 65535.0f;
+            box[1] = box[1] * RANDOM_F() / 65535.0f;
+            box[2] = box[2] * RANDOM_F() / 65535.0f;
+            v4_add(p, box, g_00795470);
+            v4_scale(n + 0x20, p, dt);
+            v4_copy(n + 0x30, g_00795490);
+            W32(n, 4) = PS2_ADDR(func_001C8340(W32(g_00795460, 0) + 0x115, n + 0x10, PS2_ADDR(n + 0x30), 0));
+            F32(n, 8) = F32(g_00795460, 4);
+            G_0045D598 = func_002B9DC0(F32(g_00795460, 8), F32(g_00795460, 0xC));
             F32(a, 4) = 0.0f;
         }
     }

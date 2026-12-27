@@ -77,15 +77,19 @@ void func_001ABCE0(unsigned char *, int, float *, const unsigned int *, float, f
 #else
 #define DRAW_IMAGE_RGBA(f1, f2, p, id, pos, rgba, a, b) func_001ABCE0(f1, f2, p, id, pos, rgba, a, b)
 #endif
+#ifndef SW2E_PC
+#define func_002093E0 func_002093E0_hdr   /* the original caller here (0x002095D0) takes byte flags */
+#endif
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+#undef func_002093E0
+int func_002093E0(unsigned char *, float *, int, unsigned char);
+#endif
 #ifdef SW2E_PC
 #define SV_BUF(b) PS2_ADDR(b)
 #else
 #define SV_BUF(b) (b)
 #endif
-
-#define true 1
-#define false 0
 
 extern u8 g_00100001[0x6];
 extern u8 g_00400870[0x4];
@@ -460,8 +464,8 @@ extern u8 g_00732674[0x4];
 extern u8 g_00732CB8[0x4];
 extern u8 g_00732DC0[0x8];
 extern u8 g_00733408[0x4];
-extern u8 g_0073C480[0x4];
-extern u8 g_0073C790[0x4];
+extern u8 g_0073C480[];
+extern u8 g_0073C790[];
 extern u8 g_0073D6C0[0x40];
 extern u8 g_0073D6F0[0x10];
 extern u8 g_0073DA10[0x18];
@@ -666,8 +670,8 @@ extern u8 g_007BC2B0[0x10];
 extern int g_0045CDA4;   /* (small data) */
 extern int g_0045CDAC;   /* (small data) */
 extern int g_0045CDBC;   /* (small data) */
-extern int g_0045CE20;   /* (small data) */
-extern int g_0045CE24;   /* (small data) */
+extern float g_0045CE20;   /* (small data) */
+extern float g_0045CE24;   /* (small data) */
 extern int g_0045CE38;   /* (small data) */
 extern int g_0045CE3C;   /* (small data) */
 extern int g_0045CE40;   /* (small data) */
@@ -752,10 +756,6 @@ extern int g_0045D838;   /* (small data) */
 #define g_700000C4 (*(int *)PS2_PTR(0x700000C4))   /* (scratchpad) */
 #define g_700000C8 (*(int *)PS2_PTR(0x700000C8))   /* (scratchpad) */
 #define g_700000CC (*(int *)PS2_PTR(0x700000CC))   /* (scratchpad) */
-#define g_70000130 (*(int *)PS2_PTR(0x70000130))   /* (scratchpad) */
-#define g_70000134 (*(int *)PS2_PTR(0x70000134))   /* (scratchpad) */
-#define g_70000138 (*(int *)PS2_PTR(0x70000138))   /* (scratchpad) */
-#define g_7000013C (*(int *)PS2_PTR(0x7000013C))   /* (scratchpad) */
 #define g_70000150 (*(int *)PS2_PTR(0x70000150))   /* (scratchpad) */
 #define g_70000154 (*(int *)PS2_PTR(0x70000154))   /* (scratchpad) */
 #define g_70000158 (*(int *)PS2_PTR(0x70000158))   /* (scratchpad) */
@@ -944,18 +944,18 @@ void func_001C5C70(float param_1, u8 *param_2, u8 *param_3, int param_4)
   return;
 }
 
-/* 0x001C5D40, 0xD4 bytes. */
 #define T(k) ((float (*)[4])g_00425EB0)[k]
+/* 0x001C5D40, 0xD4 bytes, matching. */
 void func_001C5D40(float param_1, u8 *param_2, int param_3)
 {
     u32 k;
 
     for (k = 0; k < 4; k++) {
         if ((param_3 & 2) != 0) {
-            float *v;
+            float *v = (float *)(param_2 + 0x30), t;
 
-            *(float *)(param_2 + 0x30) = (0, T(k)[0]) * *(float *)(param_2 + 0x30);
-            v = (float *)(param_2 + 0x30);
+            t = T(k)[0];
+            v[0] = v[0] * t;
             if (g_70000D60 == 6 || g_70000D60 == 0xE) {
                 union { u32 i; float f; } u;
 
@@ -963,7 +963,8 @@ void func_001C5D40(float param_1, u8 *param_2, int param_3)
                 v[1] = v[1] * (T(k)[1] * 0.54f);
                 v[2] = u.f;
             } else {
-                v[1] *= T(k)[1];
+                t = T(k)[1];
+                v[1] = v[1] * t;
             }
             if ((param_3 & 0x100) != 0)
                 v[1] = v[1] - param_1;
@@ -996,87 +997,88 @@ int func_001C72F0(int param_1, int param_2, int param_3, int param_4)
   return r;
 }
 
-/* 0x001D6DE0, 0x25C bytes. */
-void func_001D6DE0(u8 *param_1, u32 *param_2)
+/* The event reader (its fields used here). */
+typedef struct {
+    u32 unknown_0;
+    u32 data;                            /* +4: the event file */
+    ps2ptr entry;                        /* +8: u8 *, commands at +6 */
+    u32 args;                            /* +0xC: the next argument */
+    u32 kinds, sizes;                    /* +0x10: u8 *, the next argument's type and size */
+    u32 mask;                            /* +0x18 */
+    ps2ptr camera;                       /* +0x1C: u32 *, the camera command */
+    u8 unknown_20[0x20];
+    float rate;                          /* +0x40 */
+    u32 unknown_44;
+    u8 unknown_48[8];
+    u8 test;                             /* +0x50 */
+} EventReader;
+/* Whether command `cmd` passes the reader's test: one bit of the mask, or the mask itself. */
+static inline int event_test(EventReader *r, u32 *cmd)
 {
-    int bVar7;
-    int iStack_4;
-    int iVar5;
-    int iVar6;
-    u8 * puVar1;
-    u8 * puVar2;
-    u32 uVar3;
-    u32 uVar4;
-    u32 uVar8;
-    u32 uVar9;
+    if (r->test == 0)
+        return cmd[0] & r->mask;
+    if (r->test == 1)
+        return cmd[0] == r->mask;
+    return 0;
+}
+typedef struct {
+    u8 unknown_0[0x1C0];
+    float eye[4], at[4];
+    u8 unknown_1E0[0x60];
+} CamView;
+#define CAM_VIEW(p, k) (&((CamView *)(p))[k])
+static inline CamView *cam_kept(void)
+{
+    CamView *v = (CamView *)PS2_PTR(*(u32 *)g_0073C480);
 
-  
-  iVar5 = PS2_ADDR(param_1);
-  bVar7 = 0;
-  if (*(char *)PS2_PTR((*(int *)((u8 *)PS2_PTR(iVar5) + 8) + 6)) != '\0') {
-    do {
-      puVar1 = ((u8 *)PS2_PTR(*(ps2ptr *)((u8 *)PS2_PTR(iVar5) + 0x10)));
-      *(ps2ptr *)((u8 *)PS2_PTR(iVar5) + 0x10) = PS2_ADDR(puVar1 + 1);
-      puVar2 = ((u8 *)PS2_PTR(*(ps2ptr *)((u8 *)PS2_PTR(iVar5) + 0x14)));
-      *(ps2ptr *)((u8 *)PS2_PTR(iVar5) + 0x14) = PS2_ADDR(puVar2 + 1);
-      uVar3 = func_001D6BD0((unsigned int *)(&iStack_4),(unsigned int *)PS2_PTR(*(u32 *)((u8 *)PS2_PTR(iVar5) + 0xc)),*puVar1,*puVar2);
-      *(u32 *)((u8 *)PS2_PTR(iVar5) + 0xc) = uVar3;
-      param_2 = (u32 *)PS2_PTR((*(int *)((u8 *)PS2_PTR(iVar5) + 4) + iStack_4));
-      if (*(char *)((u8 *)PS2_PTR(iVar5) + 0x50) == '\0') {
-        uVar4 = *param_2 & *(u32 *)((u8 *)PS2_PTR(iVar5) + 0x18);
-      }
-      else if (*(char *)((u8 *)PS2_PTR(iVar5) + 0x50) == '\x01') {
-        uVar4 = (u32)(*param_2 == *(u32 *)((u8 *)PS2_PTR(iVar5) + 0x18));
-      }
-      else {
-        uVar4 = 0;
-      }
-    } while ((uVar4 == 0) && (bVar7 = bVar7 + 1, bVar7 < *(u8 *)PS2_PTR((*(int *)((u8 *)PS2_PTR(iVar5) + 8) + 6))));
-  }
-  if (bVar7 != *(u8 *)PS2_PTR((*(int *)((u8 *)PS2_PTR(iVar5) + 8) + 6))) {
-    if (param_2[1] == 0x51) {
-      *(ps2ptr *)((u8 *)PS2_PTR(iVar5) + 0x1c) = PS2_ADDR(param_2);
-      *(u32 *)((u8 *)PS2_PTR(iVar5) + 0x44) = 0;
+    return v + 1;
+}
+#define CAM_COPY(f) { float *q_ = CAM_VIEW(g_00730570, *(int *)g_0045D3E0)->f; v4_copy(cam_kept()->f, q_); }
+extern u8 g_00730570[];
+
+/* 0x001D6DE0, 0x25C bytes, matching. The event reader `e` skips the commands of its entry until one passes its
+ * mask test, then starts the camera command found; at the end of a camera move the view it reached
+ * is kept. */
+void func_001D6DE0(u8 *e, u32 *cmd)
+{
+    EventReader *r = (EventReader *)e;
+    u8 i;
+
+    for (i = 0; i < ((u8 *)PS2_PTR(r->entry))[6]; i++) {
+        int off;
+        u8 *kind = (u8 *)PS2_PTR(r->kinds++);
+        u8 *size = (u8 *)PS2_PTR(r->sizes++);
+
+        r->args = func_001D6BD0((unsigned int *)&off, (unsigned int *)PS2_PTR(r->args), *kind, *size);
+        cmd = (u32 *)((u8 *)PS2_PTR(r->data) + off);
+        if (event_test(r, cmd) != 0)
+            break;
     }
-    if ((*(float *)((u8 *)PS2_PTR(iVar5) + 0x40) < 1.0f) || ((*(u32 *)(g_0073C790 + 0x0)) == 0xb6)) {
-      func_001D7470(0.0f, (u32 *)PS2_PTR(PS2_ADDR(param_1)));
-      iVar6 = (*(u32 *)(g_0073C480 + 0x0));
-      if ((*(u32 *)(g_0073C790 + 0x0)) == 0xb6) {
-        if (*(float *)((u8 *)PS2_PTR(iVar5) + 0x40) < 1.0f) {
-          iVar5 = (*(int *)g_0045D3E0) * 0x240;
-          uVar3 = *(u32 *)(g_00730734 + iVar5);
-          uVar8 = *(u32 *)(g_00730738 + iVar5);
-          uVar9 = *(u32 *)(g_0073073C + iVar5);
-          *(u32 *)PS2_PTR(((*(u32 *)(g_0073C480 + 0x0)) + 0x400)) = *(u32 *)(g_00730730 + iVar5);
-          *(u32 *)((u8 *)PS2_PTR(iVar6) + 0x404) = uVar3;
-          *(u32 *)((u8 *)PS2_PTR(iVar6) + 0x408) = uVar8;
-          *(u32 *)((u8 *)PS2_PTR(iVar6) + 0x40c) = uVar9;
-          iVar5 = (*(u32 *)(g_0073C480 + 0x0));
-          iVar6 = (*(int *)g_0045D3E0) * 0x240;
-          uVar3 = *(u32 *)(g_00730744 + iVar6);
-          uVar8 = *(u32 *)(g_00730748 + iVar6);
-          uVar9 = *(u32 *)(g_0073074C + iVar6);
-          *(u32 *)PS2_PTR(((*(u32 *)(g_0073C480 + 0x0)) + 0x410)) = *(u32 *)(g_00730740 + iVar6);
-          *(u32 *)((u8 *)PS2_PTR(iVar5) + 0x414) = uVar3;
-          *(u32 *)((u8 *)PS2_PTR(iVar5) + 0x418) = uVar8;
-          *(u32 *)((u8 *)PS2_PTR(iVar5) + 0x41c) = uVar9;
+    if (i != ((u8 *)PS2_PTR(r->entry))[6]) {
+        if (cmd[1] == 0x51) {
+            r->camera = PS2_ADDR(cmd);
+            r->unknown_44 = 0;
         }
-        func_002E5ED0();
-        func_00218790(0,1);
-        func_00218C40(0,1);
-      }
-      else if ((*(int *)g_0045D3E0) == 0) {
-        func_00218790(0,1);
-        func_00218C40(0,1);
-      }
-      else if ((*(int *)g_0045D3E0) == 1) {
-        func_002E5ED0();
-        func_00218790(1,1);
-        func_00218C40(1,1);
-      }
+        if (r->rate < 1.0f || *(int *)g_0073C790 == 0xB6) {
+            func_001D7470(0.0f, (u32 *)e);
+            if (*(int *)g_0073C790 == 0xB6) {
+                if (r->rate < 1.0f) {
+                    CAM_COPY(eye);
+                    CAM_COPY(at);
+                }
+                func_002E5ED0();
+                func_00218790(0, 1);
+                func_00218C40(0, 1);
+            } else if (*(int *)g_0045D3E0 == 0) {
+                func_00218790(0, 1);
+                func_00218C40(0, 1);
+            } else if (*(int *)g_0045D3E0 == 1) {
+                func_002E5ED0();
+                func_00218790(1, 1);
+                func_00218C40(1, 1);
+            }
+        }
     }
-  }
-  return;
 }
 
 /* MISSING ['0x730560', '0x730564', '0x730568'] */
@@ -1136,117 +1138,86 @@ void func_00200360(float *param_1)
 
 /* MISSING ['0x45d2c0'] */
 
-/* 0x002095D0, 0x304 bytes. */
-void func_002095D0(int param_1, u8 *param_2)
+/* A search for the ground under a point. */
+typedef struct {
+    ps2ptr pos;                              /* float * */
+    u8 step;                                 /* +4: the ground's step kind */
+    u8 unknown_5[0xB];
+    float floor, wall;                       /* +0x10: the height found */
+    u8 found : 1, unknown_18 : 7;            /* +0x18 */
+    u8 unknown_19[0x17];
+    float normal[4];                         /* +0x30 */
+} GroundQuery;
+typedef struct {
+    float x0, y0, z0, w0;
+    float x1, y1, z1, w1;
+} GroundBox;
+/* Whether `pos` is over the box (0.1 wider). */
+static inline int box_under(const float *pos, const GroundBox *b)
 {
-    int bVar1;
-    int bVar15;
-    int bVar16;
-    int bVar5;
-    int bVar6;
-    float fVar22;
-    u8 * iVar11;
-    u8 * iVar13;
-    int iVar7;
-    int iVar8;
-    long long lVar14;
-    float * pfVar19;
-    float * pfVar4;
-    int * piVar20;
-    u16 * puVar17;
-    int uVar10;
-    u32 uVar12;
-    u32 uVar18;
-    int uVar2;
-    u32 uVar21;
-    u32 uVar3;
-    int uVar9;
+    return 0.1f + b->x1 > pos[0] && 0.1f + b->z1 > pos[2] && pos[0] > b->x0 - 0.1f && pos[2] > b->z0 - 0.1f;
+}
+/* The flat box `b`, when it is lower than the ground found so far. */
+static inline int box_flat(GroundQuery *q, const GroundBox *b, u8 mode)
+{
+    float y = b->y0;
 
-  
-  uVar2 = *(u16 *)(param_2 + 0x54);
-  iVar11 = func_001FF140(uVar2);
-  uVar3 = *(u32 *)(param_2 + 0x5c);
-  pfVar19 = (float *)PS2_PTR((g_700001D4 + (u32)*(u16 *)(param_2 + 0x56) * 0x20));
-  bVar1 = *(u8 *)(param_2 + 100);
-  uVar9 = func_001FF100(uVar2,0);
-  puVar17 = (u16 *)(iVar11 + 0x30);
-  uVar21 = 0;
-  if (*(short *)(iVar11 + 4) != 0) {
-    do {
-      if ((uVar3 & 1 << (uVar21 & 0x1f)) != 0) {
-        uVar12 = func_00207D80(*puVar17);
-        bVar15 = bVar1 & 2;
-        if (((bVar1 & 1) != 0) && (lVar14 = func_001FF290(puVar17,uVar9), lVar14 == 1)) {
-          bVar15 = bVar15 | 1;
+    if (y < q->floor) {
+        if (mode & 1) {
+            q->floor = b->y0;
+            q->found = 1;
+            v4_copy(q->normal, PS2_PTR(0x70000130));
         }
-        if (bVar15 == 0) {
-          pfVar19 = pfVar19 + uVar12 * 8;
+        if (mode & 2) {
+            q->wall = y;
+            return 1;
         }
-        else {
-          uVar18 = 0;
-          if (uVar12 != 0) {
-            do {
-              piVar20 = (int *)PS2_PTR(param_1);
-              pfVar4 = (float *)PS2_PTR(*piVar20);
-              bVar16 = false;
-              bVar6 = false;
-              bVar5 = false;
-              if ((*pfVar4 < pfVar19[4] + 0.1f) && (pfVar4[2] < pfVar19[6] + 0.1f)) {
-                bVar5 = true;
-              }
-              if ((bVar5) && (*pfVar19 - 0.1f < *pfVar4)) {
-                bVar6 = true;
-              }
-              if ((bVar6) && (pfVar19[2] - 0.1f < pfVar4[2])) {
-                bVar16 = true;
-              }
-              if (bVar16) {
-                iVar13 = func_00207DA0(*puVar17);
-                if (*(char *)(iVar13 + uVar18) == '\x04') {
-                  fVar22 = pfVar19[1];
-                  if (fVar22 < (float)piVar20[4]) {
-                    if ((bVar15 & 1) != 0) {
-                      piVar20[4] = (int)fVar22;
-                      *(u8 *)(piVar20 + 6) = *(u8 *)(piVar20 + 6) & 0xfe | 1;
-                      iVar8 = g_7000013C;
-                      iVar7 = g_70000138;
-                      iVar13 = (u8 *)PS2_PTR(g_70000134);
-                      piVar20[0xc] = g_70000130;
-                      piVar20[0xd] = PS2_ADDR(iVar13);
-                      piVar20[0xe] = iVar7;
-                      piVar20[0xf] = iVar8;
-                    }
-                    if ((bVar15 & 2) != 0) {
-                      piVar20[5] = (int)fVar22;
-                      lVar14 = 1;
-                      goto LAB_00209858;
-                    }
-                  }
-                  lVar14 = 0;
+    }
+    return 0;
+}
+/* 0x002095D0, 0x304 bytes. Tests the ground boxes of map part `part` under the point of `query`:
+ * flat boxes (kind 4) here, slopes by func_002093E0; +4 takes the part's step kind. */
+void func_002095D0(int query, u8 *part)
+{
+    GroundQuery *q = (GroundQuery *)PS2_PTR(query);
+    u16 id = *(u16 *)(part + 0x54);
+    u8 *group = func_001FF140(id);
+    GroundBox *box = (GroundBox *)PS2_PTR(g_700001D4) + *(u16 *)(part + 0x56);
+    u32 shown = *(u32 *)(part + 0x5C);
+    u8 kind = part[0x64];
+    u8 lod[9], first, mode;
+    u32 k, i;
+    u8 *e;
+
+    lod[0] = func_001FF100(id, 0);
+    e = group + 0x30;
+    for (k = 0; k < *(u16 *)(group + 4); k++, e = func_001FF230(e)) {
+        if (shown & (1 << k)) {
+            u32 n = func_00207D80(*(u16 *)e);
+
+            mode = kind & 2;
+            if ((kind & 1) != 0 && func_001FF290((u16 *)e, lod[0]) == 1)
+                mode |= 1;
+            if (mode == 0) {
+                box += n;
+                continue;
+            }
+            for (i = 0; i < n; i++, box++) {
+                if (box_under((const float *)PS2_PTR(q->pos), box) != 0) {
+                    u8 *shape = func_00207DA0(*(u16 *)e);
+                    int hit, s;
+
+                    s = shape[i];
+                    if (s == 4)
+                        hit = box_flat(q, box, mode);
+                    else
+                        hit = func_002093E0((u8 *)q, (float *)box, (e[8] + (s + part[0x5B])) % 4, mode);
+                    if (hit != 0)
+                        q->step = func_001FF100(*(u16 *)(part + 0x54), 6);
                 }
-                else {
-                  lVar14 = func_002093E0((u8 *)PS2_PTR(param_1),pfVar19,
-                                        *(char *)(puVar17 + 4) +
-                                        *(char *)(iVar13 + uVar18) + *(char *)(param_2 + 0x5b) & 3,
-                                        bVar15);
-                }
-LAB_00209858:
-                if (lVar14 != 0) {
-                  uVar10 = func_001FF100(*(u16 *)(param_2 + 0x54),6);
-                  *(u8 *)(piVar20 + 1) = uVar10;
-                }
-              }
-              uVar18 = uVar18 + 1;
-              pfVar19 = pfVar19 + 8;
-            } while (uVar18 < uVar12);
-          }
+            }
         }
-      }
-      uVar21 = uVar21 + 1;
-      puVar17 = (u16 *)func_001FF230((u8 *)puVar17);
-    } while (uVar21 < *(u16 *)(iVar11 + 4));
-  }
-  return;
+    }
 }
 
 typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16G;   /* a quadword (lq/sq copies) */
@@ -1760,126 +1731,130 @@ void func_002698A0(int p)
     }
 }
 
-/* 0x0026FC90, 0x26C bytes. */
-void func_0026FC90(int param_1)
+typedef struct { u8 f0, f1; u8 unknown_2[0x2A]; } ViewFlags;
+typedef struct {
+    u8 unknown_0[0x2E0];
+    ps2ptr packet[2];                    /* +0x2E0, per frame */
+    u8 unknown_2E8[0x108];
+    ViewFlags view[3];                   /* +0x3F0 */
+} ViewState;
+#define VIEWS ((ViewState *)g_00732220)
+/* View p's part of frame j's packet. */
+#define VIEW_PACKET(j, p) ((u8 *)PS2_PTR(VIEWS->packet[j] + (p) * 0x1380))
+#define Q64(p, o) (*(unsigned long long *)((p) + (o)))
+/* 0x0026FC90, 0x26C bytes, matching. Sets up the scissors and five panel sprites of view `p` in both frames'
+ * packets. */
+void func_0026FC90(int p)
 {
-    u8 *c;
-    u8 *d;
-    int j;
-    int o;
-    u8 *b = g_00732220;
-    int k;
-    unsigned long long v;
+    int j, k;
 
-    {
-        u8 *r = b + param_1 * 0x2C;
+    VIEWS->view[p].f0 = 0;
+    VIEWS->view[p].f1 = 0;
+    for (j = 0; j < 2; j++) {
+        u8 *c = VIEW_PACKET(j, p) + 0x1C010;
 
-        r[0x3F0] = 0;
-        r[0x3F1] = 0;
-    }
-    for (j = 0; j < 2; j++, b += 4) {
-        c = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + param_1 * 0x1380) + 0x1C010;
         func_001050B0(c);
         if ((*(u32 *)g_00669F60 & 2) != 0) {
-            if (param_1 == 0)
+            unsigned long long v;
+
+            if (p == 0)
                 v = 0x6F000001FF0000;
-            else if (param_1 == 1)
+            else if (p == 1)
                 v = 0xDF007001FF0000;
             else
                 v = 0xDF000001FF0000;
-            *(unsigned long long *)(c + 0x10) = v;
-            *(unsigned long long *)(c + 0x18) = 0x41;
+            Q64(c, 0x10) = v;
+            Q64(c, 0x18) = 0x41;
         } else {
-            *(unsigned long long *)(c + 0x10) = 0xDF000001FF0000;
-            *(unsigned long long *)(c + 0x18) = 0x41;
+            Q64(c, 0x10) = 0xDF000001FF0000;
+            Q64(c, 0x18) = 0x41;
         }
-        d = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + param_1 * 0x1380) + 0x1C260;
-        func_001050B0(d);
-        *(unsigned long long *)(d + 0x10) = 0xDF000001FF0000;
-        *(unsigned long long *)(d + 0x18) = 0x41;
-        for (k = 0, o = 0; k < 5; k++, o += 0x70) {
-            d = (u8 *)PS2_PTR(*(int *)(b + 0x2E0) + param_1 * 0x1380) + o + 0x1C030;
+        c = VIEW_PACKET(j, p) + 0x1C260;
+        func_001050B0(c);
+        Q64(c, 0x10) = 0xDF000001FF0000;
+        Q64(c, 0x18) = 0x41;
+        for (k = 0; k < 5; k++) {
+            u8 *d = VIEW_PACKET(j, p) + k * 0x70 + 0x1C030;
+
             func_00105A30(d, func_00106C90(*(unsigned long long *)g_0068F0F0, 0x3EED), 0);
-            *(unsigned long long *)(d + 0x20) = 0x3F80000080808080;
-            *(unsigned long long *)(d + 0x28) = 0x80C88;
-            *(unsigned long long *)(d + 0x38) = 0x80F08;
-            *(unsigned long long *)(d + 0x48) = 0x3080C88;
-            *(unsigned long long *)(d + 0x58) = 0x3080F08;
-            *(unsigned long long *)(d + 0x30) = 0xFFFE79007000;
-            *(unsigned long long *)(d + 0x40) = 0xFFFE79007280;
-            *(unsigned long long *)(d + 0x50) = 0xFFFE7AC07000;
-            *(unsigned long long *)(d + 0x60) = 0xFFFE7AC07280;
-            *(unsigned long long *)(d + 0x30) = 0;
-            *(unsigned long long *)(d + 0x40) = 0;
-            *(unsigned long long *)(d + 0x50) = 0;
-            *(unsigned long long *)(d + 0x60) = 0;
+            Q64(d, 0x20) = 0x3F80000080808080;
+            Q64(d, 0x28) = 0x80C88;
+            Q64(d, 0x38) = 0x80F08;
+            Q64(d, 0x48) = 0x3080C88;
+            Q64(d, 0x58) = 0x3080F08;
+            Q64(d, 0x30) = 0xFFFE79007000;
+            Q64(d, 0x40) = 0xFFFE79007280;
+            Q64(d, 0x50) = 0xFFFE7AC07000;
+            Q64(d, 0x60) = 0xFFFE7AC07280;
+            Q64(d, 0x30) = 0;
+            Q64(d, 0x40) = 0;
+            Q64(d, 0x50) = 0;
+            Q64(d, 0x60) = 0;
         }
     }
 }
 
-/* 0x00274A20, 0x26C bytes. */
-void func_00274A20(float *param_1, int param_2)
+extern u8 g_0076F3D0[];                  /* the main menu's state */
+/* x, at least `lo`. */
+static inline float f_at_least(float x, float lo)
 {
-    float fVar4;
-    float fVar5;
-    float fVar6;
-    int iVar1;
-    int iVar2;
-    int iVar3;
+#ifndef SW2E_PC
+    float r;
 
-  
-  iVar2 = -1;
-  fVar4 = 1.0f - (float)(*(u8 *)(g_0076F3D5 + 0x0)) / 12.0f;
-  if ((*(char *)(g_0076F3D5 + 0x1)) == '\x01') {
-    iVar3 = (param_2 + 4) % 5;
-  }
-  else {
-    iVar3 = param_2;
-    if ((*(char *)(g_0076F3D5 + 0x1)) == '\x02') {
-      iVar3 = (param_2 + 1) % 5;
+    asm {
+        max.s r, lo, x
     }
-  }
-  param_2 = param_2 * 0xc;
-  iVar1 = iVar3 * 0xc;
-  fVar6 = *(float *)((g_00410D10 + 0x0) + iVar1);
-  fVar5 = *(float *)((g_00410D10 + 0x0) + param_2) - fVar6;
-  if (g_0045CE24 < fVar5) {
-    *param_1 = fVar4 * (fVar5 - g_0045CE20) + fVar6 + 0.0f;
-  }
-  else if (fVar5 < -g_0045CE24) {
-    *param_1 = fVar4 * (g_0045CE20 + fVar5) + fVar6 + 0.0f;
-  }
-  else {
-    *param_1 = fVar4 * fVar5 + fVar6 + 0.0f;
-  }
-  fVar5 = *param_1;
-  if (fVar5 < 0.0f) {
-    *param_1 = fVar5 + g_0045CE20;
-  }
-  else if (g_0045CE20 <= fVar5) {
-    *param_1 = fVar5 - g_0045CE20;
-  }
-  param_1[2] = fVar4 * (*(float *)((g_00410D10 + 0x8) + param_2) - *(float *)((g_00410D10 + 0x8) + iVar1)) +
-               *(float *)((g_00410D10 + 0x8) + iVar1) + 0.0f;
-  if ((*(char *)(g_0076F3D5 + 0x1)) == '\x01') {
-    iVar2 = 4;
-  }
-  else if ((*(char *)(g_0076F3D5 + 0x1)) == '\x02') {
-    iVar2 = 0;
-  }
-  if (iVar2 == iVar3) {
-    fVar4 = fVar4 * -g_0045CE20 + 2.0f;
-    if (fVar4 < 0.0f) {
-      fVar4 = fVar4 * -1.0f;
+    return r;
+#else
+    return x > lo ? x : lo;
+#endif
+}
+#define MENU_PATH ((const float *)g_00410D10)    /* five points (x, y, z) */
+/* 0x00274A20, 0x26C bytes, matching. The place of main menu entry `i` on the menu's path while the menu turns
+ * (step 0-12 at +5, direction 1 / 2 at +6): between the point it comes from and its own; the entry
+ * that goes round the end shrinks and grows again. */
+void func_00274A20(float *out, int i)
+{
+    u8 *m = g_0076F3D0;
+    float t = 1.0f - (float)m[5] / 12.0f;
+    int from, wrap;
+    const float *a, *b;
+    float d;
+
+    wrap = -1;
+    from = i;
+    if (m[6] == 1)
+        from = (i + 4) % 5;
+    else if (m[6] == 2)
+        from = (i + 1) % 5;
+    b = &MENU_PATH[i * 3];
+    a = &MENU_PATH[from * 3];
+    d = b[0] - a[0];
+    if (g_0045CE24 < d)
+        out[0] = a[0] + t * (d - g_0045CE20);
+    else if (-g_0045CE24 > d)
+        out[0] = a[0] + t * (g_0045CE20 + d);
+    else
+        out[0] = a[0] + t * d;
+    if (0.0f > out[0])
+        out[0] = out[0] + g_0045CE20;
+    else if (g_0045CE20 <= out[0])
+        out[0] = out[0] - g_0045CE20;
+    out[2] = a[2] + t * (b[2] - a[2]);
+    if (m[6] == 1)
+        wrap = 4;
+    else if (m[6] == 2)
+        wrap = 0;
+    if (wrap == from) {
+        float y = 2.0f + t * -g_0045CE20;
+
+        if (0.0f > y)
+            y = y * -1.0f;
+        y = f_at_least(y - 1.0f, 0.0f);
+        out[1] = y * b[1];
+    } else {
+        out[1] = a[1] + t * (b[1] - a[1]);
     }
-    param_1[1] = (float)((int)(fVar4 - 1.0f) * (u32)(0.0f <= fVar4 - 1.0f)) *
-                 *(float *)((g_00410D10 + 0x4) + param_2);
-  }
-  else {
-    param_1[1] = fVar4 * (*(float *)((g_00410D10 + 0x4) + param_2) - *(float *)((g_00410D10 + 0x4) + iVar1)) +
-                 *(float *)((g_00410D10 + 0x4) + iVar1) + 0.0f;
-  }
-  return;
 }
 
 /* MISSING ['0x76f790', '0x76f794', '0x76f798', '0x76f79c', '0x76f7a0', '0x76f7a4', '0x76f7a8', '0x76f7ac', '0x76f7b8'] */
@@ -2056,35 +2031,34 @@ void func_002B6000(u8 *param_1, int param_2, int param_3, int param_4, int param
     }
 }
 
-/* 0x002B9040, 0x144 bytes. */
-void func_002B9040(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9)
+typedef struct { short x, y, w, h; } WinRect;
+static inline void rect_clear(WinRect *r)
 {
-    int k, y;
-    struct { short x, y, w, h; } r;     /* (filled, never read) */
-    u8 *p = (u8 *)&r;
+    u8 *p = (u8 *)r;
     u32 n = 8;
-    short w = g_0045CF2C, h = g_0045CF2E;
 
     if (p != 0) {
         do {
-            *p = 0;
-            n--;
-            p++;
-        } while (n != 0);
+            *p++ = 0;
+        } while (--n != 0);
     }
-    r.w = w;
-    r.h = h + 4;
+}
+/* 0x002B9040, 0x144 bytes. */
+void func_002B9040(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7, int param_8, int param_9)
+{
+    WinRect r;                               /* (filled, never read) */
+    int k;
+
+    rect_clear(&r);
+    r.w = g_0045CF2C;
+    r.h = g_0045CF2E + 4;
     r.y = param_3 + 6;
     r.x = param_2;
     func_001A3C20(param_2, param_3, param_4, param_5, param_6, param_7, param_8);
     func_002C99F0(param_2 + 6, param_3 + 6 + (u8)param_9 * 0x18, param_4, 0x98, 0x18, param_7, param_8);
-    y = param_3 + 6;
-    k = 0;
-    do {
-        func_001ABE40((unsigned char *)PS2_PTR(param_1), k + 3, param_2 + 0xe, y, 0, -1, -1, param_7, param_8, 0);
-        k++;
-        y += 0x18;
-    } while (k < 8);
+    for (k = 0; k < 8; k++)
+        func_001ABE40((unsigned char *)PS2_PTR(param_1), k + 3, param_2 + 0xE, param_3 + 6 + k * 0x18, 0, -1, -1,
+                      param_7, param_8, 0);
 }
 
 /* MISSING ['0x795ff0', '0x795ff4', '0x795ff8', '0x795ffc'] */
@@ -3755,23 +3729,18 @@ int func_003AC7E0(void)
 {
     u8 *o = func_0021A630();
     int clock = g_00669FA0[0];
+    int limit = g_00669F9C[0];
     int t = clock / 60 / 50 / 5;
     int score = t * 100;
-    int u;
 
-    if (clock < (g_00669F9C[0] > 0 ? g_00669F9C[0] : 0))
-        u = clock;
-    else
-        u = g_00669F9C[0] > 0 ? g_00669F9C[0] : 0;
-    u = u / 60 / 50;
-    if (t < u)
-        score -= (u - t) * 50;
+    limit = g_00669F9C[0];
+    clock = clock < (limit > 0 ? limit : 0) ? clock : limit > 0 ? limit : 0;
+    clock = clock / 60 / 50;
+    if (t < clock)
+        score -= (clock - t) * 50;
     if (*(int *)(o + 0x1664) == 0)
         score = 0;
-    if ((score > 0 ? score : 0) > 9999)
-        score = 9999;
-    else
-        score = score > 0 ? score : 0;
+    score = (score > 0 ? score : 0) > 9999 ? 9999 : score > 0 ? score : 0;
     return score;
 }
 
@@ -3923,74 +3892,6 @@ void func_003BA520(int param_1)
 }
 
 /* MISSING ['0x41c400', '0x41c404', '0x41c408', '0x41c40c'] */
-
-/* 0x003BE750, 0x1F0 bytes, matching. */
-void func_003BE750(float *param_1)
-{
-    float fVar4;
-    int iVar3;
-    int iVar2;
-    float * pfVar1;
-
-  
-  iVar2 = 0;
-  do {
-    iVar3 = 0;
-    pfVar1 = param_1;
-    do {
-      if ((iVar2 == 0) && (iVar3 == 0)) {
-        fVar4 = 1.0f;
-      }
-      else if ((iVar2 == 6) && (iVar3 == 0)) {
-        fVar4 = 1.0f;
-      }
-      else if ((iVar2 == 0) && (iVar3 == 3)) {
-        fVar4 = 1.0f;
-      }
-      else if ((iVar2 == 6) && (iVar3 == 3)) {
-        fVar4 = 1.0f;
-      }
-      else if ((((iVar2 == 0) || (iVar2 == 6)) && (iVar3 != 0)) && (iVar3 != 3)) {
-        fVar4 = 3.0f;
-      }
-      else if (iVar2 != 0 && iVar2 != 6 && (iVar3 == 0 || iVar3 == 3)) {
-        fVar4 = 8.0f;
-      }
-      else {
-        fVar4 = 6.0f;
-      }
-      pfVar1[0x10] = (fVar4 * 2.2222223f) / 3.0f;
-      pfVar1[0x11] = 1.0f / pfVar1[0x10];
-      *pfVar1 = (float)iVar3 * 50.399998f + -75.6f;
-      pfVar1[1] = ((float)iVar2 * 75.0f + -450.0f) - 225.0f;
-      pfVar1[2] = -20.0f;
-      pfVar1[3] = 1.0f;
-      pfVar1[4] = 0.0f;
-      pfVar1[5] = 0.0f;
-      pfVar1[6] = 0.0f;
-      pfVar1[7] = 0.0f;
-      pfVar1[8] = 0.0f;
-      pfVar1[9] = 0.0f;
-      pfVar1[10] = 0.0f;
-      pfVar1[0xb] = 0.0f;
-      pfVar1[0xc] = 0.0f;
-      pfVar1[0xd] = 0.0f;
-      pfVar1[0xe] = 0.0f;
-      pfVar1[0xf] = 0.0f;
-      if (iVar2 == 0) {
-        *(int *)(pfVar1 + 0x12) = 1;
-      }
-      else {
-        *(int *)(pfVar1 + 0x12) = 0;
-      }
-      iVar3 = iVar3 + 1;
-      pfVar1 = pfVar1 + 0x14;
-    } while (iVar3 <= 3);
-    iVar2 = iVar2 + 1;
-    param_1 = param_1 + 0x50;
-  } while (iVar2 <= 6);
-  return;
-}
 
 /* MISSING ['0x41d008', '0x41d00c', '0x41d010'] */
 

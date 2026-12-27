@@ -50,13 +50,15 @@ void func_002AA020(int, char *, int, int, int, int, int, int);
 #define TEXT_2C5020(size, s, x, y, a, b, c) func_002C5020(size, s, x, y, a, b, c)
 #define RGB_ARG(g) ((int)PS2_ADDR(g))
 #endif
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
+unsigned int *func_001CAC90(unsigned int *p, unsigned char *o, float f, unsigned int fog);
 
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-float sqrtf(float x);
 int func_001204B0(char *buf, const char *fmt, ...);          /* sprintf */
 int func_002A6430(void);
 void func_002D37C0(int x, int y, int z, int w, int h, int r, int g, int layer, int id, int extra);
@@ -66,197 +68,147 @@ void func_002AB0E0(u32 faces, u32 f, u32 unused, int x, int y, int w, int h, u8 
                    int layer);
 void func_002ABB40(int x, int y, int w, int h, int officer, int layer);
 
-/* 0x002A6A00, 0x31C bytes. Plays voice `voice` of unit `unit` (< 0x7A), stopping its previous
- * one. Players' voices 5 and 6 are played twice, 150 units left and right of the unit across the
- * player's view, when two free 3D voice slots (0x0077BE70, 4 x 0x20) remain; other units' voices
- * come from their officer record (+5 byte), each voice once per battle (bits 0x0074B820). */
-void func_002A6A00(u8 unit, int voice)
+/* What a unit is playing (0x70 bytes). */
+typedef struct {
+    u8 _0[0x50];
+    ps2ptr pos;                         /* +0x50: its place (four floats) */
+    u8 _54[0x10];
+    int voice;                          /* +0x64: its voice, 0xFF: none */
+    u8 _68[8];
+} UnitSound;
+/* A 3D voice slot (0x20 bytes). */
+typedef struct {
+    u8 _0[0x18];
+    int taken;                          /* +0x18 */
+    u8 _1C[4];
+} VoiceSlot;
+extern struct {
+    u8 _0[0x140];
+    UnitSound unit[0x13C];
+    u8 _8B80[0x40];
+    VoiceSlot slot[4];                  /* +0x8BC0 */
+} g_007732B0;
+extern int g_0074B7DC[];                /* the players' voice banks */
+extern struct { u8 _0[0x28]; u32 said; } g_0074B7F8;
+extern u8 g_005B4BC0[];                 /* the cameras (0x240 bytes each) */
+extern u8 g_00693970[];                 /* the game's state */
+#define OFFICER_OF(unit) (*(ps2ptr *)(g_00693970 + (unit) * 0xC0 + 0x10000 + 0x128))
+#define SEED (*(u32 *)PS2_PTR(0x7000015C))
+#define RANDOM() ((SEED = SEED * 0x41C64E6D + 0x3039) >> 16 & 0xFFFF)
+
+/* Packet writing: two words, or a quadword; both return the place after. */
+static inline u32 *put2(u32 *p, u32 a, u32 b)
 {
-    u8 *rec;
-    int who, base, id;
+    p[0] = a;
+    p[1] = b;
+    p += 2;
+    return p;
+}
+static inline u32 *put4(u32 *p, const void *q)
+{
+    u32 *next = p + 4;
 
-    if (unit >= 0x7A)
-        return;
-    rec = (u8 *)PS2_PTR(0x007733F0 + unit * 0x70);
-    if (*(int *)(rec + 0x64) != 0xFF) {
-        func_002A6770(unit, *(int *)(rec + 0x64));
-        *(int *)(rec + 0x64) = 0xFF;
-    }
-    if (unit == 0)
-        who = 0;
-    else if (unit == 1)
-        who = 1;
-    else
-        who = 2;
-
-    if (who == 2) {
-        u32 *done = (u32 *)PS2_PTR(0x0074B820);
-        u32 bit = 1u << voice;
-        u8 *off;
-        int v;
-
-        if ((*done & bit) != 0)
-            return;
-        *done |= bit;
-        off = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x006A3A98 + unit * 0xC0));
-        v = off[5];
-        base = v < 0x33 ? v + 0x33 : 0xCB;
-        if (base == 0x56) {
-            u32 *seed = (u32 *)PS2_PTR(0x7000015C);
-
-            *seed = *seed * 0x41C64E6D + 0x3039;
-            if (((*seed >> 16) & 0xFFFF) % 3 == 0)
-                base = 0x55;
-        }
-    } else {
-        base = *(int *)PS2_PTR(0x0074B7DC + who * 4);
-        if ((u32)(voice - 5) < 2) {
-            int slots[2];
-            u32 n = 0;
-            int s;
-
-            do {
-                s = func_002A6430();
-                if (s >= 4)
-                    break;
-                slots[n] = s;
-                n++;
-                *(int *)PS2_PTR(0x0077BE88 + s * 0x20) = 1;
-            } while (n < 2);
-            if (n >= 2) {
-                float *a = (float *)PS2_PTR(0x005B4DA0 + who * 0x240);   /* the view (forward?) */
-                float *b = (float *)PS2_PTR(0x70000010);                  /* (up?) */
-                float *at;
-                float side[4], pos[4], inv;
-                u32 k;
-                int i;
-
-                *(int *)(rec + 0x64) = base * 0x100 + voice;
-                side[0] = a[1] * b[2] - b[1] * a[2];
-                side[1] = a[2] * b[0] - b[2] * a[0];
-                side[2] = a[0] * b[1] - b[0] * a[1];
-                inv = 1.0f / SW2E_NZ(sqrtf(side[0] * side[0] + side[1] * side[1] + side[2] * side[2]));
-                side[0] *= inv * 150.0f;
-                side[1] *= inv * 150.0f;
-                side[2] *= inv * 150.0f;
-                side[3] = 0.0f;
-                for (k = 0; k < 2; k++) {
-                    at = (float *)PS2_PTR(*(u32 *)(rec + 0x50));
-                    for (i = 0; i < 4; i++)
-                        pos[i] = at[i] + side[i];
-                    func_002A63E0(slots[k], (u8 *)pos, *(int *)(rec + 0x64), k * 4 + 1);
-                    for (i = 0; i < 4; i++)
-                        side[i] *= -1.0f;
-                }
-                return;
-            }
-        }
-    }
-    id = base * 0x100 + voice;
-    *(int *)(rec + 0x64) = id;
-    func_002A6550(unit, id, 0);
+    v4_copy(p, q);
+    return next;
 }
 
-/* 0x002A81C0, 0x1FC bytes. Adds the strip packets of trail `k` (0x0077CFA0, 0x30 x 0x110: +8
+/* A trail: a ring of points (0x110 bytes, 0x30 of them). */
+typedef struct {
+    u8 _0[8];
+    u8 head;                            /* +8: the newest point */
+    u8 points;                          /* +9: the ring's size */
+    u8 segments;                        /* +0xA */
+    u8 _B[5];
+    float at[16][4];                    /* +0x10 */
+} Trail;
+extern Trail g_0077CFA0[0x30];
+
+/* 0x002A81C0, 0x1FC bytes, matching. Adds the strip packets of trail `k` (0x0077CFA0, 0x30 x 0x110: +8
  * head, +9 points in the ring, +0xA segments, points from +0x10) at strength `a`: per segment a
  * GIF tag, (a, step/3, ?, a), the point and a third of the way to the previous point; `a` goes
  * down by a/points each segment. */
 u32 *func_002A81C0(float a, u32 *p, u8 *m, u32 k)
 {
-    u8 *t;
-    int cur, prev;
+    Trail *t;
     u32 i;
-    float step, q[4], d[4];
+    int cur, prev;
+    float step;
+    float q[4] __attribute__((aligned(16))), d[4] __attribute__((aligned(16)));
 
-    if (k >= 0x30 || !(0.01f < a))
-        return p;
-    t = (u8 *)PS2_PTR(0x0077CFA0 + k * 0x110);
-    cur = t[8];
-    prev = cur - 1;
-    step = a / (float)t[9];
-    q[0] = a;
-    q[1] = step / 3.0f;
-    q[2] = 0.0f;                /* never written by the original (stack left-over) */
-    q[3] = a;
-    if (prev < 0)
-        prev = t[9] - 1;
-    for (i = 0; i < t[10]; i++) {
-        float *pc, *pp;
-        int j;
-
-        if (cur < 0)
-            cur = t[9] - 1;
-        else if (prev < 0)
-            prev = t[9] - 1;
-        pc = (float *)(t + 0x10 + cur * 0x10);
-        pp = (float *)(t + 0x10 + prev * 0x10);
-        for (j = 0; j < 4; j++)
-            d[j] = (pp[j] - pc[j]) * (1.0f / 3.0f);
-        p[0] = 0x10000003;
-        p[1] = 0;
-        p[2] = 0x11000000;
-        p[3] = 0x6C038000;
-        for (j = 0; j < 4; j++) {
-            ((float *)p)[4 + j] = q[j];
-            ((float *)p)[8 + j] = pc[j];
-            ((float *)p)[12 + j] = d[j];
+    if (k < 0x30 && a > 0.01f) {
+        t = &g_0077CFA0[k];
+        cur = t->head;
+        prev = cur - 1;
+        step = a / (float)(int)t->points;
+        q[0] = q[3] = a;                /* (q[2] is never set) */
+        q[1] = step / 3.0f;
+#ifdef SW2E_PC
+        q[2] = 0.0f;
+#endif
+        if (prev < 0)
+            prev = t->points - 1;
+        for (i = 0; i < t->segments; i++) {
+            if (cur < 0)
+                cur = t->points - 1;
+            else if (prev < 0)
+                prev = t->points - 1;
+            v4_sub(d, t->at[prev], t->at[cur]);
+            v4_scale(d, d, (1.0f / 3.0f));
+            p = put2(p, 0x10000003, 0);          /* DMA cnt, 3 quadwords */
+            p = put2(p, 0x11000000, 0x6C038000);          /* VIF FLUSH, UNPACK V4-32 */
+            p = put4(p, q);
+            p = put4(p, t->at[cur]);
+            p = put4(p, d);
+            p = func_001CC9A0(func_001CC970(p, m));
+            cur--;
+            prev--;
+            q[0] -= step;
+            q[3] -= step;
         }
-        p = func_001CC9A0(func_001CC970(p + 16, m));
-        cur--;
-        prev--;
-        q[0] -= step;
-        q[3] -= step;
     }
     return p;
 }
 
-/* 0x002A83C0, 0x1FC bytes. Same as func_002A81C0 with a sixteenth instead of a third, and the
+/* 0x002A83C0, 0x1FC bytes, matching. Same as func_002A81C0 with a sixteenth instead of a third, and the
  * other strip packet helpers (func_001CCBB0 / func_001CCBE0). */
 u32 *func_002A83C0(float a, u32 *p, u8 *m, u32 k)
 {
-    u8 *t;
-    int cur, prev;
+    Trail *t;
     u32 i;
-    float step, q[4], d[4];
+    int cur, prev;
+    float step;
+    float q[4] __attribute__((aligned(16))), d[4] __attribute__((aligned(16)));
 
-    if (k >= 0x30 || !(0.01f < a))
-        return p;
-    t = (u8 *)PS2_PTR(0x0077CFA0 + k * 0x110);
-    cur = t[8];
-    prev = cur - 1;
-    step = a / (float)t[9];
-    q[0] = a;
-    q[1] = step / 16.0f;
-    q[2] = 0.0f;                /* never written by the original (stack left-over) */
-    q[3] = a;
-    if (prev < 0)
-        prev = t[9] - 1;
-    for (i = 0; i < t[10]; i++) {
-        float *pc, *pp;
-        int j;
-
-        if (cur < 0)
-            cur = t[9] - 1;
-        else if (prev < 0)
-            prev = t[9] - 1;
-        pc = (float *)(t + 0x10 + cur * 0x10);
-        pp = (float *)(t + 0x10 + prev * 0x10);
-        for (j = 0; j < 4; j++)
-            d[j] = (pp[j] - pc[j]) * 0.0625f;
-        p[0] = 0x10000003;
-        p[1] = 0;
-        p[2] = 0x11000000;
-        p[3] = 0x6C038000;
-        for (j = 0; j < 4; j++) {
-            ((float *)p)[4 + j] = q[j];
-            ((float *)p)[8 + j] = pc[j];
-            ((float *)p)[12 + j] = d[j];
+    if (k < 0x30 && a > 0.01f) {
+        t = &g_0077CFA0[k];
+        cur = t->head;
+        prev = cur - 1;
+        step = a / (float)(int)t->points;
+        q[0] = q[3] = a;                /* (q[2] is never set) */
+        q[1] = step / 16.0f;
+#ifdef SW2E_PC
+        q[2] = 0.0f;
+#endif
+        if (prev < 0)
+            prev = t->points - 1;
+        for (i = 0; i < t->segments; i++) {
+            if (cur < 0)
+                cur = t->points - 1;
+            else if (prev < 0)
+                prev = t->points - 1;
+            v4_sub(d, t->at[prev], t->at[cur]);
+            v4_scale(d, d, 0.0625f);
+            p = put2(p, 0x10000003, 0);          /* DMA cnt, 3 quadwords */
+            p = put2(p, 0x11000000, 0x6C038000);          /* VIF FLUSH, UNPACK V4-32 */
+            p = put4(p, q);
+            p = put4(p, t->at[cur]);
+            p = put4(p, d);
+            p = func_001CCBE0(func_001CCBB0(p, m));
+            cur--;
+            prev--;
+            q[0] -= step;
+            q[3] -= step;
         }
-        p = func_001CCBE0(func_001CCBB0(p + 16, m));
-        cur--;
-        prev--;
-        q[0] -= step;
-        q[3] -= step;
     }
     return p;
 }
@@ -691,73 +643,89 @@ void func_002AD0B0(u32 f, int b, u32 c, void *list, u8 count, u8 sel, u8 cur)
         func_002AAD40((u8 *)PS2_PTR(f), r[0], r[1], r[2], r[3], 0);
 }
 
-/* 0x002AE2A0, 0x310 bytes. Adds the draw packet of map object effect `slot` (+0x10 load args,
+extern ps2ptr g_00791FD0[];               /* the loaded models by kind (PS2 addresses) */
+extern int g_004412F0[];                /* their model ids */
+extern u32 g_004415A0[];                /* their flags */
+extern ps2ptr g_0045D2C0;               /* the camera in use */
+#define CAMERA ((u8 *)PS2_PTR(g_0045D2C0))
+
+/* Whether the clip space point `v` is outside the view. */
+static inline int out_of_view(const float *v)
+{
+    float w = v[3], x;
+
+    x = v[0];
+    if (x < -w || x > w)
+        return 1;
+    x = v[1];
+    if (x < -w || x > w)
+        return 1;
+    x = v[2];
+    if (x < -w || x > w)
+        return 1;
+    return 0;
+}
+
+/* The strength at depth `z`: cam[0] x (cam[3] - z), kept in 0..1. */
+static inline float depth_fade(const float *cam, float z)
+{
+    float k = cam[0] * (cam[3] - z);
+
+    k = f_min(1.0f, k);
+    return f_max(0.0f, k);
+}
+
+/* 0x002AE2A0, 0x310 bytes, matching. Adds the draw packet of map object effect `slot` (+0x10 load args,
  * +0x40 position, +0x58 kind; models cached at 0x00791FD0 by kind, loaded on first use) at
  * strength `s`: skipped when outside the view (unless model flag 0x20) or hidden (+0x38 & 0xC);
  * `s` fades with the depth (cam[0] * (cam[3] - z), clamped to 0..1) and, for kind 1, with the
  * distance to the camera (nothing below 2000, full from 3000). */
 u32 *func_002AE2A0(float s, u32 *p, u8 *slot, float *cam)
 {
+    float v[4] __attribute__((aligned(16)));
     u32 kind = slot[0x58];
-    u32 *cache = (u32 *)PS2_PTR(0x00791FD0 + kind * 4);
-    u8 *view, *m;
-    float *pos = (float *)(slot + 0x40);
-    float v[4], k;
-    int out, i, u;
+    ps2ptr *model = &g_00791FD0[kind];
+    ps2ptr at = *model;
+    u8 *m;
+    float *view, *eye;
+    int out;
+    u32 fog, flags;
+    float d;
 
-    if (*cache == 0) {
+    if (at == 0) {
         *(int *)PS2_PTR(0x70000D60) = 2;
-        *cache = PS2_ADDR(func_001C7DB0(*(int *)PS2_PTR(0x004412F0 + kind * 4),
-                                        (float *)(slot + 0x10),
-                                        *(u32 *)PS2_PTR(0x004415A0 + kind * 4) | 1));
+        flags = g_004415A0[kind] | 1;
+        at = PS2_ADDR(func_001C7DB0(g_004412F0[kind], (float *)(slot + 0x10), flags));
+        *model = at;
     }
-    if (*cache == 0)
-        return p;
-    m = (u8 *)PS2_PTR(*cache);
-    view = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2C0)) + 0x180;
-    for (i = 0; i < 4; i++)
-        v[i] = ((float *)view)[i] * pos[0] + ((float *)view)[4 + i] * pos[1] +
-               ((float *)view)[8 + i] * pos[2] + ((float *)view)[12 + i] * pos[3];
-    if (v[0] < -v[3] || v[3] < v[0])
-        out = 1;
-    else if (v[1] < -v[3] || v[3] < v[1])
-        out = 1;
-    else if (v[2] < -v[3] || v[3] < v[2])
-        out = 1;
-    else
-        out = 0;
-    if (out && (*(u32 *)(m + 0x34) & 0x20) == 0)
-        return p;
-    if ((*(u32 *)(m + 0x38) & 0xC) != 0)
-        return p;
-
-    k = cam[0] * (cam[3] - v[2]);
-    if (k > 1.0f)
-        k = 1.0f;
-    if (k < 0.0f)
-        k = 0.0f;
-    s *= k;
-    if (kind == 1) {
-        float *eye = (float *)((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2C0)) + 0x1C0);
-        float dx = eye[0] - pos[0], dy = eye[1] - pos[1], dz = eye[2] - pos[2];
-        float d = sqrtf(dx * dx + dy * dy + dz * dz);
-
-        if (d < 2000.0f)
-            s = 0.0f;
-        else if (d < 3000.0f)
-            s *= (d - 2000.0f) / 1000.0f;
+    if (at != 0) {
+        m = (u8 *)PS2_PTR(at);
+        view = (float *)(CAMERA + 0x180);
+        m4_apply(v, view, slot + 0x40);
+        out = out_of_view(v);
+        if (out && (*(u32 *)(m + 0x34) & 0x20) == 0)
+            out = 1;
+        else
+            out = 0;
+        if (!out && (*(u32 *)(m + 0x38) & 0xC) == 0) {
+            s *= depth_fade(cam, v[2]);
+            if (kind == 1) {
+                eye = (float *)(CAMERA + 0x1C0);
+                d = v_dist(slot + 0x40, eye);
+                if (d < 2000.0f)
+                    s = 0.0f;
+                else if (d < 3000.0f)
+                    s *= (d - 2000.0f) / 1000.0f;
+            }
+            fog = func_001CC6C0(*(u32 *)((u8 *)PS2_PTR(at) + 0x34), (float *)(slot + 0x40));
+            p = put2(p, 0x30000005, PS2_ADDR(slot));    /* DMA ref, 5 quadwords: the slot itself */
+            p = put2(p, 0, 0);
+            p = put2(p, 0x10000001, 0);                 /* DMA cnt, 1 quadword */
+            p = put2(p, 0x11000000, 0x6C010017);        /* VIF FLUSH, UNPACK V4-32 to 0x17 */
+            p = put4(p, PS2_PTR(0x700000C0));
+            *(int *)PS2_PTR(0x70000D64) = 0;
+            p = func_001CAC90(p, m, s, fog);
+        }
     }
-    u = func_001CC6C0(*(u32 *)(m + 0x34), pos);
-    p[0] = 0x30000005;
-    p[1] = PS2_ADDR(slot);
-    p[2] = 0;
-    p[3] = 0;
-    p[4] = 0x10000001;
-    p[5] = 0;
-    p[6] = 0x11000000;
-    p[7] = 0x6C010017;
-    for (i = 0; i < 4; i++)
-        p[8 + i] = *(u32 *)PS2_PTR(0x700000C0 + i * 4);
-    *(int *)PS2_PTR(0x70000D64) = 0;
-    return func_001CAC90(s, p + 12, m, u);
+    return p;
 }

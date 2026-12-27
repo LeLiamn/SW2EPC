@@ -386,36 +386,43 @@ void func_002B0E40(u8 *o)
     }
 }
 
-/* 0x002B0EE0, 0x158 bytes. A combo: its length by two dice rows of the chance table. */
+static inline int rolls(u32 v, u32 max)
+{
+    int n = 0;
+    u32 i;
+
+    for (i = 0; i < max; i++, n++) {
+        if (!CHANCE(v))
+            break;
+    }
+    return n;
+}
+
+/* 0x002B0EE0, 0x158 bytes, matching. A combo: its length by two dice rows of the chance table. */
 void func_002B0EE0(u8 *o)
 {
-    u8 *c = func_001F14E0(o), *u;
-    int a = 0, b = 0, k;
+    u8 *c = func_001F14E0(o);
+    int a, b, act;
 
-    for (k = 0; k < 3; k++, a++) {
-        if (c[4] <= RANDOM() % 100)
-            break;
-    }
-    for (k = 0; k < 2; k++, b++) {
-        if (c[5] <= RANDOM() % 100)
-            break;
-    }
+    a = rolls(c[4], 3);
+    b = rolls(c[5], 2);
     if (a == 0) {
         if (b == 0) {
             func_00204B60(o, 2);
             return;
         }
-        b += 6;
+        act = b + 6;
     } else if (a == 1) {
-        b += 0xD;
+        act = b + 0xD;
     } else {
-        b += 0x11;
+        act = b + 0x11;
     }
-    if (func_00240E20(PS2_ADDR(UNIT(o))) == 0) {
-        func_00271A10(PS2_ADDR(o), b);
-    } else {
-        u = UNIT(o);
+    if (func_00240E20(PS2_ADDR(UNIT(o))) != 0) {
+        u8 *u = UNIT(o);
+
         STOP_MOVE(u);
+    } else {
+        func_00271A10(PS2_ADDR(o), act);
     }
 }
 
@@ -493,7 +500,7 @@ void func_002B1350(u8 *o)
     }
 }
 
-/* 0x002B1630, 0x29C bytes. A group member's move while its leader `l` acts (flag 0x200000: on the
+/* 0x002B1630, 0x29C bytes, matching. A group member's move while its leader `l` acts (flag 0x200000: on the
  * way, 0x10000: in place). */
 void func_002B1630(u8 *o, u8 *l)
 {
@@ -508,11 +515,11 @@ void func_002B1630(u8 *o, u8 *l)
             int n;
             u8 t;
 
-            if (func_002B13F0(o, l) == 0) {
-                n = 0x14;
-            } else {
+            if (func_002B13F0(o, l) != 0) {
                 n = 10;
                 fl |= 0x10000;
+            } else {
+                n = 0x14;
             }
             FL_BC(o) |= fl;
             t = (n != 0 ? RANDOM() % n : 0) + 1;
@@ -606,22 +613,29 @@ void func_002B1BB0(u8 *o)
     }
 }
 
-/* 0x002B1F90, 0x10C bytes. A group member's step (archers?). */
+/* 0x002B1F90, 0x10C bytes, matching. A group member's step (archers?). */
 void func_002B1F90(u8 *o)
 {
-    u8 *l = LEADER(o), *u;
-    char b;
+    u8 *l = LEADER2(o);
 
-    if (!(FL_BC(o) & 0x10000)) {
+    if (FL_BC(o) & 0x10000) {
+        if (func_00206C70(o) != 0) {
+            u8 *u = UNIT(o);
+
+            STOP_MOVE(u);
+        }
+    } else {
         SET_STATE(o, 0);
-        b = l[0x7C];
-        if (b == 3 || b == 2)
-            func_002B3BF0(o);
-        else if (b == 1 || b == 0)
+        switch (l[0x7C]) {
+        case 0:
+        case 1:
             func_002B1D00(o, l);
-    } else if (func_00206C70(o) != 0) {
-        u = UNIT(o);
-        STOP_MOVE(u);
+            break;
+        case 2:
+        case 3:
+            func_002B3BF0(o);
+            break;
+        }
     }
 }
 
@@ -642,19 +656,17 @@ void func_002B3740(u8 *o, u8 *l);
 
 #define HORSE_READY(o) (*(u32 *)(PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (PS2_LOADP(u8 *, ((o) + 0xC)) + 0x14)) + 0x210)) + 0x18) & 1)
 
-/* 0x002B3740, 0xD8 bytes. */
+/* 0x002B3740, 0xD8 bytes, matching. */
 void func_002B3740(u8 *o, u8 *l)
 {
-    u8 *u;
+    if (FL_BC(o) & 0x200000) {
+        if (HORSE_READY(o) && HORSE_READY(l))
+            FL_BC(o) &= 0xFFDEFFFF;
+    } else if (func_00206C70(o) != 0 || (FL_BC(l) & 0x200000)) {
+        u8 *u = UNIT(o);
 
-    if (!(FL_BC(o) & 0x200000)) {
-        if (func_00206C70(o) != 0 || (FL_BC(l) & 0x200000)) {
-            u = UNIT(o);
-            STOP_MOVE(u);
-            FL_BC(o) |= 0x200000;
-        }
-    } else if (HORSE_READY(o) && HORSE_READY(l)) {
-        FL_BC(o) &= 0xFFDEFFFF;
+        STOP_MOVE(u);
+        FL_BC(o) |= 0x200000;
     }
 }
 

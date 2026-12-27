@@ -27,6 +27,10 @@ int func_001BEA70(int);
 #endif
 #define SW2E_FILE_UNIT_SETUP_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#ifndef SW2E_PC
+#pragma always_inline on            /* the vector helpers are inlined whatever their size */
+#endif
 #include "sw2e_asm.h"
 #include "sw2e_protos.h"
 #include "sw2e_pc.h"
@@ -53,8 +57,25 @@ typedef struct {
 
 #define BIT(o, off, n) (((Bits8 *)((u8 *)(o) + (off)))->f##n)
 
+#define ZERO4 ((float *)PS2_PTR(0x700000C0))        /* (scratchpad) the zero vector */
+
 float fabsf(float x);
 float sqrtf(float x);
+
+#ifndef SW2E_PC
+/* The absolute value (inline assembly in the original). */
+static inline float f_abs(float a)
+{
+    float r;
+
+    asm volatile {
+        abs.s r, a
+    }
+    return r;
+}
+#else
+#define f_abs(a) fabsf(a)
+#endif
 
 extern u32 g_00424B30[10];               /* the ten records' kinds */
 
@@ -88,53 +109,41 @@ void func_00164680(Unit *u)
     func_00150B20(u);
 }
 
+#define VEC_SET(v, a, b, c, d) \
+    (F32(v, 0) = (a), F32(v, 4) = (b), F32(v, 8) = (c), F32(v, 0xC) = (d))
+
+/* The unit's matrix, scaled by +0x60 with flag 0x80 of +0x19C (or for +0x1BA > 3 on foot). */
+static inline void unit_matrix(Unit *u)
+{
+    if (!BIT(u, 0x19C, 7) && (U8(u, 0x1BA) <= 3u || S32(u, 0x118) >= 0x3C)) {
+        m4_rot_pos(u, u + 0x50, u + 0x40);
+    } else {
+        float s[4][4];
+
+        m4_rot_pos(u, u + 0x50, u + 0x40);
+        m4_unit(s);
+        s[0][0] = F32(u, 0x60);
+        s[1][1] = F32(u, 0x64);
+        s[2][2] = F32(u, 0x68);
+        m4_mul(u, u, s);
+    }
+}
+
 /* 0x001646C0, 0x2C4 bytes. Resets a unit for `player`: at the origin, no rotation, scale 1; its
  * matrix (+0, scaled when flag 0x80 of +0x19C is set or +0x1BA > 3 on foot); state 0x40; its
  * counters and links cleared; the four motion slots and the ten records reset. */
 void func_001646C0(Unit *u, u8 player)
 {
-    int i, k;
+    int i;
     u8 *r;
 
-    F32(u, 0x40) = 0.0f;
-    F32(u, 0x44) = 0.0f;
-    F32(u, 0x48) = 0.0f;
-    F32(u, 0x4C) = 1.0f;
-    for (k = 0; k < 4; k++)
-        F32(u, 0x80 + k * 4) = 0.0f;
-    F32(u, 0x90) = 0.0f;
-    F32(u, 0x94) = 0.0f;
-    F32(u, 0x98) = 0.0f;
-    F32(u, 0x9C) = 1.0f;
-    F32(u, 0xA0) = 0.0f;
-    F32(u, 0xA4) = 0.0f;
-    F32(u, 0xA8) = 0.0f;
-    F32(u, 0xAC) = 1.0f;
-    F32(u, 0xB0) = 0.0f;
-    F32(u, 0xB4) = 0.0f;
-    F32(u, 0xB8) = 0.0f;
-    F32(u, 0xBC) = 1.0f;
-    F32(u, 0x60) = 1.0f;
-    F32(u, 0x64) = 1.0f;
-    F32(u, 0x68) = 1.0f;
-    F32(u, 0x6C) = 0.0f;
-    if (BIT(u, 0x19C, 7) || (U8(u, 0x1BA) > 3 && S32(u, 0x118) < 0x3C)) {
-        float m[4][4], s[4][4];
-
-        UNIT_MATRIX(u, &F32(u, 0x50), &F32(u, 0x40));
-        for (i = 0; i < 4; i++)
-            for (k = 0; k < 4; k++)
-                m[i][k] = F32(u, i * 0x10 + k * 4);
-        for (i = 0; i < 4; i++)
-            for (k = 0; k < 4; k++)
-                s[i][k] = i == k ? (i < 3 ? F32(u, 0x60 + i * 4) : 1.0f) : 0.0f;
-        for (i = 0; i < 4; i++)
-            for (k = 0; k < 4; k++)
-                F32(u, i * 0x10 + k * 4) = m[0][k] * s[i][0] + m[1][k] * s[i][1]
-                                           + m[2][k] * s[i][2] + m[3][k] * s[i][3];
-    } else {
-        UNIT_MATRIX(u, &F32(u, 0x50), &F32(u, 0x40));
-    }
+    VEC_SET(u + 0x40, 0.0f, 0.0f, 0.0f, 1.0f);
+    VEC_SET(u + 0x80, 0.0f, 0.0f, 0.0f, 0.0f);
+    VEC_SET(u + 0x90, 0.0f, 0.0f, 0.0f, 1.0f);
+    VEC_SET(u + 0xA0, 0.0f, 0.0f, 0.0f, 1.0f);
+    VEC_SET(u + 0xB0, 0.0f, 0.0f, 0.0f, 1.0f);
+    VEC_SET(u + 0x60, 1.0f, 1.0f, 1.0f, 0.0f);
+    unit_matrix(u);
     S32(u, 0x118) = 0x40;
     U16(u, 0x12C) = 0;
     U16(u, 0x12E) = 0;
@@ -147,8 +156,7 @@ void func_001646C0(Unit *u, u8 player)
     U16(u, 0x194) = 0;
     U8(u, 0x14D) = 0x80;
     U8(u, 0x185) = 0x17;
-    U32(u, 0x120) = 0;
-    U32(u, 0x124) = 0;
+    *(unsigned long long *)(u + 0x120) = 0;
     U8(u, 0x14C) = 0x40;
     U16(u, 0x188) = 0;
     U16(u, 0x190) = 0;
@@ -159,13 +167,13 @@ void func_001646C0(Unit *u, u8 player)
     U8(u, 0x14E) = player;
     U8(u, 0x14F) = 0;
     BIT(u, 0x198, 0) = 1;
-    U16(u, 0x178) = 0xFFFF;
+    S16(u, 0x178) = -1;
     for (i = 0; i < 4; i++)
         func_0016E2E0(u + 0x290 + i * 0x70);
     r = u + 0x450;
     for (i = 0; i < 10; i++) {
         func_001185E0(r, 0x30, 0);
-        U32(r, 0x20) = g_00424B30[i];
+        *(float *)(r + 0x20) = ((float *)g_00424B30)[i];
         BIT(r, 0x24, 0) = 0;
         r += 0x30;
     }
@@ -994,6 +1002,7 @@ extern u32 *g_005B5040[];
 #define g_005B5040_a (*(ps2ptr *)&g_005B5040)
 #define g_005B5040_SET(v) (g_005B5040 = (v))
 #endif
+extern u8 g_005B50C8[][0xD0];            /* (the +0x50 of the next) */
 extern u8 g_005B5078[][0xD0];            /* weapon kinds (+0: the kind's motions, +0x50 the mounted ones) */
 #ifdef SW2E_PC
 extern ps2ptr g_005BA688_a;                   /* (small data) the shared motions */
@@ -1028,16 +1037,24 @@ static inline float track_at_zero(const float *p, u32 size)
 }
 
 /* The motion record of action `act` (its weapon kind's, the mounted set's, or the shared one). */
+extern u8 g_005B50C8[][0xD0];            /* g_005B5078 + 0x50 */
+typedef struct { u16 id, motion; u8 pad4[0x18]; u32 flags; } ActionRec;
+typedef struct { ps2ptr m; u8 pad4[0x1C]; } ActionMotion;
+typedef struct { u8 pad0[8]; ps2ptr acts; u8 padC[0x10]; u8 weapon; } WeaponDesc;
+
 static inline u8 *act_motion(Unit *u, u8 *act)
 {
-    u8 *d = PTR(u, 0x110);
-    u8 *a = PTR(d, 8) + U16(act, 0) * 0x20;
+    WeaponDesc *d = (WeaponDesc *)PTR(u, 0x110);
+    ActionRec *a = &((ActionRec *)PS2_PTR(d->acts))[U16(act, 0)];
+    ActionMotion *r;
 
-    if (U32(a, 0x1C) & 0x40000000)
-        return g_005BA688 + U16(a, 2) * 0x20;
-    if ((U32(a, 0x1C) & 0x80000000) == 0)
-        return PTR(g_005B5078[U8(d, 0x1C)], 0) + U16(a, 2) * 0x20;
-    return PTR(g_005B5078[U8(d, 0x1C)], 0x50) + U16(a, 2) * 0x20;
+    if (a->flags & 0x40000000)
+        r = &((ActionMotion *)g_005BA688)[a->motion];
+    else if (a->flags & 0x80000000)
+        r = &PS2_LOADP(ActionMotion *, g_005B50C8[d->weapon])[a->motion];
+    else
+        r = &PS2_LOADP(ActionMotion *, g_005B5078[d->weapon])[a->motion];
+    return (u8 *)r;
 }
 
 /* Whether the unit's motion is played this frame: not for the duel view's resting side. */
@@ -1291,36 +1308,32 @@ void func_00166A00(Unit *u)
 /* A track's value at frame `t` (`p` on its first key). */
 static inline float track_at(const float *p, u32 size, float t)
 {
-    const float *k = p;
-    float prev = 0.0f, s;
+    float prev, s, s2;
+    u32 n;
 
     if (size == 0)
         return 0.0f;
     if (size == 1)
-        return *p;
-    while (!(t < *k)) {
-        prev = *k;
-        k += size;
+        return p[0];
+    n = 0;
+    prev = 0.0f;
+    while (p[n] <= t) {
+        prev = p[n];
+        n += size;
     }
-    s = (t - prev) / (*k - prev);
-    return k[4] + s * k[3] + k[1] * s * s * s + k[2] * s * s;
+    s = (t - prev) / (p[n] - prev);
+    s2 = s * s;
+    return p[n + 4] + (p[n + 2] * s2 + p[n + 1] * (s * s2) + s * p[n + 3]);
 }
 
 /* Turns the offset +0x80 with the unit (rotation +0x50 by the scratchpad matrix at 0x70000080). */
 static inline void turn_offset(Unit *u)
 {
-    float r[4][4], m[4][4], v[4], *s = (float *)PS2_PTR(0x70000080);
-    int i, k;
+    float m[4][4];
 
-    ROT_MATRIX(r, &F32(u, 0x50));
-    for (i = 0; i < 4; i++)
-        for (k = 0; k < 4; k++)
-            m[i][k] = r[0][k] * s[i * 4] + r[1][k] * s[i * 4 + 1] + r[2][k] * s[i * 4 + 2]
-                      + r[3][k] * s[i * 4 + 3];
-    for (k = 0; k < 4; k++)
-        v[k] = F32(u, 0x80 + k * 4);
-    for (k = 0; k < 4; k++)
-        F32(u, 0x80 + k * 4) = m[0][k] * v[0] + m[1][k] * v[1] + m[2][k] * v[2] + m[3][k] * v[3];
+    m4_rot(m, u + 0x50);
+    m4_mul(m, m, PS2_PTR(0x70000080));
+    m4_apply(u + 0x80, m, u + 0x80);
     F32(u, 0x8C) = 0.0f;
 }
 
@@ -1361,21 +1374,6 @@ static inline void scale_root(Unit *u, u8 *act, float *y)
 
 /* The unit's matrix (+0) from its rotation and position, scaled by +0x60 when flag 0x80 of
  * +0x19C is set or +0x1BA > 3 on foot. */
-static inline void unit_matrix(Unit *u)
-{
-    UNIT_MATRIX(u, &F32(u, 0x50), &F32(u, 0x40));
-    if (BIT(u, 0x19C, 7) || (U8(u, 0x1BA) > 3 && S32(u, 0x118) < 0x3C)) {
-        float m[4][4];
-        int i, k;
-
-        for (i = 0; i < 4; i++)
-            for (k = 0; k < 4; k++)
-                m[i][k] = F32(u, i * 0x10 + k * 4);
-        for (i = 0; i < 4; i++)
-            for (k = 0; k < 4; k++)
-                F32(u, i * 0x10 + k * 4) = m[i][k] * (i < 3 ? F32(u, 0x60 + i * 4) : 1.0f);
-    }
-}
 
 /* 0x00167730, 0x374 bytes. The root offset (+0x80) of a unit without its model: the root
  * node's translation in the action's motion at the frame (turned with the unit), or, standing
@@ -1383,49 +1381,54 @@ static inline void unit_matrix(Unit *u)
 void func_00167730(Unit *u)
 {
     u8 *act = PTR(u, 0x210);
-    int k;
 
-    if ((U32(act, 0x18) & 0x40020) == 0 && PTR(act, 0x14) == 0) {
-        F32(u, 0x80) = 0.0f;
-        F32(u, 0x84) = F32(PTR(u, 0x114), 0x80) * -1.0f;
-        F32(u, 0x88) = 0.0f;
-        F32(u, 0x8C) = 0.0f;
-    } else {
-        u32 *m = PS2_LOADP(u32 *, act_motion(u, act));
-        float t = F32(u, 0x21C);
+    if ((U32(act, 0x18) & 0x40020) || PTR(act, 0x14) != 0) {
+        u8 *st = u + 0x1E0;
+        u8 *entry = act_motion(u, PTR(u, 0x210));
+        float t = F32(st, 0x3C);
+        u32 *m = PS2_LOADP(u32 *, entry);
         const float *p = (const float *)(m + 3);
 
-        if (t < (float)(int)m[2]) {
-            u32 i, got = 0;
+        if ((float)(int)m[2] > t) {
+            u32 got = 0, i;
 
             for (i = 0; i < m[1]; i++) {
                 u32 w = *(const u32 *)p++;
-                u32 size = w >> 13 & 7;
+                u32 size = w >> 13 & 7, count = w >> 18 & 0x3FFF, comp;
 
                 if ((w & 0xFF) == 0) {
-                    u32 c = w >> 8 & 0x1F;
-                    float v = track_at(p, size, t);
+                    float v;
 
-                    if (c == 5) {
-                        got++;
-                        F32(u, 0x88) = v;
-                    } else if (c == 4) {
-                        got++;
-                        F32(u, 0x84) = v;
-                    } else if (c == 3) {
+                    comp = w >> 8 & 0x1F;
+                    v = track_at(p, size, t);
+                    switch (comp) {
+                    case 3:
                         got++;
                         F32(u, 0x80) = v;
+                        break;
+                    case 4:
+                        got++;
+                        F32(u, 0x84) = v;
+                        break;
+                    case 5:
+                        got++;
+                        F32(u, 0x88) = v;
+                        break;
                     }
                     if (got > 2)
                         break;
                 }
-                p += size * (w >> 18);
+                p += size * count;
             }
         }
         turn_offset(u);
+    } else {
+        F32(u, 0x80) = 0.0f;
+        F32(u, 0x84) = -1.0f * F32(PTR(u, 0x114), 0x80);
+        F32(u, 0x88) = 0.0f;
+        F32(u, 0x8C) = 0.0f;
     }
-    for (k = 0; k < 4; k++)
-        F32(u, 0x90 + k * 4) = F32(u, 0x40 + k * 4) + F32(u, 0x80 + k * 4);
+    v4_add(u + 0x90, u + 0x40, u + 0x80);
     if (U32(PTR(u, 0x210), 0x18) & 0x8000000)
         F32(u, 0x94) = F32(u, 0x94) - 150.0f;
 }
@@ -1497,34 +1500,28 @@ void func_00167AB0(Unit *u)
  * without a model); then its matrix. */
 void func_00168190(Unit *u)
 {
-    int k;
+    u8 *act = u + 0x1E0, *c;
 
-    if ((U32(PTR(u, 0x210), 0x18) & 0x8000000) == 0) {
-        u8 *c = PTR(u, 0x284);
+    if (U32(PTR(u, 0x210), 0x18) & 0x8000000) {
+        c = PTR(act, 0xA8) + 0x40;
+        v4_copy(u + 0x40, c);
+        c = PTR(act, 0xA8) + 0x50;
+        v4_copy(u + 0x50, c);
+    } else if ((PTR(u, 0x284) != 0 ? U8(u, 0x275) < 0xFF : 0) != 0) {
+        c = PTR(act, 0xA4);
+        if (PTR(c, 0x11C) != 0) {
+            float *m = func_0016A170(c, U8(act, 0x95));
 
-        if (c != 0 && (char)U8(u, 0x275) != -1) {
-            if (PTR(c, 0x11C) == 0) {
-                for (k = 0; k < 4; k++)
-                    F32(u, 0x40 + k * 4) = F32(c, 0x40 + k * 4);
-            } else {
-                float *m = func_0016A170(c, (char)U8(u, 0x275)), *s = (float *)PS2_PTR(0x70000030);
-                float w;
-
-                for (k = 0; k < 4; k++)
-                    F32(u, 0x40 + k * 4) = m[k] * s[0] + m[4 + k] * s[1] + m[8 + k] * s[2]
-                                           + m[12 + k] * s[3];
-                w = F32(u, 0x4C);
-                for (k = 0; k < 4; k++)
-                    F32(u, 0x40 + k * 4) = F32(u, 0x40 + k * 4) * (1.0f / w);
-            }
-            for (k = 0; k < 4; k++)
-                F32(u, 0x50 + k * 4) = F32(PTR(u, 0x284), 0x50 + k * 4);
+            m4_apply(u + 0x40, m, PS2_PTR(0x70000030));
+            v4_div(u + 0x40, u + 0x40, F32(u, 0x4C));
+            c = PTR(act, 0xA4) + 0x50;
+            v4_copy(u + 0x50, c);
+        } else {
+            c = c + 0x40;
+            v4_copy(u + 0x40, c);
+            c = PTR(act, 0xA4) + 0x50;
+            v4_copy(u + 0x50, c);
         }
-    } else {
-        for (k = 0; k < 4; k++)
-            F32(u, 0x40 + k * 4) = F32(PTR(u, 0x288), 0x40 + k * 4);
-        for (k = 0; k < 4; k++)
-            F32(u, 0x50 + k * 4) = F32(PTR(u, 0x288), 0x50 + k * 4);
     }
     unit_matrix(u);
     BIT(u, 0x19C, 0) = 0;
@@ -2070,25 +2067,15 @@ void func_001698D0(Unit *u, int mode)
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))          /* (scratchpad) the random seed */
 #define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10)
 
-
-/* 0x0016A0D0, 0x94 bytes. The point of the unit's node `node` (its matrix's translation). */
+/* 0x0016A0D0, 0x94 bytes, matching. The point of the unit's node `node` (its matrix's translation). */
 void func_0016A0D0(Unit *u, float *out, u8 node)
 {
-    float *m, v[4];
-    int k;
-
     out[0] = 0.0f;
     out[1] = 0.0f;
     out[2] = 0.0f;
     out[3] = 1.0f;
-    m = (float *)func_0014F810(PTR(u, 0x11C), node);
-    for (k = 0; k < 4; k++)
-        v[k] = out[k];
-    for (k = 0; k < 4; k++)
-        out[k] = m[k] * v[0] + m[4 + k] * v[1] + m[8 + k] * v[2] + m[12 + k] * v[3];
-    v[3] = 1.0f / out[3];
-    for (k = 0; k < 4; k++)
-        out[k] = out[k] * v[3];
+    m4_apply(out, func_0014F810(PTR(u, 0x11C), node), out);
+    v4_scale(out, out, 1.0f / out[3]);
 }
 
 /* 0x0016A170, 0x1C bytes, matching. The world matrix of the unit's node `node`. */
@@ -2554,31 +2541,26 @@ void func_0016B4A0(Unit *u)
     }
 }
 
-/* 0x0016B550, 0xD8 bytes. Tests a weapon part (its point +0x40, rotation +0x50 and its edge
+/* 0x0016B550, 0xD8 bytes, matching. Tests a weapon part (its point +0x40, rotation +0x50 and its edge
  * +0x20 to +0x30) against the unit's body (a cylinder from +0x90 up by the state's height,
  * radius / height +0x84 / +0x88 of the state description); *out: the edge's end. Whether it
  * touches. */
 int func_0016B550(Unit *u, u8 *part, float *out)
 {
-    float s[5][4], pt[4];
-    int k, r;
+    float pt[4], s[5][4], high;
+    int r;
 
-    for (k = 0; k < 4; k++) {
-        s[0][k] = F32(part, 0x40 + k * 4);
-        s[4][k] = F32(part, 0x40 + k * 4);
-        s[1][k] = F32(part, 0x50 + k * 4);
-        s[2][k] = F32(part, 0x30 + k * 4);
-        s[3][k] = F32(part, 0x20 + k * 4);
-    }
-    pt[0] = F32(u, 0x90);
-    pt[2] = F32(u, 0x98);
-    pt[3] = F32(u, 0x9C);
-    pt[1] = F32(u, 0x94) + F32(PTR(u, 0x114), 0x80);
-    r = func_0016D780(F32(PTR(u, 0x114), 0x84), F32(PTR(u, 0x114), 0x88), s[0], pt, out);
-    for (k = 0; k < 4; k++) {
-        out[k] = F32(part, 0x30 + k * 4) - F32(part, 0x20 + k * 4);
-        out[k] = out[k] + F32(part, 0x20 + k * 4);
-    }
+    v4_copy(s[0], part + 0x40);
+    v4_copy(s[4], part + 0x40);
+    v4_copy(s[1], part + 0x50);
+    v4_copy(s[2], part + 0x30);
+    v4_copy(s[3], part + 0x20);
+    v4_copy(pt, u + 0x90);
+    pt[1] = pt[1] + F32(PTR(u, 0x114), 0x80);
+    high = F32(PTR(u, 0x114), 0x88);
+    r = func_0016D780(F32(PTR(u, 0x114), 0x84), high, s[0], pt, out);
+    v4_sub(out, part + 0x30, part + 0x20);
+    v4_add(out, out, part + 0x20);
     return r;
 }
 
@@ -2612,42 +2594,61 @@ extern u32 g_00669F60[];                   /* battle flags */
 #endif
 
 
-/* `p` against the unit's body cylinder (radius +0x88, height +0x84 of the state description):
- * within `up` of half its height and `r` + radius of its axis (flat); *out the point on the body
- * towards `p`, at p's height. */
-static inline int body_touch(Unit *u, float *p, float r, float up, float *out)
+static inline float half_of(float x)
 {
-    float R = F32(PTR(u, 0x114), 0x88), d[4], l2, l;
-    int k;
-
-    for (k = 0; k < 4; k++)
-        d[k] = p[k] - F32(u, 0x90 + k * 4);
-    if (!(fabsf(d[1]) < F32(PTR(u, 0x114), 0x84) * 0.5f + up))
-        return 0;
-    l2 = d[0] * d[0] + d[2] * d[2];
-    if (!(l2 < (r + R) * (r + R)))
-        return 0;
-    l = SW2E_NZ(sqrtf(l2));
-    for (k = 0; k < 4; k++)
-        out[k] = d[k] / l * R + F32(u, 0x90 + k * 4);
-    out[1] = p[1];
-    out[3] = 1.0f;
-    return 1;
+    return 0.5f * x;
 }
 
-/* 0x0016B720, 0x130 bytes. Whether a sphere of radius `r` at `p` touches the unit's body. */
+/* 0x0016B720, 0x130 bytes, matching. Whether a sphere of radius `r` at `p` touches the unit's body. */
 int func_0016B720(float r, Unit *u, float *p, float *out)
 {
-    return body_touch(u, p, r, r, out);
+    float d[4], half, wide, reach;
+
+    wide = F32(PTR(u, 0x114), 0x88);
+    reach = r + wide;
+    half = half_of(F32(PTR(u, 0x114), 0x84));
+    v4_copy(d, u + 0x90);
+    v4_sub(d, p, d);
+    if (half + r > f_abs(d[1])) {
+        half = v_distxz2(d, ZERO4);
+        if (half < reach * reach) {
+            half = v_sqrt(half);
+            v4_div(d, d, half);
+            v4_scale(out, d, wide);
+            v4_add(out, u + 0x90, out);
+            out[1] = p[1];
+            out[3] = 1.0f;
+            return 1;
+        }
+    }
+    return 0;
 }
 
-/* 0x0016B850, 0x15C bytes. The same for an ellipsoid (`r` across, `up` high; a sphere when they
+/* 0x0016B850, 0x15C bytes, matching. The same for an ellipsoid (`r` across, `up` high; a sphere when they
  * differ by less than 10). */
 int func_0016B850(float r, float up, Unit *u, float *p, void *unused, float *out)
 {
-    if (fabsf(r - up) < 10.0f)
+    float half, wide, reach, d[4];
+
+    if (10.0f > f_abs(r - up))
         return func_0016B720(r, u, p, out);
-    return body_touch(u, p, r, up, out);
+    wide = F32(PTR(u, 0x114), 0x88);
+    reach = r + wide;
+    half = half_of(F32(PTR(u, 0x114), 0x84));
+    v4_sub(d, p, u + 0x90);
+    if (half + up > f_abs(d[1])) {
+        half = v_distxz2(d, ZERO4);
+        if (half < reach * reach) {
+            half = v_sqrt(half);
+            v4_div(d, d, half);
+            v4_scale(out, d, wide);
+            v4_add(out, u + 0x90, out);
+            out[1] = p[1];
+            out[3] = 1.0f;
+            return 1;
+        }
+    }
+    return 0;
 }
 
 /* 0x0016B9B0, 0x374 bytes, matching. Whether `u` cannot be hit by `v`'s hit `hit` (`alpha`: the hit's
@@ -2741,27 +2742,23 @@ void func_0016BD30(Unit *u)
     U8(g, 0x276) = 0xFF;
 }
 
-/* 0x0016BD80, 0xB4 bytes. Puts a rider on mount `m` (seat node `node`): action 0x57, its
+/* 0x0016BD80, 0xB4 bytes, matching. Puts a rider on mount `m` (seat node `node`): action 0x57, its
  * place and rotation the mount's, its root offset; func_001CF000. */
 void func_0016BD80(Unit *u, Unit *m, u8 node)
 {
-    int k;
+    u8 *act = u + 0x1E0;
 
     func_00150BB0(u);
-    PTR_SET(u, 0x288, m);
-    U8(u, 0x274) = node;
+    PTR_SET(act, 0xA8, m);
+    U8(act, 0x94) = node;
     PTR_SET(m, 0x28C, u);
     func_0015FB50(u, 0x57);
-    for (k = 0; k < 4; k++)
-        F32(u, 0x40 + k * 4) = F32(m, 0x40 + k * 4);
-    for (k = 0; k < 4; k++)
-        F32(u, 0x50 + k * 4) = F32(m, 0x50 + k * 4);
+    v4_copy(u + 0x40, m + 0x40);
+    v4_copy(u + 0x50, m + 0x50);
     func_00167730(u);
     func_001CF000(u, m);
-    for (k = 0; k < 4; k++)
-        F32(u, 0xB0 + k * 4) = F32(u, 0x90 + k * 4);
-    for (k = 0; k < 4; k++)
-        F32(u, 0xA0 + k * 4) = F32(u, 0x40 + k * 4);
+    v4_copy(u + 0xB0, u + 0x90);
+    v4_copy(u + 0xA0, u + 0x40);
 }
 
 /* 0x0016BE40, 0x10 bytes, matching. Gets off the mount; returns it. */
@@ -2847,30 +2844,40 @@ int func_0016C070(Unit *u)
     return (U32(g_00693970 + S16(u, 0x178) * 0xC0, 0x100C0 + 0xB8) & 2) != 0;
 }
 
-/* 0x0016C0B0, 0xCC bytes. Knocks the last unit hit (+0x140) away from this one: its push
+typedef struct {
+    u8 pad_00[0x90];
+    float pos[4];                       /* +0x90 */
+    u8 pad_a0[0x19D - 0xA0];
+    signed char f0 : 1, hit : 1, rest : 6;   /* +0x19D */
+    u8 pad_19e[0x1E0 - 0x19E];
+    u8 act[0x50];                       /* +0x1E0 */
+} HitUnit;
+
+/* 0x0016C0B0, 0xCC bytes, matching. Knocks the last unit hit (+0x140) away from this one: its push
  * direction (+0x1F0, flat), and speed (120 on foot, 5 and 5 in the air). */
 void func_0016C0B0(Unit *u)
 {
-    u8 *v = PTR(u, 0x140);
-    float l;
-    int k;
+    HitUnit *v = (HitUnit *)PTR(u, 0x140);
+    u8 *act;
 
     if (v == 0)
         return;
-    if (BIT(v, 0x19D, 1))
+    switch (v->hit) {
+    case 0:
+        break;
+    default:
         return;
-    BIT(v, 0x19D, 1) = 1;
-    for (k = 0; k < 4; k++)
-        F32(v, 0x1F0 + k * 4) = F32(v, 0x90 + k * 4) - F32(u, 0x90 + k * 4);
-    F32(v, 0x1F4) = 0.0f;
-    l = SW2E_NZ(sqrtf(F32(v, 0x1F0) * F32(v, 0x1F0) + F32(v, 0x1F4) * F32(v, 0x1F4) + F32(v, 0x1F8) * F32(v, 0x1F8)));
-    for (k = 0; k < 4; k++)
-        F32(v, 0x1F0 + k * 4) = F32(v, 0x1F0 + k * 4) / l;
-    if ((U32(PTR(v, 0x210), 0x18) & 0x20) == 0) {
-        F32(v, 0x22C) = 120.0f;
+    }
+    v->hit = 1;
+    act = v->act;
+    v4_sub(act + 0x10, v->pos, u + 0x90);
+    F32(act, 0x14) = 0.0f;
+    v4_normal(act + 0x10, act + 0x10);
+    if (U32(PTR(act, 0x30), 0x18) & 0x20) {
+        F32(act, 0x44) = 5.0f;
+        F32(act, 0x4C) = 5.0f;
     } else {
-        F32(v, 0x224) = 5.0f;
-        F32(v, 0x22C) = 5.0f;
+        F32(act, 0x4C) = 120.0f;
     }
 }
 
@@ -2880,7 +2887,6 @@ extern int g_00669F9C;                   /* the battle's frame counter */
 extern int g_00669F9C[];                   /* the battle's frame counter */
 #define g_00669F9C (g_00669F9C[0])
 #endif
-
 
 static inline short least(short a, short b)
 {
@@ -3025,26 +3031,40 @@ void func_0016C7A0(int p)
 
 extern u8 g_00574DE0[][0x630];           /* the units */
 
+#ifndef SW2E_PC
+#define ALIGN16 __attribute__((aligned(16)))
+#else
+#define ALIGN16
+#endif
+typedef struct {
+    float a[4], b[4], t;
+    u8 pad24[8];
+    short id;
+    u16 flag;
+    float c[4];
+} ALIGN16 TrailRec;                      /* 0x40 bytes */
 
-/* 0x0016C810, 0x16C bytes. Pushes a record at the front of player `p`'s list of 30 (the others
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0016C810, 0x16C bytes, matching. Pushes a record at the front of player `p`'s list of 30 (the others
  * move back one; the last drops): points `a`, `b`, `c`, value `t`, `id` and `flag`. */
 void func_0016C810(float t, int p, float *a, float *b, float *c, short id, int flag)
 {
-    u8 *list = (u8 *)PS2_PTR(0x56CCE0) + p * 0x780;
-    int k, i;
+    int k;
+    TrailRec *q, *r;
 
-    for (k = 0x1D; k > 0; k--)
-        for (i = 0; i < 0x10; i++)
-            ((u32 *)(list + k * 0x40))[i] = ((u32 *)(list + (k - 1) * 0x40))[i];
-    for (i = 0; i < 4; i++) {
-        F32(list, i * 4) = a[i];
-        F32(list, 0x10 + i * 4) = b[i];
-        F32(list, 0x30 + i * 4) = c[i];
-    }
-    S16(list, 0x2C) = id;
-    F32(list, 0x20) = t;
-    U16(list, 0x2E) = flag != 0;
+    r = (TrailRec *)g_0056CCE0[p];
+    q = &r[29];
+    for (k = 0; k < 29; k++, q--)
+        q[0] = q[-1];
+    v4_copy(r->a, a);
+    v4_copy(r->b, b);
+    v4_copy(r->c, c);
+    r->id = id;
+    r->t = t;
+    r->flag = flag != 0;
 }
+#pragma pop
 
 /* 0x0016C980, 0x24 bytes, matching. Record `k` of player `p`'s list. */
 extern u8 g_0056CCE0[][0x1E][0x40];      /* the players' lists of 30 records */

@@ -22,6 +22,7 @@ void func_002D6990(int, int, int, int, int, int, int, float, float);
 #define DRAW_ICON(f1, f2, i, x, y, z, l, a, on) func_002D6990(f1, f2, i, x, y, z, l, a, on)
 #endif
 #include "sw2e_protos.h"
+float func_002B9DC0(float a, float b);
 
 typedef unsigned char u8;
 typedef unsigned short u16;

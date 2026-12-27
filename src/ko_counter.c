@@ -9,6 +9,7 @@
 
 #define SW2E_FILE_KO_COUNTER_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -251,24 +252,21 @@ void func_00266370(int p)
 #undef Q
 }
 
-/* 0x00271C40, 0xA8 bytes. Range test between soldier `s` and its target (+8, PS2 address; each
+/* 0x00271C40, 0xA8 bytes, matching. Range test between soldier `s` and its target (+8, PS2 address; each
  * has its unit at +0x14, position at unit +0x90), on the ground plane (x, z): with `outside` 0,
  * 1 when the target is within `r`; otherwise 1 when it is at `r` or farther. 1 without target. */
 int func_00271C40(float r, u8 *s, int outside)
 {
-    u32 tgt = *(u32 *)(s + 8);
-    float *a, *b, dx, dz, d;
+    int in = PS2_LOADP(u8 *, s + 8) != 0;
 
-    if (tgt == 0)
-        return 1;
-    b = (float *)PS2_PTR(*(u32 *)((u8 *)PS2_PTR(tgt) + 0x14) + 0x90);
-    a = (float *)PS2_PTR(*(u32 *)(s + 0x14) + 0x90);
-    dx = b[0] - a[0];
-    dz = b[2] - a[2];
-    d = dx * dx + dz * dz;
-    if (outside == 0)
-        return d <= r * r ? 1 : 0;
-    return d < r * r ? 0 : 1;
+    if (in) {
+        float r2 = r * r;
+        float d = v_distxz2(PS2_LOADP(u8 *, s + 0x14) + 0x90, PS2_LOADP(u8 *, PS2_LOADP(u8 *, s + 8) + 0x14) + 0x90);
+        in = outside ? d >= r2 : d <= r2;
+    } else {
+        in = 1;
+    }
+    return in;
 }
 
 /* 0x00274550, 0x4C0 bytes. Draws a pulsing sprite (image 0x31 of the pack at 0x76F3AC, grey
@@ -324,22 +322,21 @@ void func_00274550(void)
     }
 }
 
-/* 0x0027A080, 0x40 bytes. Sets the 3D sound source at 0x76F790: position (16 bytes from `pos`),
+extern u8 g_0076F790[0x30];               /* the 3D sound source */
+extern u8 g_0043FDB0[][0x10];             /* its parameters by kind */
+
+/* 0x0027A080, 0x40 bytes, matching. Sets the 3D sound source at 0x76F790: position (16 bytes from `pos`),
  * the parameters of kind `kind` (table 0x43FDB0, 16 bytes each), `value` twice (+0x20, +0x24)
  * and the radius (+0x28). */
 void func_0027A080(float radius, u8 *pos, int kind, int value)
 {
-    u32 *src = (u32 *)PS2_PTR(0x0076F790);
-    u32 *tab = (u32 *)PS2_PTR(0x0043FDB0 + kind * 0x10);
-    int k;
+    u8 *s = g_0076F790;
 
-    for (k = 0; k < 4; k++)
-        src[k] = ((u32 *)pos)[k];
-    for (k = 0; k < 4; k++)
-        src[4 + k] = tab[k];
-    *(float *)(src + 10) = radius;
-    src[8] = (u32)value;
-    src[9] = (u32)value;
+    v4_copy(s, pos);
+    v4_copy(s + 0x10, g_0043FDB0[kind]);
+    *(float *)(s + 0x28) = radius;
+    *(int *)(s + 0x20) = value;
+    *(int *)(s + 0x24) = value;
 }
 
 /* 0x0027B350, 0x2B8 bytes. Picks a target for soldier `s` among the 118 officer records from a

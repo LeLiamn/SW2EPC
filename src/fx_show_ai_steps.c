@@ -10,33 +10,24 @@
  */
 
 #define SW2E_FILE_FX_SHOW_AI_STEPS_C
+#ifndef SW2E_PC
+#pragma always_inline on
+#define SW2E_ASM_OUT_LAST
+#endif
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-float vu0_angle(float x, float z);      /* VU0 micro subroutine 0x30 (atan2 of x, z) */
-float sqrtf(float x);
+float fabsf(float x);
 
-
-/* The matrix of rotation `rot` and position `pos` (VU0 micro subroutine 0x50) into m. */
-#ifdef SW2E_PC
-#include "sw2e_pc.h"
-#define FX_MATRIX(m, rot, pos) sw2e_vu0_matrix((float *)(m), (const float *)(rot), (const float *)(pos))
-#else
-#define FX_MATRIX(m, rot, pos)                                          \
-    __asm__ volatile("lqc2 $vf1, 0(%1)\n"                               \
-                     "lqc2 $vf2, 0(%2)\n"                               \
-                     "vcallms 0x50\n"                                   \
-                     "qmfc2.i $9, $vf1\n"                               \
-                     "sqc2 $vf16, 0x00(%0)\n"                           \
-                     "sqc2 $vf17, 0x10(%0)\n"                           \
-                     "sqc2 $vf18, 0x20(%0)\n"                           \
-                     "sqc2 $vf19, 0x30(%0)\n"                           \
-                     : : "r"(m), "r"(rot), "r"(pos) : "$9", "memory")
-#endif
+extern u8 g_00693970[];                  /* the game state (battle officers at +0x100C0) */
+typedef struct { u8 n[7]; } Chances;
+extern const Chances g_00441D40[];             /* the chances of each officer kind */
+extern int g_005BA6A0[];                 /* the scenario's officer records (address) */
 
 #define SEED (*(u32 *)PS2_PTR(0x7000015C))
 #define RANDOM() (SEED = SEED * 0x41C64E6D + 0x3039, (SEED >> 16) & 0xFFFF)
@@ -45,229 +36,112 @@ float sqrtf(float x);
 #define FL_BC(o) (*(u32 *)((o) + 0xBC))
 #define TARGET(o) PS2_LOADP(u8 *, ((o) + 8))
 #define UNIT(o) PS2_LOADP(u8 *, ((o) + 0x14))
-#define POS(u) ((float *)((u) + 0x40))
-#define OFFICER(i) ((u8 *)PS2_PTR(0x006A3A30 + (i) * 0xC0))
-/* The officer leading `o`'s troop. */
-#define LEADER_OF(o) OFFICER(*(int *)(PS2_LOADP(u8 *, ((o) + 0x10)) + 0x14))
-#define FX_SLOT(k) ((u8 *)PS2_PTR(0x00792070 + (k) * 0x60))
-#define FX_KIND_MODEL(k) (*(int *)PS2_PTR(0x004412F0 + (k) * 4))
-#define FX_KIND_SOUND(k) (*(u32 *)PS2_PTR(0x00441390 + (k) * 4))
-#define FX_KIND_OBJ(k) (*(u32 *)PS2_PTR(0x00791FD0 + (k) * 4))
-/* The officer kind chance table (7 bytes per kind). */
-#define KIND_CHANCE(o, n) (*(u8 *)PS2_PTR(0x00441D40 + (o)[0x7B] * 7 + (n)))
+#define VEC_ZERO PS2_PTR(0x700000C0)
+#define VEC_UP PS2_PTR(0x70000010)
+
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} Bits8;
+#define BIT(o, off, n) (((Bits8 *)((u8 *)(o) + (off)))->f##n)
 
 #define PI_F 3.1415927f
 #define TWO_PI_F 6.2831855f
 #define QUARTER_PI_F 0.7853982f
 #define DEG4_F 0.06981317f
 
-/* Stops the unit's move. */
-#define STOP_MOVE(u) do {                                               \
-    const u32 *z_ = (const u32 *)PS2_PTR(0x700000C0);                   \
-    *(int *)((u) + 0x13C) = 0;                                          \
-    ((u32 *)((u) + 0x1D0))[0] = z_[0];                                  \
-    ((u32 *)((u) + 0x1D0))[1] = z_[1];                                  \
-    ((u32 *)((u) + 0x1D0))[2] = z_[2];                                  \
-    ((u32 *)((u) + 0x1D0))[3] = z_[3];                                  \
-} while (0)
-
-/* out = a x b (w cleared). */
-static void cross3(float *out, const float *a, const float *b)
+/* The officer leading `o`'s troop. */
+static inline u8 *leader_of(u8 *o)
 {
-    float x = a[1] * b[2] - b[1] * a[2];
-    float y = a[2] * b[0] - b[2] * a[0];
-    float z = a[0] * b[1] - b[0] * a[1];
-
-    out[0] = x;
-    out[1] = y;
-    out[2] = z;
-    out[3] = 0.0f;
+    return g_00693970 + *(int *)(PS2_LOADP(u8 *, (o + 0x10)) + 0x14) * 0xC0 + 0x100C0;
 }
 
-static float dot3(const float *a, const float *b)
+/* The position of actor `u`. */
+static inline float *pos_of(u8 *u)
 {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    return (float *)(u + 0x40);
 }
 
-static float absf(float v)
+static inline u32 has_target(u8 *o)
 {
-    return v < 0.0f ? -v : v;
+    return TARGET(o) != 0;
 }
 
-/* ---------------------------------------------------------------------------------------- */
-/* Effect requests (0x40 bytes each at 0x0078E010: +0x00 index, +0x04 rotation vector address,
- * +0x08 yaw offset, +0x0D drawn slot, +0x10 sound, +0x14 model, +0x18 kind, +0x1C state,
- * +0x30 position). */
-
-/* Gives request `req` a drawn slot when it has none, and sets the slot's matrix from the
- * request's rotation (yaw plus +0x08) and position; the slot, or 0. `rot` gets the rotation. */
-static u8 *fx_take_slot(u8 *req, float *rot)
+/* Actor `u` stops its move. */
+static inline void stop_move(u8 *u)
 {
-    const float *r;
-    u8 *b;
-
-    if (req[0xD] < 0x40)
-        return 0;
-    req[0xD] = func_002AE170();
-    if (req[0xD] >= 0x40)
-        return 0;
-    b = FX_SLOT(req[0xD]);
-    *(short *)(b + 0x5C) = (short)*(u32 *)req;
-    r = (const float *)PS2_PTR(*(u32 *)(req + 4));
-    rot[0] = r[0];
-    rot[1] = r[1] + F32(req, 8);
-    rot[2] = r[2];
-    rot[3] = r[3];
-    FX_MATRIX(b + 0x10, rot, req + 0x30);
-    return b;
+    *(int *)(u + 0x13C) = 0;
+    v4_copy(u + 0x1D0, VEC_ZERO);
 }
 
-/* 0x002AE5B0, 0xCC bytes. Shows request `req` (kind 0x1B) in a drawn slot with the packet at
- * 0x00793870. */
-void func_002AE5B0(u8 *req)
+#ifndef SW2E_PC
+/* f_angle with its arguments in the usual order (this file's OUT_LAST reverses the shared one's). */
+static inline float f_angle_xz(float x, float z)
 {
-    float rot[4];
-    u8 *b = fx_take_slot(req, rot);
+    float r;
 
-    if (b == 0)
-        return;
-    *(u32 *)(b + 0x50) = 0x00793870;
-    (*(int *)PS2_PTR(0x0045D588))++;
-}
-
-/* 0x002AE680, 0xCC bytes. Shows request `req` (kind 0x15) in a drawn slot with the packet at
- * 0x00793D70. */
-void func_002AE680(u8 *req)
-{
-    float rot[4];
-    u8 *b = fx_take_slot(req, rot);
-
-    if (b == 0)
-        return;
-    *(u32 *)(b + 0x54) = 0x00793D70;
-    (*(int *)PS2_PTR(0x0045D584))++;
-}
-
-/* 0x002AE750, 0x174 bytes. Shows request `req` in a drawn slot of its kind's shared model (the
- * model is made on first use with flags `f` | 1, and started when `start` is set); also starts
- * the kind's sound. */
-void func_002AE750(u8 *req, u32 f, int start)
-{
-    int kind = *(int *)(req + 0x18);
-    float rot[4];
-    u8 *b = fx_take_slot(req, rot), *m;
-
-    if (b == 0)
-        return;
-    b[0x58] = kind;
-    if (FX_KIND_SOUND(kind) != 0xFF)
-        *(u32 *)(req + 0x10) = func_002A6910(FX_KIND_SOUND(kind), 0, req + 0x30);
-    if (FX_KIND_OBJ(kind) != 0)
-        return;
-    m = func_001C7F30(FX_KIND_MODEL(kind), (float *)(req + 0x30), rot, f | 1);
-    FX_KIND_OBJ(kind) = m != 0 ? PS2_ADDR(m) : 0;
-    if (m != 0 && start != 0)
-        func_001C8E80(m);
-}
-
-/* Whether `p` lies outside the clip box of the 4 x 4 matrix `m` (rows; v = p x m, outside when
- * a coordinate is not within -w..w). */
-static int fx_outside(const float *m, const float *p)
-{
-    float v[4];
-    int i;
-
-    for (i = 0; i < 4; i++)
-        v[i] = m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i] * p[3];
-    for (i = 0; i < 3; i++) {
-        if (v[i] < -v[3] || !(v[i] < v[3]))
-            return 1;
+    asm {
+        .set noreorder
+        mfc1 $9, x
+        qmtc2 $9, vf1
+        mfc1 $9, z
+        qmtc2 $9, vf2
+        vcallms 0x30
+        qmfc2.i $9, vf1
+        mtc1 $9, r
+        .set reorder
     }
-    return 0;
+    return r;
 }
+#undef f_angle
+#define f_angle(x, z) f_angle_xz(x, z)
 
-/* 0x002AE8D0, 0x2E0 bytes. Places request `req`'s own model (flags `f` | 3, started when
- * `start` is set) unless it is kind 3 and off screen in every view; strength `s` goes to the
- * model's +0x2C unless the request's state is 2 (then the request keeps the model). */
-void func_002AE8D0(float s, u8 *req, u32 f, int start)
+static inline float f_abs(float a)
 {
-    int kind = *(int *)(req + 0x18);
-    float *pos = (float *)(req + 0x30);
-    const float *r;
-    float rot[4];
-    int out;
-    u8 *m;
+    float r;
 
-    if (kind == 3) {
-        out = fx_outside((const float *)PS2_PTR(0x005B4C80), pos);
-        /* second view (two players?) */
-        if (*(signed char *)PS2_PTR(0x005755A8) & 2) {
-            int out2 = fx_outside((const float *)PS2_PTR(0x005B4EC0), pos);
-
-            if (out)
-                out = out2;
-        }
-    } else {
-        out = 0;
+    asm {
+        .set noreorder
+        abs.s r, a
+        .set reorder
     }
-    if (out)
-        return;
-    r = (const float *)PS2_PTR(*(u32 *)(req + 4));
-    rot[0] = r[0];
-    rot[1] = r[1] + F32(req, 8);
-    rot[2] = r[2];
-    rot[3] = r[3];
-    m = func_001C7F30(FX_KIND_MODEL(kind), pos, rot, f | 3);
-    if (m == 0)
-        return;
-    if (kind == 0x11)
-        *(u32 *)(m + 0x38) |= 0x20;
-    if (start != 0)
-        func_001C8E80(m);
-    if (FX_KIND_SOUND(kind) != 0xFF)
-        *(u32 *)(req + 0x10) = func_002A6910(FX_KIND_SOUND(kind), 0, (u8 *)pos);
-    if (*(int *)(req + 0x1C) == 2) {
-        *(u32 *)(m + 0x100) = *(u32 *)req;
-        *(u32 *)(req + 0x14) = PS2_ADDR(m);
-    } else {
-        u32 t = *(u32 *)(m + 0x34);
+    return r;
+}
+#else
+#define f_abs(a) fabsf(a)
+#endif
 
-        F32(m, 0x2C) = s;
-        *(u32 *)(m + 0x34) = t & ~1u;
-        *(u32 *)(m + 0x34) = t & ~3u;
-    }
+#define WRAP_PI(a) (PI_F < (a) ? (a) - TWO_PI_F : -PI_F >= (a) ? TWO_PI_F + (a) : (a))
+
+/* A chance of `n` in 100. */
+static inline int chance(u32 n)
+{
+    return RANDOM() % 100 < n;
 }
 
 /* ---------------------------------------------------------------------------------------- */
 /* Officer AI steps. */
 
-/* 0x002AFC20, 0x1A4 bytes. A side step by the chance table of the officer's kind: away from a
+/* 0x002AFC20, 0x1A4 bytes, matching. A side step by the chance table of the officer's kind: away from a
  * close target (within 100), sideways (random side) within 200, toward it beyond; otherwise
  * waits 60 frames. */
 void func_002AFC20(u8 *o)
 {
-    u8 *c = func_001F14E0(o);
+    u32 n = func_001F14E0(o)[10];
+    float v[4];
 
-    if (RANDOM() % 100 < (u32)c[10]) {
-        float *own = POS(UNIT(o));
-        float *tp = POS(UNIT(TARGET(o)));
-        float dx = own[0] - tp[0], dz = own[2] - tp[2];
-        float d = sqrtf(dx * dx + dz * dz);
-        float v[4];
-        int i;
+    if (RANDOM() % 100 < n) {
+        float *own = pos_of(UNIT(o));
+        float *tp = pos_of(UNIT(TARGET(o)));
+        float d = v_distxz(tp, own);
 
-        for (i = 0; i < 4; i++)
-            v[i] = tp[i] - own[i];
+        v4_sub(v, tp, own);
         v[1] = 0.0f;
         if (d <= 100.0f) {
-            for (i = 0; i < 4; i++)
-                v[i] = v[i] * -1.0f;
+            v4_scale(v, v, -1.0f);
         } else if (d <= 200.0f) {
-            cross3(v, v, (const float *)PS2_PTR(0x70000010));
-            if ((RANDOM() & 1) == 0) {
-                for (i = 0; i < 4; i++)
-                    v[i] = v[i] * -1.0f;
-            }
+            v4_cross(v, v, VEC_UP);
+            if ((RANDOM() & 1) == 0)
+                v4_scale(v, v, -1.0f);
         }
         func_00204C90(o, v, 0x40);
     } else {
@@ -275,227 +149,213 @@ void func_002AFC20(u8 *o)
     }
 }
 
-/* 0x002AFDD0, 0x174 bytes. A combo whose length (6 + the dice successes, up to 12) comes from
+/* 0x002AFDD0, 0x174 bytes, matching. A combo whose length (6 + the dice successes, up to 12) comes from
  * the kind's chance table; with no success: runs at a far target (action 0x25, beyond 150) or
  * attacks (2). Stops when the unit is busy (0x00240E20). */
 void func_002AFDD0(u8 *o)
 {
-    u8 *c = func_001F14E0(o);
+    u32 c = func_001F14E0(o)[4];
     int n = 6;
     u32 i;
 
     for (i = 0; i < 6; i++) {
-        if (!(RANDOM() % 100 < (u32)c[4]))
+        if (!(RANDOM() % 100 < c))
             break;
         n++;
     }
     if (n < 7) {
         if (o[0x7C] == 0) {
-            float *own = POS(UNIT(o));
-            float *tp = POS(UNIT(TARGET(o)));
-            float dx = tp[0] - own[0], dz = tp[2] - own[2];
+            float *tp = pos_of(UNIT(TARGET(o)));
+            float *own = pos_of(UNIT(o));
 
-            if (!(dx * dx + dz * dz <= 22500.0f)) {
+            if (!(v_distxz2(own, tp) <= 22500.0f)) {
                 func_00271A10(PS2_ADDR(o), 0x25);
                 return;
             }
         }
         func_00204B60(o, 2);
-    } else if (func_00240E20(*(int *)(o + 0x14)) == 0) {
-        func_00271A10(PS2_ADDR(o), n);
+    } else if (func_00240E20(*(int *)(o + 0x14)) != 0) {
+        stop_move(UNIT(o));
     } else {
-        u8 *u = UNIT(o);
-
-        STOP_MOVE(u);
+        func_00271A10(PS2_ADDR(o), n);
     }
 }
 
-/* 0x002AFF50, 0x180 bytes. A combo of up to `k` - 1 hits by the kind's chance table (action =
+/* 0x002AFF50, 0x180 bytes, matching. A combo of up to `k` - 1 hits by the kind's chance table (action =
  * successes - 1); with no success: runs at a far target (action 0x24, beyond 150) or attacks
  * (1). Stops when the unit is busy. */
 void func_002AFF50(u8 *o, int k)
 {
-    u8 *c;
+    u32 c;
     int n;
     u32 i;
 
     if (func_00240E20(*(int *)(o + 0x14)) != 0) {
-        u8 *u = UNIT(o);
-
-        STOP_MOVE(u);
+        stop_move(UNIT(o));
         return;
     }
-    c = func_001F14E0(o);
+    c = func_001F14E0(o)[4];
     n = -1;
-    for (i = 0; i < (u32)(k - 1); i++) {
-        if (!(RANDOM() % 100 < (u32)c[4]))
+    for (i = 0; i < k - 1; i++) {
+        if (!(RANDOM() % 100 < c))
             break;
         n++;
     }
-    if (n >= 0) {
-        func_00271A10(PS2_ADDR(o), n);
-        return;
-    }
-    if (o[0x7C] == 0) {
-        float *own = POS(UNIT(o));
-        float *tp = POS(UNIT(TARGET(o)));
-        float dx = tp[0] - own[0], dz = tp[2] - own[2];
+    if (n < 0) {
+        if (o[0x7C] == 0) {
+            float *tp = pos_of(UNIT(TARGET(o)));
+            float *own = pos_of(UNIT(o));
 
-        if (!(dx * dx + dz * dz <= 22500.0f)) {
-            func_00271A10(PS2_ADDR(o), 0x24);
-            return;
+            if (!(v_distxz2(own, tp) <= 22500.0f)) {
+                func_00271A10(PS2_ADDR(o), 0x24);
+                return;
+            }
         }
+        func_00204B60(o, 1);
+    } else {
+        func_00271A10(PS2_ADDR(o), n);
     }
-    func_00204B60(o, 1);
 }
 
-/* 0x002B13F0, 0x240 bytes. A move toward the target: a group member goes to its leader `l`'s
+/* Officer `o` goes to its place around the spot of its leader `l` (kept in `dst`). */
+static inline void follow(u8 *o, u8 *l, float *dst)
+{
+    float *at = (float *)(l + 0x20);
+
+    v4_copy(dst, at);
+    func_002075A0(F32(UNIT(l), 0x54), o, dst, 1);
+    func_002071F0(o, dst);
+}
+
+/* 0x002B13F0, 0x240 bytes, matching. A move toward the target: a group member goes to its leader `l`'s
  * spot (when the leader has flag 0x10000); a leader runs 1.2 times the distance along its facing
  * when the target is ahead, within 500 of that line and the way is free (0x001F4580). 1 when a
  * move was set. */
 int func_002B13F0(u8 *o, u8 *l)
 {
     float v[4], dst[4];
-    u8 *tu, *u;
-    float *own, *tp, *dir;
-    float dt, d;
-    int i;
 
-    if ((FL_B8(o) & 0x180) == 0) {
+    if (FL_B8(o) & 0x180) {
+        float *own, *tp, *dir, d;
+        u8 *tu, *u;
+        float zero;
+    
+        if (!has_target(o))
+            return 0;
+        tu = UNIT(TARGET(o));
+        if (BIT(tu, 0x27C, 2))
+            return 0;
+        u = UNIT(o);
+        own = pos_of(u);
+        dir = (float *)(u + 0x70);
+        tp = pos_of(tu);
+        v4_sub(v, tp, own);
+        zero = 0.0f;
+        d = v_dot(v, dir);
+        v4_cross(v, v, dir);
+        /* squared distance of the target from the facing line */
+        if (d < zero || !(v_dist2(v, VEC_ZERO) <= 250000.0f))
+            return 0;
+        v4_scale(v, dir, 1.2f * v_dist(own, tp));
+        v4_add(dst, own, v);
+        if (func_001F4580(own, dst) == 0)
+            return 0;
+        func_002071F0(o, dst);
+    } else {
         if ((FL_BC(l) & 0x10000) == 0)
             return 0;
-        for (i = 0; i < 4; i++)
-            dst[i] = F32(l, 0x20 + i * 4);
-        func_002075A0(F32(UNIT(l), 0x54), o, dst, 1);
-        func_002071F0(o, dst);
-        return 1;
+        follow(o, l, dst);
     }
-    if (*(u32 *)(o + 8) == 0)
-        return 0;
-    tu = UNIT(TARGET(o));
-    if (*(signed char *)(tu + 0x27C) & 4)
-        return 0;
-    u = UNIT(o);
-    tp = POS(tu);
-    own = POS(u);
-    dir = (float *)(u + 0x70);
-    for (i = 0; i < 4; i++)
-        v[i] = tp[i] - own[i];
-    dt = dot3(v, dir);
-    cross3(v, v, dir);
-    if (dt < 0.0f)
-        return 0;
-    /* squared distance of the target from the facing line */
-    if (!(dot3(v, v) <= 250000.0f))
-        return 0;
-    {
-        float dx = tp[0] - own[0], dy = tp[1] - own[1], dz = tp[2] - own[2];
-
-        d = sqrtf(dx * dx + dy * dy + dz * dz) * 1.2f;
-    }
-    for (i = 0; i < 4; i++)
-        dst[i] = own[i] + dir[i] * d;
-    if (func_001F4580(own, dst) == 0)
-        return 0;
-    func_002071F0(o, dst);
     return 1;
 }
 
 /* Wraps angle `a` into -pi..pi. */
-#define WRAP_ANGLE(a) do {                                              \
-    if (PI_F < (a))                                                     \
-        (a) -= TWO_PI_F;                                                \
-    else if (!(-PI_F < (a)))                                            \
-        (a) += TWO_PI_F;                                                \
-} while (0)
+/* Degrees to radians. */
+static inline float rad(float d)
+{
+    return 0.017453292f * d;
+}
 
 /* 0x002B19A0, 0x208 bytes. Turns the unit toward its target by at most its turn speed (+0x24C,
  * degrees) when within 45 degrees (and stops its move), else starts a turn (0x00204BB0); the
  * angle left (0 without target). */
 float func_002B19A0(u8 *o)
 {
-    u8 *u;
-    float *tp, *own;
+    float v[4];
+    float *tp, *own, *rot;
     float a, diff, ad, step;
+    u8 *u;
 
-    if (*(u32 *)(o + 8) == 0)
+    if (!has_target(o))
         return 0.0f;
     u = UNIT(o);
-    tp = POS(UNIT(TARGET(o)));
-    own = POS(u);
-    a = vu0_angle(tp[0] - own[0], tp[2] - own[2]);
-    diff = a - F32(u, 0x54);
-    WRAP_ANGLE(diff);
-    ad = absf(diff);
+    own = pos_of(u);
+    tp = pos_of(UNIT(TARGET(o)));
+    v4_sub(v, tp, own);
+    a = f_angle(v[0], v[2]);
+    rot = (float *)(u + 0x50);
+    diff = a - rot[1];
+    diff = WRAP_PI(diff);
+    ad = f_abs(diff);
     if (!(ad <= QUARTER_PI_F)) {
         func_00204BB0(o);
         return ad;
     }
-    STOP_MOVE(UNIT(o));
-    step = 0.017453292f * F32(UNIT(o), 0x24C);
+    stop_move(UNIT(o));
+    step = rad(F32(UNIT(o), 0x24C));
     if (!(ad <= step)) {
-        if (diff < 0.0f)
-            step = -step;
-        a = F32(u, 0x54) + step;
-        WRAP_ANGLE(a);
+        a = rot[1] + (diff >= 0.0f ? step : -step);
+        a = WRAP_PI(a);
     }
     u = UNIT(o);
     F32(u, 0x238) = a;
-    u[0x27C] &= ~1;
+    BIT(u, 0x27C, 0) = 0;
     F32(u, 0x54) = a;
     return ad;
 }
 
-/* 0x002B1D00, 0x28C bytes. A charge: a group member follows its leader `l`'s spot (when the
+/* 0x002B1D00, 0x28C bytes, matching. A charge: a group member follows its leader `l`'s spot (when the
  * leader has flag 0x10000); a leader, by its kind's chance (byte 1), runs along its facing to
  * 500 short of a target ahead and within 500 of that line. Then state 0x1010002 and flag
  * 0x10000. */
 void func_002B1D00(u8 *o, u8 *l)
 {
-    float v[4], dst[4];
-    int i;
+    float dst[4], v[4];
+    const u8 *c;
 
-    if ((FL_B8(o) & 0x180) == 0) {
-        if ((FL_BC(l) & 0x10000) == 0)
-            return;
-        for (i = 0; i < 4; i++)
-            dst[i] = F32(l, 0x20 + i * 4);
-        func_002075A0(F32(UNIT(l), 0x54), o, dst, 1);
-        func_002071F0(o, dst);
-    } else {
+    if (FL_B8(o) & 0x180) {
+        float *own, *tp, *dir, d;
         u8 *tu, *u;
-        float *own, *tp, *dir;
-        float dt, d;
-
-        if (!(RANDOM() % 100 < (u32)KIND_CHANCE(o, 1)))
+        float zero;
+    
+        c = g_00441D40[o[0x7B]].n;
+        if (!chance(c[1]))
             return;
-        if (*(u32 *)(o + 8) == 0)
+        if (!has_target(o))
             return;
         tu = UNIT(TARGET(o));
-        if (*(signed char *)(tu + 0x27C) & 4)
+        if (BIT(tu, 0x27C, 2))
             return;
         u = UNIT(o);
-        tp = POS(tu);
-        own = POS(u);
+        own = pos_of(u);
         dir = (float *)(u + 0x70);
-        for (i = 0; i < 4; i++)
-            v[i] = tp[i] - own[i];
-        dt = dot3(v, dir);
-        cross3(v, v, dir);
-        if (dt < 0.0f)
+        tp = pos_of(tu);
+        v4_sub(v, tp, own);
+        zero = 0.0f;
+        d = v_dot(v, dir);
+        v4_cross(v, v, dir);
+        /* squared distance of the target from the facing line */
+        if (d < zero || !(v_dist2(v, VEC_ZERO) <= 250000.0f))
             return;
-        if (!(dot3(v, v) <= 250000.0f))
-            return;
-        {
-            float dx = tp[0] - own[0], dy = tp[1] - own[1], dz = tp[2] - own[2];
-
-            d = sqrtf(dx * dx + dy * dy + dz * dz) - 500.0f;
-        }
-        for (i = 0; i < 4; i++)
-            dst[i] = own[i] + dir[i] * d;
+        v4_scale(v, dir, v_dist(own, tp) - 500.0f);
+        v4_add(dst, own, v);
         if (func_001F4580(own, dst) == 0)
             return;
         func_002071F0(o, dst);
+    } else {
+        if ((FL_BC(l) & 0x10000) == 0)
+            return;
+        follow(o, l, dst);
     }
     func_00204B60(o, 0x1010002);
     FL_BC(o) |= 0x10000;
@@ -504,97 +364,116 @@ void func_002B1D00(u8 *o, u8 *l)
 /* Turns `o`'s unit toward direction `d` (x, z) by at most 4 degrees times its turn speed when
  * within 45 degrees; with flag 1 of +0xBC it also aims up or down (+0x240, within 30 degrees)
  * at `d` once nearly facing it, and keeps +0x54. */
-static void face_dir(u8 *o, const float *d)
+static inline void face_dir(u8 *o, float *d)
 {
-    u8 *u = UNIT(o);
-    float a = vu0_angle(d[0], d[2]);
-    float diff = a - F32(u, 0x54), ad, step;
+    float a = f_angle(d[0], d[2]);
+    float *rot = (float *)(UNIT(o) + 0x50);
+    float diff = a - rot[1], ad, step, p;
+    u8 *u;
 
-    WRAP_ANGLE(diff);
-    ad = absf(diff);
-    if (!(ad <= QUARTER_PI_F))
-        return;
-    step = DEG4_F * F32(UNIT(o), 0x24C);
-    if (!(ad <= step)) {
-        if (diff < 0.0f)
-            step = -step;
-        a = F32(u, 0x54) + step;
-        WRAP_ANGLE(a);
-    }
-    u = UNIT(o);
-    if (FL_BC(o) & 1) {
-        float p;
-
-        if (ad <= DEG4_F)
-            p = -vu0_angle(d[1], sqrtf(d[0] * d[0] + d[2] * d[2]));
-        else
-            p = 0.0f;
-        F32(u, 0x238) = a;
-        u[0x27C] &= ~1;
-        F32(u, 0x230) = 0.034906585f;       /* 2 degrees */
-        F32(u, 0x240) = p;
-        if (0.5235988f <= p)
-            p = 0.5235988f;
-        F32(u, 0x240) = p;
-        if (-0.5235988f <= p)
+    diff = WRAP_PI(diff);
+    ad = f_abs(diff);
+    if (ad <= QUARTER_PI_F) {
+        step = F32(UNIT(o), 0x24C) * DEG4_F;
+        if (!(ad <= step)) {
+            step = diff >= 0.0f ? step : -step;
+            a = rot[1] + step;
+        a = WRAP_PI(a);
+        }
+        u = UNIT(o);
+        if (FL_BC(o) & 1) {
+            p = ad <= DEG4_F ? -f_angle(d[1], v_distxz(d, VEC_ZERO)) : 0.0f;
+            F32(u, 0x238) = a;
+            BIT(u, 0x27C, 0) = 0;
+            F32(u, 0x230) = 0.034906585f;       /* 2 degrees */
             F32(u, 0x240) = p;
-        else
-            F32(u, 0x240) = -0.5235988f;
-    } else {
-        F32(u, 0x238) = a;
-        u[0x27C] &= ~1;
-        F32(u, 0x54) = a;
+            F32(u, 0x240) = p = 0.5235988f > p ? p : 0.5235988f;
+            F32(u, 0x240) = -0.5235988f > p ? -0.5235988f : p;
+        } else {
+            F32(u, 0x238) = a;
+            BIT(u, 0x27C, 0) = 0;
+            F32(u, 0x54) = a;
+        }
     }
 }
 
-/* The direction from `o` to its target, shifted sideways by `off` for a group member: the
- * shift is perpendicular to the direction, on the side of `o` away from its leader. */
-static void member_dir(u8 *o, float *d, float off)
+/* The point `tp` beside the target, `off` away sideways from the direction `d` of soldier `o`
+ * (at `own`) to it, on the side away from the leader; `d` becomes the direction to it. */
+static inline void beside(u8 *o, float *d, float *tp, float *own, float *w, float off)
 {
-    float own[4], tp[4], n[4], w[4], inv;
-    float *lp;
-    int i;
+    float *lp = pos_of(UNIT(leader_of(o)));
+    float zero;
 
-    for (i = 0; i < 4; i++) {
-        own[i] = POS(UNIT(o))[i];
-        tp[i] = POS(UNIT(TARGET(o)))[i];
-    }
-    for (i = 0; i < 4; i++)
-        d[i] = tp[i] - own[i];
-    if (off == 0.0f)
-        return;
-    cross3(n, d, (const float *)PS2_PTR(0x70000010));
-    inv = 1.0f / SW2E_NZ(sqrtf(dot3(n, n)));
-    n[0] *= inv;
-    n[1] *= inv;
-    n[2] *= inv;
-    n[3] = 0.0f;
-    lp = POS(UNIT(LEADER_OF(o)));
-    for (i = 0; i < 4; i++)
-        w[i] = own[i] - lp[i];
-    if (dot3(n, w) < 0.0f)
+    v4_sub(w, own, lp);
+    zero = 0.0f;
+    if (v_dot(d, w) < zero)
         off = off * -1.0f;
-    for (i = 0; i < 4; i++) {
-        tp[i] = tp[i] + n[i] * off;
-        d[i] = tp[i] - own[i];
-    }
+    v4_scale(d, d, off);
+    v4_add(tp, tp, d);
+    v4_sub(d, tp, own);
 }
 
 /* 0x002B20A0, 0x468 bytes. A group member (place +0x7F 1-6, in rows of 2 spaced 30) turns
  * toward a point beside the target. */
 void func_002B20A0(u8 *o)
 {
-    float d[4];
-    u8 k;
+    float own[4], tp[4], d[4], w[4], *from;
+    int k;
 
-    if (*(u32 *)(o + 8) == 0)
+    if (!has_target(o))
         return;
+    v4_copy(own, pos_of(UNIT(o)));
+    from = pos_of(UNIT(TARGET(o)));
+    v4_copy(tp, from);
+    v4_sub(d, tp, own);
     k = o[0x7F];
-    if (k != 0 && k < 7)
-        member_dir(o, d, (float)(((k + 1) >> 1) * 30));
-    else
-        member_dir(o, d, 0.0f);
+    if (0 < k && k < 7) {
+        v4_cross(d, d, VEC_UP);
+        v4_normal(d, d);
+        beside(o, d, tp, own, w, (k + 1) / 2 * 30);
+    }
     face_dir(o, d);
+}
+
+/* The angle from actor `u`'s heading to the point `tp`, seen from its position `own`. */
+static inline float angle_to(u8 *u, const float *tp, const float *own)
+{
+    float v[4], a, d;
+    const float *rot;
+
+    v4_sub(v, tp, own);
+    rot = (float *)(u + 0x50);
+    a = f_angle(v[0], v[2]);
+    d = a - rot[1];
+    if (!(d <= PI_F))
+        d -= TWO_PI_F;
+    else if (d < -PI_F)
+        d += TWO_PI_F;
+    return d;
+}
+
+/* Soldier `o` waits `t` 60ths of a second (+0x78, counted at 50 a second). */
+static inline void set_wait(u8 *o, u16 t)
+{
+    if (t == 0) {
+        *(u16 *)(o + 0x78) = 0;
+    } else {
+        int n;
+
+        t = t * 50 / 60;
+        n = t;
+        if (n <= 0)
+            n = 1;
+        *(u16 *)(o + 0x78) = n;
+    }
+}
+
+/* A chance of `n` in 100 (as 1 / 0). */
+static inline int chance_01(u32 n)
+{
+    if (RANDOM() % 100 < n)
+        return 1;
+    return 0;
 }
 
 /* 0x002B2510, 0x28C bytes. A leader's charge order by its kind's chance (byte 2 when its record
@@ -603,86 +482,82 @@ void func_002B20A0(u8 *o)
  * ordered. */
 int func_002B2510(u8 *o)
 {
-    u32 ch;
     float *own, *tp;
-    float diff;
+    const u8 *c;
     u8 *u;
+    u32 n;
 
     if ((FL_B8(o) & 0x180) == 0)
         return 0;
-    if ((int)(*(u32 *)(o + 0x68) - *(u32 *)PS2_PTR(0x005BA6A0)) / 0x2C == 0x22F)
-        ch = KIND_CHANCE(o, 2);
+    c = g_00441D40[o[0x7B]].n;
+    if ((*(int *)(o + 0x68) - g_005BA6A0[0]) / 0x2C == 0x22F)
+        n = c[2];
     else
-        ch = KIND_CHANCE(o, 3);
-    if (!(RANDOM() % 100 < ch))
+        n = c[3];
+    if (!chance_01(n))
         return 0;
-    if (*(u32 *)(o + 8) == 0)
+    if (!has_target(o))
         return 0;
     u = UNIT(o);
-    tp = POS(UNIT(TARGET(o)));
-    own = POS(u);
-    diff = vu0_angle(tp[0] - own[0], tp[2] - own[2]) - F32(u, 0x54);
-    if (!(diff <= PI_F))
-        diff -= TWO_PI_F;
-    else if (diff < -PI_F)
-        diff += TWO_PI_F;
-    if (!(absf(diff) <= QUARTER_PI_F))
+    own = pos_of(u);
+    tp = pos_of(UNIT(TARGET(o)));
+    if (!(f_abs(angle_to(u, tp, own)) <= QUARTER_PI_F))
         return 0;
     if (func_001F45E0(own, tp) == 0)
         return 0;
-    func_002A6A00(UNIT(o)[0x14E], (RANDOM() & 1) ? 0x14 : 0x15);
-    while (o != 0) {
+    u = UNIT(o);
+    func_002A6A00(u[0x14E], (RANDOM() & 1) ? 0x14 : 0x15);
+    for (; o != 0; o = PS2_LOADP(u8 *, (o + 4))) {
         FL_BC(o) |= 0x10000;
         func_00204CD0(o, 0x40000);
         func_00204D00(o, 1);
-        FL_BC(o) &= ~1u;
-        o = *(u32 *)(o + 4) != 0 ? PS2_LOADP(u8 *, (o + 4)) : 0;
+        FL_BC(o) &= ~1;
     }
     return 1;
 }
 
-/* 0x002B27F0, 0x1B8 bytes. The step after an attack: a group member close to its target
+/* 0x002B27F0, 0x1B8 bytes, matching. The step after an attack: a group member close to its target
  * (within 300) switches to flag 0x4000 and moves on (0x00206080); otherwise, unless flag 0x10000
  * was set (then cleared), the state is reset and by the leader's behaviour (+0x7C) it waits
  * (0x002B27A0) or tries a charge order first (0x002B2510). */
 void func_002B27F0(u8 *o)
 {
+    float v[4];
     u8 *l;
 
-    if ((FL_B8(o) & 0x180) != 0) {
+    if (FL_B8(o) & 0x180) {
         l = o;
     } else {
-        if (*(u32 *)(o + 8) != 0) {
-            float *tp = POS(UNIT(TARGET(o)));
-            float *own = POS(UNIT(o));
-            float dx = tp[0] - own[0], dy = tp[1] - own[1], dz = tp[2] - own[2];
+        if (has_target(o)) {
+            float *own; float *tp;
 
-            if (dx * dx + dy * dy + dz * dz <= 90000.0f) {
-                u32 t = FL_B8(o) & ~0x2000u;
-
-                FL_B8(o) = t;
-                FL_B8(o) = t | 0x4000;
+            own = pos_of(UNIT(o));
+            tp = pos_of(UNIT(TARGET(o)));
+            v4_sub(v, tp, own);
+            if (v_dist2(v, VEC_ZERO) <= 90000.0f) {
+                FL_B8(o) &= ~0x2000;
+                FL_B8(o) |= 0x4000;
                 func_00206080(o);
                 return;
             }
         }
-        l = LEADER_OF(o);
+        l = leader_of(o);
     }
     if (FL_BC(o) & 0x10000) {
-        FL_BC(o) &= ~0x10000u;
+        FL_BC(o) &= ~0x10000;
         return;
     }
     FL_BC(o) &= 0xFFF8003F;
     o[0x7D] = 0;
     switch (l[0x7C]) {
-    case 3:
-    case 2:
-        func_002B27A0(o);
-        break;
-    case 1:
     case 0:
+    case 1:
         if (func_002B2510(o) == 0)
             func_002B27A0(o);
+        break;
+    case 2:
+    case 3:
+        func_002B27A0(o);
         break;
     }
 }
@@ -691,65 +566,65 @@ void func_002B27F0(u8 *o)
  * spaced 40) turns toward a point beside the target. */
 void func_002B29B0(u8 *o)
 {
-    float d[4];
-    u8 k;
+    float own[4], tp[4], d[4], w[4], *from;
+    int k;
 
-    if (*(u32 *)(o + 8) == 0)
+    if (!has_target(o))
         return;
+    v4_copy(own, pos_of(UNIT(o)));
+    from = pos_of(UNIT(TARGET(o)));
+    v4_copy(tp, from);
+    v4_sub(d, tp, own);
     k = o[0x7F];
-    if ((k != 0 && k < 5) || (5 < k && k < 10))
-        member_dir(o, d, (float)(((k % 5 + 1) >> 1) * 40));
-    else
-        member_dir(o, d, 0.0f);
+    if ((0 < k && k <= 4) || (6 <= k && k < 10)) {
+        v4_cross(d, d, VEC_UP);
+        v4_normal(d, d);
+        beside(o, d, tp, own, w, (k % 5 + 1) / 2 * 40);
+    }
     face_dir(o, d);
 }
 
-/* 0x002B2E40, 0x360 bytes. A volley order (flag 0x200000): when set, it is cleared and the
+/* 0x002B2E40, 0x360 bytes, matching. A volley order (flag 0x200000): when set, it is cleared and the
  * shot started (0x40000, state 2; back row waits 100 frames); else a leader orders it by its
  * kind's chance (byte 5) at a reachable target within 45 degrees (with a shout), a member
  * follows a leader `l` that has it (front row waits 100 frames). 1 when done. */
 int func_002B2E40(u8 *o, u8 *l)
 {
-    if (FL_BC(o) & 0x200000) {
-        u32 t = FL_BC(o) & ~0x200000u;
+    if ((FL_BC(o) & 0x200000) == 0) {
+        if (FL_B8(o) & 0x180) {
+            float *own, *tp;
+            u8 *u;
 
-        FL_BC(o) = t;
-        FL_BC(o) = t | 0x10000;
+            const u8 *c = g_00441D40[o[0x7B]].n;
+
+            if (!chance_01(c[5]))
+                return 0;
+            if (!has_target(o))
+                return 0;
+            u = UNIT(o);
+            own = pos_of(u);
+            tp = pos_of(UNIT(TARGET(o)));
+            if (!(f_abs(angle_to(u, tp, own)) <= QUARTER_PI_F))
+                return 0;
+            if (func_001F45E0(own, tp) == 0)
+                return 0;
+            u = UNIT(o);
+            func_002A6A00(u[0x14E], (RANDOM() & 1) ? 0x14 : 0x15);
+        } else {
+            if ((FL_BC(l) & 0x200000) == 0)
+                return 0;
+        }
+        FL_BC(o) |= 0x200000;
+        if (o[0x7F] < 5)
+            set_wait(o, 120);
+    } else {
+        FL_BC(o) &= ~0x200000;
+        FL_BC(o) |= 0x10000;
         func_00204CD0(o, 0x40000);
         func_00204D00(o, 2);
         if (o[0x7F] >= 5)
-            *(short *)(o + 0x78) = 100;     /* timer of 120 frames at 50 per 60 */
-        FL_BC(o) &= ~1u;
-        return 1;
+            set_wait(o, 120);
+        FL_BC(o) &= ~1;
     }
-    if ((FL_B8(o) & 0x180) == 0) {
-        if ((FL_BC(l) & 0x200000) == 0)
-            return 0;
-    } else {
-        float *own, *tp;
-        float diff;
-        u8 *u;
-
-        if (!(RANDOM() % 100 < (u32)KIND_CHANCE(o, 5)))
-            return 0;
-        if (*(u32 *)(o + 8) == 0)
-            return 0;
-        u = UNIT(o);
-        tp = POS(UNIT(TARGET(o)));
-        own = POS(u);
-        diff = vu0_angle(tp[0] - own[0], tp[2] - own[2]) - F32(u, 0x54);
-        if (!(diff <= PI_F))
-            diff -= TWO_PI_F;
-        else if (diff < -PI_F)
-            diff += TWO_PI_F;
-        if (!(absf(diff) <= QUARTER_PI_F))
-            return 0;
-        if (func_001F45E0(own, tp) == 0)
-            return 0;
-        func_002A6A00(UNIT(o)[0x14E], (RANDOM() & 1) ? 0x14 : 0x15);
-    }
-    FL_BC(o) |= 0x200000;
-    if (o[0x7F] < 5)
-        *(short *)(o + 0x78) = 100;         /* timer of 120 frames at 50 per 60 */
     return 1;
 }

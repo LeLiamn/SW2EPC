@@ -21,6 +21,8 @@ void func_001A85D0(int x, int y, int z, int a, int b, int c, int layer, float v,
 #endif
 #define SW2E_FILE_STATUS_PAGES_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -748,23 +750,20 @@ void func_002B9CC0(int page)
     func_00376100(first, second, -1);
 }
 
-/* 0x002B9F40, 0x0A8 bytes. Quaternion product out = a * b (x, y, z, w):
+/* 0x002B9F40, 0x0A8 bytes, matching. Quaternion product out = a * b (x, y, z, w):
  * out.xyz = a.xyz * b.w + b.xyz * a.w + a.xyz x b.xyz, out.w = a.w * b.w - a.xyz . b.xyz.
  * `out` may be `a` or `b`. */
 void func_002B9F40(float *out, const float *a, const float *b)
 {
-    float r[4];
-    float dot;
+    float p[4], q[4], r[4], w;
 
-    dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    r[0] = b[0] * a[3] + a[0] * b[3] + (a[1] * b[2] - b[1] * a[2]);
-    r[1] = b[1] * a[3] + a[1] * b[3] + (a[2] * b[0] - b[2] * a[0]);
-    r[2] = b[2] * a[3] + a[2] * b[3] + (a[0] * b[1] - b[0] * a[1]);
-    r[3] = a[3] * b[3] - dot;
-    out[0] = r[0];
-    out[1] = r[1];
-    out[2] = r[2];
-    out[3] = r[3];
+    v3_scale(p, b, a[3]);
+    v3_scale(q, a, b[3]);
+    v4_cross(r, a, b);
+    w = a[3] * b[3] - v_dot(a, b);
+    v4_add(out, p, q);
+    v4_add(out, out, r);
+    out[3] = w;
 }
 
 /* 0x002B9FF0, 0x148 bytes. The rotation matrix (4 x 4 floats, row-major, rest identity) of unit

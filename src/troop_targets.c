@@ -14,6 +14,15 @@
 
 #define SW2E_FILE_TROOP_TARGETS_C
 #ifndef SW2E_PC
+/* the originals (and their callers) take the float last */
+#define SW2E_OWN_PROTO_func_0027BB70
+#define SW2E_OWN_PROTO_func_0027C690
+#define SW2E_OWN_PROTO_func_0027CD70
+#define SW2E_OWN_PROTO_func_0027D340
+#define func_0027BB70(lim, s, cmd) func_0027BB70(s, cmd, lim)
+#define func_0027C690(lim, s, cmd) func_0027C690(s, cmd, lim)
+#define func_0027CD70(lim, s, cmd) func_0027CD70(s, cmd, lim)
+#define func_0027D340(lim, s, cmd) func_0027D340(s, cmd, lim)
 /* the original callers here pass the texture word as 64 bits */
 #define SW2E_OWN_PROTO_func_002CC560
 void func_002CC560(unsigned char *, unsigned long long, int, int, int, int, int, int, int, int, int, int, int, int, int);
@@ -27,6 +36,8 @@ void func_002C5160(char *, int, int, int, int, int, float);
 #define CALL_002C5160(s, t, x, y, w, h, a, b) func_002C5160(s, t, x, y, w, h, a, b)
 #endif
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -34,11 +45,18 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 
 float sqrtf(float x);
+
+extern u8 g_00693970[];                                /* the game state (battle officers at +0x100C0) */
+extern u8 g_006A3A30[];                                /* the battle officers */
 int func_001204B0(char *buf, const char *fmt, ...);   /* sprintf */
 void func_00120928(char *to, const char *from);       /* strcpy */
 void func_002D37C0(int x, int y, int z, int w, int h, int r, int g, int layer, int id, int extra);
 
+#ifndef SW2E_PC
+int func_0027D960(u8 layer, u8 *a, u8 *b, int (*fn)(u8 *u, u8 *ctx), u8 *ctx);   /* (not masked) */
+#else
 int func_0027D960(int layer, u8 *a, u8 *b, int (*fn)(u8 *u, u8 *ctx), u8 *ctx);
+#endif
 int func_0027E030(u8 *u, u8 *ctx);
 void func_002861D0(unsigned long long tex, u8 *bank, int x, int y, int layer, int kind);
 void func_00286230(u8 *bank, int x, int y, int layer, u8 v);
@@ -49,7 +67,7 @@ void func_00286230(u8 *bank, int x, int y, int layer, u8 v);
 #define F(p, o) (*(float *)((p) + (o)))
 #define FLAGS(s) (*(u32 *)((s) + 0xB8))
 #define ORDERS(s) (*(u32 *)((s) + 0xBC))
-#define REC(i) ((u8 *)PS2_PTR(0x006A3A30 + (i) * 0xC0))  /* battle officer i (0, 1: the commanders) */
+#define REC(i) (g_00693970 + (i) * 0xC0 + 0x100C0)       /* battle officer i (0, 1: the commanders) */
 #define NEAR_LIMIT (*(float *)PS2_PTR(0x70000170))       /* (scratchpad) a squared distance */
 
 /* The font state (0x0056CCA4): four corner colours, then the size at 0x0056CCC0. */
@@ -81,131 +99,98 @@ extern u8 g_0056CCA4[];
 #define TEXT(i) ((char *)PS2_PTR(((u32 *)PS2_PTR(0x0043C120))[i]))
 
 /* Soldier `s` targets record `t` (bit 1 of its orders cleared when the target changes). */
-static void set_target(u8 *s, u8 *t)
+static inline void set_target(u8 *s, u8 *t)
 {
-    if (*(u32 *)(s + 8) != PS2_ADDR(t))
+    if (P(s, 8) != t)
         ORDERS(s) &= ~2;
     *(u32 *)(s + 8) = PS2_ADDR(t);
 }
 
 /* Sets soldier `s`'s order (its order bits 6-18 cleared). */
-static void set_order(u8 *s, int o)
+static inline void set_order(u8 *s, int o)
 {
     ORDERS(s) &= 0xFFF8003F;
     s[0x7D] = o;
 }
 
 /* Soldier `s` waits `frames` (60 Hz) frames, stored as 50 Hz frames (at least 1). */
-static void set_wait(u8 *s, u32 frames)
+static inline void set_wait(u8 *s, u16 frames)
 {
-    u32 w;
-
-    frames &= 0xFFFF;
     if (frames == 0) {
         *(u16 *)(s + 0x78) = 0;
-        return;
+    } else {
+        int n = (u16)((int)(frames * 50) / 60);
+
+        if (n <= 0)
+            n = 1;
+        *(u16 *)(s + 0x78) = n;
     }
-    w = (u32)((int)(frames * 50) / 60) & 0xFFFF;
-    if (w == 0)
-        w = 1;
-    *(u16 *)(s + 0x78) = w;
 }
 
-/* Copies the 16-byte position of record `r`'s actor. */
-static void actor_pos(float *out, u8 *r)
+/* The position of record `r`'s actor. */
+#define ACTOR_POS(r) (P(r, 0x14) + 0x40)
+
+/* The province cell (5000 units a side) of the place `xz` (x, z). */
+static inline void area_cell(u8 *cell, const float *xz)
 {
-    float *p = (float *)(P(r, 0x14) + 0x40);
-
-    out[0] = p[0];
-    out[1] = p[1];
-    out[2] = p[2];
-    out[3] = p[3];
-}
-
-/* The province cell (x, z bytes, 5000 units each) of position `pos`. */
-static void cell_of(u8 *cell, float *pos)
-{
-    float xz[2];
-
-    func_00191200(xz, pos);
     cell[0] = (int)xz[0] / 5000;
     cell[1] = (int)xz[1] / 5000;
 }
 
-/* Squared flat (x, z) distance between the points `a` and `b`. */
-static float hdist2(const float *a, const float *b)
-{
-    float x = a[0] - b[0], z = a[2] - b[2];
-
-    return x * x + z * z;
-}
-
-/* Squared distance between the points `a` and `b`. */
-static float dist2(const float *a, const float *b)
-{
-    float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
-
-    return x * x + y * y + z * z;
-}
-
 /* Whether record `r` is a live enemy officer for side `side` (alive, not leaving, other side,
  * group without flag 2). */
-static int is_foe(u8 *r, u32 side)
-{
-    u8 *g;
+#define IS_FOE(r, side)                                                     \
+    ((FLAGS(r) & 1) != 0 && (FLAGS(r) & 2) == 0 && (side) != P(r, 0x10)[0x79] \
+     && (*(u32 *)(P(r, 0x10) + 0x84) & 2) == 0)
 
-    if ((FLAGS(r) & 1) == 0 || (FLAGS(r) & 2) != 0)
-        return 0;
-    g = P(r, 0x10);
-    if (side == g[0x79])
-        return 0;
-    return (*(u32 *)(g + 0x84) & 2) == 0;
+/* Whether the pointer `p` is set. */
+static inline u32 is_set(u8 *p)
+{
+    return p != 0;
 }
 
-/* Whether position `pos` is reachable from province cell `home` (func_00190610 says 0 there and
- * the route between the cells is shorter than 4). */
-static int reachable(u16 *home, float *pos)
+/* The number of soldier `s`'s side's commander (0 or 1). */
+static inline int commander_of(u8 *s)
 {
-    u16 cell;
-
-    if (func_00190610(pos, 2) != 0)
+    if ((FLAGS(s) & 0x20) != 0)
         return 0;
-    cell_of((u8 *)&cell, pos);
-    return (func_0018F6F0(home, &cell, 0) & 0xFFFF) < 4;
+    return 1;
 }
 
-/* Soldier `s` targets `best`, or `second` when `best` (flag 0x200) is busy with its own target
- * (flags 0xC). */
-static void pick_best_or_second(u8 *s, u8 *best, u8 *second)
-{
-    u8 *t = best;
-
-    if (second != 0 && (FLAGS(best) & 0x200) != 0 && *(u32 *)(best + 8) != 0
-        && (FLAGS(P(best, 8)) & 0xC) != 0)
-        t = second;
-    set_target(s, t);
-}
-
-/* 0x0027BB70, 0x2F4 bytes. Soldier `s` picks the nearest enemy officer (within squared flat
+/* 0x0027BB70, 0x2F4 bytes, matching. Soldier `s` picks the nearest enemy officer (within squared flat
  * distance `lim` of the record `cmd`, reachable from cmd's cell), or the second nearest when the
  * nearest is busy. 1 when one was found. */
 int func_0027BB70(float lim, u8 *s, u8 *cmd)
 {
-    u32 side = P(s, 0x10)[0x79];
-    float home_pos[4], pos[4], d, t, best = lim, second = lim;
-    u8 *r, *b = 0, *n = 0, *c;
-    u16 home;
+    u8 home[4];
+    u8 cell[4];
+    float xz[2];
+    float home_pos[4];
+    float pos[4];
     u32 i;
+    float d, t, best = lim, second;
+    u8 *r, *b, *n, *c;
+    u8 *from;
+    u32 side = P(s, 0x10)[0x79];
 
-    actor_pos(home_pos, cmd);
-    cell_of((u8 *)&home, home_pos);
-    for (i = 0, r = REC(4); i < 0x76; i++, r += 0xC0) {
-        if (!is_foe(r, side))
+    from = ACTOR_POS(cmd);
+    v4_copy(home_pos, from);
+    func_00191200(xz, home_pos);
+    area_cell(home, xz);
+    n = 0;
+    b = 0;
+    second = best;
+    for (r = g_006A3A30 + 4 * 0xC0, i = 0; i < 0x76; i++, r += 0xC0) {
+        if (!IS_FOE(r, side))
             continue;
-        actor_pos(pos, r);
-        if (!reachable(&home, pos))
+        v4_copy(pos, ACTOR_POS(r));
+        if (func_00190610(pos, 2) != 0)
             continue;
-        d = hdist2(home_pos, pos);
+        func_00191200(xz, pos);
+        area_cell(cell, xz);
+        if ((int)(u16)func_0018F6F0((u16 *)home, (u16 *)cell, 0) >= 4)
+            continue;
+        d = v_distxz2(pos, home_pos);
         c = r;
         if (d < best) {
             t = best;
@@ -219,27 +204,27 @@ int func_0027BB70(float lim, u8 *s, u8 *cmd)
             n = c;
         }
     }
-    if (b == 0)
-        return 0;
-    pick_best_or_second(s, b, n);
-    return 1;
+    if (b != 0) {
+        if (n == 0 || (FLAGS(b) & 0x200) == 0 || !is_set(P(b, 8)) || (FLAGS(P(b, 8)) & 0xC) == 0)
+            set_target(s, b);
+        else
+            set_target(s, n);
+        return 1;
+    }
+    return 0;
 }
 
-/* 0x0027C030, 0x198 bytes. Soldier `s` closes in on its target: within 300 units it takes order
+/* 0x0027C030, 0x198 bytes, matching. Soldier `s` closes in on its target: within 300 units it takes order
  * 2 and waits 60-89 frames, else it moves toward it for 40-79 frames (func_00238AE0). */
 void func_0027C030(u8 *s)
 {
-    float a[4], b[4];
-
-    actor_pos(a, s);
-    actor_pos(b, P(s, 8));
-    if (dist2(b, a) <= 90000.0f) {
+    if (v_dist2(ACTOR_POS(s), ACTOR_POS(P(s, 8))) <= 90000.0f) {
         set_order(s, 2);
         func_00204C50(s);
         ORDERS(s) |= 0x10000;
         set_wait(s, RANDOM() % 30 + 60);
     } else {
-        func_00238AE0(s, RANDOM() % 40 + 40);
+        func_00238AE0(s, (u16)(RANDOM() % 40 + 40));
     }
 }
 
@@ -248,128 +233,163 @@ void func_0027C030(u8 *s)
  * commander) and waits 180-239 frames. */
 void func_0027C210(u8 *s, int item)
 {
+    float d[4];
     u8 *a;
-    float d[4], here[4], there[4], len;
 
     set_order(s, 2);
     if (item != 0 && func_0027BE70(s) != 0)
         func_00204CD0(s, 0x1000000);
     func_00204D00(s, 1);
-    if (*(u32 *)(s + 8) != 0)
-        a = P(P(s, 8), 0x14);
-    else
-        a = P(REC((FLAGS(s) & 0x20) == 0), 0x14);
-    actor_pos(here, s);
-    there[0] = F(a, 0x40);
-    there[1] = F(a, 0x44);
-    there[2] = F(a, 0x48);
-    there[3] = F(a, 0x4C);
-    d[0] = here[0] - there[0];
-    d[1] = here[1] - there[1];
-    d[2] = here[2] - there[2];
-    len = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
-    d[0] *= len;
-    d[1] *= len;
-    d[2] *= len;
-    d[3] = 0.0f;
+    a = P(s, 8);
+    if (is_set(a)) {
+        a = P(a, 0x14);
+    } else {
+        a = P(REC(commander_of(s)), 0x14);
+    }
+    v4_sub(d, ACTOR_POS(s), a + 0x40);
+    v4_normal(d, d);
+    d[1] = 0.0f;
     func_00204CB0(s, d);
     ORDERS(s) |= 0x10000;
     set_wait(s, RANDOM() % 60 + 180);
 }
 
-/* 0x0027C690, 0x274 bytes. Soldier `s` picks the weakest (lowest life, below 1000) enemy officer
+/* 0x0027C690, 0x274 bytes, matching. Soldier `s` picks the weakest (lowest life, below 1000) enemy officer
  * within squared flat distance `lim` of the record `cmd` and reachable from its cell. 1 when one
  * was found. */
 int func_0027C690(float lim, u8 *s, u8 *cmd)
 {
-    u32 side = P(s, 0x10)[0x79];
-    float home_pos[4], pos[4];
-    u8 *r, *b = 0;
-    short life = 1000;
-    u16 home;
+    u8 home[4];
+    u8 cell[4];
+    float xz[2];
+    float home_pos[4];
+    float pos[4];
     u32 i;
+    u8 *r, *b;
+    int life;
+    u8 *from;
+    u32 side = P(s, 0x10)[0x79];
 
-    actor_pos(home_pos, cmd);
-    cell_of((u8 *)&home, home_pos);
-    for (i = 0, r = REC(4); i < 0x76; i++, r += 0xC0) {
-        if (!is_foe(r, side))
+    from = ACTOR_POS(cmd);
+    v4_copy(home_pos, from);
+    func_00191200(xz, home_pos);
+    area_cell(home, xz);
+    b = 0;
+    life = 1000;
+    for (r = g_006A3A30 + 4 * 0xC0, i = 0; i < 0x76; i++, r += 0xC0) {
+        if (!IS_FOE(r, side))
             continue;
-        actor_pos(pos, r);
-        if (!(hdist2(home_pos, pos) <= lim))
+        v4_copy(pos, ACTOR_POS(r));
+        if (!(v_distxz2(pos, home_pos) <= lim))
             continue;
-        if (!reachable(&home, pos))
+        if (func_00190610(pos, 2) != 0)
+            continue;
+        func_00191200(xz, pos);
+        area_cell(cell, xz);
+        if ((int)(u16)func_0018F6F0((u16 *)home, (u16 *)cell, 0) >= 4)
             continue;
         if (*(short *)(r + 0x82) < life) {
-            b = r;
             life = *(short *)(r + 0x82);
+            b = r;
         }
     }
-    if (b == 0)
-        return 0;
-    set_target(s, b);
-    return 1;
+    if (b != 0) {
+        set_target(s, b);
+        return 1;
+    }
+    return 0;
 }
 
-/* 0x0027CD70, 0x2D4 bytes. Soldier `s` picks the enemy officer nearest to itself among those
+/* 0x0027CD70, 0x2D4 bytes, matching. Soldier `s` picks the enemy officer nearest to itself among those
  * within squared flat distance `lim` of the record `cmd` and reachable from its cell. 1 when one
  * was found. */
 int func_0027CD70(float lim, u8 *s, u8 *cmd)
 {
-    u32 side = P(s, 0x10)[0x79];
-    float self_pos[4], home_pos[4], pos[4], d, best;
-    u8 *r, *b = 0;
-    u16 home;
+    u8 home[4];
+    u8 cell[4];
+    float xz[2];
+    float self_pos[4];
+    float home_pos[4];
+    float pos[4];
     u32 i;
+    float d, best;
+    u8 *r, *b;
+    u8 *from;
+    u32 side = P(s, 0x10)[0x79];
 
-    actor_pos(self_pos, s);
-    actor_pos(home_pos, cmd);
-    cell_of((u8 *)&home, home_pos);
+    from = ACTOR_POS(s);
+    v4_copy(self_pos, from);
+    from = ACTOR_POS(cmd);
+    v4_copy(home_pos, from);
+    func_00191200(xz, home_pos);
+    area_cell(home, xz);
+    b = 0;
     best = NEAR_LIMIT;
-    for (i = 0, r = REC(4); i < 0x76; i++, r += 0xC0) {
-        if (!is_foe(r, side))
+    for (r = g_006A3A30 + 4 * 0xC0, i = 0; i < 0x76; i++, r += 0xC0) {
+        if (!IS_FOE(r, side))
             continue;
-        actor_pos(pos, r);
-        if (!(hdist2(home_pos, pos) <= lim))
+        v4_copy(pos, ACTOR_POS(r));
+        if (!(v_distxz2(pos, home_pos) <= lim))
             continue;
-        if (!reachable(&home, pos))
+        if (func_00190610(pos, 2) != 0)
             continue;
-        d = hdist2(self_pos, pos);
+        func_00191200(xz, pos);
+        area_cell(cell, xz);
+        if ((int)(u16)func_0018F6F0((u16 *)home, (u16 *)cell, 0) >= 4)
+            continue;
+        d = v_distxz2(pos, self_pos);
         if (d < best) {
             best = d;
             b = r;
         }
     }
-    if (b == 0)
-        return 0;
-    set_target(s, b);
-    return 1;
+    if (b != 0) {
+        set_target(s, b);
+        return 1;
+    }
+    return 0;
 }
 
-/* 0x0027D340, 0x368 bytes. Soldier `s` picks the enemy officer nearest to itself (or the second
+/* 0x0027D340, 0x368 bytes, matching. Soldier `s` picks the enemy officer nearest to itself (or the second
  * nearest when the nearest is busy) among those within squared flat distance `lim` of the record
  * `cmd` and reachable from its cell. 1 when one was found. */
 int func_0027D340(float lim, u8 *s, u8 *cmd)
 {
-    u32 side = P(s, 0x10)[0x79];
-    float self_pos[4], home_pos[4], pos[4], d, t, best, second;
-    u8 *r, *b = 0, *n = 0, *c;
-    u16 home;
+    u8 home[4];
+    u8 cell[4];
+    float xz[2];
+    float self_pos[4];
+    float home_pos[4];
+    float pos[4];
     u32 i;
+    float d, t, best, second;
+    u8 *r, *b, *n, *c;
+    u8 *from;
+    u32 side = P(s, 0x10)[0x79];
 
-    actor_pos(self_pos, s);
-    actor_pos(home_pos, cmd);
-    cell_of((u8 *)&home, home_pos);
-    best = NEAR_LIMIT;
+    from = ACTOR_POS(s);
+    v4_copy(self_pos, from);
+    from = ACTOR_POS(cmd);
+    v4_copy(home_pos, from);
+    func_00191200(xz, home_pos);
+    area_cell(home, xz);
+    n = 0;
+    b = 0;
     second = NEAR_LIMIT;
-    for (i = 0, r = REC(4); i < 0x76; i++, r += 0xC0) {
-        if (!is_foe(r, side))
+    best = second;
+    for (r = g_006A3A30 + 4 * 0xC0, i = 0; i < 0x76; i++, r += 0xC0) {
+        if (!IS_FOE(r, side))
             continue;
-        actor_pos(pos, r);
-        if (!(hdist2(home_pos, pos) <= lim))
+        v4_copy(pos, ACTOR_POS(r));
+        if (!(v_distxz2(pos, home_pos) <= lim))
             continue;
-        if (!reachable(&home, pos))
+        if (func_00190610(pos, 2) != 0)
             continue;
-        d = hdist2(self_pos, pos);
+        func_00191200(xz, pos);
+        area_cell(cell, xz);
+        if ((int)(u16)func_0018F6F0((u16 *)home, (u16 *)cell, 0) >= 4)
+            continue;
+        d = v_distxz2(pos, self_pos);
         c = r;
         if (d < best) {
             t = best;
@@ -383,74 +403,78 @@ int func_0027D340(float lim, u8 *s, u8 *cmd)
             n = c;
         }
     }
-    if (b == 0)
-        return 0;
-    pick_best_or_second(s, b, n);
-    return 1;
+    if (b != 0) {
+        if (n == 0 || (FLAGS(b) & 0x200) == 0 || !is_set(P(b, 8)) || (FLAGS(P(b, 8)) & 0xC) == 0)
+            set_target(s, b);
+        else
+            set_target(s, n);
+        return 1;
+    }
+    return 0;
 }
 
 /* The context func_0027DF90 hands to func_0027E030 (16-aligned on the stack). */
 typedef struct {
     float normal[4];     /* the border direction crossed with up */
-    float *pos;          /* out: the gate position */
-    float *dir;          /* out: the border direction (x, 0, z, 0) */
+    float *pos;           /* out: the gate position */
+    float *dir;           /* out: the border direction (x, 0, z, 0) */
     float best;          /* the best distance along dir so far */
     int found;
 } GateCtx;
 
-/* 0x0027DF90, 0x94 bytes. The gate between province cells `a` and `b` on layer `layer`: `dir`
+/* 0x0027DF90, 0x94 bytes, matching. The gate between province cells `a` and `b` on layer `layer`: `dir`
  * becomes the direction from a to b, and func_0027E030 runs on the stage units along that border
  * to fill `pos`. */
 void func_0027DF90(u8 layer, u16 *a, u16 *b, float *pos, float *dir)
 {
-    const float *up = (const float *)PS2_PTR(0x70000010);   /* (scratchpad) the up vector */
-    u8 *ca = (u8 *)a, *cb = (u8 *)b;
     GateCtx ctx;
+    u8 *ca = (u8 *)a, *cb = (u8 *)b;
 
-    dir[0] = (float)(int)(cb[0] - ca[0]);
+    dir[0] = (float)(cb[0] - ca[0]);
     dir[1] = 0.0f;
-    dir[2] = (float)(int)(cb[1] - ca[1]);
+    dir[2] = (float)(cb[1] - ca[1]);
     dir[3] = 0.0f;
-    ctx.normal[0] = dir[1] * up[2] - up[1] * dir[2];
-    ctx.normal[1] = dir[2] * up[0] - up[2] * dir[0];
-    ctx.normal[2] = dir[0] * up[1] - up[0] * dir[1];
-    ctx.normal[3] = 0.0f;
+    v4_cross(ctx.normal, dir, PS2_PTR(0x70000010));     /* (scratchpad) the up vector */
     ctx.pos = pos;
     ctx.dir = dir;
     ctx.found = 0;
     func_0027D960(layer, ca, cb, func_0027E030, (u8 *)&ctx);
 }
 
-/* 0x0027E030, 0x1E4 bytes. For stage unit `u` on a border (func_0027DF90's context `ctx`): the
+/* 0x0027E030, 0x1E4 bytes, matching. For stage unit `u` on a border (func_0027DF90's context `ctx`): the
  * segment between the two points of its object kind (func_001FF140, +0x10 and +0x20) in the
  * unit's matrix; the nearest such segment along the border direction gives the gate position
  * (its middle, pushed along the normal, raised by half its height). Always 1 (keep going). */
 int func_0027E030(u8 *u, u8 *ctx)
 {
     GateCtx *g = (GateCtx *)ctx;
-    float *m = (float *)u;
+    float q[4];
+    float p[4];
+    float e[4];
+    float foot[4];
+    float v[4];
+    float t;
+    float lim;
     u8 *kind = func_001FF140(*(u16 *)(u + 0x54));
-    float *v0 = (float *)(kind + 0x10), *v1 = (float *)(kind + 0x20);
-    float p[4], q[4], e[4], t, h;
-    int i;
 
-    for (i = 0; i < 4; i++) {
-        p[i] = m[i] * v0[0] + m[4 + i] * v0[1] + m[8 + i] * v0[2] + m[12 + i] * v0[3];
-        q[i] = m[i] * v1[0] + m[4 + i] * v1[1] + m[8 + i] * v1[2] + m[12 + i] * v1[3];
+    m4_apply(p, u, kind + 0x10);
+    m4_apply(q, u, kind + 0x20);
+    v4_sub(e, q, p);
+    lim = 0.0f;
+    t = v_dot(g->dir, e);
+    if (!(t <= lim)) {
+        v4_copy(foot, p);
+    } else {
+        v4_scale(v, g->dir, t);
+        v4_add(foot, p, v);
     }
-    for (i = 0; i < 4; i++)
-        e[i] = q[i] - p[i];
-    t = g->dir[0] * e[0] + g->dir[1] * e[1] + g->dir[2] * e[2];
-    if (t <= 0.0f) {
-        for (i = 0; i < 4; i++)
-            p[i] += g->dir[i] * t;
-    }
-    t = g->dir[0] * p[0] + g->dir[1] * p[1] + g->dir[2] * p[2];
-    if (g->found == 0 || t < g->best) {
+    t = v_dot(g->dir, foot);
+    if (g->found == 0 || !(g->best <= t)) {
         g->best = t;
-        h = (g->normal[0] * e[0] + g->normal[1] * e[1] + g->normal[2] * e[2]) * 0.5f;
-        for (i = 0; i < 4; i++)
-            g->pos[i] = p[i] + g->normal[i] * h;
+        lim = 0.0f;
+        t = 0.5f * v_dot(g->normal, e);
+        v4_scale(v, g->normal, t);
+        v4_add(g->pos, foot, v);
         g->pos[1] = 0.0f + g->pos[1] + 0.5f * e[1];
         g->found = 1;
     }

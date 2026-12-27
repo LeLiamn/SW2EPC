@@ -12,6 +12,7 @@
 
 #define SW2E_FILE_TEXT_WINDOW_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #ifndef SW2E_PC
 /* The original callers set the floats up in the callee's real order (same registers). */
 #define SW2E_OWN_PROTO_func_001AB1D0
@@ -729,24 +730,104 @@ void func_001AFC50(int k)
     func_001AFC70(k, 0);
 }
 
-/* 0x001AFC70, 0x1A4 bytes. Opens window `k` in mode `mode` (window 3 also starts its sound and
+/* The switches of a mini-map (bits from the lowest). */
+typedef struct {
+    u8 large : 1;
+    u8 b1 : 1;
+    u8 hidden : 1;
+    u8 framed : 1;                       /* only its middle is drawn */
+    u8 b4 : 4;
+} MapBits;
+
+/* A player's mini-map (0x290 bytes, the fields used here). */
+typedef struct {
+    u8 pad_0[0x240];
+    float zoom;                          /* +0x240 */
+    float step;                          /* +0x244, pixels per unit */
+    float pad_248[2];
+    float x, y;                          /* +0x250, on screen */
+    float cx, cz;                        /* +0x258, its middle on the map */
+    u8 pad_260[0x23];
+    MapBits flags;                       /* +0x283 */
+    u8 pad_284[0xC];
+} MiniMap;
+#define MAPS ((MiniMap *)g_0073DA20)
+extern u8 g_0073DA20[];
+
+/* The extra record of window `k` (2: 0x00693390, 3 / 4: the portrait objects); none for the
+ * others. */
+static inline u8 *win_extra(int k)
+{
+    u8 *p = 0;
+
+    switch (k) {
+    case 3:
+        p = g_00692AC0[0];
+        break;
+    case 2:
+        p = g_00693390;
+        break;
+    case 4:
+        p = g_00692DC0[0];
+        break;
+    }
+    return p;
+}
+
+/* The larger of `x` and `lo` (the operands in the original's order). */
+#ifndef SW2E_PC
+static inline float f_at_least(float x, float lo)
+{
+    float r;
+
+    asm {
+        max.s r, lo, x
+    }
+    return r;
+}
+#else
+#define f_at_least(x, lo) f_max(lo, x)
+#endif
+
+/* Where window 3 goes under player `p`'s mini-map (both windows on one side of the screen). */
+static inline void under_map(int p, int *x, int *y)
+{
+    MiniMap *m = &MAPS[p];
+
+    if (y != 0) {
+        if (((MapBits *)&g_0073DCA3[p * 0x290])->framed)
+            *y = 0xAC;
+        else
+            *y = (int)(52.0f + f_at_least(m->pad_248[1], 100.0f));
+    }
+}
+
+/* 0x001AFC70, 0x1A4 bytes, matching. Opens window `k` in mode `mode` (window 3 also starts its sound and
  * its height from the player's record). */
 void func_001AFC70(int k, u32 mode)
 {
     TextWindow *w = &TWIN[k];
 
-    if (k == 4) {
-        g_00693956 = 10;
-    } else if (k == 3) {
-        func_0023AD10(0xC, 0, 0, 0x3FFF, 0x1000);
-        g_0069382E = 0;
-        if ((*g_00693968) != 1)
-            g_00693710 = (g_0073DCA3[0] & 8) ? 0xAC
-                                             : (int)((g_0073DC6C > 100.0f ? g_0073DC6C : 100.0f) + 52.0f);   /* max.s in the original */
-    } else if (k == 2) {
-        g_00693706 = g_00693390[1] == 0 ? 10 : 0x14;
-    } else if (k == 1 || k == 0) {
+    switch (k) {
+    case 0:
+    case 1:
         w->b[2] = 1;
+        break;
+    case 2:
+        if (win_extra(k)[1] == 0)
+            w->b[2] = 10;
+        else
+            w->b[2] = 0x14;
+        break;
+    case 3:
+        func_0023AD10(0xC, 0, 0, 0x3FFF, 0x1000);
+        w->b[2] = 0;
+        if (((TextWindowBlock *)g_0068F3E0)->before[0x4588] != 1)
+            under_map(0, 0, &w->y);
+        break;
+    case 4:
+        w->b[2] = 10;
+        break;
     }
     w->state = 1;
     w->b[7] = mode;
@@ -795,26 +876,6 @@ extern int g_0056CCBC;                   /* (font state) the depth */
 extern int g_0056CCBC[];
 #define g_0056CCBC (g_0056CCBC[0])
 #endif
-
-/* The extra record of window `k` (2: 0x00693390, 3 / 4: the portrait objects); none for the
- * others. */
-static inline u8 *win_extra(int k)
-{
-    u8 *p = 0;
-
-    switch (k) {
-    case 3:
-        p = g_00692AC0[0];
-        break;
-    case 2:
-        p = g_00693390;
-        break;
-    case 4:
-        p = g_00692DC0[0];
-        break;
-    }
-    return p;
-}
 
 /* 0x001AFEC0, 0xF0 bytes, matching. Shows window `k` again (state 2). */
 void func_001AFEC0(int k)
@@ -1204,42 +1265,108 @@ void func_001B0B50(Glyph *g)
     DRAW_GLYPH(LINE_AS_IS)
 }
 
-/* A float point as a GS one, in half lines (with 1:1 drawing) or full ones. */
-static inline u64 win_xyz(float x, float y, float z)
-{
-    float fy = g_0045D1C8 == 1 ? y * 1.1666666f * 0.5f + 1936.0f : y * 1.1666666f + 1824.0f;
-    int ix = (int)((x + 1792.0f) * 16.0f), iy = (int)(fy * 16.0f), iz = (int)((65534.0f - z) * 16.0f);
+/* A screen point (on 480 lines). */
+typedef struct {
+    float x, y, z, w;
+} WinPoint;
 
-    return (u64)(long long)(iz >> 4) << 32 | (u64)(long long)ix | (u64)(long long)iy << 16;
+/* The GS point of `at` (448 half lines / 448 full lines). */
+#define WIN_XYZ_OF(at, offset)                                          \
+    int i[4];                                                           \
+    WinPoint v;                                                         \
+                                                                        \
+    v4_copy(&v, &at);                                                   \
+    v.x += 1792.0f;                                                     \
+    v.y += offset;                                                      \
+    v.z = 65534.0f - v.z;                                               \
+    v4_ftoi4(i, &v);                                                    \
+    i[2] >>= 4;                                                         \
+    return (u64)(long long)i[0] | (u64)(long long)i[1] << 16 | (u64)(long long)i[2] << 32;
+
+static inline u64 win_xyz_half(const WinPoint *at)
+{
+    WIN_XYZ_OF((*at), 1936.0f)
 }
 
-/* 0x001B0EC0, 0x16D8 bytes. Draws glyph `g` of a window (`g->pad` points at the window's number)
+static inline u64 win_xyz_full(const WinPoint *at)
+{
+    WIN_XYZ_OF((*at), 1824.0f)
+}
+
+/* A line of 480 among the 448 drawn. */
+static inline float to_448(float y)
+{
+    return 1.1666666f * y;
+}
+
+/* The GS point of `at`, in half lines (with 1:1 drawing) or full ones. */
+static inline u64 win_xyz(const WinPoint *at)
+{
+    WinPoint p;
+
+    v4_copy(&p, at);
+    if (g_0045D1C8 == 1) {
+        p.y = 0.5f * to_448(p.y);
+        return win_xyz_half(&p);
+    }
+    p.y = to_448(p.y);
+    return win_xyz_full(&p);
+}
+
+/* The screen point (x, y) at depth `z`. */
+static inline void win_place(WinPoint *o, int z, int y, int x)
+{
+    o->x = (float)x;
+    o->y = (float)y;
+    o->z = (float)z;
+    o->w = 0.0f;
+}
+
+/* The four corners of glyph `g`, `pos` its top left and `high` its height, into packet `p`. */
+#define WIN_CORNERS(high)                                               \
+    *(u64 *)(p + 0x30) = win_xyz(&pos);                                 \
+    pos.x += (float)g->w;                                               \
+    *(u64 *)(p + 0x48) = win_xyz(&pos);                                 \
+    pos.x -= (float)g->w;                                               \
+    pos.y = high;                                                       \
+    *(u64 *)(p + 0x60) = win_xyz(&pos);                                 \
+    pos.x += (float)g->w;                                               \
+    *(u64 *)(p + 0x78) = win_xyz(&pos);
+
+/* 0x001B0EC0, 0x16D8 bytes, matching. Draws glyph `g` of a window (`g->arg` points at the window's number)
  * as a four-corner strip: whole while it is shown (states 2, 4-6), squeezed towards its middle
  * line by the window's timer (+0x122) while it closes (state 7). */
 void func_001B0EC0(Glyph *g)
 {
+    WinPoint pos;
+    FontState *fs = &g_0056CCA0_state;
     TextWindow *w = &TWIN[*(int *)PS2_PTR(g->arg)];
+    u32 c = g->glyph;
     GlyphFont *f = g->font;
-    u32 c = g->glyph, u, v;
+    u32 u, v;
     u8 *p;
-    float x = (float)g->x, y0, y1, z = (float)g_0056CCBC;
 
     GLYPH_STRIP
-    if (w->state == 2 || (u32)(w->state - 4) <= 2) {
-        y0 = (float)g->y;
-        y1 = y0 + (float)(u32)g->h;
+    if (w->state == 2) {
+        win_place(&pos, fs->depth, g->y, g->x);
+        WIN_CORNERS(pos.y + (float)g->h)
     } else if (w->state == 7) {
         float t = (float)w->b[2];
 
-        y0 = (float)(g->y + (int)((float)(u32)g->h * (1.0f - t)));
-        y1 = (float)(u32)g->h * t + y0 + 0.0f;
+        int x = g->x;
+        float h = (float)g->h;
+
+        pos.x = (float)x;
+        pos.y = (float)(g->y + (int)(h * (1.0f - t)));
+        pos.z = (float)fs->depth;
+        pos.w = 0.0f;
+        WIN_CORNERS(0.0f + pos.y + (float)g->h * t)
+    } else if ((u32)(w->state - 4) <= 2) {
+        win_place(&pos, fs->depth, g->y, g->x);
+        WIN_CORNERS(pos.y + (float)g->h)
     } else {
         return;
     }
-    *(u64 *)(p + 0x30) = win_xyz(x, y0, z);
-    *(u64 *)(p + 0x48) = win_xyz(x + (float)(u32)g->w, y0, z);
-    *(u64 *)(p + 0x60) = win_xyz(x, y1, z);
-    *(u64 *)(p + 0x78) = win_xyz(x + (float)(u32)g->w, y1, z);
     func_00105BE0(p, g->layer);
 }
 
@@ -1735,29 +1862,6 @@ void func_001B4D10(TextWindow *w, int k)
         *(u64 *)(p + 0x3B0) = 0;
     }
 }
-
-/* The switches of a mini-map (bits from the lowest). */
-typedef struct {
-    u8 large : 1;
-    u8 b1 : 1;
-    u8 hidden : 1;
-    u8 framed : 1;                       /* only its middle is drawn */
-    u8 b4 : 4;
-} MapBits;
-/* A player's mini-map (0x290 bytes, the fields used here). */
-typedef struct {
-    u8 pad_0[0x240];
-    float zoom;                          /* +0x240 */
-    float step;                          /* +0x244, pixels per unit */
-    float pad_248[2];
-    float x, y;                          /* +0x250, on screen */
-    float cx, cz;                        /* +0x258, its middle on the map */
-    u8 pad_260[0x23];
-    MapBits flags;                       /* +0x283 */
-    u8 pad_284[0xC];
-} MiniMap;
-#define MAPS ((MiniMap *)g_0073DA20)
-extern u8 g_0073DA20[];
 
 /* A line point in half lines. */
 static inline u64 line_xyz(int x, int sy, int z)

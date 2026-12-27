@@ -13,6 +13,8 @@
 
 #define SW2E_FILE_TRAIL_FX_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -69,28 +71,23 @@ u8 *func_002087A0(void)
     return t;
 }
 
-/* 0x00208820, 0x98 bytes. Starts trail `t` for actor `k` between points `a` and `b`. */
+typedef struct { signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1; } TrailBits;
+
+/* 0x00208820, 0x98 bytes, matching. Starts trail `t` for actor `k` between points `a` and `b`. */
 void func_00208820(u8 *t, u32 *a, u32 *b, u8 k)
 {
     if (t == 0)
         return;
-    *(u32 *)(t + 0) = 0;
-    *(u32 *)(t + 4) = 0;
+    *(unsigned long long *)t = 0;
     t[9] = 0;
     t[10] = 0;
     t[11] = 0;
-    ((u32 *)(t + 0x20))[0] = a[0];
-    ((u32 *)(t + 0x20))[1] = a[1];
-    ((u32 *)(t + 0x20))[2] = a[2];
-    ((u32 *)(t + 0x20))[3] = a[3];
-    ((u32 *)(t + 0x30))[0] = b[0];
-    ((u32 *)(t + 0x30))[1] = b[1];
-    ((u32 *)(t + 0x30))[2] = b[2];
-    ((u32 *)(t + 0x30))[3] = b[3];
+    v4_copy(t + 0x20, a);
+    v4_copy(t + 0x30, b);
     *(int *)(t + 0x10) = 1;
     t[0x1C] = k;
     g_00733550[k]++;
-    g_00574DE0[k][0x19E] = (g_00574DE0[k][0x19E] & 0xDF) | 0x20;
+    ((TrailBits *)&g_00574DE0[k][0x19E])->f5 = 1;
 }
 
 /* A flag byte as the original writes it: signed one-bit fields (LSB first). */

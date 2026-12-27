@@ -8,6 +8,7 @@
 
 #define SW2E_FILE_TROOP_MOVES2_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -34,54 +35,71 @@ static inline u32 tm_roll100(void)
 }
 
 /* The troop's actor (+0x14) and its target troop (+0x08). */
-static u8 *tm_actor(u8 *s)
+static inline u8 *tm_actor(u8 *s)
 {
     return (u8 *)PS2_PTR(*(u32 *)(s + 0x14));
 }
 
-static u8 *tm_target(u8 *s)
-{
-    return (u8 *)PS2_PTR(*(u32 *)(s + 8));
-}
-
 /* Clears the order bits (6-18) of the troop state +0xBC and sets the order kind +0x7D. */
-static void tm_set_order(u8 *s, int kind)
+static inline void tm_set_order(u8 *s, int kind)
 {
     *(u32 *)(s + 0xBC) &= 0xFFF8003F;
     s[0x7D] = (u8)kind;
 }
 
 /* Stops an actor's movement: speed? +0x13C = 0, move vector +0x1D0 = scratchpad zero vector. */
-static void tm_stop_actor(u8 *act)
+static inline void tm_stop_actor(u8 *act)
 {
-    const u32 *z = (const u32 *)PS2_PTR(0x700000C0);
-
     *(u32 *)(act + 0x13C) = 0;
-    ((u32 *)(act + 0x1D0))[0] = z[0];
-    ((u32 *)(act + 0x1D0))[1] = z[1];
-    ((u32 *)(act + 0x1D0))[2] = z[2];
-    ((u32 *)(act + 0x1D0))[3] = z[3];
+    v4_copy(act + 0x1D0, PS2_PTR(0x700000C0));
 }
 
-static float tm_abs(float x)
+/* |x|: f_abs = the abs.s instruction, f_absbit = the sign bit cleared. */
+#ifdef SW2E_PC
+#define f_abs(x) fabsf(x)
+#define f_absbit(x) fabsf(x)
+float fabsf(float x);
+#else
+static inline float f_abs(float x)
 {
-    return x < 0.0f ? -x : x;
+    float r;
+
+    asm {
+        .set noreorder
+        abs.s r, x
+        .set reorder
+    }
+    return r;
 }
 
-/* Squared distance on the ground plane (x, z). */
-static float tm_dist2_xz(const float *a, const float *b)
+static inline float f_absbit(float x)
 {
-    float dx = a[0] - b[0];
-    float dz = a[2] - b[2];
+    float r;
 
-    return dx * dx + dz * dz;
+    asm {
+        .set noreorder
+        mfc1 $10, x
+        lui $9, 0x7FFF
+        ori $9, $9, 0xFFFF
+        and $10, $10, $9
+        mtc1 $10, r
+        .set reorder
+    }
+    return r;
+}
+#endif
+
+/* Whether `x` is zero, give or take 0.0001. */
+static inline int near_zero(float x)
+{
+    return !(0.0001f <= f_absbit(x));
 }
 
 /* Field cell (5000 units) of a ground position. */
-static void tm_cell(u8 *c, float x, float y)
+static inline void tm_cell(u8 *c, const float *p)
 {
-    c[0] = (u8)((int)x / 5000);
-    c[1] = (u8)((int)y / 5000);
+    c[0] = (u8)((int)p[0] / 5000);
+    c[1] = (u8)((int)p[1] / 5000);
 }
 
 /* 0x0022CDA0, 0x8C bytes, matching. Starts route `r` from `start` toward `goal`: plans it (0x22CD40) and takes
@@ -103,43 +121,54 @@ int func_0022CDA0(u8 *r, unsigned long long *goal, int start)
     return 0;
 }
 
-/* 0x0022CE30, 0x4AC bytes. Advances route `r` one step and writes the point to head for in `out`.
+/* A ground point (x, z), copied whole. */
+typedef union {
+    unsigned long long q;
+    float f[2];
+} Ground;
+
+/* A route as 0x22CD40 plans it. */
+typedef struct {
+    unsigned long long goal;
+    u8 pad_08[2], kind, pad_0B[9];
+    u32 node;
+    unsigned long long pad_18[2];
+} Route;
+
+/* Moves the current point (+0x28) of route `r` to `p` when the field allows it; else ends the route. */
+static inline int route_goto(u8 *r, const Ground *p)
+{
+    u8 from[2], to[2];
+
+    tm_cell(from, (float *)(r + 0x28));
+    tm_cell(to, p->f);
+    if (func_0018C420(from, to) == 1 && func_0018F7D0(from, func_0018C320(from, to), r[10]) == 0) {
+        *(u32 *)(r + 0x28) = 0;
+        return 0;
+    }
+    *(unsigned long long *)(r + 0x28) = p->q;
+    return 1;
+}
+
+/* 0x0022CE30, 0x4AC bytes, matching. Advances route `r` one step and writes the point to head for in `out`.
  * Without a current node (+0x0C) it heads for the end point +0x00 when the field allows the move;
  * otherwise it moves along the node by the factor +0x24, re-plans from there and keeps or replaces
  * the route. Returns 1, or 0 when the route ends or fails (+0x28 = 0). */
 int func_0022CE30(u8 *r, unsigned long long *out)
 {
-    union {
-        unsigned long long q;
-        float f[2];
-    } pos, np;
-    unsigned long long rt64[5];         /* re-planned route (0x22CD40), 0x20 bytes copied */
-    u8 *rt = (u8 *)rt64;
-    float a[4], b[4], l[4];
     u8 step[8];
-    u8 c0[2], c1[2];
+    Ground pos, next;
+    Route route;                        /* re-planned route, 0x20 bytes copied */
+    float a[4], b[4], l[4];
     u32 node;
-    u32 nn;
-    int ok;
-    int again;
-    int same;
-    int i;
-    float t;
+    int again, same, ok;
+    float *dl, *at, *to;
 
     if (*(float *)(r + 0x28) == 0.0f)
         return 0;
     node = *(u32 *)(r + 0xC);
     if (node == 0) {
-        tm_cell(c0, *(float *)(r + 0x28), *(float *)(r + 0x2C));
-        tm_cell(c1, *(float *)(r + 0), *(float *)(r + 4));
-        if (func_0018C420(c0, c1) == 1
-            && func_0018F7D0(c0, func_0018C320(c0, c1), r[10]) == 0) {
-            *(u32 *)(r + 0x28) = 0;
-            ok = 0;
-        } else {
-            *(unsigned long long *)(r + 0x28) = *(unsigned long long *)r;
-            ok = 1;
-        }
+        ok = route_goto(r, (Ground *)r);
     } else {
         pos.q = *(unsigned long long *)PS2_PTR(node);
         again = 1;
@@ -147,35 +176,38 @@ int func_0022CE30(u8 *r, unsigned long long *out)
             /* Point a fraction +0x24 of the way from the current point to the node. */
             func_001911A0(a, (float *)(r + 0x28));
             func_001911A0(b, pos.f);
-            t = *(float *)(r + 0x24);
-            for (i = 0; i < 4; i++)
-                l[i] = a[i] + (b[i] - a[i]) * t;
-            func_00191200(pos.f, l);
-            rt[10] = 0;
-            if (func_0022CD40(PS2_ADDR(rt), PS2_ADDR(pos.f), PS2_ADDR(r)) == 0) {
-                *(u32 *)(r + 0x28) = 0;
-                return 0;
-            }
-            if (*(u32 *)(rt + 0x14) == node) {
-                if (tm_abs(*(float *)(r + 0x24) - 1.0f) < 0.0001f) {
-                    *(float *)(r + 0x24) = 1.0f;
+            dl = l;
+            to = b;
+            at = a;
+            v4_sub(dl, to, at);
+            v4_scale(dl, dl, *(float *)(r + 0x24));
+            v4_add(to, at, dl);
+            func_00191200(pos.f, b);
+            route.kind = 0;
+            if (func_0022CD40(PS2_ADDR(&route), PS2_ADDR(pos.f), PS2_ADDR(r)) != 0) {
+                if (node == route.node) {
+                    if (near_zero(*(float *)(r + 0x24) - 1.0f)) {
+                        *(float *)(r + 0x24) = 1.0f;
+                    } else {
+                        again = 0;
+                        *(float *)(r + 0x24) = *(float *)(r + 0x24) / (1.0f - *(float *)(r + 0x24));
+                    }
                 } else {
-                    again = 0;
-                    *(float *)(r + 0x24) = *(float *)(r + 0x24) / (1.0f - *(float *)(r + 0x24));
+                    *(float *)(r + 0x24) = *(float *)(r + 0x20);
+                    same = 0;
+                    if (route.node != 0) {
+                        next.q = *(unsigned long long *)PS2_PTR(route.node);
+                        if (near_zero(f_abs(next.f[0] - pos.f[0]) + f_abs(next.f[1] - pos.f[1]))) {
+                            same = 1;
+                            *(float *)(r + 0x24) = *(float *)(r + 0x24) + 1.0f;
+                        }
+                    }
+                    if (!same)
+                        func_00118AC0((u32 *)r, (u8 *)&route, 0x20);
                 }
             } else {
-                *(float *)(r + 0x24) = *(float *)(r + 0x20);
-                same = 0;
-                nn = *(u32 *)(rt + 0x14);
-                if (nn != 0) {
-                    np.q = *(unsigned long long *)PS2_PTR(nn);
-                    if (tm_abs(tm_abs(np.f[0] - pos.f[0]) + tm_abs(np.f[1] - pos.f[1])) < 0.0001f) {
-                        same = 1;
-                        *(float *)(r + 0x24) = *(float *)(r + 0x24) + 1.0f;
-                    }
-                }
-                if (!same)
-                    func_00118AC0((u32 *)r, rt, 0x20);
+                *(u32 *)(r + 0x28) = 0;
+                return 0;
             }
         } else if (*(float *)(r + 0x20) != 0.0f) {
             *(float *)(r + 0x24) = *(float *)(r + 0x24) - 1.0f;
@@ -184,39 +216,26 @@ int func_0022CE30(u8 *r, unsigned long long *out)
             *(u32 *)(r + 0x28) = 0;
             return 0;
         }
-        tm_cell(c0, *(float *)(r + 0x28), *(float *)(r + 0x2C));
-        tm_cell(c1, pos.f[0], pos.f[1]);
-        if (func_0018C420(c0, c1) == 1
-            && func_0018F7D0(c0, func_0018C320(c0, c1), r[10]) == 0) {
-            *(u32 *)(r + 0x28) = 0;
-            ok = 0;
-        } else {
-            *(unsigned long long *)(r + 0x28) = pos.q;
-            ok = 1;
-        }
+        ok = route_goto(r, &pos);
     }
-    if (!ok)
-        return 0;
-    *out = *(unsigned long long *)(r + 0x28);
-    return 1;
+    if (ok) {
+        *out = *(unsigned long long *)(r + 0x28);
+        return 1;
+    }
+    return 0;
 }
 
-/* 0x00237740, 0x80 bytes. Moves troop `s` to a point 90 units to the side of its target's actor
+/* 0x00237740, 0x80 bytes, matching. Moves troop `s` to a point 90 units to the side of its target's actor
  * (+0x90), along the cross product of its own facing (+0x70) and the scratchpad up? vector. */
 void func_00237740(u8 *s)
 {
-    const float *dir = (const float *)(tm_actor(s) + 0x70);
-    const float *up = (const float *)PS2_PTR(0x70000010);
-    const float *tp = (const float *)(tm_actor(tm_target(s)) + 0x90);
     float v[4];
-    int i;
 
-    v[0] = dir[1] * up[2] - up[1] * dir[2];
-    v[1] = dir[2] * up[0] - up[2] * dir[0];
-    v[2] = dir[0] * up[1] - up[0] * dir[1];
-    v[3] = 0.0f;
-    for (i = 0; i < 4; i++)
-        v[i] = v[i] * 90.0f + tp[i];
+    u8 *dir = PS2_LOADP(u8 *, s + 0x14) + 0x70;
+
+    v4_cross(v, dir, PS2_PTR(0x70000010));
+    v4_scale(v, v, 90.0f);
+    v4_add(v, v, PS2_LOADP(u8 *, PS2_LOADP(u8 *, s + 8) + 0x14) + 0x90);
     func_002071F0(s, v);
 }
 
@@ -245,24 +264,19 @@ int func_00237800(u8 *s)
     return func_00238F50(s) != 0;
 }
 
-/* 0x00237910, 0x200 bytes. Reacts to where troop `s`'s target is relative to its facing: on the
+/* 0x00237910, 0x200 bytes, matching. Reacts to where troop `s`'s target is relative to its facing: on the
  * right? side (45-135 degrees) tries a charge (0x237800, else 0x206080); in front (within 45 degrees)
  * advances (0x204BB0, order 2, bit 0x8000); otherwise turns round (0x204CB0 with the reversed
  * facing, bit 0x10). */
 void func_00237910(u8 *s)
 {
-    float dir[4];
-    const float *me = (const float *)(tm_actor(s) + 0x40);
-    const float *tp = (const float *)(tm_actor(tm_target(s)) + 0x40);
-    float d[4];
-    float a;
-    int i;
+    float dir[4], d[4], a;
 
-    for (i = 0; i < 4; i++) {
-        dir[i] = ((const float *)(tm_actor(s) + 0x70))[i];
-        d[i] = tp[i] - me[i];
-    }
-    a = vu0_angle(d[0], d[2]) - vu0_angle(dir[0], dir[2]);
+    u8 *from = PS2_LOADP(u8 *, s + 0x14) + 0x70;
+
+    v4_copy(dir, from);
+    v4_sub(d, PS2_LOADP(u8 *, PS2_LOADP(u8 *, s + 8) + 0x14) + 0x40, PS2_LOADP(u8 *, s + 0x14) + 0x40);
+    a = f_angle(d[0], d[2]) - f_angle(dir[0], dir[2]);
     if (!(a <= 3.1415927f))
         a -= 6.2831855f;
     else if (a < -3.1415927f)
@@ -276,39 +290,31 @@ void func_00237910(u8 *s)
         tm_set_order(s, 2);
         *(u32 *)(s + 0xBC) |= 0x8000;
     } else {
-        for (i = 0; i < 4; i++)
-            dir[i] *= -1.0f;
+        v4_scale(dir, dir, -1.0f);
         func_00204CB0(s, dir);
         *(u32 *)(s + 0xBC) |= 0x10;
     }
 }
 
-/* 0x00237B70, 0x184 bytes. Checks troop `s`'s move point +0x20: when it is more than 400 units away
+/* 0x00237B70, 0x184 bytes, matching. Checks troop `s`'s move point +0x20: when it is more than 400 units away
  * (ground plane) or not within 45 degrees ahead of its facing, stops (order 0, clears bit 0x8000,
  * stops the actor); otherwise keeps advancing (0x204BB0). */
 void func_00237B70(u8 *s)
 {
-    u8 *act = tm_actor(s);
-    const float *p = (const float *)(act + 0x40);
-    const float *g = (const float *)(s + 0x20);
-    const float *dir = (const float *)(act + 0x70);
-    float d[4];
-    float inv;
-    float dot;
+    float d[4], dot, zero;
     int stop = 0;
-    int i;
+    u8 *act = PS2_LOADP(u8 *, s + 0x14);
+    u8 *at = act + 0x40;
+    u8 *goal = s + 0x20;
 
-    if (tm_dist2_xz(g, p) > 160000.0f) {
+    if (!(v_distxz2(at, goal) <= 160000.0f)) {
         stop = 1;
     } else {
-        for (i = 0; i < 4; i++)
-            d[i] = g[i] - p[i];
-        inv = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
-        d[0] *= inv;
-        d[1] *= inv;
-        d[2] *= inv;
-        dot = d[0] * dir[0] + d[1] * dir[1] + d[2] * dir[2];
-        if (dot < 0.0f || dot * dot < 0.5f)
+        v4_sub(d, goal, at);
+        v4_normal(d, d);
+        zero = 0.0f;
+        dot = v_dot(d, act + 0x70);
+        if (dot < zero || dot * dot < 0.5f)
             stop = 1;
     }
     if (stop) {
@@ -320,59 +326,84 @@ void func_00237B70(u8 *s)
     }
 }
 
-/* 0x00238200, 0x368 bytes. Guard reaction of troop `s` (state bit 0x80) toward the officer of its
+/* The game state object (0x693970): base records from +0xE3E8, battle officers from +0x100C0. */
+typedef struct {
+    ps2ptr group;
+    u8 pad_04[0x64];
+} Base;
+typedef struct {
+    u8 pad_0000[0xE3E8];
+    Base base[71];
+    struct {
+        u8 b[0xC0];
+    } officer[1];
+} GameState;
+extern GameState g_00693970;
+
+/* Life and full life of an officer. */
+typedef struct {
+    short full, now;
+} Life;
+
+static inline u32 has(u32 v)
+{
+    return v != 0;
+}
+
+/* Whether the group with flags `f` still holds its base. */
+static inline int group_stands(u8 *g)
+{
+    int ok = 0;
+
+    if ((*(u32 *)(g + 0x80) & 1) != 0 && (has(*(u32 *)(g + 0x80) & 0x08C40002) ^ 1))
+        ok = 1;
+    return ok;
+}
+
+/* 0x00238200, 0x368 bytes, matching. Guard reaction of troop `s` (state bit 0x80) toward the officer of its
  * base (group +0x10 -> base record +0x10): near (under 400 units) and the officer below half life
  * (max 100), a roll against character byte 1 sends it to the officer (0x24D380, order 2, 0x204D00);
  * far, it drops its target (beyond 800 units) and heads for him (order 1). Returns 1 when ordered. */
 int func_00238200(u8 *s)
 {
-    u8 *grp;
-    u8 *base;
-    u8 *off;
-    const float *op;
-    const float *me;
-    float d[4];
-    float dd;
-    u32 f;
-    u32 idx;
+    float d[4], dist;
+    u8 *off, *grp;
+    Life *life;
+    Base *base;
+    u32 k, chance;
     int half;
-    int i;
 
     if ((*(u32 *)(s + 0xB8) & 0x80) == 0)
         return 0;
-    grp = (u8 *)PS2_PTR(*(u32 *)(s + 0x10));
+    grp = PS2_LOADP(u8 *, s + 0x10);
     if ((*(u32 *)(grp + 0x80) & 0x1800) != 0)
         return 0;
-    idx = *(u32 *)(grp + 0x10);
-    if (idx >= 0x47)
+    k = *(u32 *)(grp + 0x10);
+    if (k >= 0x47)
         return 0;
-    base = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x006A1D58 + idx * 0x68));
-    f = *(u32 *)(base + 0x80);
-    if (!((f & 1) != 0 && (f & 0x08C40002) == 0))
+    base = &g_00693970.base[k];
+    grp = (u8 *)PS2_PTR(base->group);
+    if (!group_stands(grp))
         return 0;
-    if ((f & 0x20000) == 0)
+    if ((*(u32 *)(grp + 0x80) & 0x20000) == 0)
         return 0;
-    off = (u8 *)PS2_PTR(0x006A3A30 + *(u32 *)(base + 0x14) * 0xC0);
-    f = *(u32 *)(off + 0xB8);
-    if ((f & 2) != 0)
+    off = g_00693970.officer[*(int *)(grp + 0x14)].b;
+    if ((*(u32 *)(off + 0xB8) & 2) != 0)
         return 0;
-    if ((f & 0x80) == 0)
+    if ((*(u32 *)(off + 0xB8) & 0x80) == 0)
         return 0;
 
-    op = (const float *)((u8 *)PS2_PTR(*(u32 *)(off + 0x14)) + 0x40);
-    me = (const float *)(tm_actor(s) + 0x40);
-    for (i = 0; i < 4; i++)
-        d[i] = op[i] - me[i];
+    v4_sub(d, PS2_LOADP(u8 *, off + 0x14) + 0x40, PS2_LOADP(u8 *, s + 0x14) + 0x40);
     d[1] = 0.0f;
-    dd = d[0] * d[0] + d[2] * d[2];
-
-    if (dd < 160000.0f) {
-        half = *(short *)(off + 0x80) / 2;
-        if (half >= 100)
-            half = 100;
-        if (!(*(short *)(off + 0x82) < half))
+    dist = v_distxz2(d, PS2_PTR(0x700000C0));
+    if (dist < 160000.0f) {
+        life = (Life *)(off + 0x80);
+        half = life->full / 2;
+        half = half < 100 ? half : 100;
+        if (life->now >= half)
             return 0;
-        if (tm_roll100() >= func_001F14E0(s)[1])
+        chance = func_001F14E0(s)[1];
+        if (!(tm_roll100() < chance))
             return 0;
         func_0024D380(1, *(u32 *)(off + 0x14));
         tm_set_order(s, 2);
@@ -381,10 +412,11 @@ int func_00238200(u8 *s)
         func_00204D00(s, 2);
         return 1;
     }
-    if (*(u32 *)(s + 8) != 0) {
-        if (dd < 640000.0f)
+    if (has(*(u32 *)(s + 8))) {
+        if (dist < 640000.0f)
             return 0;
-        *(u32 *)(s + 0xBC) &= ~2u;
+        if (*(u32 *)(s + 8) != 0)
+            *(u32 *)(s + 0xBC) &= ~2u;
         *(u32 *)(s + 8) = 0;
     }
     tm_set_order(s, 1);
@@ -497,7 +529,12 @@ int func_00238710(u8 *s)
     return 1;
 }
 
-/* 0x002392D0, 0x248 bytes. Starts troop `s`'s attack (order 2) unless 0x239140 takes over: by a roll
+/* Whether the target of troop `s` is more than 150 units away (ground plane). */
+#define TARGET_FAR(s)                                                                    \
+    (!(v_distxz2(PS2_LOADP(u8 *, (s) + 0x14) + 0x40,                                     \
+                 PS2_LOADP(u8 *, PS2_LOADP(u8 *, (s) + 8) + 0x14) + 0x40) <= 22500.0f))
+
+/* 0x002392D0, 0x248 bytes, matching. Starts troop `s`'s attack (order 2) unless 0x239140 takes over: by a roll
  * against 3 x the setting 0x669F88, a target farther than 150 units gets a rush (0x271A10, 0x24 or
  * 0x25 for `second`); otherwise 0x204B60 with 1 (first) or 2 (second). A first attack while
  * 0x240E20 holds the actor just stops it. */
@@ -510,24 +547,16 @@ void func_002392D0(u8 *s, int second)
         return;
     chance = *(int *)PS2_PTR(0x00669F88) * 3;
     if (second != 0) {
-        if (tm_roll100() < chance
-            && tm_dist2_xz((const float *)(tm_actor(tm_target(s)) + 0x40),
-                           (const float *)(tm_actor(s) + 0x40)) > 22500.0f) {
+        if (tm_roll100() < chance && TARGET_FAR(s)) {
             func_00271A10(PS2_ADDR(s), 0x25);
             return;
         }
         func_00204B60(s, 2);
+    } else if (func_00240E20(*(u32 *)(s + 0x14)) != 0) {
+        tm_stop_actor(tm_actor(s));
+    } else if (tm_roll100() < chance && TARGET_FAR(s)) {
+        func_00271A10(PS2_ADDR(s), 0x24);
     } else {
-        if (func_00240E20(*(u32 *)(s + 0x14)) != 0) {
-            tm_stop_actor(tm_actor(s));
-            return;
-        }
-        if (tm_roll100() < chance
-            && tm_dist2_xz((const float *)(tm_actor(tm_target(s)) + 0x40),
-                           (const float *)(tm_actor(s) + 0x40)) > 22500.0f) {
-            func_00271A10(PS2_ADDR(s), 0x24);
-            return;
-        }
         func_00204B60(s, 1);
     }
 }
@@ -646,165 +675,185 @@ void func_0023F730(u8 *a, void *slots, u32 bits)
 }
 
 /* Midpoint of actor `a`'s points 7 and 6 (0x16A170, +0x30). */
-static void tm_mid_points(u8 *a, float *mid)
+static inline void tm_mid_points(u8 *a, float *mid)
 {
     float *p7 = func_0016A170(a, 7);
     float *p6 = func_0016A170(a, 6);
-    int i;
 
-    for (i = 0; i < 4; i++)
-        mid[i] = (p6[12 + i] - p7[12 + i]) * 0.5f + p7[12 + i];
+    p6 += 12;
+    p7 += 12;
+    v4_sub(mid, p6, p7);
+    v4_scale(mid, mid, 0.5f);
+    v4_add(mid, mid, p7);
 }
 
-/* 0x0023FA40, 0x31C bytes. Actor `a`'s effects for bits `bits` (0x400-0x20000) in slots `slots`
+/* 0x0023FA40, 0x31C bytes, matching. Actor `a`'s effects for bits `bits` (0x400-0x20000) in slots `slots`
  * (parts 7/8): a burst at the midpoint of points 6 and 7 when 0x800/0x2000 comes on, the effect pair
  * 0xAB / 0xC0+0xC1 / 0xC3+0xC4 / 0x9A when 0x20000/0x400/0x1000/0x10000 comes on, stopped when it
  * goes off. */
 void func_0023FA40(u8 *a, void *slots, u32 bits)
 {
-    u8 *s = (u8 *)slots;
-    u32 base_f;
-    u32 f1, f2, f3;
-    u32 shown;
-    u32 on_bit, burst_bit;
-    int idb = 0, id1 = 0, id2 = 0x18B;
-    int layer1 = 0, layer2 = 0;
-    int cnt1 = 0, cnt2 = 0;
-    float mid[4];
+    int layer2;
+    int layer1;
+    int id1;
+    int id;
+    u32 f3;
     u32 on;
+    u32 burst_bit;
+    int id2;
+    float mid[4];
+    u8 n1;
+    u8 n2;
+    u32 f1;
+    u32 f2;
+    u32 on_bit;
 
-    base_f = func_0016C040(a) != 0 ? 0x200 : 0;
-    f1 = base_f;
-    f2 = base_f;
-    f3 = base_f;
-    shown = *(u32 *)(s + 8);
-    if ((bits & 0x20000) != 0 || (shown & 0x20000) != 0) {
+    if (func_0016C040(a) != 0) {
+        f1 = 0x200;
+        f2 = 0x200;
+        f3 = 0x200;
+    } else {
+        f1 = 0;
+        f2 = 0;
+        f3 = 0;
+    }
+    if ((bits & 0x20000) != 0 || (*(u32 *)((u8 *)slots + 8) & 0x20000) != 0) {
         layer1 = 0;
         f1 |= 0x10000;
         id1 = 0xAB;
-        cnt1 = 0x14;
         id2 = 0x18B;
         on_bit = 0x20000;
         burst_bit = 0;
-    } else if ((bits & 0x400) != 0 || (shown & 0x400) != 0) {
-        idb = 0xBF;
+        n1 = 0x14;
+    } else if ((bits & 0x400) != 0 || (*(u32 *)((u8 *)slots + 8) & 0x400) != 0) {
         layer1 = 3;
         id1 = 0xC0;
         layer2 = 0;
         id2 = 0xC1;
+        id = 0xBF;
         on_bit = 0x400;
         burst_bit = 0x800;
         f1 |= 8;
         f2 |= 8;
-        cnt1 = 0;
-        cnt2 = 0;
-    } else if ((bits & 0x1000) != 0 || (shown & 0x1000) != 0) {
-        idb = 0xC2;
+        n1 = 0;
+        n2 = 0;
+    } else if ((bits & 0x1000) != 0 || (*(u32 *)((u8 *)slots + 8) & 0x1000) != 0) {
         layer1 = 0;
         id1 = 0xC3;
         layer2 = 0;
         id2 = 0xC4;
+        id = 0xC2;
         on_bit = 0x1000;
         burst_bit = 0x2000;
         f1 |= 8;
         f2 |= 8;
-        cnt1 = 0;
-        cnt2 = 0;
-    } else if ((bits & 0x10000) != 0 || (shown & 0x10000) != 0) {
+        n1 = 0;
+        n2 = 0;
+    } else if ((bits & 0x10000) != 0 || (*(u32 *)((u8 *)slots + 8) & 0x10000) != 0) {
         layer1 = 0;
         id1 = 0x9A;
         id2 = 0x18B;
         on_bit = 0x10000;
         burst_bit = 0;
         f1 |= 0x8000;
-        cnt1 = 0;
+        n1 = 0;
     } else {
         on_bit = 0;
         burst_bit = 0;
     }
 
-    if ((bits & burst_bit) != 0 && (*(u32 *)(s + 8) & burst_bit) == 0) {
+    if ((bits & burst_bit) != 0 && (*(u32 *)((u8 *)slots + 8) & burst_bit) == 0) {
         func_002401C0(a, slots, 7);
         func_002401C0(a, slots, 8);
         tm_mid_points(a, mid);
         TM_LAYER = 0;
-        func_001C7FC0(idb, PS2_ADDR(mid), 0, f3);
+        func_001C7FC0(id, PS2_ADDR(mid), 0, f3);
     }
     on = bits & on_bit;
-    if (on != 0 && (*(u32 *)(s + 8) & on_bit) == 0) {
+    if (on != 0 && (*(u32 *)((u8 *)slots + 8) & on_bit) == 0) {
         TM_LAYER = layer1;
-        *(u32 *)(s + 0x38) = func_001C87B0(id1, PS2_ADDR(a), cnt1, f1 | 1);
+        *(u32 *)((u8 *)slots + 0x38) = func_001C87B0(id1, PS2_ADDR(a), n1, f1 | 1);
         if (id2 != 0x18B) {
             TM_LAYER = layer2;
-            *(u32 *)(s + 0x3C) = func_001C87B0(id2, PS2_ADDR(a), cnt2, f2 | 1);
+            *(u32 *)((u8 *)slots + 0x3C) = func_001C87B0(id2, PS2_ADDR(a), n2, f2 | 1);
         }
-    } else if (on == 0 && (*(u32 *)(s + 8) & on_bit) != 0) {
+    } else if (on == 0 && (*(u32 *)((u8 *)slots + 8) & on_bit) != 0) {
         func_002401C0(a, slots, 7);
         func_002401C0(a, slots, 8);
     }
 }
 
-/* 0x0023FD60, 0x298 bytes. Actor `a`'s effects for bits `bits` (0x4000-0x80000) in slots `slots`
+/* 0x0023FD60, 0x298 bytes, matching. Actor `a`'s effects for bits `bits` (0x4000-0x80000) in slots `slots`
  * (parts 9/10): a burst (0xC5 / 0xD0) at the midpoint of points 6 and 7 when 0x8000/0x80000 comes on,
  * the effect pair 0xC6+0xC7 / 0xC9 when 0x4000/0x40000 comes on, stopped when it goes off. */
 void func_0023FD60(u8 *a, void *slots, u32 bits)
 {
-    u8 *s = (u8 *)slots;
-    u32 base_f;
-    u32 f1, f2, f3;
-    u32 on_bit, burst_bit;
-    int idb = 0, id1 = 0, id2 = 0x18B;
-    int layer1 = 0, layer2 = 0;
-    int cnt1 = 0, cnt2 = 0;
     float mid[4];
+    int layer2;
+    int layer1;
+    int id2;
+    int id1;
+    int id;
+    u32 f1;
+    u32 f3;
+    u8 n2;
     u32 on;
+    u32 f2;
+    u8 n1;
+    u32 burst_bit;
+    u32 on_bit;
 
-    base_f = func_0016C040(a) != 0 ? 0x200 : 0;
-    f1 = base_f;
-    f2 = base_f;
-    f3 = base_f;
-    if ((bits & 0x4000) != 0 || (*(u32 *)(s + 8) & 0x4000) != 0) {
+    if (func_0016C040(a) != 0) {
+        f1 = 0x200;
+        f2 = 0x200;
+        f3 = 0x200;
+    } else {
+        f1 = 0;
+        f2 = 0;
+        f3 = 0;
+    }
+    if ((bits & 0x4000) != 0 || (*(u32 *)((u8 *)slots + 8) & 0x4000) != 0) {
         id1 = 0xC6;
         layer1 = 0;
         id2 = 0xC7;
         layer2 = 0;
-        idb = 0xC5;
+        id = 0xC5;
         on_bit = 0x4000;
         burst_bit = 0x8000;
         f1 |= 8;
         f2 |= 8;
-        cnt1 = 0;
-        cnt2 = 0;
-    } else if ((bits & 0x40000) != 0 || (*(u32 *)(s + 8) & 0x40000) != 0) {
+        n1 = 0;
+        n2 = 0;
+    } else if ((bits & 0x40000) != 0 || (*(u32 *)((u8 *)slots + 8) & 0x40000) != 0) {
         id1 = 0xC9;
         layer1 = 0;
         id2 = 0x18B;
-        idb = 0xD0;
+        id = 0xD0;
         on_bit = 0x40000;
         burst_bit = 0x80000;
         f1 |= 0x10;
-        cnt1 = 0;
+        n1 = 0;
     } else {
         on_bit = 0;
         burst_bit = 0;
     }
 
-    if ((bits & burst_bit) != 0 && (*(u32 *)(s + 8) & burst_bit) == 0) {
+    if ((bits & burst_bit) != 0 && (*(u32 *)((u8 *)slots + 8) & burst_bit) == 0) {
         func_002401C0(a, slots, 9);
         func_002401C0(a, slots, 10);
         tm_mid_points(a, mid);
         TM_LAYER = 0;
-        func_001C7FC0(idb, PS2_ADDR(mid), 0, f3);
+        func_001C7FC0(id, PS2_ADDR(mid), 0, f3);
     }
     on = bits & on_bit;
-    if (on != 0 && (*(u32 *)(s + 8) & on_bit) == 0) {
+    if (on != 0 && (*(u32 *)((u8 *)slots + 8) & on_bit) == 0) {
         TM_LAYER = layer1;
-        *(u32 *)(s + 0x40) = func_001C87B0(id1, PS2_ADDR(a), cnt1 & 0xFF, f1 | 1);
+        *(u32 *)((u8 *)slots + 0x40) = func_001C87B0(id1, PS2_ADDR(a), n1, f1 | 1);
         if (id2 != 0x18B) {
             TM_LAYER = layer2;
-            *(u32 *)(s + 0x44) = func_001C87B0(id2, PS2_ADDR(a), cnt2, f2 | 1);
+            *(u32 *)((u8 *)slots + 0x44) = func_001C87B0(id2, PS2_ADDR(a), n2, f2 | 1);
         }
-    } else if (on == 0 && (*(u32 *)(s + 8) & on_bit) != 0) {
+    } else if (on == 0 && (*(u32 *)((u8 *)slots + 8) & on_bit) != 0) {
         func_002401C0(a, slots, 9);
         func_002401C0(a, slots, 10);
     }

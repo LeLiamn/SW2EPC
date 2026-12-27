@@ -19,6 +19,10 @@
  */
 
 #define SW2E_FILE_MODEL_C
+#ifndef SW2E_PC
+#pragma always_inline on            /* the vector helpers are inlined whatever their size */
+#endif
+#define SW2E_ASM_OUT_LAST
 #include "sw2e_mem.h"
 #include "sw2e_asm.h"
 #include "sw2e_protos.h"
@@ -122,7 +126,7 @@ void func_001477C0(void *p)
 static inline float track_value(const float *p, u32 size, float t)
 {
     const float *k;
-    float prev, s;
+    float prev, s, s2;
     int n;
 
     if (size == 0)
@@ -141,45 +145,61 @@ static inline float track_value(const float *p, u32 size, float t)
     }
     k = p + n;
     s = (t - prev) / (*k - prev);
-    return k[4] + s * k[3] + k[1] * s * s * s + k[2] * s * s;
+    s2 = s * s;
+    return k[4] + (k[1] * (s * s2) + k[2] * s2 + s * k[3]);
+}
+
+/* A node of a skeleton being drawn (0x70 bytes). */
+typedef struct Node {
+    float pos[4];            /* translation, w = 1 */
+    float rot[4];            /* +0x10 rotation, w = 0 */
+    float matrix[4][4];      /* +0x20 local matrix (VU0 micro subroutine 0x50) */
+    SW2E_PFIELD(struct Node *) parent; /* +0x60 */
+    SW2E_PFIELD(float **) slot; /* +0x64 where its matrices go */
+    u8 dirty;                /* +0x68 */
+    u8 index;
+    u8 pad[6];
+} Node;
+
+/* Sets component `comp` of a node (0-2 rotation, 3-5 translation) and marks it changed. */
+static inline void node_set(Node *n, u32 comp, float v)
+{
+    n->dirty = 1;
+    switch (comp) {
+    case 0: n->rot[0] = v; break;
+    case 1: n->rot[1] = v; break;
+    case 2: n->rot[2] = v; break;
+    case 3: n->pos[0] = v; break;
+    case 4: n->pos[1] = v; break;
+    case 5: n->pos[2] = v; break;
+    }
 }
 
 /* 0x001477E0, 0x198 bytes. Starts a camera motion: the root node's translation at time 0. */
 void func_001477E0(u32 *motion, u32 *out)
 {
     const float *p = (const float *)(motion + 3);
-    float pos[3];
+    Node root[1];
     u32 i;
 
     out[0] = (u32)PS2_ADDR(motion);
     for (i = 0; i < motion[1]; i++) {
-        u32 w = *(const u32 *)p++;
-        u32 size = w >> 13 & 7;
+        u32 w = *(const u32 *)p;
+        const float *k = p + 1;
+        u32 node, size, count;
 
-        if ((w & 0xFF) == 0) {
-            float v = track_value(p, size, 0.0f);
+        size = w >> 13 & 7;
+        node = w & 0xFF;
+        count = w >> 18 & 0x3FFF;
 
-            switch (w >> 8 & 0x1F) {
-            case 0:
-            case 1:
-            case 2:
-                break;
-            case 3:
-                pos[0] = v;
-                break;
-            case 4:
-                pos[1] = v;
-                break;
-            case 5:
-                pos[2] = v;
-                break;
-            }
+        if (node == 0) {
+            u32 comp = w >> 8 & 0x1F;
+
+            node_set(&root[node], comp, track_value(k, size, 0.0f));
         }
-        p += size * (w >> 18);
+        p = k + size * count;
     }
-    ((float *)out)[4] = pos[0];
-    ((float *)out)[5] = pos[1];
-    ((float *)out)[6] = pos[2];
+    v4_copy(out + 4, root[0].pos);
     ((float *)out)[7] = 1.0f;
 }
 
@@ -477,46 +497,53 @@ void func_00148130(Model *m)
     func_001185E0((unsigned char *)(m), 0x30, 0);
 }
 
-/* 0x00148150, 0x19C bytes. Sets a model's parts up: the file's offsets become pointers, each
+/* 0x00148150, 0x19C bytes, matching. Sets a model's parts up: the file's offsets become pointers, each
  * part's packets get the texture's base, and each part its VU1 header. */
 void func_00148150(Model *m)
 {
     u32 *f = SW2E_PGET(u32 *, m->file);
-    u32 *list, *p;
     ModelPart *part;
-    u32 i, n;
+    u32 *list;
+    u32 *q;
+    u32 *p;
+    u32 i;
 
     f[1] += (u32)PS2_ADDR(f);
-    list = (u32 *)PS2_PTR((f[2] + (u32)PS2_ADDR(f)));
+    list = (u32 *)PS2_PTR(f[2] + (u32)PS2_ADDR(f));
     f[2] = (u32)PS2_ADDR(list);
     m->count = list[0];
-    part = (ModelPart *)(func_00102DB0(0x10, list[0] << 4));
-    SW2E_PSET(m->parts, part);
+    SW2E_PSET(m->parts, (ModelPart *)func_00102DB0(0x10, m->count << 4));
     p = list + 4;
-    n = 0;
+    part = SW2E_PGET(ModelPart *, m->parts);
     for (i = 0; i < m->count; i++, part++) {
         part->kind = p[0];
         part->qwc = p[1];
         SW2E_PSET(part->pdata, p + 4);
         p += p[2] * 4;
         if (part->qwc != 0) {
-            u32 *q = SW2E_PGET(u32 *, part->pdata);
             int words = 0;
 
-            do {
-                int size = (*q >> 16 & 0xFF) * 4 + 2;
+            q = SW2E_PGET(u32 *, part->pdata);
 
-                q[10] += (u32)(m->tex0 >> 32) & 0x7FFE0;
-                words += size;
+            do {
+                int n = *q >> 16 & 0xFF;
+                int size;
+
+                q[10] += (int)(m->tex0 >> 32 & 0x7FFE0);
+                size = n * 4 + 2;
                 q += size;
-            } while ((u32)((words + 3) / 4) < part->qwc);
+                words += size;
+            } while ((words + 3) / 4 < part->qwc);
         }
-        n = m->count;
     }
     part = SW2E_PGET(ModelPart *, m->parts);
-    for (i = 0; i < n; i++, part++) {
-        if (part->qwc != 0)
-            SW2E_PSET(part->header, (SW2E_PGET(u32 *, part->pdata)[0xE] >> 15 & 7) == 4 ? g_004062F0 : g_00406310);
+    for (i = 0; i < m->count; i++, part++) {
+        if (part->qwc != 0) {
+            if ((SW2E_PGET(u32 *, part->pdata)[0xE] >> 15 & 7) == 4)
+                SW2E_PSET(part->header, g_004062F0);
+            else
+                SW2E_PSET(part->header, g_00406310);
+        }
     }
 }
 
@@ -694,18 +721,6 @@ void func_00148700(u32 *p)
     }
 }
 
-/* A node of a skeleton being drawn (0x70 bytes). */
-typedef struct Node {
-    float pos[4];            /* translation, w = 1 */
-    float rot[4];            /* +0x10 rotation, w = 0 */
-    float matrix[4][4];      /* +0x20 local matrix (VU0 micro subroutine 0x50) */
-    SW2E_PFIELD(struct Node *) parent; /* +0x60 */
-    SW2E_PFIELD(float **) slot; /* +0x64 where its matrices go */
-    u8 dirty;                /* +0x68 */
-    u8 index;
-    u8 pad[6];
-} Node;
-
 /* An object drawn with a skeleton (0x220 bytes). */
 typedef struct {
     u32 packets[2][0x34];    /* +0x000 the VU1 packets (lights at +0x40 / +0x80 of each) */
@@ -796,7 +811,7 @@ void func_00148790(Actor *a, Model *m, Model *m2)
     }
 }
 
-/* 0x001489F0, 0xC0 bytes. Rebuilds the local matrices of nodes `first` (+0x2C of `m`) to
+/* 0x001489F0, 0xC0 bytes, matching. Rebuilds the local matrices of nodes `first` (+0x2C of `m`) to
  * first + count (+0x2D). */
 void func_001489F0(Actor *a, Model *m)
 {
@@ -805,25 +820,22 @@ void func_001489F0(Actor *a, Model *m)
     u32 *trs = SW2E_PGET(u32 *, m->nodes_trs) + first * 9;
     int i;
 
-    for (i = 0; i < m->range[5]; i++, n++, trs += 9) {
+    for (i = 0; i < m->range[5]; trs += 9, n++, i++) {
         NODE_TRS(n, trs);
-        NODE_MATRIX(n);
+        m4_rot_pos(n->matrix, n->rot, n->pos);
         n->dirty = 1;
     }
 }
 
-/* 0x00148AB0, 0xAC bytes. Sets `count` nodes up without a model: unit matrices, no parent. */
+/* 0x00148AB0, 0xAC bytes, matching. Sets `count` nodes up without a model: unit matrices, no parent. */
 void func_00148AB0(Actor *a, u32 count)
 {
-    Node *n = SW2E_PGET(Node *, a->nodes);
     u32 i;
+    Node *n = SW2E_PGET(Node *, a->nodes);
 
     for (i = 0; i < count; i++, n++) {
         func_00147780(n);
-        n->matrix[0][0] = 1.0f;
-        n->matrix[1][1] = 1.0f;
-        n->matrix[2][2] = 1.0f;
-        n->matrix[3][3] = 1.0f;
+        m4_unit(n->matrix);
         n->index = i;
         SW2E_PSET(n->parent, 0);
         SW2E_PSET(n->slot, (float **)((u8 *)SW2E_PGET(float **, a->slots) + i * 0x10));
@@ -864,15 +876,8 @@ void func_00148B60(Actor *a, int first, int last)
 #pragma pop
 
 /* Writes a unit matrix. */
-static inline void unit_matrix(float *m)
-{
-    int i;
 
-    for (i = 0; i < 16; i++)
-        m[i] = (i % 5) == 0 ? 1.0f : 0.0f;
-}
-
-/* 0x001491B0, 0xF0 bytes. Gives each node its two matrices (unit) in each frame's buffer (a
+/* 0x001491B0, 0xF0 bytes, matching. Gives each node its two matrices (unit) in each frame's buffer (a
  * quadword skipped after the first 64 nodes). */
 void func_001491B0(Actor *a)
 {
@@ -881,14 +886,14 @@ void func_001491B0(Actor *a)
     float *m1 = (float *)(SW2E_PGET(u8 *, a->matrices[1]) + 0x10);
     int i;
 
-    for (i = 0; i < a->count; i++, slot += 0x10, m0 += 16, m1 += 16) {
+    for (i = 0; i < a->count; i++, m0 += 16, m1 += 16, slot += 0x10) {
         if (i == 0x40) {
             m0 += 4;
             m1 += 4;
         }
         func_001477A0(slot);
-        unit_matrix(m0);
-        unit_matrix(m1);
+        m4_unit(m0);
+        m4_unit(m1);
         PS2_STOREP(float *, slot, m0);
         PS2_STOREP(float *, slot + 4, m1);
     }
@@ -1040,6 +1045,7 @@ static inline void mat_mul(float out[4][4], float a[4][4], float b[4][4])
 /* A node's matrix for frame `frame`, and whether it is up to date (the byte after the two
  * matrix pointers). */
 typedef float (*Mat4p)[4];
+typedef float (*Vec4p)[4];
 #define NODE_WORLD(n, frame) PS2_LOADP(Mat4p, (u8 *)SW2E_PGET(u8 *, (n)->slot) + (frame) * 4)
 #define NODE_DONE(n)         (((u8 *)SW2E_PGET(u8 *, (n)->slot))[8])
 
@@ -1170,6 +1176,12 @@ float vu0_angle(float x, float z);               /* VU0 micro subroutine 0x30 (a
 void vu0_sincos(float a, float *s, float *c);    /* VU0 micro subroutine 0x20 */
 void func_001436C8(float *to, const float *from);   /* copies x, y, z */
 
+/* The model in use: the second one when `second`. */
+static inline Model *actor_model(Actor *a, char second)
+{
+    return second ? SW2E_PGET(Model *, a->model2) : SW2E_PGET(Model *, a->model);
+}
+
 /* The node list and model in use (the second ones when flag 2 is set and they exist). */
 #define ACTOR_MODEL(a) ((a)->flags.b.f1 ? SW2E_PGET(Model *, (a)->model2) : SW2E_PGET(Model *, (a)->model))
 
@@ -1179,43 +1191,39 @@ void func_0014D390(Actor *a, char mode)
     func_00149730(a, mode, g_70000150);
 }
 
-/* Copies the last frame's matrix of `count` nodes from `n` into this frame's. */
-static inline void keep_matrices(Node *n, int count, int frame)
-{
-    int i, k;
+/* Copies the last frame's matrix of the nodes of range `r` (first, count) into this frame's. */
+#define KEEP_MATRICES(a, m, r)                                              \
+    n = SW2E_PGET(Node *, (a)->e);                                          \
+    n += (m)->range[r];                                                     \
+    for (i = 0; i < (m)->range[(r) + 1]; i++, n++)                          \
+        m4_copy(NODE_WORLD(n, frame), NODE_WORLD(n, last))
 
-    for (i = 0; i < count; i++, n++) {
-        float (*to)[4] = NODE_WORLD(n, frame);
-        float (*from)[4] = NODE_WORLD(n, frame ^ 1);
-
-        for (k = 0; k < 16; k++)
-            ((float *)to)[k] = ((float *)from)[k];
-    }
-}
-
-/* 0x0014D3B0, 0x1A8 bytes. Keeps last frame's matrices for the model's ranges (the second range
+/* 0x0014D3B0, 0x1A8 bytes, matching. Keeps last frame's matrices for the model's ranges (the second range
  * of mode 0 only with the first model). */
 void func_0014D3B0(Actor *a)
 {
-    int frame = g_70000150;
+    int frame = g_70000150, last = frame ^ 1;
     Model *m = ACTOR_MODEL(a);
+    Node *n;
+    int i;
 
-    keep_matrices(&SW2E_PGET(Node *, a->e)[m->range[0]], m->range[1], frame);
-    keep_matrices(&SW2E_PGET(Node *, a->e)[m->range[4]], m->range[5], frame);
-    if (a->flags.b.f1 == 0)
-        keep_matrices(&SW2E_PGET(Node *, a->e)[m->range[2]], m->range[3], frame);
+    KEEP_MATRICES(a, m, 0);
+    KEEP_MATRICES(a, m, 4);
+    if (!a->flags.b.f1) {
+        KEEP_MATRICES(a, m, 2);
+    }
 }
 
 void func_0014D6C0(Actor *a);
 
-/* 0x0014D560, 0x154 bytes. Settles an object (without a second node list): local matrices
+/* 0x0014D560, 0x154 bytes, matching. Settles an object (without a second node list): local matrices
  * rebuilt, both frames' matrices computed, then `n` more updates, each frame in turn (for the
  * swing nodes); flags 2 and 4 put back. */
 void func_0014D560(Actor *a, char mode, int n)
 {
-    int frame = g_70000150;
-    u8 saved = a->flags.all;
     int i;
+    int frame = g_70000150;
+    int f1 = a->flags.b.f1, f2 = a->flags.b.f2;
 
     if (SW2E_PGET(Node *, a->nodes2) == 0) {
         a->flags.b.f1 = 0;
@@ -1229,45 +1237,54 @@ void func_0014D560(Actor *a, char mode, int n)
             frame ^= 1;
             func_00149730(a, mode, frame);
         }
-        a->flags.all = (a->flags.all & ~6) | (saved & 6);
+        a->flags.b.f1 = (char)f1;
+        a->flags.b.f2 = (char)f2;
     }
 }
 
-/* 0x0014D6C0, 0x120 bytes. Rebuilds the local matrices of the changed nodes: the first
+/* 0x0014D6C0, 0x120 bytes, matching. Rebuilds the local matrices of the changed nodes: the first
  * range[1] nodes of the list, then the range range[4] / range[5]. */
 void func_0014D6C0(Actor *a)
 {
     Model *m = ACTOR_MODEL(a);
-    Node *n;
-    int i;
+    Node *n, *e;
+    int i, k;
 
-    SW2E_PSET(a->e, (a->flags.b.f1 && SW2E_PGET(Node *, a->nodes2) != 0) ? SW2E_PGET(Node *, a->nodes2) : SW2E_PGET(Node *, a->nodes));
-    for (i = 0, n = SW2E_PGET(Node *, a->e); i < m->range[1]; i++, n++) {
+    if (a->flags.b.f1 && (n = SW2E_PGET(Node *, a->nodes2)) != 0) {
+        SW2E_PSET(a->e, n);
+    } else {
+        n = SW2E_PGET(Node *, a->nodes);
+        SW2E_PSET(a->e, n);
+    }
+    for (i = 0; i < m->range[1]; i++, n++) {
         if (n->dirty) {
             n->dirty = 0;
-            NODE_MATRIX(n);
+            m4_rot_pos(n->matrix, n->rot, n->pos);
         }
     }
-    for (i = 0, n = &SW2E_PGET(Node *, a->e)[m->range[4]]; i < m->range[5]; i++, n++) {
+    n = SW2E_PGET(Node *, a->e);
+    n += m->range[4];
+    for (i = 0; i < m->range[5]; i++, n++) {
         if (n->dirty) {
             n->dirty = 0;
-            NODE_MATRIX(n);
+            m4_rot_pos(n->matrix, n->rot, n->pos);
         }
     }
 }
 
-/* Sets component `comp` of a node (0-2 rotation, 3-5 translation) and marks it changed. */
-static inline void node_set(Node *n, u32 comp, float v)
+/* The nodes in use: the second list when `second` and there is one. */
+static inline Node *actor_nodes(Actor *a, char second)
 {
-    n->dirty = 1;
-    switch (comp) {
-    case 0: n->rot[0] = v; break;
-    case 1: n->rot[1] = v; break;
-    case 2: n->rot[2] = v; break;
-    case 3: n->pos[0] = v; break;
-    case 4: n->pos[1] = v; break;
-    case 5: n->pos[2] = v; break;
-    }
+    if (second && SW2E_PGET(Node *, a->nodes2) != 0)
+        return SW2E_PGET(Node *, a->nodes2);
+    return SW2E_PGET(Node *, a->nodes);
+}
+
+static inline Node *actor_nodes_now(Actor *a)
+{
+    if (a->flags.b.f1 && SW2E_PGET(Node *, a->nodes2) != 0)
+        return SW2E_PGET(Node *, a->nodes2);
+    return SW2E_PGET(Node *, a->nodes);
 }
 
 /* 0x0014D7E0, 0x1C0 bytes. Applies a motion at time `t` to nodes `first` to `last`. */
@@ -1277,20 +1294,21 @@ void func_0014D7E0(float t, Actor *a, MotionState *s, u32 first, u32 last)
     u32 *m;
     const float *p;
     u32 i;
+    int second;
 
     if (s == 0)
         return;
-    list = (a->flags.b.f1 && SW2E_PGET(Node *, a->nodes2) != 0) ? SW2E_PGET(Node *, a->nodes2) : SW2E_PGET(Node *, a->nodes);
+    second = a->flags.b.f1;
+    list = actor_nodes(a, second);
     m = SW2E_PGET(u32 *, s->motion);
     p = (const float *)(m + 3);
     for (i = 0; i < m[1]; i++) {
         u32 w = *(const u32 *)p++;
-        u32 node = w & 0xFF;
-        u32 size = w >> 13 & 7;
+        u32 node = w & 0xFF, size = w >> 13 & 7, count = w >> 18 & 0x3FFF;
 
         if (first <= node && node <= last)
             node_set(&list[node], w >> 8 & 0x1F, track_value(p, size, t));
-        p += size * (w >> 18);
+        p += size * count;
     }
 }
 
@@ -1432,63 +1450,104 @@ void func_0014DFC0(float t, Actor *a, MotionState *s, u8 **expr, int part)
     }
 }
 
+/* A transition of an object (+0x210). */
+typedef struct {
+    float time, length;
+    SW2E_PFIELD(Vec4p) pose;  /* per node: rotation, translation */
+    u8 pad;
+    u8 height;               /* the root keeps this frame's height */
+    u8 all;                  /* the root's whole position is this frame's */
+} Transition;
+
+/* The angle `a` brought back to -PI..PI. */
+#define TURN(a) (PI < (a) ? (a) - TWO_PI : -PI >= (a) ? TWO_PI + (a) : (a))
+
+/* The other way round of the angles `rot`: the same turn, by the opposite rotations. */
+static inline void rot_other(float *out, const float *rot)
+{
+    out[0] = PI + rot[0];
+    out[1] = PI - rot[1];
+    out[2] = PI + rot[2];
+    out[0] = TURN(out[0]);
+    out[1] = TURN(out[1]);
+    out[2] = TURN(out[2]);
+}
+
+#ifndef SW2E_PC
+/* The absolute value of a float. */
+static inline float f_abs(float a)
+{
+    float r;
+
+    asm {
+        .set noreorder
+        abs.s r, a
+        .set reorder
+    }
+    return r;
+}
+#else
+#define f_abs(a) fabsf(a)
+#endif
+
+static inline float f_dist(float a, float b)
+{
+    return f_abs(a - b);
+}
+
+/* How far apart two rotations are. */
+static inline float rot_distance(const float *a, const float *b)
+{
+    return f_dist(a[2], b[2]) + (f_dist(a[0], b[0]) + f_dist(a[1], b[1]));
+}
+
 /* 0x0014E380, 0x370 bytes. A transition: the changed nodes are blended back from the pose saved
  * at +0x218 (1 - time / length, +0x210 / +0x214), rotations by the shorter way round; the root
  * keeps the saved height only (or this frame's height, or all of its position: +0x21D,
  * +0x21E). */
 void func_0014E380(Actor *a)
 {
-    Model *m = ACTOR_MODEL(a);
-    u8 *t = a->transforms;
-    float k = 1.0f - *(float *)(t + 0) / *(float *)(t + 4);
-    Node *n = (a->flags.b.f1 && SW2E_PGET(Node *, a->nodes2) != 0) ? SW2E_PGET(Node *, a->nodes2) : SW2E_PGET(Node *, a->nodes);
-    float *saved = PS2_LOADP(float *, (t + 8));
+    char second = a->flags.b.f1;
+    Model *m = actor_model(a, second);
+    Transition *t = (Transition *)a->transforms;
+    float k = 1.0f - t->time / t->length;
+    Node *n = actor_nodes(a, second);
+    float (*saved)[4] = SW2E_PGET(Vec4p, t->pose);
     int i;
 
-    if (t[0xE] == 0) {
-        if (t[0xD] == 0) {
-            saved[4] = 0.0f;
-            saved[6] = 0.0f;
-            saved[7] = 1.0f;
-        } else {
-            saved[4] = 0.0f;
-            saved[5] = n->pos[1];
-            saved[6] = 0.0f;
-            saved[7] = 1.0f;
-        }
+    if (t->all) {
+        v4_copy(saved[1], n->pos);
+    } else if (t->height) {
+        saved[1][0] = 0.0f;
+        saved[1][1] = actor_nodes_now(a)->pos[1];
+        saved[1][2] = 0.0f;
+        saved[1][3] = 1.0f;
     } else {
-        saved[4] = n->pos[0];
-        saved[5] = n->pos[1];
-        saved[6] = n->pos[2];
-        saved[7] = n->pos[3];
+        saved[1][0] = 0.0f;
+        saved[1][1] = saved[1][1];
+        saved[1][2] = 0.0f;
+        saved[1][3] = 1.0f;
     }
-    for (i = 0; i < m->range[1]; i++, n++, saved += 8) {
+    for (i = 0; i < m->range[1]; i++, n++, saved += 2) {
         if (n->dirty) {
-            float alt[3], best[3], d;
-            int c;
+            float from[4], best[4], near;
+            float d;
 
-            for (c = 0; c < 4; c++)
-                n->pos[c] = n->pos[c] * k + saved[4 + c] * (1.0f - k);
-            alt[0] = saved[0] + PI;
-            alt[1] = PI - saved[1];
-            alt[2] = saved[2] + PI;
-            for (c = 0; c < 3; c++)
-                alt[c] = WRAP(alt[c]);
-            if (fabsf(n->rot[2] - saved[2]) + fabsf(n->rot[0] - saved[0])
-                + fabsf(n->rot[1] - saved[1])
-                < fabsf(n->rot[2] - alt[2]) + fabsf(n->rot[0] - alt[0])
-                  + fabsf(n->rot[1] - alt[1])) {
-                for (c = 0; c < 3; c++)
-                    best[c] = saved[c];
-            } else {
-                for (c = 0; c < 3; c++)
-                    best[c] = alt[c];
-            }
-            for (c = 0; c < 3; c++) {
-                d = n->rot[c] - best[c];
-                d = WRAP(d);
-                n->rot[c] = d * k + best[c] + 0.0f;
-            }
+            v3_lerp(n->pos, n->pos, saved[1], k);
+            v4_copy(from, saved[0]);
+            near = rot_distance(n->rot, from);
+            rot_other(best, from);
+            if (!(rot_distance(n->rot, best) <= near))
+                v4_copy(best, from);
+            d = n->rot[0] - best[0];
+            d = TURN(d);
+            n->rot[0] = best[0] + d * k;
+            d = n->rot[1] - best[1];
+            d = TURN(d);
+            n->rot[1] = best[1] + d * k;
+            d = n->rot[2] - best[2];
+            d = TURN(d);
+            n->rot[2] = best[2] + d * k;
         }
     }
 }
@@ -1664,47 +1723,9 @@ static inline void dma_put_w(u32 a, u32 b, u32 c, u32 d)
 #endif
 }
 
-/* Copies `n` words into the chain. */
-static inline void dma_copy(const void *from, int n)
-{
-    const u32 *s = from;
-    u32 *p = g_70000158;
-    int i;
-
-    for (i = 0; i < n; i++)
-        p[i] = s[i];
-    g_70000158_SET(p + n);
-}
-
-/* Starts an object's VU1 data for this frame: its packet (alpha, texture, node count) and its
- * node matrices, with their UNPACK headers (two when there are more than 256 quadwords). */
-static inline void actor_begin(Actor *a, Model *m, u32 alpha)
-{
-    int frame = g_70000150;
-    u32 *packet = a->packets[frame];
-    u32 *buf = (u32 *)SW2E_PGET(u8 *, a->matrices[frame]);
-    u32 *head = buf + 3;
-    u32 n = m->a * 4, qwc = n + 1, at = 0x14;
-
-    packet[0xCC / 4] = alpha;
-    *(u64 *)(packet + 8) = m->tex0;
-    packet[0xC8 / 4] = m->a;
-    buf[0] = 0;
-    buf[1] = 0;
-    buf[2] = 0;
-    if (n > 0x100) {
-        at = 0x114;
-        qwc = n + 2;
-        *head = 0x6C000014;
-        buf[0x404] = 0;
-        buf[0x405] = 0;
-        buf[0x406] = 0;
-        head = buf + 0x407;
-    }
-    *head = at | (n & 0xFF) << 16 | 0x6C000000;
-    dma_put(0x3000000D, (u32)PS2_ADDR(packet), 0, 0);
-    dma_put(qwc | 0x30000000, (u32)PS2_ADDR(SW2E_PGET(u8 *, a->matrices[frame])), 0, 0);
-}
+/* Copies a matrix / a vector into the chain. */
+#define DMA_MATRIX(from) (m4_copy(g_70000158, from), (void)(g_70000158_SET(g_70000158 + 16)))
+#define DMA_VECTOR(from) (v4_copy(g_70000158, from), (void)(g_70000158_SET(g_70000158 + 4)))
 
 /* 0x0014F0C0, 0x1C bytes, matching. Draws an object, opaque. */
 void func_0014F0E0(Actor *a, u32 alpha);
@@ -1722,12 +1743,6 @@ void func_0014F0C0(Actor *a)
 #else
 #define DMA_PUT_EACH(a, b, c, d) dma_put(a, b, c, d)
 #endif
-
-/* The model in use: the second one when `second`. */
-static inline Model *actor_model(Actor *a, char second)
-{
-    return second ? SW2E_PGET(Model *, a->model2) : SW2E_PGET(Model *, a->model);
-}
 
 /* The same as actor_begin, the cursor's last words written one at a time. */
 static inline void actor_begin_w(Actor *a, u32 alpha, char second)
@@ -1779,30 +1794,38 @@ void func_0014F0E0(Actor *a, u32 alpha)
     func_00148460(m);
 }
 
-/* 0x0014F350, 0x158 bytes. The matrix projecting onto the plane `plane` (normal, distance)
+/* 0x0014F350, 0x158 bytes, matching. The matrix projecting onto the plane `plane` (normal, distance)
  * along `light`: a planar shadow. */
-void func_0014F350(float *out, const float *light, const float *plane)
+static void func_0014F350(float *out, const float *light, const float *plane)
 {
-    float d = plane[0] * light[0] + plane[1] * light[1] + plane[2] * light[2]
-              + plane[3] * light[3];
-    float inv = 1.0f / d;
-
-    out[0] = inv * ((d + 0.0f) - plane[0] * light[0]);
-    out[1] = light[1] * inv * -plane[0];
-    out[2] = light[2] * inv * -plane[0];
-    out[3] = 0.0f;
-    out[4] = light[0] * inv * -plane[1];
-    out[5] = inv * ((d + 0.0f) - plane[1] * light[1]);
-    out[6] = light[2] * inv * -plane[1];
-    out[7] = 0.0f;
-    out[8] = light[0] * inv * -plane[2];
-    out[9] = light[1] * inv * -plane[2];
-    out[10] = inv * ((d + 0.0f) - plane[2] * light[2]);
-    out[11] = 0.0f;
-    out[12] = light[0] * inv * plane[3];
-    out[13] = light[1] * inv * plane[3];
-    out[14] = light[2] * inv * plane[3];
+    float zero = 0.0f;
+    float d = v_dot(plane, light);
+    float inv = 1.0f / SW2E_NZ(d);
+    out[0] = inv * (d - plane[0] * light[0]);
+    out[1] = light[1] * (inv * -plane[0]);
+    out[2] = light[2] * (inv * -plane[0]);
+    out[3] = zero;
+    out[4] = light[0] * (inv * -plane[1]);
+    out[5] = inv * (d - plane[1] * light[1]);
+    out[6] = light[2] * (inv * -plane[1]);
+    out[7] = zero;
+    out[8] = light[0] * (inv * -plane[2]);
+    out[9] = light[1] * (inv * -plane[2]);
+    out[10] = inv * (d - plane[2] * light[2]);
+    out[11] = zero;
+    out[12] = light[0] * (inv * plane[3]);
+    out[13] = light[1] * (inv * plane[3]);
+    out[14] = light[2] * (inv * plane[3]);
     out[15] = 1.0f;
+}
+
+/* The plane through `point` with normal `normal`. */
+static inline void plane_through(float *plane, const float *normal, const float *point)
+{
+    float x = normal[0] * point[0], y = normal[1] * point[1], z = normal[2] * point[2];
+
+    v4_copy(plane, normal);
+    plane[3] = z + (x + y);
 }
 
 /* 0x0014F4B0, 0x354 bytes. Draws an object's shadow on the plane through `point` with normal
@@ -1810,29 +1833,22 @@ void func_0014F350(float *out, const float *light, const float *plane)
 void func_0014F4B0(Actor *a, const float *light, const float *normal, const float *point,
                    const u8 *colour)
 {
-    Model *m = ACTOR_MODEL(a);
-    float plane[4], shadow[16];
-    u32 *p;
+    float shadow[4][4], plane[4];
+    char second = a->flags.b.f1;
+    Model *m = actor_model(a, second);
+    u32 alpha = colour[3];
 
-    actor_begin(a, m, colour[3]);
-    plane[0] = normal[0];
-    plane[1] = normal[1];
-    plane[2] = normal[2];
-    plane[3] = normal[2] * point[2] + normal[0] * point[0] + normal[1] * point[1];
-    func_0014F350(shadow, light, plane);
-    dma_put(0x10000005, 0, 0, 0x6C05000B);
-    dma_copy(shadow, 16);
-    p = g_70000158;
-    p[0] = colour[0];
-    p[1] = colour[1];
-    p[2] = colour[2];
-    p[3] = colour[3];
-    g_70000158_SET(p + 4);
-    if (m->flag2e == 0) {
-        dma_put(0x10000000, 0, 0, 0x14000000);
+    actor_begin_w(a, alpha & 0xFF, second);
+    plane_through(plane, normal, point);
+    func_0014F350((float *)shadow, light, plane);
+    dma_put_w(0x10000005, 0, 0, 0x6C05000B);
+    DMA_MATRIX(shadow);
+    DMA_PUT_EACH(colour[0], colour[1], colour[2], colour[3]);
+    if (m->flag2e != 0) {
+        dma_put_w(0x10000001, 0, 0, 0x6C010013);
+        DMA_PUT_EACH(0, 0, 0, colour[3]);
     } else {
-        dma_put(0x10000001, 0, 0, 0x6C010013);
-        dma_put(0, 0, 0, colour[3]);
+        dma_put_w(0x10000000, 0, 0, 0x14000000);
     }
     func_001484E0(m);
 }
@@ -1845,11 +1861,11 @@ float (*func_0014F810(Actor *a, u32 node))[4]
     return NODE_WORLD(e, g_70000150);
 }
 
-/* 0x0014F850, 0x54 bytes. Clears a simple object (0x170 bytes) with a unit matrix at +0x120. */
+/* 0x0014F850, 0x54 bytes, matching. Clears a simple object (0x170 bytes) with a unit matrix at +0x120. */
 void func_0014F850(u8 *o)
 {
     func_001185E0(o, 0x170, 0);
-    unit_matrix((float *)(o + 0x120));
+    m4_unit(o + 0x120);
 }
 
 /* 0x0014F8B0, 0x94 bytes, matching. Sets a simple object up for model `m`: two VU1 packets (0x90 bytes
@@ -1888,55 +1904,49 @@ void func_0014F950(u8 *o)
 
 /* Fills a simple object's packet for this frame: texture, its base, a node count (+0x165) and
  * alpha (+0x164), its matrix; then sends it. */
-static inline void simple_begin(u8 *o)
-{
-    u8 *p = o + g_70000150 * 0x90;
-    Model *m = PS2_LOADP(Model *, (o + 0x160));
-
-    *(u64 *)(p + 0x20) = m->tex0;
-    *(u32 *)(p + 0x44) = (u32)(m->tex0 >> 32) & 0x7FFE0;
-    *(u32 *)(p + 0x48) = o[0x165] << 2;
-    *(u32 *)(p + 0x4C) = o[0x164];
-    {
-        int i;
-
-        for (i = 0; i < 16; i++)
-            ((u32 *)(p + 0x50))[i] = ((u32 *)(o + 0x120))[i];
+#define SIMPLE_BEGIN(o)                                                             \
+    {                                                                               \
+        u8 *p = o + g_70000150 * 0x90;                                              \
+                                                                                    \
+        *(u64 *)(p + 0x20) = PS2_LOADP(Model *, (o + 0x160))->tex0;                 \
+        *(u32 *)(p + 0x44) = PS2_LOADP(Model *, (o + 0x160))->tex0 >> 32 & 0x7FFE0; \
+        *(u32 *)(p + 0x48) = o[0x165] << 2;                                         \
+        *(u32 *)(p + 0x4C) = o[0x164];                                              \
+        m4_copy(p + 0x50, o + 0x120);                                               \
+        dma_put_w(0x30000009, (u32)PS2_ADDR(p), 0, 0);                              \
     }
-    dma_put(0x30000009, (u32)PS2_ADDR(p), 0, 0);
-}
 
-/* 0x0014F970, 0xD8 bytes. Draws a simple object. */
+/* 0x0014F970, 0xD8 bytes, matching. Draws a simple object. */
 void func_0014F970(u8 *o)
 {
-    simple_begin(o);
+    SIMPLE_BEGIN(o);
     func_00148460(PS2_LOADP(Model *, (o + 0x160)));
 }
 
-/* 0x0014FA50, 0xD8 bytes. The same, each part after its VU1 header. */
+/* 0x0014FA50, 0xD8 bytes, matching. The same, each part after its VU1 header. */
 void func_0014FA50(u8 *o)
 {
-    simple_begin(o);
+    SIMPLE_BEGIN(o);
     func_001484E0(PS2_LOADP(Model *, (o + 0x160)));
 }
 
-/* 0x0014FB30, 0x104 bytes. Sends the lights (directions, colours and ambient) to VU1. */
+/* 0x0014FB30, 0x104 bytes, matching. Sends the lights (directions, colours and ambient) to VU1. */
 void func_0014FB30(u8 *dir, u8 *colour, void *ambient)
 {
     float l[16], c[16];
 
     func_00143268(l, dir, dir + 0x10, dir + 0x20);
     func_00143328(c, colour, colour + 0x10, colour + 0x20, ambient);
-    dma_put(0x10000008, 0, 0, 0x6C08000B);
-    dma_copy(l, 16);
-    dma_copy(c, 16);
+    dma_put_w(0x10000008, 0, 0, 0x6C08000B);
+    DMA_MATRIX(l);
+    DMA_MATRIX(c);
 }
 
-/* 0x0014FC40, 0x60 bytes. Sends one quadword to VU1 address 0x12. */
+/* 0x0014FC40, 0x60 bytes, matching. Sends one quadword to VU1 address 0x12. */
 void func_0014FC40(const u32 *v)
 {
-    dma_put(0x10000001, 0, 0, 0x6C010012);
-    dma_copy(v, 4);
+    dma_put_w(0x10000001, 0, 0, 0x6C010012);
+    DMA_VECTOR(v);
 }
 
 /* 0x0014FCA0, 0x8 bytes, matching. */
@@ -1950,7 +1960,7 @@ extern struct {
     u32 a, b, c;             /* 0x0056CCD0 */
     float d;                 /* 0x0056CCDC */
 } g_0056CCD0;
-extern u8 g_0041FD00[], g_0041EC00[], g_00420E00[];   /* VU1 microprograms (MPG packets) */
+extern u8 g_0041FD00[], g_0041EC00[], g_00420E00[], g_00421F10[];   /* VU1 microprograms (MPG packets) */
 #ifndef SW2E_PC
 extern u8 g_0041FC58[], g_00420DE8[];   /* their ends */
 #endif
@@ -1959,14 +1969,13 @@ extern u8 g_0041FC58[], g_00420DE8[];   /* their ends */
  * (the camera's +0x210 scaled by 65525), its position (+0x1C0) and its matrix (+0x100). */
 void func_0014FCB0(u8 *cam)
 {
-    dma_put(0x30000004, (u32)PS2_ADDR(g_00406340), 0x13000000, 0);
-    g_0056CCD0.d = *(float *)(cam + 0x210);
-    g_0056CCD0.d = g_0056CCD0.d * 65525.0f;
-    dma_put(0x10000001, 0, 0, 0x6C010000);
-    dma_copy(&g_0056CCD0, 4);
-    dma_put(0x10000005, 0, 0, 0x6C050002);
-    dma_copy(cam + 0x1C0, 4);
-    dma_copy(cam + 0x100, 16);
+    dma_put_w(0x30000004, (u32)PS2_ADDR(g_00406340), 0x13000000, 0);
+    g_0056CCD0.d = 65525.0f * *(float *)(cam + 0x210);
+    dma_put_w(0x10000001, 0, 0, 0x6C010000);
+    DMA_VECTOR(&g_0056CCD0);
+    dma_put_w(0x10000005, 0, 0, 0x6C050002);
+    DMA_VECTOR(cam + 0x1C0);
+    DMA_MATRIX(cam + 0x100);
 }
 
 /* 0x0014FE00, 0xA8 bytes, matching. Loads the VU1 microprogram at 0x0041FD00 and starts it. */
@@ -1995,18 +2004,22 @@ void func_0014FEB0(void)
 #endif
 }
 
-/* 0x0014FF60, 0x178 bytes. Sends a camera's two matrices (+0xC0 to VU1 address 3, +0x80 to 7),
+/* 0x0014FF60, 0x178 bytes, matching. Sends a camera's two matrices (+0xC0 to VU1 address 3, +0x80 to 7),
  * then loads the microprogram at 0x00420E00 and starts it. */
 void func_0014FF60(u8 *cam)
 {
-    dma_put(0x10000004, 0, 0, 0x6C040003);
-    dma_copy(cam + 0xC0, 16);
-    dma_put(0x10000004, 0, 0, 0x6C040007);
-    dma_copy(cam + 0x80, 16);
+    dma_put_w(0x10000004, 0, 0, 0x6C040003);
+    DMA_MATRIX(cam + 0xC0);
+    dma_put_w(0x10000004, 0, 0, 0x6C040007);
+    DMA_MATRIX(cam + 0x80);
+#ifdef SW2E_PC
     dma_put(0x30000111, (u32)PS2_ADDR(g_00420E00), 0x0300023C, 0x0200008B);
-    dma_put(0x10000000, 0, 0, 0x1500000C);
+#else
+    dma_put_w((((u32)(g_00421F10 - g_00420E00) + 0xF) >> 4) | 0x30000000, (u32)g_00420E00,
+              0x0300023C, 0x0200008B);
+#endif
+    dma_put_w(0x10000000, 0, 0, 0x1500000C);
 }
-
 
 /* Sends three GS register writes: TEST_1 `test`, ALPHA_1 = 0x44, ZBUF_1 (the game's Z buffer). */
 static inline void gs_test_alpha_zbuf(u64 test)

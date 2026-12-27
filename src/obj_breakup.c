@@ -19,8 +19,30 @@
 
 #define SW2E_FILE_OBJ_BREAKUP_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
 #include "sw2e_asm.h"
+#ifndef SW2E_PC
+/* (declared with pointers below: the header's address versions are set aside) */
+#define func_002456C0 func_002456C0_address
+#define func_00246570 func_00246570_address
+#define func_00246470 func_00246470_address
+#define func_002BAE40 func_002BAE40_float_first
+#define func_002BAF70 func_002BAF70_float_first
+#define func_001FD4B0 func_001FD4B0_address
+#endif
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+#undef func_002456C0
+#undef func_00246570
+#undef func_00246470
+#undef func_002BAE40
+#undef func_002BAF70
+#undef func_001FD4B0
+#endif
+
+#ifndef SW2E_PC
+#pragma always_inline on                 /* (helpers inside helpers) */
+#endif
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -37,184 +59,187 @@ float sqrtf(float x), fabsf(float x);
 /* Defined below. */
 void func_002DED90(u8 *obj, int k);
 
+/* (pointers here in the original, and the part's strength last) */
+#ifndef SW2E_PC
+void *func_002456C0(void *owner, const void *cls, void *prm);
+void func_001FD4B0(void *o, u32 part, void *m, float f);
+void func_00246570(int k, void *pos);
+#define START_PIECE(owner, cls, prm) func_002456C0(owner, cls, prm)
+#define DRAW_PART(o, part, m, f) func_001FD4B0(o, part, m, f)
+#define BREAK_FX(k, pos) func_00246570(k, pos)
+void func_00246470(int k, void *pos);
+#define BREAK_SOUND(k, pos) func_00246470(k, pos)
+void func_002BAE40(u8 *b, float dt);     /* (the float is written last by the callers) */
+void func_002BAF70(u8 *b, float dt);
+#define BODY_MOVE(b, dt) func_002BAE40(b, dt)
+#define BODY_TOUCH(b, dt) func_002BAF70(b, dt)
+#else
+#define START_PIECE(owner, cls, prm) \
+    PS2_PTR(func_002456C0(PS2_ADDR(owner), PS2_ADDR(cls), PS2_ADDR(prm)))
+#define DRAW_PART(o, part, m, f) func_001FD4B0(f, PS2_ADDR(o), part, PS2_ADDR(m))
+#define BREAK_FX(k, pos) func_00246570(k, PS2_ADDR(pos))
+#define BREAK_SOUND(k, pos) func_00246470(k, PS2_ADDR(pos))
+#define BODY_MOVE(b, dt) func_002BAE40(dt, b)
+#define BODY_TOUCH(b, dt) func_002BAF70(dt, b)
+#endif
+
 #define U32(p, o) (*(u32 *)((u8 *)(p) + (o)))
 #define F32(p, o) (*(float *)((u8 *)(p) + (o)))
-#define VEC(p, o) ((float *)((u8 *)(p) + (o)))
 
-#define PIECE_CLASS 0x004428C0           /* a thrown part (start 0x002DCD80) */
+extern u8 g_004428C0[];                  /* the class of a thrown part (start 0x002DCD80) */
 #define SPAD_IDENTITY 0x70000000         /* identity matrix */
 #define SPAD_UP 0x70000010               /* (0, 1, 0, 0) */
 #define SPAD_UNIT_W 0x70000030           /* (0, 0, 0, 1) */
 #define SPAD_ZERO 0x700000C0             /* (0, 0, 0, 0) */
 #define ZERO ((float *)PS2_PTR(SPAD_ZERO))
 
-#define BODY_SIZE 0x130                  /* a rigid body object of rigid_body.c */
+extern u32 g_0045CF78, g_0045CF7C;       /* (small data) what a piece is started with */
+extern u8 g_00442900[], g_00442870[];    /* the second class's body material and shape */
+extern float g_00442930[];               /* and its other body parameters */
+extern u32 g_0045D2C0;                   /* (small data) the camera drawn for */
+extern u32 g_0045D2FC;                   /* (small data) the ball models */
 
-static inline void vcopy(float *d, const float *s)
+/* |x| by its sign bit. */
+#ifdef SW2E_PC
+#define f_absbit(x) fabsf(x)
+#else
+static inline float f_absbit(float x)
 {
-    v4_copy(d, s);
-}
+    float r;
 
-static inline void vadd(float *d, const float *a, const float *b)
-{
-    v4_add(d, a, b);
-}
-
-static inline void vsub(float *d, const float *a, const float *b)
-{
-    v4_sub(d, a, b);
-}
-
-static inline void vscale(float *d, const float *s, float k)
-{
-    v4_scale(d, s, k);
-}
-
-/* xyz scaled, w copied. */
-static void vscale3(float *d, const float *s, float k)
-{
-    d[0] = s[0] * k;
-    d[1] = s[1] * k;
-    d[2] = s[2] * k;
-    d[3] = s[3];
-}
-
-static float dot3(const float *a, const float *b)
-{
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-/* xyz of `v` over its length, w = 0. */
-static void normalize3(float *d, const float *v)
-{
-    float q = 1.0f / SW2E_NZ(sqrtf(dot3(v, v)));
-    float x = v[0] * q, y = v[1] * q, z = v[2] * q;
-
-    d[0] = x;
-    d[1] = y;
-    d[2] = z;
-    d[3] = 0.0f;
-}
-
-/* Halfway between `a` and `b` (VU0: a * 0.5 + b * (1 - 0.5)). */
-static void midpoint(float *d, const float *a, const float *b)
-{
-    int i;
-
-    for (i = 0; i < 4; i++)
-        d[i] = a[i] * 0.5f + b[i] * (1.0f - 0.5f);
-}
-
-/* Row vector times matrix: out = v.x * m[0] + v.y * m[1] + v.z * m[2] + v.w * m[3]. */
-static void mat_vec(float *out, const float *m, const float *v)
-{
-    float t[4];
-    int c;
-
-    for (c = 0; c < 4; c++)
-        t[c] = m[c] * v[0] + m[4 + c] * v[1] + m[8 + c] * v[2] + m[12 + c] * v[3];
-    vcopy(out, t);
-}
-
-/* out[i] = m * in[i] for the four rows (m read first: `out` may be `m` or `in`). */
-static void mat_rows(float *out, const float *m, const float *in)
-{
-    float k[16];
-    int i;
-
-    for (i = 0; i < 16; i++)
-        k[i] = m[i];
-    for (i = 0; i < 4; i++)
-        mat_vec(out + i * 4, k, in + i * 4);
-}
-
-/* out = m with the box centre `c` moved to the origin first: rows of an identity whose
- * translation is -c (w 1), each times `m`. */
-static void recentre(float *out, const float *m, const float *c)
-{
-    float t[16];
-    int i;
-
-    for (i = 0; i < 16; i++)
-        t[i] = (i % 5 == 0) ? 1.0f : 0.0f;
-    vsub(t + 12, t + 12, c);
-    t[15] = 1.0f;
-    mat_rows(out, m, t);
-}
-
-/* Keeps only the part of the angular velocity `w` about the free axis `axis` and removes the
- * velocity `v` along it (w of the results from the axis, as in the original: `all` scales the
- * four components, else xyz with the axis's w). */
-static void hinge(float *w, float *v, const float *axis, int all)
-{
-    float t[4];
-
-    if (all) {
-        vscale(w, axis, dot3(w, axis));
-        vscale(t, axis, dot3(v, axis));
-    } else {
-        vscale3(w, axis, dot3(w, axis));
-        vscale3(t, axis, dot3(v, axis));
+    asm {
+        .set noreorder
+        mfc1 $10, x
+        lui $9, 0x7FFF
+        ori $9, $9, 0xFFFF
+        and $10, $10, $9
+        mtc1 $10, r
+        .set reorder
     }
-    vsub(v, v, t);
+    return r;
 }
+#endif
 
-/* A rigid body object of rigid_body.c on the stack: state, box, material, shape class, +0x120
- * value (?), sound scale 0, cache flags 0. */
-static void body_init(u8 *b, float *state, u8 *box, u32 material, u32 cls, float k)
+/* The absolute value of a float. */
+#ifdef SW2E_PC
+#define f_abs(a) fabsf(a)
+#else
+static inline float f_abs(float a)
 {
-    U32(b, 0x110) = PS2_ADDR(state);
-    U32(b, 0x114) = PS2_ADDR(box);
-    U32(b, 0x118) = material;
-    U32(b, 0x11C) = cls;
-    F32(b, 0x120) = k;
-    U32(b, 0x124) = 0;
-    U32(b, 0x12C) = 0;
-}
+    float r;
 
-/* The shape class's deepest-point function (+0xC) of body `b` along plane `pl`. */
-static float body_deepest(u8 *b, float *pl, float *out)
+    asm {
+        .set noreorder
+        abs.s r, a
+        .set reorder
+    }
+    return r;
+}
+#endif
+
+/* Whether `x` is zero, give or take 0.0001. */
+static inline int near_zero(float x)
 {
-    u8 *cls = (u8 *)PS2_PTR(U32(b, 0x11C));
-
-    return ((float (*)(u8 *, float *, float *))PS2_FUNC(U32(cls, 0xC)))(b, pl, out);
+    return !(0.0001f <= f_absbit(x));
 }
 
-/* The object's part records (second id). */
-static u8 *object_parts(u8 *obj, u32 *id2)
-{
-    *id2 = func_001FF120(*(u16 *)(obj + 0x54)) & 0xFFFF;
-    return func_001FF140(*id2);
-}
 
-/* 0x002DCFA0, 0x144 bytes. Draw function of the tipping classes: each part still attached
+/* 0x002DCFA0, 0x144 bytes, matching. Draw function of the tipping classes: each part still attached
  * (record +0x44 mask) with its part matrix (0x002DC650) moved by its offset, times the record's
  * matrix, strength +0x40. */
 void func_002DCFA0(u8 *o)
 {
-    u8 *rec = (u8 *)PS2_PTR(U32(o, 0x10));
-    u32 objp = U32(o, 0x14);
-    u8 *obj = (u8 *)PS2_PTR(objp);
-    u32 mask = U32(rec, 0x44), id2, n, i;
-    u8 *part = object_parts(obj, &id2);
-    float m[16];
+    u32 n;
+    float m[4][4];
+    float turn[4][4];
+    u8 *from;
+    float *to;
+    u8 *obj = PS2_LOADP(u8 *, o + 0x14);
+    u8 *rec = PS2_LOADP(u8 *, o + 0x10);
+    u32 i;
+    u32 mask = *(u32 *)(rec + 0x44);
+    u8 *part;
 
+    part = func_001FF140((u16)func_001FF120(*(u16 *)(obj + 0x54)));
     n = *(u16 *)(part + 4);
-    part += 0x30;
-    for (i = 0; i < n; i++) {
-        if ((mask & (1u << i)) != 0) {
-            func_002DC650(part, func_00245DB0(objp, i) & 0xFF, m);
-            m[12] += F32(part, 0x10);
-            m[13] += F32(part, 0x14);
-            m[14] += F32(part, 0x18);
-            mat_rows(m, (float *)rec, m);
-            func_001FD4B0(F32(rec, 0x40), objp, *(u16 *)part, PS2_ADDR(m));
+    for (i = 0, part += 0x30; i < n; i++, part = func_001FF230(part)) {
+        if ((mask & 1 << i) != 0) {
+            func_002DC650(part, (u8)func_00245DB0(PS2_ADDR(obj), i), turn[0]);
+            to = m[0];
+            from = part + 0x10;
+            m4_move(to, turn, from);
+            m4_mul(to, rec, to);
+            DRAW_PART(obj, *(u16 *)part, m, *(float *)(rec + 0x40));
         }
-        part = func_001FF230(part);
     }
 }
 
-/* 0x002DD130, 0x778 bytes. Start function of class 0x004428E0: the object hit from a[5]
+/* A rigid body object of rigid_body.c on the stack. */
+typedef struct {
+    float turn[4][4], back[4][4];    /* (both ways) */
+    u8 pad_80[0x90];
+    ps2ptr state, box;               /* +0x110 */
+    u32 material, shape;
+    float k;                         /* +0x120 (?) */
+    float sound;                     /* sound scale */
+    u32 pad_128, cached;
+} Body;
+
+/* The record's draw matrix: `m` with the box centre moved to the origin first (`t`: work matrix). */
+static inline void centre_on(void *rec, void *m, const void *centre, float t[4][4])
+{
+    m4_unit(t);
+    v4_sub(t[3], t[3], centre);
+    t[3][3] = 1.0f;
+    m4_mul(rec, m, t);
+}
+
+/* Only the spin `w` about the hinge axis stays, and no speed `v` along it (`along`: work vector). */
+static inline void keep_hinge(float *w, float *v, const float *axis, float *along)
+{
+    float k;
+
+    v4_scale(w, axis, v_dot(w, axis));
+    k = v_dot(v, axis);
+    v4_scale(along, axis, k);
+    v4_sub(v, v, along);
+}
+
+/* The same on xyz only (the axis's w kept). */
+static inline void keep_hinge3(float *w, float *v, const float *axis, float *along)
+{
+    float k;
+
+    v3_scale(w, axis, v_dot(w, axis));
+    k = v_dot(v, axis);
+    v3_scale(along, axis, k);
+    v4_sub(v, v, along);
+}
+
+/* The shape class's deepest-point function (+0xC) of body `b` along direction `dir`. */
+static inline float body_deepest(Body *b, float *dir, float *out)
+{
+    return ((float (*)(u8 *, float *, float *))PS2_FUNC(*(u32 *)((u8 *)PS2_PTR(b->shape) + 0xC)))(
+        (u8 *)b, dir, out);
+}
+
+/* How an object is hit over (class 0x004428E0). */
+typedef struct {
+    ps2ptr kind;                     /* {body parameters, time} */
+    float kick, push, sink;          /* the parts' push, the body's, the pivot's depth */
+    float reach;                     /* (squared) parts this near the hit fly off */
+    ps2ptr from, to;                 /* the hit */
+} TipHit;
+
+/* A piece's state. */
+typedef struct {
+    float pos[4], turn[4], speed[4], spin[4];
+} TipState;
+
+extern u32 g_0045D604, g_0045D608;       /* (small data) free records of the two classes */
+extern u32 g_0045CF70, g_0045CF74;       /* (small data) what a piece is started with */
+
+/* 0x002DD130, 0x778 bytes, matching. Start function of class 0x004428E0: the object hit from a[5]
  * towards a[6] tips over as a rigid body. Takes a record (free list 0x0045D608, next +0xDC);
  * the box's long side picks the hinge axis (kept at +0xD4), the pivot sits on the ground below
  * the centre (minus a[3]); a push a[2] along the other side axis at the centre. Parts close to
@@ -223,230 +248,229 @@ void func_002DCFA0(u8 *o)
  * {+0x120 value, ?, material, shape class}. Returns the record or 0. */
 int func_002DD130(u8 *o, int arg)
 {
-    u32 *a = (u32 *)PS2_PTR(arg);
-    u32 r = *(u32 *)PS2_PTR(0x0045D608);
-    u32 objp, id, id2, n, i, mask, piece;
-    u32 blk[2];
-    u8 *rec, *obj, *kind, *parts, *part, *axis, *side, *b, *prm;
-    float body[BODY_SIZE / 4];
-    float size[4], c[4], rv[4], q[4], t[4], dir[4], push[4], kick[4];
-    float m[16], st[16], pq[4], half[4], loc[4];
-    float *from, *to, h;
+    u8 *prm;
+    float zero;
+    u8 *rec = (u8 *)PS2_PTR(g_0045D608);
+    u8 *obj;
+    float *to;
+    u32 n;
+    float *side;
+    float t[4][4], centre[4], size[4], turn[4], q[4], along[4], at[4], away[4], kick[4], push[4];
+    float dir[4];
+    u8 *kind;
+    TipHit *hit = (TipHit *)PS2_PTR(arg);
+    float angle;
+    Body body;
+    TipState st;
+    u32 id2;
+    u32 mask;
+    u8 *parts;
+    float *axis;
+    u8 *part;
+    float m[4][4], pq[4], pos[4];
+    float *state;
+    float *from;
+    u32 i;
+    u32 id;
+    u8 *box;
+    u8 *piece;
 
-    if (r != 0)
-        *(u32 *)PS2_PTR(0x0045D608) = U32(PS2_PTR(r), 0xDC);
-    if (r == 0)
-        return 0;
-    from = (float *)PS2_PTR(a[5]);
-    to = (float *)PS2_PTR(a[6]);
-    rec = (u8 *)PS2_PTR(r);
-    b = (u8 *)body;
-    objp = U32(o, 0x14);
-    obj = (u8 *)PS2_PTR(objp);
-    id = *(u16 *)(obj + 0x54);
-    id2 = func_001FF120(id) & 0xFFFF;
-    blk[0] = 0;
-    blk[1] = 0;
-    blk[0] = *(u32 *)PS2_PTR(a[0]);
-    prm = (u8 *)PS2_PTR(blk[0]);
-    kind = func_001FF140(id);
-    parts = func_001FF140(id2);
+    if (rec != 0)
+        g_0045D608 = *(u32 *)(rec + 0xDC);
+    to = PS2_LOADP(float *, &hit->to);
+    from = PS2_LOADP(float *, &hit->from);
+    if (rec != 0) {
+        obj = PS2_LOADP(u8 *, o + 0x14);
+        id = *(u16 *)(obj + 0x54);
+        id2 = (u16)func_001FF120(id);
+        {
+            u32 ids[2] = {0, 0};
 
-    vsub(size, VEC(kind, 0x20), VEC(kind, 0x10));
-    if (size[0] < size[2]) {
-        axis = obj + 0x20;
-        side = obj;
-    } else {
-        axis = obj;
-        side = obj + 0x20;
-    }
-    U32(rec, 0xD4) = PS2_ADDR(axis);
+            ids[0] = *PS2_LOADP(u32 *, &hit->kind);
+            kind = func_001FF140(id);
+            parts = func_001FF140(id2);
+            angle = *(float *)(obj + 0x50);
 
-    /* centre, pivot on the ground below it, start state */
-    midpoint(VEC(rec, 0x50), VEC(kind, 0x10), VEC(kind, 0x20));
-    mat_vec(c, (float *)obj, VEC(rec, 0x50));
-    vcopy(VEC(rec, 0x60), ZERO);
-    h = func_001F2B70((u8 *)c);
-    F32(rec, 0x64) = h - c[1] - *(float *)&a[3];
-    mat_vec(VEC(rec, 0x60), (float *)obj, VEC(rec, 0x60));
-    vadd(VEC(rec, 0x70), VEC(rec, 0x60), VEC(rec, 0x50));
-    F32(rec, 0x6C) = 1.0f;
-    mat_vec(VEC(rec, 0x80), (float *)obj, VEC(rec, 0x70));
-    vscale(rv, (float *)PS2_PTR(SPAD_UP), F32(obj, 0x50));
-    func_002BA300(q, rv);
-    vcopy(VEC(rec, 0x90), c);
-    vcopy(VEC(rec, 0xA0), q);
-    vcopy(VEC(rec, 0xB0), ZERO);
-    vcopy(VEC(rec, 0xC0), ZERO);
+            /* the box's long side picks the hinge axis */
+            v4_sub(size, kind + 0x20, kind + 0x10);
+            axis = size[0] >= size[2] ? (float *)obj : (float *)(obj + 0x20);
+            side = size[0] >= size[2] ? (float *)(obj + 0x20) : (float *)obj;
+            PS2_STOREP(float *, rec + 0xD4, axis);
 
-    /* hit direction and the pushes */
-    vsub(t, to, from);
-    normalize3(dir, t);
-    vscale3(kick, dir, *(float *)&a[1]);
-    if (dot3(dir, (float *)side) < 0.0f)
-        vscale3(push, (float *)side, -*(float *)&a[2]);
-    else
-        vscale3(push, (float *)side, *(float *)&a[2]);
+            /* centre, pivot on the ground below it, start state */
+            v4_lerp(rec + 0x50, kind + 0x10, kind + 0x20, 0.5f);
+            m4_apply(centre, obj, rec + 0x50);
+            v4_copy(rec + 0x60, PS2_PTR(SPAD_ZERO));
+            *(float *)(rec + 0x64) = func_001F2B70((u8 *)centre) - centre[1] - hit->sink;
+            m4_apply(rec + 0x60, obj, rec + 0x60);
+            v4_add(rec + 0x70, rec + 0x60, rec + 0x50);
+            *(float *)(rec + 0x6C) = 1.0f;
+            m4_apply(rec + 0x80, obj, rec + 0x70);
+            v4_scale(turn, PS2_PTR(SPAD_UP), angle);
+            func_002BA300(q, turn);
+            v4_copy(rec + 0x90, centre);
+            v4_copy(rec + 0xA0, q);
+            v4_copy(rec + 0xB0, PS2_PTR(SPAD_ZERO));
+            v4_copy(rec + 0xC0, PS2_PTR(SPAD_ZERO));
 
-    body_init(b, VEC(rec, 0x90), kind + 0x10, U32(prm, 8), U32(prm, 0xC), F32(prm, 0));
-    func_002BA140(body, body + 16, VEC(rec, 0xA0));
-    vsub(loc, to, VEC(rec, 0x50));
-    func_002BB270(b, ZERO, push);
-    hinge(VEC(rec, 0xC0), VEC(rec, 0xB0), (float *)axis, 0);
-    func_002BB1C0(b, VEC(rec, 0x60));
+            /* hit direction and the pushes */
+            v4_sub(away, to, from);
+            v4_normal(dir, away);
+            zero = 0.0f;
+            v_dot(dir, to);          /* (unused, as in the original) */
+            v3_scale(kick, dir, hit->kick);
+            if (!(v_dot(dir, side) < zero))
+                v3_scale(push, side, hit->push);
+            else
+                v3_scale(push, side, -hit->push);
 
-    /* parts near the hit fly off */
-    mask = 0;
-    n = *(u16 *)(parts + 4);
-    part = parts + 0x30;
-    for (i = 0; i < n; i++) {
-        u8 *pk = func_00207DC0(*(u16 *)part);
+            state = (float *)(rec + 0x90);
+            PS2_STOREP(float *, &body.state, state);
+            PS2_STOREP(u8 *, &body.box, kind + 0x10);
+            prm = (u8 *)PS2_PTR(ids[0]);
+            body.material = *(u32 *)(prm + 8);
+            body.shape = *(u32 *)(prm + 0xC);
+            body.sound = 0;
+            body.k = *(float *)prm;
+            body.cached = 0;
+            func_002BA140(body.turn[0], body.back[0], state + 4);
+            v4_sub(at, to, rec + 0x50);
+            func_002BB270((u8 *)&body, ZERO, push);
+            keep_hinge3((float *)(rec + 0xC0), (float *)(rec + 0xB0), axis, along);
+            func_002BB1C0((u8 *)&body, (float *)(rec + 0x60));
 
-        if (pk != 0) {
-            int k = func_00245DB0(objp, i) & 0xFF;
+            /* parts near the hit fly off */
+            mask = 0;
+            n = *(u16 *)(parts + 4);
+            for (i = 0, part = parts + 0x30; i < n; i++, part = func_001FF230(part)) {
+                box = func_00207DC0(*(u16 *)part);
+                if (box != 0) {
+                    int k = (u8)func_00245DB0(PS2_ADDR(obj), i);
 
-            vsub(half, VEC(pk, 0x10), (float *)pk);
-            vscale(half, half, 0.5f);
-            func_002DC650(part, k, m);
-            func_002BA3E0(pq, m);
-            vadd(t, VEC(part, 0x10), m + 12);
-            t[3] = 1.0f;
-            mat_vec(st, (float *)obj, t);
-            vsub(loc, to, st);
-            func_002B9F40(st + 4, q, pq);
-            U32(b, 0x110) = PS2_ADDR(st);
-            U32(b, 0x114) = PS2_ADDR(pk);
-            U32(b, 0x12C) = 0;
-            func_002BA140(body, body + 16, st + 4);
-            mat_vec(loc, body + 16, loc);
-            if (func_002BB7E0(half, loc) < *(float *)&a[4]) {
-                blk[1] = PS2_ADDR(part);
-                piece = func_002456C0(objp, PIECE_CLASS, PS2_ADDR(blk));
-                if (piece != 0) {
-                    vcopy(st + 8, ZERO);
-                    vcopy(st + 12, ZERO);
-                    body_deepest(b, dir, loc);
-                    func_002BB270(b, loc, kick);
-                    func_00118AC0((u32 *)((u8 *)PS2_PTR(piece) + 0x10), (u8 *)st, 0x40);
+                    v4_sub(size, box + 0x10, box);
+                    v4_scale(size, size, 0.5f);
+                    func_002DC650(part, k, m[0]);
+                    func_002BA3E0(pq, m[0]);
+                    v4_add(pos, part + 0x10, m[3]);
+                    pos[3] = 1.0f;
+                    m4_apply(st.pos, obj, pos);
+                    v4_sub(at, to, st.pos);
+                    func_002B9F40(st.turn, q, pq);
+                    PS2_STOREP(float *, &body.state, state = st.pos);
+                    PS2_STOREP(u8 *, &body.box, box);
+                    body.cached = 0;
+                    func_002BA140(body.turn[0], body.back[0], state + 4);
+                    m4_apply(at, body.back, at);
+                    if (func_002BB7E0(size, at) < hit->reach) {
+                        ids[1] = PS2_ADDR(part);
+                        piece = START_PIECE(obj, g_004428C0, ids);
+                        if (piece != 0) {
+                            v4_copy(st.speed, PS2_PTR(SPAD_ZERO));
+                            v4_copy(st.spin, PS2_PTR(SPAD_ZERO));
+                            body_deepest(&body, dir, at);
+                            func_002BB270((u8 *)&body, at, kick);
+                            func_00118AC0((u32 *)(piece + 0x10), (u8 *)&st, 0x40);
+                        }
+                    } else {
+                        mask |= 1 << i;
+                    }
                 }
-            } else {
-                mask |= 1u << i;
             }
-        }
-        part = func_001FF230(part);
-    }
 
-    F32(rec, 0xD0) = 0.0f;
-    F32(rec, 0x40) = 0.8f;
-    U32(rec, 0x44) = mask;
-    U32(rec, 0xD8) = a[0];
-    func_002BB490(rec + 0x90, rec);
-    recentre((float *)rec, (float *)rec, VEC(rec, 0x50));
-    return r;
+            *(float *)(rec + 0xD0) = 0.0f;
+            *(float *)(rec + 0x40) = 0.8f;
+            *(u32 *)(rec + 0x44) = mask;
+            *(u32 *)(rec + 0xD8) = hit->kind;
+            func_002BB490(rec + 0x90, rec);
+            centre_on(rec, rec, rec + 0x50, t);
+        }
+    }
+    return PS2_ADDR(rec);
 }
 
-/* Throws the attached parts (+0x44) of a tipping record as pieces: each at its place in the
- * record's matrix, with the body's point velocity, no spin, turned by the body's quaternion.
- * `st` is the body state inside the record. Then the object's break effects (0x00246470,
- * 0x00246570) at the record's translation. */
-static void throw_parts(u8 *rec, float *st, u32 objp, u32 blk0)
+/* All the parts still attached fly off with the body's own motion. */
+static inline void parts_off(u8 *rec, float *state, u8 *obj, int id, u32 *ids)
 {
-    u8 *obj = (u8 *)PS2_PTR(objp);
-    u32 mask = U32(rec, 0x44), id2, n, i, piece;
-    u32 blk[2];
-    u8 *part = object_parts(obj, &id2);
-    float m[16], pq[4], p[4];
+    float q[4], pos[4], turn[4][4];
+    u32 n, i, mask;
+    u8 *part, *o;
 
-    blk[0] = blk0;
-    blk[1] = 0;
+    part = func_001FF140(id);
+    mask = *(u32 *)(rec + 0x44);
     n = *(u16 *)(part + 4);
-    part += 0x30;
-    for (i = 0; i < n; i++) {
-        if ((mask & (1u << i)) != 0) {
-            blk[1] = PS2_ADDR(part);
-            piece = func_002456C0(objp, PIECE_CLASS, PS2_ADDR(blk));
-            if (piece != 0) {
-                u8 *pc = (u8 *)PS2_PTR(piece);
-
-                func_002DC650(part, func_00245DB0(objp, i) & 0xFF, m);
-                func_002BA3E0(pq, m);
-                vadd(p, VEC(part, 0x10), m + 12);
-                p[3] = 0.0f;
-                mat_vec(p, (float *)rec, p);
-                func_002BA5A0(st, p, VEC(pc, 0x30));
-                vcopy(VEC(pc, 0x40), ZERO);
-                vadd(VEC(pc, 0x10), VEC(rec, 0x30), p);
-                func_002B9F40(VEC(pc, 0x20), st + 4, pq);
+    for (i = 0, part += 0x30; i < n; i++, part = func_001FF230(part)) {
+        if ((mask & 1 << i) != 0) {
+            ids[1] = PS2_ADDR(part);
+            o = START_PIECE(obj, g_004428C0, ids);
+            if (o != 0) {
+                func_002DC650(part, (u8)func_00245DB0(PS2_ADDR(obj), i), turn[0]);
+                func_002BA3E0(q, turn[0]);
+                v4_add(pos, part + 0x10, turn[3]);
+                pos[3] = 0.0f;
+                m4_apply(pos, rec, pos);
+                func_002BA5A0(state, pos, (float *)(o + 0x30));
+                v4_copy(o + 0x40, PS2_PTR(SPAD_ZERO));
+                v4_add(o + 0x10, rec + 0x30, pos);
+                func_002B9F40((float *)(o + 0x20), state + 4, q);
             }
         }
-        part = func_001FF230(part);
     }
-    func_00246470(id2, PS2_ADDR(rec + 0x30));
-    func_00246570(id2, PS2_ADDR(rec + 0x30));
+    BREAK_SOUND(id, rec + 0x30);
+    BREAK_FX(id, rec + 0x30);
 }
 
-/* 0x002DD8D0, 0x418 bytes. Update function of class 0x004428E0 (step `dt`): past the time limit
+/* A step of the body: it moves and touches the ground, the draw matrix follows, the spin stays about
+ * the hinge axis and the pivot point is stopped. */
+static inline void tip_step(float dt, u8 *rec, u8 *kind, u32 params)
+{
+    u8 *prm;
+    Body body;
+    float m[4][4], t[4][4], along[4], at[4], d[4], *axis;
+
+    axis = PS2_LOADP(float *, rec + 0xD4);
+    PS2_STOREP(u8 *, &body.state, rec + 0x90);
+    prm = (u8 *)PS2_PTR(params);
+    PS2_STOREP(u8 *, &body.box, kind + 0x10);
+    body.material = *(u32 *)(prm + 8);
+    body.shape = *(u32 *)(prm + 0xC);
+    body.sound = 0;
+    body.k = *(float *)prm;
+    body.cached = 0;
+    BODY_MOVE((u8 *)&body, dt);
+    BODY_TOUCH((u8 *)&body, dt);
+    func_002BB490(rec + 0x90, (u8 *)m);
+    centre_on(rec, m, rec + 0x50, t);
+    keep_hinge((float *)(rec + 0xC0), (float *)(rec + 0xB0), axis, along);
+    m4_apply(at, m, rec + 0x60);
+    v4_sub(d, rec + 0x80, at);
+    v3_scale(d, d, 0.5f);
+    v4_add(rec + 0x90, rec + 0x90, d);
+    func_002BB1C0((u8 *)&body, (float *)(rec + 0x60));
+}
+
+/* 0x002DD8D0, 0x418 bytes, matching. Update function of class 0x004428E0 (step `dt`): past the time limit
  * (record +0xD8 -> {params, limit}) the attached parts fly off (returns 1, done); before, the
  * body moves and touches the ground, the draw matrix follows, the spin stays about the hinge
  * axis, the body drifts halfway to the pivot's target and the pivot point is stopped. */
 int func_002DD8D0(float dt, u8 *o)
 {
-    u8 *rec = (u8 *)PS2_PTR(U32(o, 0x10));
-    u32 objp = U32(o, 0x14);
-    u8 *obj = (u8 *)PS2_PTR(objp);
-    u32 *lim = (u32 *)PS2_PTR(U32(rec, 0xD8));
-    u32 id = *(u16 *)(obj + 0x54);
-    u32 blk0;
-    float t;
+    u8 *obj = PS2_LOADP(u8 *, o + 0x14);
+    u8 *rec = PS2_LOADP(u8 *, o + 0x10);
+    u32 *lim = PS2_LOADP(u32 *, rec + 0xD8);
+    int id = *(u16 *)(obj + 0x54);
+    u32 ids[2] = {0, 0};
 
-    blk0 = lim[0];
-    t = F32(rec, 0xD0) + dt;
-    F32(rec, 0xD0) = t;
-    if (t <= *(float *)&lim[1]) {
-        u8 *kind = func_001FF140(id);
-        float *axis = (float *)PS2_PTR(U32(rec, 0xD4));
-        u8 *prm = (u8 *)PS2_PTR(blk0);
-        float body[BODY_SIZE / 4], m[16], p[4], d[4];
-        u8 *b = (u8 *)body;
-
-        body_init(b, VEC(rec, 0x90), kind + 0x10, U32(prm, 8), U32(prm, 0xC), F32(prm, 0));
-        func_002BAE40(dt, b);
-        func_002BAF70(dt, b);
-        func_002BB490(rec + 0x90, (u8 *)m);
-        recentre((float *)rec, m, VEC(rec, 0x50));
-        hinge(VEC(rec, 0xC0), VEC(rec, 0xB0), axis, 1);
-        mat_vec(p, m, VEC(rec, 0x60));
-        vsub(d, VEC(rec, 0x80), p);
-        d[0] *= 0.5f;
-        d[1] *= 0.5f;
-        d[2] *= 0.5f;
-        vadd(VEC(rec, 0x90), VEC(rec, 0x90), d);
-        func_002BB1C0(b, VEC(rec, 0x60));
-        return 0;
+    ids[0] = lim[0];
+    *(float *)(rec + 0xD0) += dt;
+    if (!(*(float *)(rec + 0xD0) <= *(float *)&lim[1])) {
+        parts_off(rec, (float *)(rec + 0x90), obj, (u16)func_001FF120(id), ids);
+        return 1;
     }
-    throw_parts(rec, VEC(rec, 0x90), objp, blk0);
-    return 1;
+    tip_step(dt, rec, func_001FF140(id), ids[0]);
+    return 0;
 }
 
-/* The VU0 inverse of a rotation + translation matrix: transposed 3 x 3 rows (w 0) and the
- * translation -(R^T t), w from the matrix. */
-static void inverse_rt(float *out, const float *m)
-{
-    float t0 = m[12], t1 = m[13], t2 = m[14];
-    int c;
-
-    for (c = 0; c < 3; c++) {
-        out[c * 4 + 0] = m[0 + c];
-        out[c * 4 + 1] = m[4 + c];
-        out[c * 4 + 2] = m[8 + c];
-        out[c * 4 + 3] = 0.0f;
-    }
-    for (c = 0; c < 3; c++)
-        out[12 + c] = 0.0f - (out[c] * t0 + out[4 + c] * t1 + out[8 + c] * t2);
-    out[15] = m[15];
-}
-
-/* 0x002DDD30, 0x880 bytes. Start function of class 0x00442910: the object hit at a[1] from a[0]
+/* 0x002DDD30, 0x880 bytes, matching. Start function of class 0x00442910: the object hit at a[1] from a[0]
  * falls over away from the hit. Takes a record (free list 0x0045D604, next +0xBC); the hit side
  * (the box face nearest the hit in object space) gives the pivot edge on the ground and the
  * hinge axis (+0xB4); body parameters from 0x00442930. Parts in front of the object's centre
@@ -455,249 +479,293 @@ static void inverse_rt(float *out, const float *m)
  * the record or 0. */
 int func_002DDD30(u8 *o, int arg)
 {
-    u32 *a = (u32 *)PS2_PTR(arg);
-    u32 r = *(u32 *)PS2_PTR(0x0045D604);
-    u32 objp, id, id2, n, i, mask, piece;
-    u32 blk[2];
-    u8 *rec, *obj, *kind, *parts, *part, *axis, *b;
-    float body[BODY_SIZE / 4];
-    float inv[16], loc[4], pv[4], wp[4], c[4], dir[4], rv[4], q[4], d[4], hit[4], kick[4];
-    float none[4], t[4], m[16], pq[4], p[4];
-    float *p0, *p1, front;
+    ps2ptr *hit = (ps2ptr *)PS2_PTR(arg);
+    u32 ids[2];
+    float inv[4][4], t[4][4], local[4], centre[4], size[4], turn[4], q[4], along[4], foot[4];
+    float pivot[4], ground[4], at[4], away[4], kick[4], none[4], dir[4], out[4];
+    u32 mask;
+    Body body;
+    float *state;
+    u8 *rec = (u8 *)PS2_PTR(g_0045D604);
+    u8 *obj;
+    u8 *kind;
+    float pos[4], m[4][4], pq[4];
+    u8 *parts;
+    u8 *part;
+    u8 *box;
+    u8 *piece;
+    float *from;
+    float *to;
+    float *axis;
+    float angle;
+    float front;
+    u32 id;
+    u32 id2;
+    u32 n;
+    u32 i;
 
-    if (r != 0)
-        *(u32 *)PS2_PTR(0x0045D604) = U32(PS2_PTR(r), 0xBC);
-    if (r == 0)
-        return 0;
-    p1 = (float *)PS2_PTR(a[1]);
-    p0 = (float *)PS2_PTR(a[0]);
-    rec = (u8 *)PS2_PTR(r);
-    b = (u8 *)body;
-    objp = U32(o, 0x14);
-    obj = (u8 *)PS2_PTR(objp);
-    id = *(u16 *)(obj + 0x54);
-    id2 = func_001FF120(id) & 0xFFFF;
-    blk[0] = *(u32 *)PS2_PTR(0x0045CF70);
-    blk[1] = *(u32 *)PS2_PTR(0x0045CF74);
-    kind = func_001FF140(id);
-    parts = func_001FF140(id2);
+    if (rec != 0)
+        g_0045D604 = *(u32 *)(rec + 0xBC);
+    from = PS2_LOADP(float *, &hit[0]);
+    to = PS2_LOADP(float *, &hit[1]);
+    if (rec != 0) {
+        obj = PS2_LOADP(u8 *, o + 0x14);
+        id = *(u16 *)(obj + 0x54);
+        id2 = (u16)func_001FF120(id);
+        ids[0] = g_0045CF70;
+        ids[1] = g_0045CF74;
+        kind = func_001FF140(id);
+        parts = func_001FF140(id2);
+        angle = *(float *)(obj + 0x50);
+        v4_lerp(rec + 0x50, kind + 0x10, kind + 0x20, 0.5f);
+        v4_sub(size, kind + 0x20, kind + 0x10);
 
-    midpoint(VEC(rec, 0x50), VEC(kind, 0x10), VEC(kind, 0x20));
+        /* the hit point in box-centre space */
+        m4_inverse(inv, obj);
+        v4_sub(inv[3], inv[3], rec + 0x50);
+        inv[3][3] = 1.0f;
+        m4_apply(local, inv, to);
 
-    /* the hit point in box-centre space */
-    inverse_rt(inv, (float *)obj);
-    vsub(inv + 12, inv + 12, VEC(rec, 0x50));
-    inv[15] = 1.0f;
-    mat_vec(loc, inv, p1);
-
-    /* pivot on the box face nearest the hit, at the centre's height */
-    vcopy(pv, (float *)PS2_PTR(SPAD_UNIT_W));
-    pv[1] = F32(rec, 0x54);
-    if (fabsf(loc[0]) < fabsf(loc[2])) {
-        pv[0] = F32(rec, 0x50);
-        axis = obj;
-        if (loc[2] <= 0.0f) {
-            pv[2] = F32(kind, 0x28);
-            vscale(dir, VEC(obj, 0x20), -1.0f);
-        } else {
-            pv[2] = F32(kind, 0x18);
-            vcopy(dir, VEC(obj, 0x20));
-        }
-    } else {
-        pv[2] = F32(rec, 0x58);
-        axis = obj + 0x20;
-        if (loc[0] <= 0.0f) {
-            pv[0] = F32(kind, 0x20);
-            vscale(dir, (float *)obj, -1.0f);
-        } else {
-            pv[0] = F32(kind, 0x10);
-            vcopy(dir, (float *)obj);
-        }
-    }
-    U32(rec, 0xB4) = PS2_ADDR(axis);
-    mat_vec(wp, (float *)obj, pv);
-    pv[1] = pv[1] + (func_001F2B70((u8 *)wp) - wp[1]);
-    vsub(VEC(rec, 0x60), pv, VEC(rec, 0x50));
-
-    /* start state */
-    mat_vec(c, (float *)obj, VEC(rec, 0x50));
-    front = dot3(dir, c);
-    vscale(rv, (float *)PS2_PTR(SPAD_UP), F32(obj, 0x50));
-    func_002BA300(q, rv);
-    vcopy(VEC(rec, 0x70), c);
-    vcopy(VEC(rec, 0x80), q);
-    vcopy(VEC(rec, 0x90), ZERO);
-    vcopy(VEC(rec, 0xA0), ZERO);
-
-    /* horizontal hit direction */
-    vsub(d, p0, p1);
-    d[1] = 0.0f;
-    normalize3(hit, d);
-    vscale3(kick, hit, 25000.0f);
-    vscale3(none, dir, 0.0f);
-
-    body_init(b, VEC(rec, 0x70), kind + 0x10, *(u32 *)PS2_PTR(0x00442938),
-              *(u32 *)PS2_PTR(0x0044293C), *(float *)PS2_PTR(0x00442930));
-    func_002BA140(body, body + 16, VEC(rec, 0x80));
-    vsub(t, p0, VEC(rec, 0x50));
-    func_002BB270(b, ZERO, none);
-    hinge(VEC(rec, 0xA0), VEC(rec, 0x90), (float *)axis, 0);
-    mat_vec(t, body, VEC(rec, 0x60));
-    func_002BB1C0(b, t);
-
-    /* parts in front fly off */
-    mask = 0;
-    n = *(u16 *)(parts + 4);
-    part = parts + 0x30;
-    for (i = 0; i < n; i++) {
-        u8 *pk = func_00207DC0(*(u16 *)part);
-
-        if (pk != 0) {
-            float hgt = F32(pk, 0x14) - F32(pk, 4);
-            int k = func_00245DB0(objp, i) & 0xFF;
-
-            func_002DC650(part, k, m);
-            vadd(p, VEC(part, 0x10), m + 12);
-            p[3] = 1.0f;
-            mat_vec(p, (float *)obj, p);
-            if (dot3(dir, p) < front - 100.0f || 0.0f + p[1] + 0.5f * hgt < p0[1]) {
-                mask |= 1u << i;
+        /* pivot on the box face nearest the hit, at the centre's height */
+        v4_copy(pivot, PS2_PTR(SPAD_UNIT_W));
+        pivot[1] = *(float *)(rec + 0x54);
+        if (!(f_abs(local[0]) < f_abs(local[2]))) {
+            pivot[2] = *(float *)(rec + 0x58);
+            axis = (float *)(obj + 0x20);
+            if (!(local[0] <= 0.0f)) {
+                pivot[0] = *(float *)(kind + 0x10);
+                v4_copy(out, obj);
             } else {
-                blk[1] = PS2_ADDR(part);
-                piece = func_002456C0(objp, PIECE_CLASS, PS2_ADDR(blk));
-                if (piece != 0) {
-                    u8 *pc = (u8 *)PS2_PTR(piece);
+                pivot[0] = *(float *)(kind + 0x20);
+                v4_scale(out, obj, -1.0f);
+            }
+        } else {
+            pivot[0] = *(float *)(rec + 0x50);
+            axis = (float *)obj;
+            if (!(local[2] <= 0.0f)) {
+                pivot[2] = *(float *)(kind + 0x18);
+                v4_copy(out, obj + 0x20);
+            } else {
+                pivot[2] = *(float *)(kind + 0x28);
+                v4_scale(out, obj + 0x20, -1.0f);
+            }
+        }
+        PS2_STOREP(float *, rec + 0xB4, axis);
+        m4_apply(ground, obj, pivot);
+        pivot[1] += func_001F2B70((u8 *)ground) - ground[1];
+        v4_sub(rec + 0x60, pivot, rec + 0x50);
 
-                    func_002BA3E0(pq, m);
-                    vcopy(VEC(pc, 0x10), p);
-                    func_002B9F40(VEC(pc, 0x20), q, pq);
-                    vcopy(VEC(pc, 0x30), ZERO);
-                    vcopy(VEC(pc, 0x40), ZERO);
-                    U32(b, 0x110) = PS2_ADDR(pc + 0x10);
-                    U32(b, 0x114) = PS2_ADDR(pk);
-                    U32(b, 0x12C) = 0;
-                    func_002BA140(body, body + 16, VEC(pc, 0x20));
-                    vsub(t, p0, VEC(pc, 0x10));
-                    body_deepest(b, hit, t);
-                    func_002BB270(b, t, kick);
+        /* start state */
+        m4_apply(centre, obj, rec + 0x50);
+        front = v_dot(out, centre);
+        v4_scale(turn, PS2_PTR(SPAD_UP), angle);
+        func_002BA300(q, turn);
+        state = (float *)(rec + 0x70);
+        v4_copy(state, centre);
+        v4_copy(rec + 0x80, q);
+        v4_copy(rec + 0x90, PS2_PTR(SPAD_ZERO));
+        v4_copy(rec + 0xA0, PS2_PTR(SPAD_ZERO));
+
+        /* horizontal hit direction */
+        v4_sub(away, from, to);
+        away[1] = 0.0f;
+        v4_normal(dir, away);
+        v3_scale(kick, dir, 25000.0f);
+        v3_scale(none, out, 0.0f);
+
+        PS2_STOREP(float *, &body.state, state);
+        PS2_STOREP(u8 *, &body.box, kind + 0x10);
+        body.material = *(u32 *)&g_00442930[2];
+        body.shape = *(u32 *)&g_00442930[3];
+        body.k = g_00442930[0];
+        body.sound = 0.0f;
+        body.cached = 0;
+        func_002BA140(body.turn[0], body.back[0], state + 4);
+        v4_sub(at, from, rec + 0x50);
+        func_002BB270((u8 *)&body, ZERO, none);
+        keep_hinge3((float *)(rec + 0xA0), (float *)(rec + 0x90), axis, along);
+        m4_apply(foot, body.turn, rec + 0x60);
+        func_002BB1C0((u8 *)&body, foot);
+
+        /* parts in front fly off */
+        n = *(u16 *)(parts + 4);
+        mask = 0;
+        for (i = 0, part = parts + 0x30; i < n; i++, part = func_001FF230(part)) {
+            box = func_00207DC0(*(u16 *)part);
+            if (box != 0) {
+                float high = *(float *)(box + 0x14) - *(float *)(box + 4);
+
+                func_002DC650(part, (u8)func_00245DB0(PS2_ADDR(obj), i), m[0]);
+                v4_add(pos, part + 0x10, m[3]);
+                pos[3] = 1.0f;
+                m4_apply(pos, obj, pos);
+                if (!(v_dot(out, pos) < front - 100.0f) && !(pos[1] + 0.5f * high < from[1])) {
+                    ids[1] = PS2_ADDR(part);
+                    piece = START_PIECE(obj, g_004428C0, ids);
+                    if (piece != 0) {
+                        func_002BA3E0(pq, m[0]);
+                        v4_copy(piece + 0x10, pos);
+                        func_002B9F40((float *)(piece + 0x20), q, pq);
+                        v4_copy(piece + 0x30, PS2_PTR(SPAD_ZERO));
+                        v4_copy(piece + 0x40, PS2_PTR(SPAD_ZERO));
+                        state = (float *)(piece + 0x10);
+                        PS2_STOREP(float *, &body.state, state);
+                        PS2_STOREP(u8 *, &body.box, box);
+                        body.cached = 0;
+                        func_002BA140(body.turn[0], body.back[0], state + 4);
+                        v4_sub(at, from, piece + 0x10);
+                        body_deepest(&body, dir, at);
+                        func_002BB270((u8 *)&body, at, kick);
+                    }
+                } else {
+                    mask |= 1 << i;
                 }
             }
         }
-        part = func_001FF230(part);
-    }
 
-    F32(rec, 0xB0) = 0.0f;
-    F32(rec, 0x40) = 0.8f;
-    U32(rec, 0x44) = mask;
-    func_002BB490(rec + 0x70, rec);
-    recentre((float *)rec, (float *)rec, VEC(rec, 0x50));
-    return r;
+        *(float *)(rec + 0xB0) = 0.0f;
+        *(float *)(rec + 0x40) = 0.8f;
+        *(u32 *)(rec + 0x44) = mask;
+        func_002BB490(rec + 0x70, rec);
+        centre_on(rec, rec, rec + 0x50, t);
+    }
+    return PS2_ADDR(rec);
 }
 
-/* 0x002DE5D0, 0x3B0 bytes. Update function of class 0x00442910 (step `dt`): after 0.95 the
+/* A step of the body: it moves and touches the ground, the draw matrix follows, the spin stays about
+ * the hinge axis and the pivot point is stopped. */
+static inline void fall_step(float dt, u8 *rec, u8 *kind)
+{
+    Body body;
+    float along[4], at[4], m[4][4], t[4][4], *axis;
+
+    axis = PS2_LOADP(float *, rec + 0xB4);
+    PS2_STOREP(u8 *, &body.state, rec + 0x70);
+    PS2_STOREP(u8 *, &body.box, kind + 0x10);
+    body.material = PS2_ADDR(g_00442900);
+    body.shape = PS2_ADDR(g_00442870);
+    body.k = g_00442930[0];
+    body.sound = 0;
+    body.cached = 0;
+    BODY_MOVE((u8 *)&body, dt);
+    BODY_TOUCH((u8 *)&body, dt);
+    func_002BB490(rec + 0x70, (u8 *)m);
+    centre_on(rec, m, rec + 0x50, t);
+    keep_hinge((float *)(rec + 0xA0), (float *)(rec + 0x90), axis, along);
+    m4_apply(at, m, rec + 0x60);
+    func_002BB1C0((u8 *)&body, at);
+}
+
+/* 0x002DE5D0, 0x3B0 bytes, matching. Update function of class 0x00442910 (step `dt`): after 0.95 the
  * attached parts fly off (returns 1, done); before, the body (parameters 0x00442930) moves and
  * touches the ground, the draw matrix follows, the spin stays about the hinge axis and the
  * pivot point is stopped. */
 int func_002DE5D0(float dt, u8 *o)
 {
-    u8 *rec = (u8 *)PS2_PTR(U32(o, 0x10));
-    u32 objp = U32(o, 0x14);
-    u8 *obj = (u8 *)PS2_PTR(objp);
-    u32 id = *(u16 *)(obj + 0x54);
-    float t;
+    u8 *obj = PS2_LOADP(u8 *, o + 0x14);
+    int id = *(u16 *)(obj + 0x54);
+    u32 ids[2];
+    u8 *rec = PS2_LOADP(u8 *, o + 0x10);
 
-    t = F32(rec, 0xB0) + dt;
-    F32(rec, 0xB0) = t;
-    if (t <= 0.95f) {
-        u8 *kind = func_001FF140(id);
-        float *axis = (float *)PS2_PTR(U32(rec, 0xB4));
-        float body[BODY_SIZE / 4], m[16], p[4];
-        u8 *b = (u8 *)body;
-
-        body_init(b, VEC(rec, 0x70), kind + 0x10, 0x00442900, 0x00442870,
-                  *(float *)PS2_PTR(0x00442930));
-        func_002BAE40(dt, b);
-        func_002BAF70(dt, b);
-        func_002BB490(rec + 0x70, (u8 *)m);
-        recentre((float *)rec, m, VEC(rec, 0x50));
-        hinge(VEC(rec, 0xA0), VEC(rec, 0x90), axis, 1);
-        mat_vec(p, m, VEC(rec, 0x60));
-        func_002BB1C0(b, p);
-        return 0;
+    *(float *)(rec + 0xB0) += dt;
+    if (!(*(float *)(rec + 0xB0) <= 0.95f)) {
+        ids[0] = g_0045CF78;
+        ids[1] = g_0045CF7C;
+        parts_off(rec, (float *)(rec + 0x70), obj, (u16)func_001FF120(id), ids);
+        return 1;
     }
-    throw_parts(rec, VEC(rec, 0x70), objp, *(u32 *)PS2_PTR(0x0045CF78));
-    return 1;
+    fall_step(dt, rec, func_001FF140(id));
+    return 0;
 }
 
-/* 0x002DEA00, 0x150 bytes. Update function of the bursting class (0x00442950): time +4 grows by
+/* The time of a bursting object's record. */
+#define BURST_TIME(o) (*(float *)(PS2_LOADP(u8 *, (o) + 0x10) + 4))
+
+/* 0x002DEA00, 0x150 bytes, matching. Update function of the bursting class (0x00442950): time +4 grows by
  * `dt`, a creak (sound 0x70A at the object) every quarter; from 2.3 the object is marked broken
  * (+0x69 bits 0-2), bursts (0x002DED90, kind 0x7D) with its break effect at the box centre, and
  * the function returns 1 (done). */
 int func_002DEA00(float dt, u8 *o)
 {
-    u8 *rec = (u8 *)PS2_PTR(U32(o, 0x10));
-    float old = F32(rec, 4), t = old + dt;
-    u8 *obj, *kind;
-    u32 id, id2;
-    float c[4];
+    u8 *obj;
+    int id;
+    float c[4], t, old, *now;
+    u8 *box;
+    int fx;
 
-    F32(rec, 4) = t;
-    if ((int)(old * 4.0f) != (int)(t * 4.0f))
-        func_002A6910(0x70A, 0, (u8 *)PS2_PTR(U32(o, 0x14)) + 0x40);
-    if (t < 2.3f)
-        return 0;
-    obj = (u8 *)PS2_PTR(U32(o, 0x14));
-    id = *(u16 *)(obj + 0x54);
-    id2 = func_001FF120(id) & 0xFFFF;
-    kind = func_001FF140(id);
-    obj[0x69] |= 7;
-    func_002DED90(obj, 0x7D);
-    midpoint(c, VEC(kind, 0x20), VEC(kind, 0x10));
-    mat_vec(c, (float *)obj, c);
-    func_00246570(id2, PS2_ADDR(c));
-    return 1;
+    now = &BURST_TIME(o);
+    old = *now;
+    t = *(volatile float *)now + dt;
+    *now = t;
+    if ((int)(4.0f * old) != (int)(4.0f * t))
+        func_002A6910(0x70A, 0, PS2_LOADP(u8 *, o + 0x14) + 0x40);
+    if (!(t < 2.3f)) {
+        obj = PS2_LOADP(u8 *, o + 0x14);
+        id = *(u16 *)(obj + 0x54);
+        fx = (u16)func_001FF120(id);
+        box = func_001FF140(id);
+        obj[0x69] |= 7;
+        func_002DED90(obj, 0x7D);
+        v4_lerp(c, box + 0x20, box + 0x10, 0.5f);
+        m4_apply(c, obj, c);
+        BREAK_FX(fx, c);
+        return 1;
+    }
+    return 0;
 }
 
-/* 0x002DEB50, 0x1FC bytes. Draw function of the bursting class: between times 1 and 2 the
+/* `a` brought to -pi..pi. */
+static inline float turn_part(float a)
+{
+    float n = (float)(int)(0.5f + a / 6.2831855f);
+
+    a = 0.0f + a - 6.2831855f * n;
+    a = f_max(a, -3.1415927f);
+    return f_min(a, 3.1415927f);
+}
+
+/* 0x002DEB50, 0x1FC bytes, matching. Draw function of the bursting class: between times 1 and 2 the
  * object shakes sideways (across the view of the camera at 0x0045D2C0 + 0x1C0) by twice the
  * sine of a fast angle, the matrix translation moved for the draw only; else drawn plainly. */
 void func_002DEB50(u8 *o)
 {
-    float t = F32(PS2_PTR(U32(o, 0x10)), 4);
-    u8 *obj = (u8 *)PS2_PTR(U32(o, 0x14));
-    float *up = (float *)PS2_PTR(SPAD_UP);
-    float *eye, d[4], side[4], saved[16], ang, k;
-    int i;
+    float t = *(float *)(PS2_LOADP(u8 *, o + 0x10) + 4);
+    u8 *obj = PS2_LOADP(u8 *, o + 0x14), *cam, *at;
+    float m[4][4], side[4], d[4], a;
 
-    if (!(1.0f <= t) || !(t < 2.0f)) {
+    if (1.0f <= t && t < 2.0f) {
+        cam = PS2_LOADP(u8 *, &g_0045D2C0);
+        at = obj + 0x40;
+        a = turn_part(81.68141f * (t - 1.0f));
+        v4_sub(d, cam + 0x1C0, at);
+        v4_normal(d, d);
+        v4_cross(side, PS2_PTR(SPAD_UP), d);
+        v4_scale(side, side, 2.0f * f_sin(a));
+        m4_copy(m, obj);
+        m4_move(obj, obj, side);
         func_001FF450(1.0f, obj);
-        return;
+        m4_copy(obj, m);
+    } else {
+        func_001FF450(1.0f, obj);
     }
-    ang = (t - 1.0f) * 81.68141f;
-    k = (float)(int)(ang / 6.2831855f + 0.5f);
-    ang = (0.0f + ang) - 6.2831855f * k;
-    if (ang < -3.1415927f)
-        ang = -3.1415927f;
-    if (ang > 3.1415927f)
-        ang = 3.1415927f;
+}
 
-    eye = (float *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2C0) + 0x1C0);
-    vsub(d, eye, VEC(obj, 0x40));
-    normalize3(d, d);
-    side[0] = up[1] * d[2] - d[1] * up[2];
-    side[1] = up[2] * d[0] - d[2] * up[0];
-    side[2] = up[0] * d[1] - d[0] * up[1];
-    side[3] = 0.0f;
-    vscale(side, side, vu0_sin(ang) * 2.0f);
+typedef struct {
+    u8 b[0x48];
+} Model48;
+typedef struct {
+    u8 head[0x10];
+    Model48 m[1];
+} ModelTable;
 
-    for (i = 0; i < 16; i++)
-        saved[i] = F32(obj, i * 4);
-    F32(obj, 0x30) += side[0];
-    F32(obj, 0x34) += side[1];
-    F32(obj, 0x38) += side[2];
-    func_001FF450(1.0f, obj);
-    for (i = 0; i < 16; i++)
-        F32(obj, i * 4) = saved[i];
+extern u32 g_0045CF80, g_0045CF84;       /* (small data) what a piece is started with */
+
+/* Ball model `k`. */
+static inline u8 *ball_model(int k)
+{
+    Model48 *m = ((ModelTable *)PS2_PTR(g_0045D2FC))->m;
+
+    return (u8 *)&m[k];
 }
 
 /* 0x002DED90, 0x280 bytes. Bursts map object `obj`: a projectile of kind `k` (table at
@@ -706,94 +774,94 @@ void func_002DEB50(u8 *o)
  * it sits on it), turned by the object's yaw. */
 void func_002DED90(u8 *obj, int k)
 {
-    u32 blk[2], id, id2, n, piece;
-    u8 *parts, *part, *kinds, *bl;
-    float rv[4], q[4], d[4], l;
+    float rv[4], q[4], d[4], len;
+    u8 *at;
+    u32 n;
+    u32 ids[2];
+    u8 *kind;
+    u8 *o;
+    u8 *ball;
+    u8 *parts;
+    u32 id;
 
-    blk[0] = *(u32 *)PS2_PTR(0x0045CF80);
-    blk[1] = *(u32 *)PS2_PTR(0x0045CF84);
+    ids[0] = g_0045CF80;
+    ids[1] = g_0045CF84;
     id = *(u16 *)(obj + 0x54);
     func_001FF140(id);
-    id2 = func_001FF120(id) & 0xFFFF;
-    parts = func_001FF140(id2);
-    kinds = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2FC) + 0x10 + k * 0x48);
-    bl = func_00177ED0();
-    vscale(rv, (float *)PS2_PTR(SPAD_UP), F32(obj, 0x50));
+    parts = func_001FF140((u16)func_001FF120(id));
+    at = obj + 0x40;
+    kind = ball_model(k);
+    ball = func_00177ED0();
+    v4_scale(rv, PS2_PTR(SPAD_UP), *(float *)(obj + 0x50));
     func_002BA300(q, rv);
-    if (bl != 0)
-        func_001ACA70(bl, kinds, VEC(obj, 0x40), (float *)PS2_PTR(0x70000020), 0);
+    if (ball != 0)
+        func_001ACA70(ball, kind, (float *)at, (float *)PS2_PTR(0x70000020), 0);
 
     n = *(u16 *)(parts + 4);
-    part = parts + 0x30;
-    while (n != 0) {
-        blk[1] = PS2_ADDR(part);
-        piece = func_002456C0(PS2_ADDR(obj), PIECE_CLASS, PS2_ADDR(blk));
-        if (piece != 0) {
-            u8 *pc = (u8 *)PS2_PTR(piece);
-
-            mat_vec(VEC(pc, 0x10), (float *)obj, VEC(part, 0x10));
-            vsub(d, VEC(pc, 0x10), VEC(obj, 0x40));
-            l = SW2E_NZ(sqrtf(dot3(d, d)));
-            if (fabsf(l) < 0.0001f)
-                vcopy(VEC(pc, 0x30), ZERO);
+    parts += 0x30;
+    for (; n != 0; n--) {
+        ids[1] = PS2_ADDR(parts);
+        o = START_PIECE(obj, g_004428C0, ids);
+        if (o != 0) {
+            m4_apply(o + 0x10, obj, parts + 0x10);
+            v4_sub(d, o + 0x10, at);
+            len = v_dist(d, PS2_PTR(SPAD_ZERO));
+            if (near_zero(len))
+                v4_copy(o + 0x30, PS2_PTR(SPAD_ZERO));
             else
-                vscale(VEC(pc, 0x30), d, 1800.0f / l);
-            vcopy(VEC(pc, 0x20), q);
-            vcopy(VEC(pc, 0x40), ZERO);
+                v4_scale(o + 0x30, d, 1800.0f / len);
+            v4_copy(o + 0x20, q);
+            v4_copy(o + 0x40, PS2_PTR(SPAD_ZERO));
         }
-        part = func_001FF230(part);
-        n--;
+        parts = func_001FF230(parts);
     }
 }
 
-/* 0x002DF010, 0x78 bytes. Swing angle at time `t`: asin(t * (a + b t / 2)) with a, b at
+extern float g_004429F0[];               /* [0] the swing's speed, [1] its acceleration */
+extern float g_004429FC[];               /* the start value */
+extern u32 g_0045CF88;                   /* the record to take (a PS2 address) */
+
+/* 0x002DF010, 0x78 bytes, matching. Swing angle at time `t`: asin(t * (a + b t / 2)) with a, b at
  * 0x004429F0 / 0x004429F4 (VU0 angle of (x, sqrt(1 - x^2))). */
 float func_002DF010(float t)
 {
-    float x = t * ((0.0f + *(float *)PS2_PTR(0x004429F0)) + 0.5f * *(float *)PS2_PTR(0x004429F4) * t);
+    float x = t * (g_004429F0[0] + 0.5f * g_004429F0[1] * t);
 
-    return vu0_angle(x, sqrtf(1.0f - x * x));
+    return f_angle(x, v_sqrt(1.0f - x * x));
 }
 
-/* 0x002DF090, 0x68 bytes. Its rate: asin(a + b t). */
+/* 0x002DF090, 0x68 bytes, matching. Its rate: asin(a + b t). */
 float func_002DF090(float t)
 {
-    float x = (0.0f + *(float *)PS2_PTR(0x004429F0)) + *(float *)PS2_PTR(0x004429F4) * t;
+    float x = g_004429F0[0] + g_004429F0[1] * t;
 
-    return vu0_angle(x, sqrtf(1.0f - x * x));
+    return f_angle(x, v_sqrt(1.0f - x * x));
 }
 
-/* 0x002DF100, 0x114 bytes. Start function of class 0x00442990 (one at a time: the record at
+/* 0x002DF100, 0x114 bytes, matching. Start function of class 0x00442990 (one at a time: the record at
  * 0x0045CF88 is taken and cleared): the record holds the object's matrix (+0x00), the first
  * part's matrix in world space (+0x50, part +0x94), a start value -0x004429FC (+0x90), all parts
  * but the first attached (+0x44 = -2) and strength 1 (+0x40). Returns the record or 0. */
 int func_002DF100(u8 *o)
 {
-    u32 r = *(u32 *)PS2_PTR(0x0045CF88);
-    u8 *rec, *obj, *part;
-    float *pm;
-    u32 id2;
-    int i;
+    u8 *rec, *obj, *part, *m, *at;
 
-    if (r != 0)
-        *(u32 *)PS2_PTR(0x0045CF88) = 0;
-    if (r == 0)
-        return 0;
-    rec = (u8 *)PS2_PTR(r);
-    obj = (u8 *)PS2_PTR(U32(o, 0x14));
-    part = object_parts(obj, &id2) + 0x30;
-    U32(rec, 0x94) = PS2_ADDR(part);
-    pm = VEC(rec, 0x50);
-    for (i = 0; i < 16; i++)
-        pm[i] = ((float *)PS2_PTR(SPAD_IDENTITY))[i];
-    pm[12] += F32(part, 0x10);
-    pm[13] += F32(part, 0x14);
-    pm[14] += F32(part, 0x18);
-    mat_rows(pm, (float *)obj, pm);
-    for (i = 0; i < 16; i++)
-        F32(rec, i * 4) = F32(obj, i * 4);
-    F32(rec, 0x90) = -*(float *)PS2_PTR(0x004429FC);
-    U32(rec, 0x44) = 0xFFFFFFFE;
-    F32(rec, 0x40) = 1.0f;
-    return r;
+    rec = (u8 *)PS2_PTR(g_0045CF88);
+    if (rec != 0)
+        g_0045CF88 = 0;
+    if (rec != 0) {
+        obj = (u8 *)PS2_PTR(U32(o, 0x14));
+        part = func_001FF140(func_001FF120(*(u16 *)(obj + 0x54)) & 0xFFFF);
+        part += 0x30;
+        U32(rec, 0x94) = PS2_ADDR(part);
+        m = rec + 0x50;
+        at = part + 0x10;
+        m4_move(m, PS2_PTR(SPAD_IDENTITY), at);
+        m4_mul(m, obj, m);
+        m4_copy(rec, obj);
+        F32(rec, 0x90) = -g_004429FC[0];
+        U32(rec, 0x44) = 0xFFFFFFFE;
+        F32(rec, 0x40) = 1.0f;
+    }
+    return PS2_ADDR(rec);
 }

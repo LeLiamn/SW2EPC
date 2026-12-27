@@ -1752,19 +1752,18 @@ typedef struct { u32 w[4]; } Q16F;
 typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16F;
 #endif
 
-/* 0x00190B90, 0x6C bytes. The first entry of table +0x64 for a point with a terrain. */
+/* 0x00190B90, 0x6C bytes, matching. The first entry of table +0x64 for a point with a terrain. */
 int func_00190B90(u32 *out, void *a)
 {
     u8 *m = g_0045D2F0;
-    u32 *e;
 
     if (func_00190B10(a) == 0xF)
         return 0;
-    if (U32(m, 0x60) == 0)
-        return 0;
-    e = (u32 *)PTR(m, 0x64);
-    v4_copy(out, e);
-    return 1;
+    if (U32(m, 0x60) != 0) {
+        v4_copy(out, PTR(m, 0x64));
+        return 1;
+    }
+    return 0;
 }
 
 /* 0x00190C00, 0x30 bytes, matching. Entry `i` of table +0x64. */

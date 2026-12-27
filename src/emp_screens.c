@@ -15,6 +15,8 @@
 int func_003A0440(int, int);
 #endif
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 void func_003B4A40(unsigned char *pack, int i, int x, int y, int z, int w, int h, int u, int v, int uw, int vh,
                    unsigned char alpha, int layer, int bright, int dim);
@@ -2498,7 +2500,6 @@ extern int g_0045D810, g_0045D0C8, g_0045D808;   /* (small data) */
 extern float g_0045D80C;                 /* (small data) */
 float func_00136C88(float x);            /* sinf */
 float func_00136AB0(float x);            /* cosf */
-float sqrtf(float x);                    /* (VU0 vsqrt) */
 
 void func_0039F580(void);
 void func_003B2170(void);
@@ -2655,68 +2656,145 @@ void func_003BE6B0(void)
 /* The banners (0x7BC2B0, two cloths of 7 x 4 nodes, 0x50 bytes each: position +0, mass +0x40,
  * 1/mass +0x44, pinned +0x48; springs from +0x8C0, 0x18 bytes each: node a, node b, stiffness,
  * damping, rest length; wind direction +0x13E0, phase +0x1400). */
-#define CLOTH_NODE(c, r, k) ((c) + (r) * 0x140 + (k) * 0x50)
+typedef struct {
+    float pos[4], speed[4], change[4], force[4];
+    float mass, per_mass;               /* +0x40, +0x44 */
+    int pinned;                         /* +0x48 */
+    int unknown_4C;
+} ClothNode;                            /* 0x50 bytes */
+typedef struct {
+    ps2ptr a, b;                        /* the two nodes */
+    float stiff, damp, rest;            /* +8, +0xC, +0x10 */
+    int unknown_14;
+} ClothSpring;                          /* 0x18 bytes */
+typedef struct {
+    float normal[4];
+    ps2ptr node;
+    int unknown_14[3];
+} ClothHit;                             /* 0x20 bytes: a node on the pole */
+#define CLOTH(c) ((ClothNode (*)[4])(c))
+#ifndef PI_F
+#define PI_F 3.1415927f
+#endif
+#ifndef TWO_PI_F
+#define TWO_PI_F 6.2831855f
+#endif
 
-/* One spring of 0x003BE940 (written out four times there): its rest length is that of the
- * scratchpad vector 0x700000C0 minus (a - b), as the original computes it. */
-static u8 *cloth_spring(u8 *s, u8 *a, u8 *b)
+/* Sets the spring `s` between nodes `a` and `b` (its rest length: their distance now), then
+ * takes the next one. */
+#define cloth_spring(s, d, na, nb)                                      \
+    do {                                                                \
+        s->a = PS2_ADDR(na);                                            \
+        s->b = PS2_ADDR(nb);                                            \
+        s->stiff = 90.68f;                                              \
+        s->damp = 4.0f;                                                 \
+        v4_sub(d, PS2_PTR(s->a), PS2_PTR(s->b));                        \
+        s->rest = v_dist(d, PS2_PTR(0x700000C0));                       \
+        s++;                                                            \
+    } while (0)
+
+typedef struct {
+    ClothNode node[7][4];
+    ClothSpring spring[0x51];           /* +0x8C0 */
+    int unknown_1058[2];
+    ClothHit hit[0x1C];                 /* +0x1060 */
+    float wind[4], push[4];             /* +0x13E0 its direction, +0x13F0 its force now */
+    float phase;                        /* +0x1400 */
+} Cloth;
+
+/* 0x003BE750, 0x1F0 bytes, matching. A banner's nodes at rest: 4 across (50.4 apart), 7 down (75 apart,
+ * from y -675), 20 behind the pole; masses by place (corners 1, edges 3 or 8, inside 6); the
+ * first row is pinned. */
+static void func_003BE750(u8 *c)
 {
-    float *z = (float *)PS2_PTR(0x700000C0);
-    float x, y, w;
+    int k, r;
 
-    *(u32 *)s = PS2_ADDR(a);
-    *(u32 *)(s + 4) = PS2_ADDR(b);
-    *(float *)(s + 8) = 90.68f;
-    *(float *)(s + 0xC) = 4.0f;
-    x = z[0] - (((float *)a)[0] - ((float *)b)[0]);
-    y = z[1] - (((float *)a)[1] - ((float *)b)[1]);
-    w = z[2] - (((float *)a)[2] - ((float *)b)[2]);
-    *(float *)(s + 0x10) = sqrtf(x * x + y * y + w * w);
-    return s + 0x18;
+    for (r = 0; r <= 6; r++) {
+        for (k = 0; k <= 3; k++) {
+            ClothNode *n = &CLOTH(c)[r][k];
+            float m;
+
+            if (r == 0 && k == 0)
+                m = 1.0f;
+            else if (r == 6 && k == 0)
+                m = 1.0f;
+            else if (r == 0 && k == 3)
+                m = 1.0f;
+            else if (r == 6 && k == 3)
+                m = 1.0f;
+            else if ((r == 0 || r == 6) && k != 0 && k != 3)
+                m = 3.0f;
+            else if (r != 0 && r != 6 && (k == 0 || k == 3))
+                m = 8.0f;
+            else
+                m = 6.0f;
+            n->mass = m * 2.2222223f / 3.0f;
+            n->per_mass = 1.0f / n->mass;
+            n->pos[0] = (float)k * 50.399998f + -75.6f;
+            n->pos[1] = (float)r * 75.0f + -450.0f - 225.0f;
+            n->pos[2] = -20.0f;
+            n->pos[3] = 1.0f;
+            n->speed[0] = 0.0f;
+            n->speed[1] = 0.0f;
+            n->speed[2] = 0.0f;
+            n->speed[3] = 0.0f;
+            n->change[0] = 0.0f;
+            n->change[1] = 0.0f;
+            n->change[2] = 0.0f;
+            n->change[3] = 0.0f;
+            n->force[0] = 0.0f;
+            n->force[1] = 0.0f;
+            n->force[2] = 0.0f;
+            n->force[3] = 0.0f;
+            if (r == 0)
+                n->pinned = 1;
+            else
+                n->pinned = 0;
+        }
+    }
 }
 
-/* 0x003BE940, 0x340 bytes. The springs of a banner: across, down and both diagonals. */
-void func_003BE940(u8 *c)
+/* 0x003BE940, 0x340 bytes, matching. The springs of a banner: across, down and both diagonals. */
+static void func_003BE940(u8 *c)
 {
-    u8 *s = c + 0x8C0;
+    ClothSpring *s = (ClothSpring *)(c + 0x8C0);
+    float d[4];
     int r, k;
 
-    for (r = 0; r < 7; r++)
-        for (k = 0; k < 4; k++) {
+    for (r = 0; r <= 6; r++) {
+        for (k = 0; k <= 3; k++) {
             if (k < 3)
-                s = cloth_spring(s, CLOTH_NODE(c, r, k), CLOTH_NODE(c, r, k + 1));
-            if (r < 6) {
-                s = cloth_spring(s, CLOTH_NODE(c, r, k), CLOTH_NODE(c, r + 1, k));
-                if (k < 3)
-                    s = cloth_spring(s, CLOTH_NODE(c, r, k), CLOTH_NODE(c, r + 1, k + 1));
-            }
+                cloth_spring(s, d, &CLOTH(c)[r][k], &CLOTH(c)[r][k + 1]);
+            if (r < 6)
+                cloth_spring(s, d, &CLOTH(c)[r][k], &CLOTH(c)[r + 1][k]);
+            if (r < 6 && k < 3)
+                cloth_spring(s, d, &CLOTH(c)[r][k], &CLOTH(c)[r + 1][k + 1]);
             if (k > 0 && r < 6)
-                s = cloth_spring(s, CLOTH_NODE(c, r, k), CLOTH_NODE(c, r + 1, k - 1));
+                cloth_spring(s, d, &CLOTH(c)[r][k], &CLOTH(c)[r + 1][k - 1]);
         }
+    }
 }
 
-/* 0x003BEC80, 0x58 bytes. Sets a banner's wind direction (normalized) and clears what follows. */
-void func_003BEC80(u8 *c, float *v)
+/* 0x003BEC80, 0x58 bytes, matching. Sets a banner's wind direction (normalized) and clears what follows. */
+static void func_003BEC80(u8 *c, float *v)
 {
-    float *d = (float *)(c + 0x13E0);
-    float q;
-
-    d[0] = v[0]; d[1] = v[1]; d[2] = v[2]; d[3] = v[3];
-    q = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
-    d[0] *= q; d[1] *= q; d[2] *= q; d[3] *= q;
+    v4_copy(c + 0x13E0, v);
+    v4_normal(c + 0x13E0, c + 0x13E0);
     *(u32 *)(c + 0x13F0) = 0;
     *(u32 *)(c + 0x13F4) = 0;
     *(u32 *)(c + 0x13F8) = 0;
     *(u32 *)(c + 0x13FC) = 0;
 }
 
-/* 0x003BECE0, 0x220 bytes. Sets up both banners (wind from 3/4 pi, random phases), clears the
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x003BECE0, 0x220 bytes, matching. Sets up both banners (wind from 3/4 pi, random phases), clears the
  * 12 records at 0x7BC1E0 and starts the idle timer (0x003BF6F0). */
 void func_003BECE0(void)
 {
     float dir[4];
-    int i;
-    u32 r;
+    int i, k;
+    u8 *e;
 
     dir[0] = func_00136C88(2.3561945f);
     dir[1] = 0.0f;
@@ -2725,212 +2803,187 @@ void func_003BECE0(void)
     for (i = 0; i < 2; i++) {
         u8 *c = g_007BC2B0[i];
 
-        func_003BE750((float *)c);
+        func_003BE750(c);
         func_003BE940(c);
         func_003BEC80(c, dir);
-        *(float *)(c + 0x1400) = (float)(RAND16() % 0xFFFF) * 6.2831855f / 65536.0f - 3.1415927f;
+        *(float *)(c + 0x1400) = -PI_F + TWO_PI_F * (float)((RAND16() & 0xFFFF) % 0xFFFF) / 65536.0f;
     }
-    for (i = 0; i < 0xC; i++) {
-        *(u32 *)g_007BC1E0[i] = 0;
-        *(u32 *)(g_007BC1E0[i] + 4) = 0;
-        *(u32 *)(g_007BC1E0[i] + 8) = 0;
-        g_007BC1E0[i][0xC] = 0;
+    for (e = g_007BC1E0[0], k = 0; k < 0xC; k++, e += 0x10) {
+        *(u32 *)e = 0;
+        *(u32 *)(e + 4) = 0;
+        *(u32 *)(e + 8) = 0;
+        e[0xC] = 0;
     }
     g_007BC2A0[0] = 0;
-    r = RAND16() % 250;
-    g_007BC2A4[0] = r + 250;
+    g_007BC2A4[0] = 250 + (RAND16() & 0xFFFF) % 250;
+    g_007BC2A8[0] = *(volatile int *)g_007BC2A4 + 200 + (RAND16() & 0xFFFF) % 200;   /* (read back) */
     g_007BC2AC[0] = 0;
     g_0045D80C = 5.0f;
     g_0045D810 = 0;
-    g_007BC2A8[0] = r + 450 + RAND16() % 200;
 }
+#pragma pop
+
 /* ---- The banners' cloth each frame (nodes: velocity +0x10, acceleration +0x20, force +0x30;
  * pole contacts from +0x1060: 28 x (normal, node address)) ---- */
 
 
-#define CN_F(n, o) ((float *)((n) + (o)))
 
 /* 0x003BEF00, 0x174 bytes. The banner's wind force this frame (+0x13F0): its direction times
  * the strength squared, gusting by the sine of a phase moved by a small random step (0.4 or 0.2
  * of the strength while the sine is low); none while the idle timer is on. */
 void func_003BEF00(u8 *c)
 {
-    float f, s, *d = (float *)(c + 0x13E0), *w = (float *)(c + 0x13F0);
+    Cloth *b = (Cloth *)c;
+    float f, *w;
 
     if (g_007BC2AC[0] == 0) {
-        float *ph = (float *)(c + 0x1400);
+        float s;
+        u32 r = (RAND16() & 0xFFFF) % 0xFFFF;
 
-        *ph = (((float)(RAND16() % 0xFFFF) * 0.01f) / 65536.0f) * 3.1415927f + *ph + 0.0f;
-        if (3.1415927f < *ph)
-            *ph = -3.1415927f;
-        s = func_00136C88(*ph);
-        if (0.0f < s) {
-            f = g_0045D80C * g_0045D80C;
-        } else {
-            f = -0.9424779f < s ? g_0045D80C * 0.4f : g_0045D80C * 0.2f;
-            f = f * f;
-        }
+        b->phase += PI_F * (0.01f * (float)r / 65536.0f);
+        if (b->phase > PI_F)
+            b->phase = -PI_F;
+        s = func_00136C88(b->phase);
+        f = g_0045D80C;
+        f = s > 0.0f ? f : s > -0.9424779f ? 0.4f * f : 0.2f * f;
+        f *= f;
     } else {
         f = 0.0f;
     }
-    w[0] = d[0] * f;
-    w[1] = d[1] * f;
-    w[2] = d[2] * f;
-    w[3] = d[3];
+    w = b->push;
+    v3_scale(w, b->wind, f);
 }
 
-/* 0x003BF080, 0x2A0 bytes. The banner's forces: per free node the air drag (against its
+/* 0x003BF080, 0x2A0 bytes, matching. The banner's forces: per free node the air drag (against its
  * velocity, 0.01 x speed squared), the wind and its weight (mass x 19.6133); pinned nodes none;
  * then the 81 springs (stiffness x stretch and damping, both along the spring). */
-void func_003BF080(u8 *c)
+static void func_003BF080(u8 *c)
 {
-    u8 *n, *s;
-    int i, k;
+    ClothNode *n;
+    ClothSpring *s;
+    float u[4], d[4], step[4], push[4], back[4], len, inv, k, weight;
+    int i;
 
     func_003BEF00(c);
-    for (i = 0, n = c; i < 0x1C; i++, n += 0x50) {
-        float *v = CN_F(n, 0x10), *f = CN_F(n, 0x30), u[4], q, sq;
-
-        if (*(u32 *)(n + 0x48) != 0) {
-            for (k = 0; k < 4; k++)
-                f[k] = 0.0f;
-            continue;
+    n = (ClothNode *)c;
+    for (i = 0; i < 0x1C; i++, n++) {
+        if (n->pinned == 0) {
+            v3_scale(u, n->speed, -1.0f);
+            v4_normal(u, u);
+            k = 0.01f * v_dot(n->speed, n->speed);
+            v3_scale(n->force, u, k);
+            v4_add(n->force, n->force, c + 0x13F0);
+            k = 19.6133f;
+            k *= n->mass;
+            n->force[1] += k;
+        } else {
+            n->force[0] = 0.0f;
+            n->force[1] = 0.0f;
+            n->force[2] = 0.0f;
+            n->force[3] = 0.0f;
         }
-        u[0] = v[0] * -1.0f;
-        u[1] = v[1] * -1.0f;
-        u[2] = v[2] * -1.0f;
-        q = 1.0f / SW2E_NZ(sqrtf(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]));
-        u[0] *= q;
-        u[1] *= q;
-        u[2] *= q;
-        u[3] = 0.0f;
-        sq = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) * 0.01f;
-        f[0] = u[0] * sq;
-        f[1] = u[1] * sq;
-        f[2] = u[2] * sq;
-        f[3] = u[3];
-        for (k = 0; k < 4; k++)
-            f[k] = f[k] + ((float *)(c + 0x13F0))[k];
-        f[1] = f[1] + *CN_F(n, 0x40) * 19.6133f;
     }
-    for (i = 0, s = c + 0x8C0; i < 0x51; i++, s += 0x18) {
-        u8 *a = (u8 *)PS2_PTR(*(u32 *)s), *b = (u8 *)PS2_PTR(*(u32 *)(s + 4));
-        float d[4], len, inv, dot, m, p[4];
+    s = (ClothSpring *)(c + 0x8C0);
+    for (i = 0; i < 0x51; i++, s++) {
+        ClothNode *a = (ClothNode *)PS2_PTR(s->a), *b = (ClothNode *)PS2_PTR(s->b);
 
-        for (k = 0; k < 4; k++)
-            d[k] = CN_F(a, 0)[k] - CN_F(b, 0)[k];
-        len = SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
+        v4_sub(step, a, b);
+        v4_sub(d, a, b);                /* (the places again, as the original) */
+        len = SW2E_NZ(v_dist(step, PS2_PTR(0x700000C0)));
         inv = 1.0f / len;
-        dot = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];      /* (positions, as the original) */
-        m = -(inv * (*(float *)(s + 0xC) * dot) + *(float *)(s + 8) * (len - *(float *)(s + 0x10)))
-            * inv;
-        p[0] = d[0] * m;
-        p[1] = d[1] * m;
-        p[2] = d[2] * m;
-        p[3] = d[3];
-        if (*(u32 *)(a + 0x48) == 0)
-            for (k = 0; k < 4; k++)
-                CN_F(a, 0x30)[k] = CN_F(a, 0x30)[k] + p[k];
-        if (*(u32 *)(b + 0x48) == 0) {
-            p[0] *= -1.0f;
-            p[1] *= -1.0f;
-            p[2] *= -1.0f;
-            for (k = 0; k < 4; k++)
-                CN_F(b, 0x30)[k] = CN_F(b, 0x30)[k] + p[k];
+        k = -(s->stiff * (len - s->rest) + inv * (s->damp * v_dot(d, step)));
+        k *= inv;
+        v3_scale(push, step, k);
+        if (a->pinned == 0)
+            v4_add(a->force, a->force, push);
+        if (b->pinned == 0) {
+            v3_scale(back, push, -1.0f);
+            v4_add(b->force, b->force, back);
         }
     }
 }
 
-/* 0x003BF320, 0x200 bytes. The banner's pole contacts: the free nodes within 20 of the pole
+/* 0x003BF320, 0x200 bytes, matching. The banner's pole contacts: the free nodes within 20 of the pole
  * (x = z = 0, from y -800 to 0) and moving into it, each with the flat direction from the pole;
  * whether there is any. */
-int func_003BF320(u8 *c)
+#pragma push
+#pragma opt_unroll_loops on
+#pragma opt_lifetimes off
+static int func_003BF320(u8 *c)
 {
-    u8 *e = c + 0x1060, *n;
-    int i, any = 0, k;
+    ClothHit *h;
+    ClothNode *n;
+    int i, k, any = 0;
 
-    for (i = 0; i < 0x1C; i++) {
-        for (k = 0; k < 4; k++)
-            ((u32 *)(c + 0x1060 + i * 0x20))[k] = 0;
-        *(u32 *)(c + 0x1060 + i * 0x20 + 0x10) = 0;
+    h = (ClothHit *)(c + 0x1060);
+    for (k = 0; k < 0x1C; k++, h++) {
+        h->node = 0;
+        h->normal[0] = 0.0f;
+        h->normal[1] = 0.0f;
+        h->normal[2] = 0.0f;
+        h->normal[3] = 0.0f;
     }
-    for (i = 0, n = c; i < 0x1C; i++, n += 0x50) {
-        float *p = CN_F(n, 0), *v = CN_F(n, 0x10), flat, dot, q;
+    h = (ClothHit *)(c + 0x1060);
+    n = (ClothNode *)c;
+    for (i = 0; i < 0x1C; i++, n++) {
+        if (n->pinned == 0) {
+            float flat = v_distxz(n, PS2_PTR(0x700000C0)), out[4], dot;
 
-        if (*(u32 *)(n + 0x48) != 0)
-            continue;
-        flat = sqrtf(p[0] * p[0] + p[2] * p[2]);
-        dot = v[0] * p[0] + v[1] * 0.0f + v[2] * p[2];
-        if (flat <= 20.0015f && -800.0f < p[1] && p[1] < 0.0f && dot < 0.0001f) {
-            float *nv = (float *)e;
-
-            *(u32 *)(e + 0x10) = PS2_ADDR(n);
-            any = 1;
-            q = 1.0f / SW2E_NZ(sqrtf(p[0] * p[0] + p[2] * p[2]));
-            nv[0] = p[0] * q;
-            nv[1] = 0.0f;
-            nv[2] = p[2] * q;
-            nv[3] = 0.0f;
-            e += 0x20;
+            out[0] = n->pos[0];
+            out[1] = 0.0f;
+            out[2] = n->pos[2];
+            dot = v_dot(n->speed, out);
+            if (flat <= 20.0015f && n->pos[1] > -800.0f && n->pos[1] < 0.0f && dot < 0.0001f) {
+                h->node = PS2_ADDR(n);
+                any = 1;
+                v4_normal(h, out);
+                h++;
+            }
         }
     }
     return any;
 }
+#pragma pop
 
-/* 0x003BF520, 0xC8 bytes. The pole contacts' bounce: each node's velocity into the pole
+/* 0x003BF520, 0xC8 bytes, matching. The pole contacts' bounce: each node's velocity into the pole
  * reversed at 1.25, the rest halved. */
-void func_003BF520(u8 *c)
+static void func_003BF520(u8 *c)
 {
-    u8 *e = c + 0x1060;
-    int i, k;
+    ClothHit *h = (ClothHit *)(c + 0x1060);
+    float in[4], rest[4];
+    int i;
 
-    for (i = 0; i < 0x1C; i++, e += 0x20) {
-        float *nv = (float *)e, *v, d, p[4], t[4];
+    for (i = 0; i < 0x1C; i++, h++) {
+        if (h->node != 0) {
+            u8 *v = (u8 *)PS2_PTR(h->node) + 0x10;
 
-        if (*(u32 *)(e + 0x10) == 0)
-            continue;
-        v = CN_F((u8 *)PS2_PTR(*(u32 *)(e + 0x10)), 0x10);
-        d = nv[0] * v[0] + nv[1] * v[1] + nv[2] * v[2];
-        p[0] = nv[0] * d;
-        p[1] = nv[1] * d;
-        p[2] = nv[2] * d;
-        p[3] = nv[3];
-        for (k = 0; k < 4; k++)
-            t[k] = v[k] - p[k];
-        for (k = 0; k < 3; k++) {
-            p[k] *= -1.25f;
-            t[k] *= 0.5f;
+            v3_scale(in, h, v_dot(h, v));
+            v4_sub(rest, v, in);
+            v3_scale(in, in, -1.25f);
+            v3_scale(rest, rest, 0.5f);
+            v4_add(v, in, rest);
         }
-        for (k = 0; k < 4; k++)
-            v[k] = p[k] + t[k];
     }
 }
 
-/* 0x003BF5F0, 0xF4 bytes. Steps banner `k` by `dt`: its forces, then per node the
+/* 0x003BF5F0, 0xF4 bytes, matching. Steps banner `k` by `dt`: its forces, then per node the
  * acceleration (force / mass), velocity and position, the pole contacts tested again after
  * each node and bounced. */
 static void func_003BF5F0(float dt, int k)
 {
-    u8 *c = g_007BC2B0[k], *n;
-    int i, j;
+    u8 *c = g_007BC2B0[k];
+    ClothNode *n;
+    float s[4];
+    int i;
 
     func_003BF080(c);
-    for (i = 0, n = c; i < 0x1C; i++, n += 0x50) {
-        float *a = CN_F(n, 0x20), *f = CN_F(n, 0x30), *v = CN_F(n, 0x10), *p = CN_F(n, 0), s[4];
-
-        for (j = 0; j < 3; j++)
-            a[j] = f[j] * *CN_F(n, 0x44);
-        a[3] = f[3];
-        for (j = 0; j < 3; j++)
-            s[j] = a[j] * dt;
-        s[3] = a[3];
-        for (j = 0; j < 4; j++)
-            v[j] = v[j] + s[j];
-        for (j = 0; j < 3; j++)
-            s[j] = v[j] * dt;
-        s[3] = v[3];
-        for (j = 0; j < 4; j++)
-            p[j] = p[j] + s[j];
+    n = (ClothNode *)c;
+    for (i = 0; i < 0x1C; i++, n++) {
+        v3_scale(n->change, n->force, n->per_mass);
+        v3_scale(s, n->change, dt);
+        v4_add(n->speed, n->speed, s);
+        v3_scale(s, n->speed, dt);
+        v4_add(n, n, s);
         if (func_003BF320(c) != 0)
             func_003BF520(c);
     }
@@ -3047,6 +3100,24 @@ static int func_003BF9D0(void)
     return g_0045D0C8 != 0xC;
 }
 
+/* Writes words at the frame's packet pointer (scratchpad 0x158). */
+#define BANNER_PK (*(u32 *)PS2_PTR(0x70000158))
+#define BANNER_WORD(x)                                                  \
+    do {                                                                \
+        u32 *w_ = (u32 *)PS2_PTR(BANNER_PK);                            \
+                                                                        \
+        BANNER_PK = PS2_ADDR(w_ + 1);                                   \
+        *w_ = (x);                                                      \
+    } while (0)
+#define BANNER_WORD2(x, y)                                              \
+    do {                                                                \
+        u32 *w_ = (u32 *)PS2_PTR(BANNER_PK);                            \
+                                                                        \
+        w_[0] = (x);                                                    \
+        w_[1] = (y);                                                    \
+        BANNER_PK = PS2_ADDR(w_ + 2);                                   \
+    } while (0)
+
 /* 0x003BF9E0, 0x1D4 bytes. Draws a banner model part (`part`: +0 its packet, +4 its
  * quadword count, +0xE its texture) with the current banner's cloth: the part's texture
  * (0x001F48A0 on the scratchpad TEX0 list 0x760), its packet copied into the frame's packet
@@ -3056,32 +3127,37 @@ static int func_003BF9D0(void)
  * -10. */
 void func_003BF9E0(u8 *part)
 {
-    short tex = *(short *)(part + 0xE), qwc;
-    u8 *cloth = (u8 *)PS2_PTR(*(u32 *)g_007BC1E0[g_0045D0C8]), *pk;
-    u32 n = *(u32 *)((u8 *)PS2_PTR(*(u32 *)part) + 4) & 0x3FFF, i;
+    int tex = *(short *)(part + 0xE);
+    ClothNode (*cloth)[4] = (ClothNode (*)[4])PS2_PTR(*(u32 *)g_007BC1E0[g_0045D0C8]);
+    u8 *pk;
+    u32 n;
+    u32 i;
     float *v;
 
     if (*(int *)PS2_PTR(0x70000768) != tex) {
         func_001F48A0((unsigned long long *)PS2_PTR(*(u32 *)PS2_PTR(0x70000760) + tex * 0x10));
         *(int *)PS2_PTR(0x70000768) = tex;
     }
-    pk = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x70000158));
-    qwc = *(short *)(part + 4);
-    ((u32 *)pk)[0] = (int)qwc | 0x10000000;
-    ((u32 *)pk)[1] = 0;
-    ((u32 *)pk)[2] = 0x11000000;
-    ((u32 *)pk)[3] = 0;
-    pk += 0x10;
-    func_00118AC0((u32 *)pk, (u8 *)PS2_PTR(*(u32 *)part), (int)*(short *)(part + 4) << 4);
+    n = *(u32 *)((u8 *)PS2_PTR(*(u32 *)part) + 4) & 0x3FFF;
+    BANNER_WORD2(*(short *)(part + 4) | 0x10000000, 0);
+    BANNER_WORD(0x11000000);
+    BANNER_WORD(0);
+    func_00118AC0((u32 *)PS2_PTR(BANNER_PK), (u8 *)PS2_PTR(*(u32 *)part), *(short *)(part + 4) * 16);
+    pk = (u8 *)PS2_PTR(BANNER_PK);
+    BANNER_PK = PS2_ADDR(pk) + ((*(short *)(part + 4) << 4) & ~3);
     v = (float *)(pk + (n * 3 + 8) * 4);
-    *(u32 *)PS2_PTR(0x70000158) = PS2_ADDR(pk + ((*(short *)(part + 4) << 4) & ~3));
     for (i = 0; i < n; i++, v += 3) {
-        int col = g_0045D808 == 0 ? 1 : (g_0045D808 == 1 ? 2 : 0);
-        float *p = (float *)(cloth + (int)i / 2 * 0x140 + (col + 1 - (i & 1)) * 0x50);
+        int row = (int)i / 2, col = g_0045D808 == 0 ? 1 : g_0045D808 == 1 ? 2 : 0;
+        float *p;
 
+        col += 1 - (i & 1);
+        p = cloth[row][col].pos;
         v[0] = p[0];
         v[1] = p[1];
-        v[2] = p[2] <= -10.0f ? p[2] : -10.0f;
+        if (p[2] > -10.0f)
+            v[2] = -10.0f;
+        else
+            v[2] = p[2];
     }
     g_0045D808++;
 }

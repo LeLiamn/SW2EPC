@@ -8,7 +8,12 @@
  */
 
 #define SW2E_FILE_TRAIL_BOX_HITS_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_0027E460
+int func_0027E460(int k);                         /* (the original caller masks nothing) */
+#endif
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
 #include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
@@ -21,42 +26,30 @@ float sqrtf(float x);
 /* Callees not in sw2e_protos.h (arguments from what their code reads). */
 void func_002E4AD0(int which, float *out);       /* writes a point (vec4) to out */
 
+#ifdef SW2E_PC
 extern u32 g_00442D20[8];                         /* the wall and corner tests (code addresses) */
+#define WALL_TEST(s, q) (((int (*)(u8 *))PS2_FUNC(g_00442D20[s]))(q))
+#else
+extern int (*const g_00442D20[8])(u8 *);          /* the wall and corner tests */
+#define WALL_TEST(s, q) (g_00442D20[s](q))
+#endif
 
 #define SP(o) ((u8 *)PS2_PTR(0x70000000 + (o)))
 #define SPF(o) (*(float *)SP(o))
 #define SPU(o) (*(u32 *)SP(o))
+#define P(p, o) PS2_LOADP(u8 *, (u8 *)(p) + (o))   /* the record a field points to */
 
-/* A float from its bit pattern (constants the original keeps as words). */
-static float bits_f(u32 b)
-{
-    union { u32 u; float f; } c;
-
-    c.u = b;
-    return c.f;
-}
-
-/* m (four columns of four) times v, into out (out may not alias m; it may alias v). */
-static void g09_mat_vec(float *out, const float *m, const float *v)
-{
-    float t[4];
-    int k;
-
-    for (k = 0; k < 4; k++)
-        t[k] = m[k] * v[0] + m[4 + k] * v[1] + m[8 + k] * v[2] + m[12 + k] * v[3];
-    for (k = 0; k < 4; k++)
-        out[k] = t[k];
-}
-
-static void copy_qword(void *dst, const void *src)
-{
-    u32 *d = (u32 *)dst;
-    const u32 *s = (const u32 *)src;
-    int k;
-
-    for (k = 0; k < 4; k++)
-        d[k] = s[k];
-}
+extern u32 g_0045D2C0;                            /* the current camera (a PS2 address) */
+extern u32 g_0045D460;                            /* the intro's camera table (a PS2 address) */
+extern u32 g_0045D2FC;                            /* the effect texture bank (a PS2 address) */
+extern int g_0045D378, g_0045D464, g_0045D488, g_0045D48C;
+extern int g_0045D480[2];
+extern u32 g_00669F60[];
+extern int g_00669DB8[], g_00669FA4[];
+extern u8 g_005BD744[];
+extern u8 g_00574DE0[][0x630];                    /* the units */
+extern u8 g_00429A80[][2];                        /* the node pair of each trail kind */
+#define CAMERA ((u8 *)PS2_PTR(g_0045D2C0))
 
 /* ---------------------------------------------------------------------------------------- */
 /* Weapon trails. Record (hypotheses): +0 u64 mask of the live points, +9 point count, +0xA live
@@ -64,102 +57,181 @@ static void copy_qword(void *dst, const void *src)
  * tables, +0x20 / +0x30 the two edge points (local), +0x40 two buffers of 0xBC0 bytes: two
  * qwords of header then 62 vertices of three qwords (ST, RGBA, XYZW). */
 
-#define TR_MASK(t) (*(unsigned long long *)(t))
-#define TR_VTX(buf, i) ((buf) + 0x20 + (i) * 0x30)
-#define TR_XYZ(buf, i) ((float *)(TR_VTX(buf, i) + 0x20))
+typedef struct { float x, y, z, w; } Vec4;
+typedef struct { Vec4 st, rgba, pos; } Vertex;    /* (ST and RGBA hold more than floats) */
 
-/* The edge point v through m, divided by its w (all four components). */
-static void tr_project(float *out, const float *m, const float *v)
+typedef struct {
+    u8 head[0x20];
+    Vertex v[62];
+} TrailBuffer;
+
+typedef struct {
+    unsigned long long mask;                      /* bit i: vertex i is alive */
+    u8 unk8, count, alive, cur;
+    u8 unkC[4];
+    u32 on, colours, head, unk1C;
+    Vec4 edge[2];
+    TrailBuffer buffer[2];
+} Trail;
+
+extern u8 g_0040D040[][0x40];                     /* the trail colours */
+extern u8 g_0040D200[][0x10];
+extern Vec4 g_00733510[];                         /* the weights of the curve */
+
+/* The point where the four points `a`-`d` blend by the weights `w` (w of out kept). */
+#ifndef SW2E_PC
+static inline void v3_blend4_(const void *w, const void *d, const void *c, const void *b, const void *a, void *out)
 {
-    float r;
-    int k;
-
-    g09_mat_vec(out, m, v);
-    r = 1.0f / out[3];
-    for (k = 0; k < 4; k++)
-        out[k] = out[k] * r;
+    asm {
+        .set noreorder
+        lqc2 vf1, 0(a)
+        lqc2 vf2, 0(b)
+        lqc2 vf3, 0(c)
+        lqc2 vf4, 0(d)
+        lqc2 vf5, 0(w)
+        lqc2 vf6, 0(out)
+        vmulax.xyz ACC, vf1, vf5x
+        vmadday.xyz ACC, vf2, vf5y
+        vmaddaz.xyz ACC, vf3, vf5z
+        vmaddw.xyz vf6, vf4, vf5w
+        sqc2 vf6, 0(out)
+        .set reorder
+    }
 }
+#define v3_blend4(out, a, b, c, d, w) v3_blend4_(w, d, c, b, a, out)
+#else
+static inline void v3_blend4(void *out, const void *a, const void *b, const void *c, const void *d, const void *w)
+{
+    const float *p = a, *q = b, *r = c, *s = d, *k = w;
+    float *o = out;
+    int i;
 
-/* 0x00208980, 0x670 bytes. Moves a weapon trail one step with matrix `m` and colour `colour`
+    for (i = 0; i < 3; i++)
+        o[i] = p[i] * k[0] + q[i] * k[1] + r[i] * k[2] + s[i] * k[3];
+}
+#endif
+
+
+/* 0x00208980, 0x670 bytes, matching. Moves a weapon trail one step with matrix `m` and colour `colour`
  * (0-6): flips to the other vertex buffer, shifts the old points ten places (mask too), puts the
  * edge points (+0x20, +0x30) projected at vertices 0/1, fills 2-9 with them and 12-19 with a
  * curve through vertices 0/1, 10/11, 20/21, 30/31 (weights at 0x733510); on the first step all
  * 62 vertices take the new points. Then counts the live points, copies the colour into vertex
  * 0 and sets the s coordinates (i/2 over count/2). */
+#ifndef SW2E_PC
+#pragma push
+#pragma opt_unroll_loops on
+#endif
 void func_00208980(u8 *trail, void *m, int colour)
 {
-    const float *mat = (const float *)m;
-    u8 *buf, *old;
-    int b, i, j, k, n;
+    Trail *t;
+    TrailBuffer *buf;
+    float step;
+    TrailBuffer *old;
+    int n, b, i, a;
 
-    if (trail == 0 || m == 0)
-        return;
-    if ((u32)colour < 7) {
-        *(u32 *)(trail + 0x14) = 0x0040D040 + colour * 0x40;
-        *(u32 *)(trail + 0x18) = 0x0040D200 + colour * 0x10;
-    } else {
-        *(u32 *)(trail + 0x14) = 0x0040D040;
-        *(u32 *)(trail + 0x18) = 0x0040D200;
-    }
-    trail[0xB] = (trail[0xB] + 1) & 1;
-    b = trail[0xB];
-    TR_MASK(trail) = TR_MASK(trail) << 10;
-    buf = trail + 0x40 + b * 0xBC0;
-    old = trail + 0x40 + (b ^ 1) * 0xBC0;
-
-    if (trail[9] == 0) {
-        trail[9] = 2;
-        TR_MASK(trail) |= 1;
-        TR_MASK(trail) |= 2;
-        tr_project(TR_XYZ(buf, 0), mat, (const float *)(trail + 0x20));
-        tr_project(TR_XYZ(buf, 1), mat, (const float *)(trail + 0x30));
-        for (i = 2; i < 62; i += 2) {
-            copy_qword(TR_XYZ(buf, i), TR_XYZ(buf, 0));
-            copy_qword(TR_XYZ(buf, i + 1), TR_XYZ(buf, 1));
+    t = (Trail *)trail;
+    if (t != 0 && m != 0) {
+        switch (colour) {
+        case 0:
+            t->colours = PS2_ADDR(g_0040D040[0]);
+            t->head = PS2_ADDR(g_0040D200[0]);
+            break;
+        case 1:
+            t->colours = PS2_ADDR(g_0040D040[1]);
+            t->head = PS2_ADDR(g_0040D200[1]);
+            break;
+        case 2:
+            t->colours = PS2_ADDR(g_0040D040[2]);
+            t->head = PS2_ADDR(g_0040D200[2]);
+            break;
+        case 4:
+            t->colours = PS2_ADDR(g_0040D040[4]);
+            t->head = PS2_ADDR(g_0040D200[4]);
+            break;
+        case 3:
+            t->colours = PS2_ADDR(g_0040D040[3]);
+            t->head = PS2_ADDR(g_0040D200[3]);
+            break;
+        case 5:
+            t->colours = PS2_ADDR(g_0040D040[5]);
+            t->head = PS2_ADDR(g_0040D200[5]);
+            break;
+        case 6:
+            t->colours = PS2_ADDR(g_0040D040[6]);
+            t->head = PS2_ADDR(g_0040D200[6]);
+            break;
+        default:
+            t->colours = PS2_ADDR(g_0040D040[0]);
+            t->head = PS2_ADDR(g_0040D200[0]);
+            break;
         }
-    } else {
-        n = trail[9] + 10;
-        if (n > 62)
-            n = 62;
-        trail[9] = n;
-        if (*(u32 *)(trail + 0x10) != 0) {
-            for (i = 0; i < 10; i++)
-                TR_MASK(trail) |= 1ULL << i;
+        t->cur = (t->cur + 1) % 2;
+        buf = &t->buffer[t->cur];
+        old = &t->buffer[t->cur ^ 1];
+        t->mask <<= 10;
+        if (t->count == 0) {
+            t->count = 2;
+            t->mask |= 1;
+            t->mask |= 2;
+            m4_apply(&buf->v[0].pos, m, &t->edge[0]);
+            m4_apply(&buf->v[1].pos, m, &t->edge[1]);
+            v4_scale(&buf->v[0].pos, &buf->v[0].pos, 1.0f / SW2E_NZ(buf->v[0].pos.w));
+            v4_scale(&buf->v[1].pos, &buf->v[1].pos, 1.0f / SW2E_NZ(buf->v[1].pos.w));
+            for (i = 2; i < 62; i += 2) {
+                v4_copy(&buf->v[i].pos, &buf->v[0].pos);
+                v4_copy(&buf->v[i + 1].pos, &buf->v[1].pos);
+            }
+        } else {
+            n = t->count + 10;
+            if (n > 62)
+                n = 62;
+            t->count = n;
+            if (t->on != 0) {
+                for (i = 0; i < 10; i++)
+                    t->mask |= (long long)1 << i;
+            }
+            v4_copy(&buf->v[10].pos, &old->v[0].pos);
+            v4_copy(&buf->v[11].pos, &old->v[1].pos);
+            for (a = 10, b = 20; b < 62; a++, b++)
+                v4_copy(&buf->v[b].pos, &old->v[a].pos);
+            m4_apply(&buf->v[0].pos, m, &t->edge[0]);
+            m4_apply(&buf->v[1].pos, m, &t->edge[1]);
+            v4_scale(&buf->v[0].pos, &buf->v[0].pos, 1.0f / SW2E_NZ(buf->v[0].pos.w));
+            v4_scale(&buf->v[1].pos, &buf->v[1].pos, 1.0f / SW2E_NZ(buf->v[1].pos.w));
+            for (i = 2; i < 10; i++) {
+                n = i % 2;
+                v4_copy(&buf->v[i].pos, &buf->v[n].pos);
+            }
+            for (i = 12; i < 20; i++) {
+                n = i % 2;
+                v3_blend4(&buf->v[i].pos, &buf->v[n].pos, &buf->v[n + 10].pos, &buf->v[n + 20].pos,
+                          &buf->v[n + 30].pos, &g_00733510[(i - 12) / 2]);
+            }
         }
-        copy_qword(TR_XYZ(buf, 10), TR_XYZ(old, 0));
-        copy_qword(TR_XYZ(buf, 11), TR_XYZ(old, 1));
-        for (i = 20, j = 10; i < 62; i++, j++)
-            copy_qword(TR_XYZ(buf, i), TR_XYZ(old, j));
-        tr_project(TR_XYZ(buf, 0), mat, (const float *)(trail + 0x20));
-        tr_project(TR_XYZ(buf, 1), mat, (const float *)(trail + 0x30));
-        for (i = 2; i < 10; i++)
-            copy_qword(TR_XYZ(buf, i), TR_XYZ(buf, i & 1));
-        for (i = 12; i < 20; i++) {
-            const float *w = (const float *)PS2_PTR(0x00733510 + ((i - 12) >> 1) * 0x10);
-            const float *p0 = TR_XYZ(buf, i & 1);
-            const float *p1 = TR_XYZ(buf, (i & 1) + 10);
-            const float *p2 = TR_XYZ(buf, (i & 1) + 20);
-            const float *p3 = TR_XYZ(buf, (i & 1) + 30);
-            float *out = TR_XYZ(buf, i);
+        t->alive = 0;
+        for (i = 0; i < 62; i++) {
+            if ((t->mask & ((long long)1 << i)) != 0)
+                t->alive++;
+        }
+        func_00118AC0((u32 *)&buf->v[0].rgba, PS2_PTR(t->head), 0x10);
+        step = 1.0f / (float)(int)(t->count / 2u);
+        for (i = 0; i < t->count; i++) {
+            union { float f; u32 u; } s;
 
-            for (k = 0; k < 3; k++)
-                out[k] = p0[k] * w[0] + p1[k] * w[1] + p2[k] * w[2] + p3[k] * w[3];
+            s.f = step * (float)(i / 2);
+            *(u32 *)&buf->v[i].st = s.u;
         }
     }
+}
+#ifndef SW2E_PC
+#pragma pop
+#endif
 
-    trail[0xA] = 0;
-    for (i = 0; i < 62; i++) {
-        if ((TR_MASK(trail) & (1ULL << i)) != 0)
-            trail[0xA]++;
-    }
-    func_00118AC0((u32 *)(buf + 0x30), (u8 *)PS2_PTR(*(u32 *)(trail + 0x18)), 0x10);
-    n = trail[9];
-    if (n != 0) {
-        float step = 1.0f / (float)(n >> 1);
-
-        for (i = 0; i < trail[9]; i++)
-            *(float *)TR_VTX(buf, i) = step * (float)(i / 2);
-    }
+/* The unit of player `p`. */
+static inline u8 *player_unit(u8 p)
+{
+    return g_00574DE0[p];
 }
 
 /* 0x00209190, 0x17C bytes. The two points a weapon trail follows for player `player`'s unit
@@ -167,22 +239,20 @@ void func_00208980(u8 *trail, void *m, int colour)
  * second node's position, or 10 units along its x axis for nodes 6, 7, 0x12 and 0x13. */
 void func_00209190(float *a, float *b, u8 player, int c)
 {
-    static const float tip[4] = { 10.0f, 0.0f, 0.0f, 1.0f };
-    void *u = PS2_PTR(0x00574DE0 + player * 0x630);
-    const u8 *pair = (const u8 *)PS2_PTR(0x00429A80 + (c & 0xFF) * 2);
-    u32 node = pair[1];
-    float *m;
-    int k;
+    u8 *u = player_unit(player);
+    int node = g_00429A80[(u8)c][1];
+    float tip[4];
 
-    m = func_0016A170(u, pair[0]);
-    for (k = 0; k < 4; k++)
-        a[k] = m[12 + k];
-    m = func_0016A170(u, pair[1]);
-    if (node == 0x12 || node == 0x13 || node - 6 < 2) {
-        g09_mat_vec(b, m, tip);
+    if (node == 0x12 || node == 0x13 || (u32)(node - 6) < 2) {
+        tip[0] = 10.0f;
+        tip[1] = 0.0f;
+        tip[2] = 0.0f;
+        tip[3] = 1.0f;
+        v4_copy(a, func_0016A170(u, g_00429A80[(u8)c][0]) + 12);
+        m4_apply(b, func_0016A170(u, g_00429A80[(u8)c][1]), tip);
     } else {
-        for (k = 0; k < 4; k++)
-            b[k] = m[12 + k];
+        v4_copy(a, func_0016A170(u, g_00429A80[(u8)c][0]) + 12);
+        v4_copy(b, func_0016A170(u, g_00429A80[(u8)c][1]) + 12);
     }
 }
 
@@ -191,71 +261,62 @@ void func_00209190(float *a, float *b, u8 player, int c)
  * +4 PS2 addresses of the start and end positions, +8 the actor (PS2 address), +0xC radius, +0x10
  * / +0x14 floor heights, +0x18 flags, +0x20 hit position, +0x30 hit normal. */
 
-#define Q_POS(q, o) ((float *)PS2_PTR(*(u32 *)((q) + (o))))
+#define Q_POS(q, o) PS2_LOADP(float *, (q) + (o))
 
-/* Box `b` grown by r on x and z, into g (8 floats). */
-static void box_grow(float *g, const float *b, float r)
-{
-    int k;
-
-    for (k = 0; k < 8; k++)
-        g[k] = b[k];
-    g[0] -= r;
-    g[2] -= r;
-    g[4] += r;
-    g[6] += r;
-}
+typedef struct { unsigned long long f0 : 1; } Bits8;
 
 /* Whether p is strictly inside box b. */
-static int box_inside(const float *p, const float *b)
+static inline int box_inside(const float *p, const float *b)
 {
-    return p[0] < b[4] && p[1] < b[5] && p[2] < b[6] && b[0] < p[0] && b[1] < p[1] && b[2] < p[2];
+    return b[4] > p[0] && b[5] > p[1] && b[6] > p[2] && p[0] > b[0] && p[1] > b[1] && p[2] > b[2];
 }
 
-/* 0x002093E0, 0x1F0 bytes. Slope side `side` (0 +x, 1 +z, 2 -x, 3 -z) of box `box` under the
+/* 0x002093E0, 0x1F0 bytes, matching. Slope side `side` (0 +x, 1 +z, 2 -x, 3 -z) of box `box` under the
  * start position of `q`: the height there; if it is below +0x10, with flag 1 it becomes the
  * floor (+0x10, bit 0 of +0x18) with the slope's normal at +0x30, and with flag 2 it is kept at
  * +0x14 and the result is 1. */
 int func_002093E0(u8 *q, float *box, int side, int flags)
 {
-    float *p = Q_POS(q, 0);
-    float dy = box[5] - box[1];
-    float n[4], t, h, len, r;
+    float n[4];
+    float h;                                      /* first the height of the slope, then at the point */
+    float w;
+    float t;
 
-    n[1] = box[0] - box[4];
-    n[3] = 1.0f;
+    h = box[5] - box[1];
     if (side == 0) {
-        n[0] = dy;
+        n[0] = h;
+        t = (box[4] - Q_POS(q, 0)[0]) / (box[0] - box[4]);
+        n[1] = box[0] - box[4];
         n[2] = 0.0f;
-        t = (box[4] - p[0]) / (box[0] - box[4]);
+        n[3] = 1.0f;
     } else if (side == 1) {
         n[0] = 0.0f;
-        n[2] = dy;
-        t = (box[6] - p[2]) / (box[2] - box[6]);
+        t = (box[6] - Q_POS(q, 0)[2]) / (box[2] - box[6]);
+        n[1] = box[0] - box[4];
+        n[2] = h;
+        n[3] = 1.0f;
     } else if (side == 2) {
-        n[0] = -dy;
+        n[1] = box[0] - box[4];
+        n[0] = -h;
+        t = (Q_POS(q, 0)[0] - box[0]) / (box[0] - box[4]);
         n[2] = 0.0f;
-        t = (p[0] - box[0]) / (box[0] - box[4]);
+        n[3] = 1.0f;
     } else {
+        w = box[2] - box[6];
         n[0] = 0.0f;
-        n[2] = -dy;
-        t = (p[2] - box[2]) / (box[2] - box[6]);
+        t = (Q_POS(q, 0)[2] - box[2]) / w;
+        n[1] = box[0] - box[4];
+        n[2] = -h;
+        n[3] = 1.0f;
     }
-    h = (0.0f + box[5]) + t * dy;
+    h = 0.0f + box[5] + t * h;
     if (h < *(float *)(q + 0x10)) {
-        if (flags & 1) {
-            float *out = (float *)(q + 0x30);
-
+        if (((u8)flags & 1) != 0) {
             *(float *)(q + 0x10) = h;
-            q[0x18] |= 1;
-            len = SW2E_NZ(sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]));
-            r = 1.0f / len;
-            out[0] = n[0] * r;
-            out[1] = n[1] * r;
-            out[2] = n[2] * r;
-            out[3] = 0.0f;
+            ((Bits8 *)(q + 0x18))->f0 = 1;
+            v4_normal(q + 0x30, n);
         }
-        if (flags & 2) {
+        if (((u8)flags & 2) != 0) {
             *(float *)(q + 0x14) = h;
             return 1;
         }
@@ -263,7 +324,59 @@ int func_002093E0(u8 *q, float *box, int side, int flags)
     return 0;
 }
 
-/* 0x0020A970, 0x18C bytes. Pushes `q` (radius at least 0.1, no blocking flags) out of box
+/* 0x0020A7E0, 0x184 bytes, matching. Where segment `seg` (two PS2 points, x +0, y +4, z +8) crosses the
+ * side `side` of box `b` (x0 +0, y0 +4, z0 +8, x1 +0x10, y1 +0x14, z1 +0x18): the crossed face
+ * (side bit 0 picks the axis; +4 when the first point lies below it), or 8 when the segment
+ * stays outside or passes above the slope's height. */
+static int func_0020A7E0(int *seg, float *b, int side)
+{
+    float h = b[5] - b[1];
+    float *p0;
+    u8 a;
+    u8 c;
+    float *p1;
+    int r;
+    float t, v, d, den;
+    float *q;
+
+    if ((side & 1) != 0) {
+        c = 2;
+        a = 0;
+        r = 0;
+    } else {
+        c = 0;
+        r = 2;
+        a = 2;
+    }
+    q = b + a;
+    p0 = (float *)PS2_PTR(seg[0]);
+    if (t = q[0], p0[a] < t) {
+        p1 = (float *)PS2_PTR(seg[1]);
+        r += 4;
+        t = (p0[a] - q[0]) / (p1[a] - p0[a]);
+    } else if (!(p0[a] <= q[4])) {
+        p1 = (float *)PS2_PTR(seg[1]);
+        t = (q[4] - p0[a]) / (p1[a] - p0[a]);
+    } else {
+        return 8;
+    }
+    v = 0.0f + p0[c] + t * (p1[c] - p0[c]);
+    den = b[c] - (b + c)[4];
+    if (side == 0)
+        d = b[4] - v;
+    else if (side == 1)
+        d = b[6] - v;
+    else if (side == 2)
+        d = v - b[0];
+    else
+        d = v - b[2];
+    v = b[5] + d * h / den;
+    if (p0[1] < v && p1[1] < v)
+        r = 8;
+    return r;
+}
+
+/* 0x0020A970, 0x18C bytes, matching. Pushes `q` (radius at least 0.1, no blocking flags) out of box
  * `box` when its end position is inside the box grown by the radius: the wall it crosses
  * (func_0020A7E0) is resolved by func_002E1A20 with the box sizes plus 0.2 and both boxes in
  * the scratchpad (0x70000710..0x7000071C). */
@@ -289,13 +402,14 @@ void func_0020A970(u8 *q, u8 *box, int side)
     func_002E1A20(q);
 }
 
-/* 0x0020AB00, 0x238 bytes. The same for a solid box: in mode 2 (settings +0x58) a player's
+/* 0x0020AB00, 0x238 bytes, matching. The same for a solid box: in mode 2 (settings +0x58) a player's
  * actor standing inside it sets 0x5BD744; the wall `q` crosses is resolved by its test in the
  * table at 0x442D20, and once more with the box grown by 0.1 when flag 0x4000 is set. */
 void func_0020AB00(u8 *q, u8 *box, int side)
 {
     float *b = (float *)box;
-    float g[8];
+    float room[8];
+    float *g;
     int s;
 
     if (*(int *)PS2_PTR(0x00669DB8) == 2 && *(u32 *)(q + 8) != 0
@@ -306,21 +420,23 @@ void func_0020AB00(u8 *q, u8 *box, int side)
     s = func_0020A7E0((int *)q, b, side);
     if (s == 8)
         return;
+    g = room;
     box_grow(g, b, *(float *)(q + 0xC));
     SPF(0x710) = 0.2f + (b[4] - b[0]);
     SPF(0x714) = 0.2f + (b[6] - b[2]);
     SPU(0x718) = PS2_ADDR(b);
     SPU(0x71C) = PS2_ADDR(g);
-    ((int (*)(u8 *))PS2_FUNC(g_00442D20[s]))(q);
+    WALL_TEST(s, q);
     if ((*(u32 *)(q + 0x18) & 0x4000) != 0) {
+        g = room;
         box_grow(g, b, 0.1f);
         SPU(0x718) = PS2_ADDR(g);
         SPU(0x71C) = PS2_ADDR(g);
-        ((int (*)(u8 *))PS2_FUNC(g_00442D20[s]))(q);
+        WALL_TEST(s, q);
     }
 }
 
-/* 0x0020B600, 0x198 bytes. Tests `q` against the func_00207D80(*kind) boxes from `box` (only
+/* 0x0020B600, 0x198 bytes, matching. Tests `q` against the func_00207D80(*kind) boxes from `box` (only
  * for an actor and without blocking flags): actor kind 0x3C uses func_0020B410, others
  * func_0020AD40; a hit (+0x18 byte set) throws a spark 30 units along the direction at
  * 0x700006F0 from the hit position, 30 above the box top, and clears the hit. Returns the box
@@ -329,25 +445,23 @@ u8 *func_0020B600(u8 *q, u8 *box, u16 *kind)
 {
     u32 n = func_00207D80(*kind);
     u32 i;
-    int k;
+    float pos[4];
+    u8 *o, *bank;
 
-    if ((*(u32 *)(q + 0x18) & 0x80FF) != 0 || *(u32 *)(q + 8) == 0)
+    if ((*(u32 *)(q + 0x18) & 0x80FF) != 0)
+        return box + n * 0x20;
+    if (P(q, 8) == 0)
         return box + n * 0x20;
     for (i = 0; i < n; i++, box += 0x20) {
-        if (*(int *)((u8 *)PS2_PTR(*(u32 *)(q + 8)) + 0x118) == 0x3C)
+        if (*(int *)(P(q, 8) + 0x118) == 0x3C)
             func_0020B410(q, box);
         else
             func_0020AD40(q, box);
         if (q[0x18] != 0) {
-            const float *d = (const float *)SP(0x6F0);
-            const float *c = (const float *)(q + 0x20);
-            u8 *bank = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2FC) + 0x1F48);
-            float pos[4];
-            u8 *o;
-
-            for (k = 0; k < 4; k++)
-                pos[k] = d[k] * 30.0f + c[k];
+            v4_scale(pos, SP(0x6F0), 30.0f);
+            v4_add(pos, pos, q + 0x20);
             pos[1] = 30.0f + *(float *)(box + 0x14);
+            bank = (u8 *)PS2_PTR(g_0045D2FC) + 0x1F48;
             o = func_00177ED0();
             if (o != 0) {
                 func_001ACA70(o, bank, pos, (float *)SP(0x130), 0);
@@ -360,43 +474,45 @@ u8 *func_0020B600(u8 *q, u8 *box, u16 *kind)
     return box;
 }
 
-/* 0x0020C4D0, 0x310 bytes. Marks `q` (flag 0x10, position copied to +0x20) when its start
+/* 0x0020C4D0, 0x310 bytes, matching. Marks `q` (flag 0x10, position copied to +0x20) when its start
  * position, or its end position unless bit 0 of 0x70000708 is set, lies inside one of the boxes
  * of the parts in place (+0x5C) of stage unit `u`; parts of kind 4 (or a unit of kind 4) are
  * skipped. The original also builds the boxes grown by the radius but never reads them. */
 void func_0020C4D0(u8 *q, u8 *u)
 {
     u8 *shape = func_001FF140(*(u16 *)(u + 0x54));
+    float *box = PS2_LOADP(float *, SP(0x1D4)) + *(u16 *)(u + 0x56) * 8;
     u32 parts = *(u32 *)(u + 0x5C);
     u8 *part = shape + 0x30;
-    float *box = (float *)PS2_PTR(*(u32 *)SP(0x1D4)) + *(u16 *)(u + 0x56) * 8;
+    float grown[8];
+    float *p;
     u32 i, j, n;
+    int start_only;
 
-    for (i = 0; i < *(u16 *)(shape + 4); i++) {
-        if ((parts & (1u << (i & 31))) != 0) {
+    for (i = 0; i < *(u16 *)(shape + 4); i++, part = func_001FF230(part)) {
+        if ((parts & (1 << i)) != 0) {
             n = func_00207D80(*(u16 *)part);
             if (u[0x5B] == 4 || part[8] == 4) {
                 box += n * 8;
             } else {
                 for (j = 0; j < n; j++, box += 8) {
-                    int start_only = *SP(0x708) & 1;
-                    float *p = Q_POS(q, 0);
-
+                    start_only = *SP(0x708) & 1;
+                    box_grow(grown, box, *(float *)(q + 0xC));
+                    p = Q_POS(q, 0);
                     if (box_inside(p, box)) {
                         *(u32 *)(q + 0x18) |= 0x10;
-                        copy_qword(q + 0x20, p);
+                        v4_copy(q + 0x20, p);
                     }
                     if (!start_only) {
                         p = Q_POS(q, 4);
                         if (box_inside(p, box)) {
                             *(u32 *)(q + 0x18) |= 0x10;
-                            copy_qword(q + 0x20, p);
+                            v4_copy(q + 0x20, p);
                         }
                     }
                 }
             }
         }
-        part = func_001FF230(part);
     }
 }
 
@@ -421,233 +537,171 @@ void func_0020E740(int a, int b, int c, int model, u32 v)
 
 }
 
-/* 0x0020EFF0, 0x4C bytes. Runs down a timer (+0x20) by `step`, not below 0, and scales the
+/* 0x0020EFF0, 0x4C bytes, matching. Runs down a timer (+0x20) by `step`, not below 0, and scales the
  * vector at +0x10 by it into +0. */
 void func_0020EFF0(float step, u8 *p)
 {
     float *f = (float *)p;
-    float v = f[8] - step;
+    float v;
 
-    f[8] = v;
-    if (v > 0.0f) {
-        f[8] = v;
-    } else {
-        v = 0.0f;
-        f[8] = v;
-    }
+    f[8] = f[8] - step;
+    f[8] = v = f[8] > 0.0f ? f[8] : 0.0f;
     v4_scale(f, f + 4, v);
 }
 
-/* 0x0020F1D0, 0x24C bytes. Builds a sprite quad packet (func_00105B40 kind `kind`, sent by
+
+/* The registers of corner n of a sprite quad packet (0x18 bytes each). */
+typedef unsigned long long u64;
+#define QUAD_RGBAQ(p, n) (*(u64 *)((p) + 0x20 + (n) * 0x18))
+#define QUAD_ST(p, n) (*(u64 *)((p) + 0x28 + (n) * 0x18))
+#define QUAD_XYZ(p, n) (*(u64 *)((p) + 0x30 + (n) * 0x18))
+#define GREY ((u64)0x3F800000 << 32 | (u64)0x8000 << 16)         /* Q 1.0, black, alpha 0x80 */
+
+/* 0x0020F1D0, 0x24C bytes, matching. Builds a sprite quad packet (func_00105B40 with texture `tex0`, sent by
  * func_00105C90): Q 1.0 and RGBA words, texture coordinates from u and v ((u,u), (v,u), (u,v),
  * (v,v)), and the four corners `quad` (x, y pairs) moved by `off` as GS XYZ (12.4 fixed, x +
  * 0x7000, y halved + 0x7900, z 0). */
-void func_0020F1D0(float u, float v, float *off, float *quad, int kind)
+void func_0020F1D0(float u, float v, float *off, float *quad, u64 tex0)
 {
-    u8 *p = func_00105B40((unsigned long long)kind, 1);
-    union { float f; u32 u; } cu, cv;
-    unsigned long long su, sv;
-    int k;
+    float at[4];
+    int xy[4];
+    u8 *p;
+    u64 s, t;
 
-    cu.f = u;
-    cv.f = v;
-    su = cu.u;
-    sv = cv.u;
-    for (k = 0; k < 4; k++)
-        *(unsigned long long *)(p + 0x20 + k * 0x18) = 0x3F80000080000000ULL;
-    *(unsigned long long *)(p + 0x28) = su | (su << 32);
-    *(unsigned long long *)(p + 0x40) = sv | (su << 32);
-    *(unsigned long long *)(p + 0x58) = su | (sv << 32);
-    *(unsigned long long *)(p + 0x70) = sv | (sv << 32);
-    for (k = 0; k < 4; k++) {
-        int x = (int)((off[0] + quad[k * 2]) * 16.0f);
-        int y = (int)((off[1] + quad[k * 2 + 1]) * 16.0f);
-        long long xx = (long long)(x + 0x7000);
-        long long yy = (long long)((y >> 1) + 0x7900);
-
-        *(unsigned long long *)(p + 0x30 + k * 0x18) = (unsigned long long)(xx | (yy << 16));
-    }
+    at[2] = 0.0f;
+    at[3] = 0.0f;
+    p = func_00105B40(tex0, 1);
+    QUAD_RGBAQ(p, 0) = GREY;
+    QUAD_RGBAQ(p, 1) = GREY;
+    QUAD_RGBAQ(p, 2) = GREY;
+    QUAD_RGBAQ(p, 3) = GREY;
+    s = *(u32 *)&u;
+    t = *(u32 *)&v;
+    QUAD_ST(p, 0) = s | s << 32;
+    QUAD_ST(p, 1) = t | s << 32;
+    QUAD_ST(p, 2) = s | t << 32;
+    QUAD_ST(p, 3) = t | t << 32;
+#define CORNER(n) \
+    at[0] = quad[(n) * 2] + off[0]; \
+    at[1] = quad[(n) * 2 + 1] + off[1]; \
+    v4_ftoi4(xy, at); \
+    QUAD_XYZ(p, n) = (long long)(xy[0] + 0x7000) | (long long)((xy[1] >> 1) + 0x7900) << 16 | (u64)xy[2] << 32
+    CORNER(0);
+    CORNER(1);
+    CORNER(2);
+    CORNER(3);
+#undef CORNER
     func_00105C90(p);
-}
-
-/* 0x0020F690, 0x390 bytes. Adds the sky/sun? flare packet to the VIF list (0x70000158) for
- * the current camera (0x45D2C0): the point from func_002E4AD0 (1 for the second view mode) is
- * projected with the view rows (x scaled 4, y scaled 7); when it falls inside the frame, the
- * count at 0x45D464 is below 5 and func_00190610 accepts it, a DMA/VIF packet with the camera matrices
- * (+0x100, +0xC0), the point, +0x1C0/+0x1D0, +0x210 and the colour words of entry 0x73D500
- * (0xE0 each, index 0x70000150) is written. Not in modes 2 and 3 or with setting bit 0x669F60&2. */
-void func_0020F690(void)
-{
-    u32 *w = (u32 *)PS2_PTR(SPU(0x158));
-    u8 *ent = (u8 *)PS2_PTR(0x0073D500 + *(int *)SP(0x150) * 0xE0);
-    int mode = *(int *)PS2_PTR(0x00669DB8);
-    float pt[4], m[16], r[16], v[4];
-    u8 *cam;
-    int i, out;
-
-    if (mode == 2 || mode == 3 || (*(u32 *)PS2_PTR(0x00669F60) & 2) != 0)
-        return;
-    if (*(int *)PS2_PTR(0x0045D378) == 1)
-        func_002E4AD0(1, pt);
-    else
-        func_002E4AD0(0, pt);
-    cam = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2C0));
-    for (i = 0; i < 16; i++)
-        m[i] = *(float *)(cam + 0x40 + i * 4);
-    m[0] = m[0] * 4.0f;
-    m[5] = m[5] * 7.0f;
-    for (i = 0; i < 4; i++)
-        g09_mat_vec(r + i * 4, m, (const float *)(cam + i * 0x10));
-    g09_mat_vec(v, r, pt);
-    if (v[0] < -v[3] || v[0] > v[3])
-        out = 1;
-    else if (v[1] < -v[3] || v[1] > v[3])
-        out = 1;
-    else
-        out = 0;
-    if (!out && *(int *)PS2_PTR(0x0045D464) < 5
-        && func_00190610(PS2_PTR(*(u32 *)PS2_PTR(0x0045D2C0) + 0x1C0), 0x2000) != 0) {
-        cam = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2C0));
-        w[0] = 0x30000003;
-        w[1] = 0x0073D6C0;
-        w[2] = 0x13000000;
-        w[3] = 0x51000003;
-        w[4] = 0x50000000;
-        w[5] = 0x003FD770;
-        w[6] = 0x13000000;
-        w[7] = 0;
-        w[8] = 0x1000000D;
-        w[9] = 0;
-        w[10] = 0x13000000;
-        w[11] = 0x6C0D0000;
-        for (i = 0; i < 4; i++)
-            copy_qword(&w[12 + i * 4], cam + 0x100 + i * 0x10);
-        for (i = 0; i < 4; i++)
-            copy_qword(&w[28 + i * 4], cam + 0xC0 + i * 0x10);
-        copy_qword(&w[44], pt);
-        copy_qword(&w[48], cam + 0x1C0);
-        copy_qword(&w[52], cam + 0x1D0);
-        w[56] = *(u32 *)(cam + 0x210);
-        for (i = 0; i < 7; i++)
-            w[57 + i] = *(u32 *)(ent + 0xC4 + i * 4);
-        w[64] = 0x30000032;
-        w[65] = 0x0073D6F0;
-        w[66] = 0;
-        w[67] = 0;
-        w[68] = 0x10000000;
-        w[69] = 0;
-        w[70] = 0;
-        w[71] = 0x14000000;
-        w += 0x48;
-    }
-    SPU(0x158) = PS2_ADDR(w);
 }
 
 /* ---------------------------------------------------------------------------------------- */
 /* Camera point blends: six (or four) arrays of 30 vec4 (current at 0x73EDB0 + j*0x1E0, steps
  * at 0x73F8F0 + j*0x1E0), per point a timer 0x73E160, a flag 0x7404B0 and a rate 0x73E0E0. */
 
-#define CAM_CUR(j, i) ((float *)PS2_PTR(0x0073EDB0 + (j) * 0x1E0 + (i) * 0x10))
-#define CAM_STEP(j, i) ((float *)PS2_PTR(0x0073F8F0 + (j) * 0x1E0 + (i) * 0x10))
+extern float g_0073E0E0[30];                      /* the rate, */
+extern float g_0073E160[30];                      /* the timer */
+extern int g_007404B0[30];                        /* and the running flag of each point */
+extern Vec4 g_0073EDB0[6][30];                    /* the current vectors */
+extern Vec4 g_0073F8F0[6][30];                    /* their steps */
+extern int g_0040DA40[30];                        /* the point each point starts from */
 
-static void cam_point_start(int i, u32 rate)
-{
-    *(float *)PS2_PTR(0x0073E160 + i * 4) = 0.0f;
-    *(int *)PS2_PTR(0x007404B0 + i * 4) = 1;
-    *(u32 *)PS2_PTR(0x0073E0E0 + i * 4) = rate;
-}
+/* Point `i` moves its vector `j` from `from` to `to` at `rate`. */
+#define CAM_MOVE(j, i, to, from, rate) \
+    v4_sub(d, to, from); \
+    v4_scale(&g_0073F8F0[j][i], d, rate)
 
-/* 0x00217C40, 0x238 bytes. Starts camera set `k` of the intro table (0x45D460, 0x70 each):
+/* 0x00217C40, 0x238 bytes, matching. Starts camera set `k` of the intro table (0x45D460, 0x70 each):
  * keeps its kind (+0xA0) at 0x669FA4 / 0x45D48C and `k` at 0x45D488, switches func_002E6A60 on
  * for kinds 2-3 (off otherwise), and sets points 0-4 to move to its six vectors (+0xB0..) at
  * rate ~1/75. */
 void func_00217C40(int k)
 {
-    u8 *base = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D460)) + k * 0x70;
-    int kind = *(int *)(base + 0xA0);
-    int i, j, l;
+    u32 table, at;
+    u8 *set;
+    float d[4];
+    enum { FIRST, END = 5 } i;
+    int kind;
 
-    *(int *)PS2_PTR(0x0045D488) = k;
-    *(int *)PS2_PTR(0x00669FA4) = kind;
-    *(int *)PS2_PTR(0x0045D48C) = kind;
+    table = g_0045D460;
+    g_0045D488 = k;
+    at = k * 0x70;
+    set = (u8 *)PS2_PTR(at + table);
+    kind = *(int *)(set + 0xA0);
+    g_00669FA4[0] = kind;
+    g_0045D48C = kind;
+    set += 0xA0;
     if ((u32)(kind - 2) < 2) {
         func_002E6A60(1);
         func_002E73B0();
     } else if (func_002E6A50() != 0) {
         func_002E6A60(0);
     }
-    for (i = 0; i < 5; i++) {
-        float rate;
-
-        cam_point_start(i, 0x3C5A740E);
-        rate = *(float *)PS2_PTR(0x0073E0E0 + i * 4);
-        for (j = 0; j < 6; j++) {
-            const float *src = (const float *)(base + 0xB0 + j * 0x10);
-            const float *cur = CAM_CUR(j, i);
-            float *step = CAM_STEP(j, i);
-
-            for (l = 0; l < 4; l++)
-                step[l] = (src[l] - cur[l]) * rate;
-        }
+    for (i = FIRST; i < END; i++) {
+        g_0073E160[i] = 0.0f;
+        g_0073E0E0[i] = 0.013333334f;
+        g_007404B0[i] = 1;
+        CAM_MOVE(0, i, set + 0x10, &g_0073EDB0[0][i], g_0073E0E0[i]);
+        CAM_MOVE(1, i, set + 0x20, &g_0073EDB0[1][i], g_0073E0E0[i]);
+        CAM_MOVE(2, i, set + 0x30, &g_0073EDB0[2][i], g_0073E0E0[i]);
+        CAM_MOVE(3, i, set + 0x40, &g_0073EDB0[3][i], g_0073E0E0[i]);
+        CAM_MOVE(4, i, set + 0x50, &g_0073EDB0[4][i], g_0073E0E0[i]);
+        CAM_MOVE(5, i, set + 0x60, &g_0073EDB0[5][i], g_0073E0E0[i]);
     }
 }
 
-/* 0x002181A0, 0x1AC bytes. Starts camera set `k` (0x40 each from +0x180 of the intro table) for
+/* 0x002181A0, 0x1AC bytes, matching. Starts camera set `k` (0x40 each from +0x180 of the intro table) for
  * side `side` (kept at 0x45D480 + side*4): points 10-19 (side 0) or 20-29 move their four
  * vectors toward it at rate ~1/15 (point index table 0x40DA40 gives which current point the
  * step starts from). */
 void func_002181A0(int side, int k)
 {
-    u8 *base = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D460)) + k * 0x40;
-    float rate = bits_f(0x3D888888);
-    int i, j, l, lo, hi, from;
+    u8 *set;
+    float d[4];
+    int i, end, from;
 
-    *(int *)PS2_PTR(0x0045D480 + side * 4) = k;
+    g_0045D480[side] = k;
+    set = (u8 *)PS2_PTR(g_0045D460) + k * 0x40 + 0x180;
     if (side == 0) {
-        lo = 10;
-        hi = 20;
+        i = 10;
+        end = 20;
     } else {
-        lo = 20;
-        hi = 30;
+        i = 20;
+        end = 30;
     }
-    for (i = lo; i < hi; i++) {
-        cam_point_start(i, 0x3D888888);
-        from = *(int *)PS2_PTR(0x0040DA40 + i * 4);
-        for (j = 0; j < 4; j++) {
-            const float *src = (const float *)(base + 0x180 + j * 0x10);
-            const float *cur = CAM_CUR(j, from);
-            float *step = CAM_STEP(j, i);
-
-            for (l = 0; l < 4; l++)
-                step[l] = (src[l] - cur[l]) * rate;
-        }
+    for (; i < end; i++) {
+        g_0073E160[i] = 0.0f;
+        g_0073E0E0[i] = 0.06666666f;
+        g_007404B0[i] = 1;
+        from = g_0040DA40[i];
+        CAM_MOVE(0, i, set, &g_0073EDB0[0][from], 0.06666666f);
+        CAM_MOVE(1, i, set + 0x10, &g_0073EDB0[1][from], 0.06666666f);
+        CAM_MOVE(2, i, set + 0x20, &g_0073EDB0[2][from], 0.06666666f);
+        CAM_MOVE(3, i, set + 0x30, &g_0073EDB0[3][from], 0.06666666f);
     }
 }
 
-/* 0x00218350, 0x178 bytes. Sends points 10-19 (side 0) or 20-29 of side `side` back toward the
+/* 0x00218350, 0x178 bytes, matching. Sends points 10-19 (side 0) or 20-29 of side `side` back toward the
  * current points the table 0x40DA40 names, at rate ~1/15. */
 void func_00218350(int side)
 {
-    float rate = bits_f(0x3D888888);
-    int i, j, l, lo, hi, from;
+    float d[4];
+    int i, end, from;
 
     if (side == 0) {
-        lo = 10;
-        hi = 20;
+        i = 10;
+        end = 20;
     } else {
-        lo = 20;
-        hi = 30;
+        i = 20;
+        end = 30;
     }
-    for (i = lo; i < hi; i++) {
-        cam_point_start(i, 0x3D888888);
-        from = *(int *)PS2_PTR(0x0040DA40 + i * 4);
-        for (j = 0; j < 4; j++) {
-            const float *src = CAM_CUR(j, from);
-            const float *cur = CAM_CUR(j, i);
-            float *step = CAM_STEP(j, i);
-
-            for (l = 0; l < 4; l++)
-                step[l] = (src[l] - cur[l]) * rate;
-        }
+    for (; i < end; i++) {
+        g_0073E160[i] = 0.0f;
+        g_0073E0E0[i] = 0.06666666f;
+        g_007404B0[i] = 1;
+        from = g_0040DA40[i];
+        CAM_MOVE(0, i, &g_0073EDB0[0][from], &g_0073EDB0[0][i], 0.06666666f);
+        CAM_MOVE(1, i, &g_0073EDB0[1][from], &g_0073EDB0[1][i], 0.06666666f);
+        CAM_MOVE(2, i, &g_0073EDB0[2][from], &g_0073EDB0[2][i], 0.06666666f);
+        CAM_MOVE(3, i, &g_0073EDB0[3][from], &g_0073EDB0[3][i], 0.06666666f);
     }
 }

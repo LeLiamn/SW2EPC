@@ -14,6 +14,8 @@
 #define SW2E_OWN_PROTO_func_002C4C50
 #endif
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -192,36 +194,21 @@ void func_00254580(int param_1, int param_2)
 
 typedef struct { long long a, b; } Quad;
 
-static inline u8 *seq_unit(u8 *o, u32 k)
-{
-    return (u8 *)PS2_PTR(*(ps2ptr *)(o + k * 4 + 0x38));
-}
-
-static inline u8 *seq_keep(u8 *o, u32 k)
-{
-    return o + k * 0x10;
-}
-
-/* 0x00258050, 0x68 bytes. Keeps the places of the sequence's units: +0x40 at +0xB70, +0x90 at
- * +0xBB0, +0x50 at +0xBF0 (the original copies quadwords). */
+/* 0x00258050, 0x68 bytes, matching. Keeps the places of the sequence's units: +0x40 at +0xB70, +0x90 at
+ * +0xBB0, +0x50 at +0xBF0. */
 void func_00258050(u8 *o)
 {
     int k;
-    u8 *u;
-    u8 *d;
-    Quad *p;
-    Quad *q;
 
     for (k = 0; k < 4; k++) {
-        u = seq_unit(o, k);
+        u8 *u = PS2_LOADP(u8 *, o + k * 4 + 0x38);
+
         if (u != 0) {
-            d = seq_keep(o, k);
-            q = (Quad *)(d + 0xB70); p = (Quad *)(u + 0x40);
-            *q = *p;
-            q = (Quad *)(d + 0xBB0); p = (Quad *)(u + 0x90);
-            *q = *p;
-            q = (Quad *)(d + 0xBF0); p = (Quad *)(u + 0x50);
-            *q = *p;
+            u8 *d = o + k * 0x10;
+
+            v4_copy(d + 0xB70, u + 0x40);
+            v4_copy(d + 0xBB0, u + 0x90);
+            v4_copy(d + 0xBF0, u + 0x50);
         }
     }
 }
