@@ -39,7 +39,17 @@ void func_00106840(float dt)
     func_001020D0();
     func_00143C90();
     func_00105F90();
+#ifdef SW2E_PC
+    {
+        void sw2e_packets_after_frame(int on);
+
+        sw2e_packets_after_frame(1);
+        func_00102380();
+        sw2e_packets_after_frame(0);
+    }
+#else
     func_00102380();
+#endif
 }
 
 /* 0x00106880, 0x24 bytes, matching. */

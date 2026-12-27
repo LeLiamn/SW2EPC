@@ -255,44 +255,8 @@ void func_00216990(void)
     func_00215790();
 }
 
-/* 0x00255D00, 0xF8 bytes. */
-void func_00255D00(u8 *param_1)
-{
-    int iVar1;
-
-    iVar1 = *(int *)(param_1 + 0x38);
-    func_00255430(PS2_ADDR(param_1));
-    *(u32 *)(param_1 + 0x20) = 0x428C0000;
-    func_001477C0(param_1 + 0x70);
-    func_001479C0((u32 *)PS2_PTR(*(int *)(param_1 + 0x48) + *(int *)PS2_PTR((*(int *)(param_1 + 0x48) + 0xC))), param_1 + 0x70);
-    *(u32 *)(g_0076EC60) = *(u32 *)(g_005B4D80);
-    *(u32 *)(g_0076EC60 + 0x4) = *(u32 *)(g_005B4D80 + 0x4);
-    *(u32 *)(g_0076EC60 + 0x8) = *(u32 *)(g_005B4D80 + 0x8);
-    *(u32 *)(g_0076EC60 + 0xC) = *(u32 *)(g_005B4D80 + 0x10);
-    *(u32 *)(g_0076EC60 + 0x10) = *(u32 *)(g_005B4D80 + 0x14);
-    *(u32 *)(g_0076EC60 + 0x14) = *(u32 *)(g_005B4D80 + 0x18);
-    *(u32 *)(g_0076EC60 + 0x18) = *(u32 *)(g_005B4D80 + 0x64);
-    *(u32 *)(g_0076EC60 + 0x1C) = *(u32 *)(g_005B4D80 + 0x60);
-    func_00254330(g_0076EC40, 0x5B4BC0, iVar1, iVar1 + 0x40);
-    g_0045D374 = 3;
-}
 /* MISSING ['0x5b4d80', '0x5b4d84', '0x5b4d88', '0x5b4d90', '0x5b4d94', '0x5b4d98', '0x5b4de0', '0x5b4de4', '0x76ec60', '0x76ec64', '0x76ec68', '0x76ec6c', '0x76ec70', '0x76ec74', '0x76ec78', '0x76ec7c'] */
 
-/* 0x00255E00, 0x9C bytes. */
-void func_00255E00(int param_1)
-{
-    g_0045D374 = 0;
-    *(float *)(g_005B4D80) = *(float *)(g_0076EC60);
-    *(float *)(g_005B4D80 + 0x4) = *(float *)(g_0076EC60 + 0x4);
-    *(u32 *)(g_005B4D80 + 0xC) = 0x3F800000;
-    *(float *)(g_005B4D80 + 0x8) = *(float *)(g_0076EC60 + 0x8);
-    *(float *)(g_005B4D80 + 0x10) = *(float *)(g_0076EC60 + 0xC);
-    *(float *)(g_005B4D80 + 0x14) = *(float *)(g_0076EC60 + 0x10);
-    *(u32 *)(g_005B4D80 + 0x1C) = 0x3F800000;
-    *(float *)(g_005B4D80 + 0x18) = *(float *)(g_0076EC60 + 0x14);
-    *(float *)(g_005B4D80 + 0x64) = *(float *)(g_0076EC60 + 0x18);
-    *(float *)(g_005B4D80 + 0x60) = *(float *)(g_0076EC60 + 0x1C);
-}
 /* MISSING ['0x5b4d80', '0x5b4d84', '0x5b4d88', '0x5b4d90', '0x5b4d94', '0x5b4d98', '0x5b4de0', '0x5b4de4', '0x76ec60', '0x76ec64', '0x76ec68', '0x76ec6c', '0x76ec70', '0x76ec74', '0x76ec78', '0x76ec7c'] */
 
 /* 0x0029FB30, 0x34 bytes, matching. Returns a float (1.0 or 0.0). */

@@ -1,6 +1,5 @@
 /*
- * duel_views.c - two-player battle sequence helpers: actors gathered in a ring, the opening camera
- * and its turn, the split-screen views, and two pop-up icon sprites of the battle HUD.
+ * duel_views.c - the split-screen views of a duel between two players, and two pop-up icon sprites of the battle HUD.
  *
  * Decompiled by reading the original machine code (Ghidra + R5900 extension, checked against the
  * disassembly). Unknown functions and globals keep neutral names (func_/g_ + address); comments
@@ -27,19 +26,12 @@ unsigned char *func_00254080(int k);
 #define CAMERA_K(k) func_00254080(k)
 #else
 #define SCREEN_QUAD(view, quad, a, b, blend) func_0020F1D0(a, b, view, quad, blend)
-#define CAMERA_K(k) ((u8 *)PS2_PTR(func_00254080(k)))
+#define CAMERA_K(k) func_00254080(k)
 #endif
 
 typedef unsigned char u8;
-typedef unsigned short u16;
 typedef unsigned int u32;
 typedef unsigned long long u64;
-
-/* Callees not defined in src/ yet (arguments as the machine code reads them). */
-void func_00257B20(u8 *o);                    /* reads a0 only */
-void func_00254610(float f, u8 *unit);        /* reads f12, a0 */
-float func_00136C88(float x);                 /* sinf */
-float func_00136AB0(float x);                 /* cosf */
 
 #define SP_CURSOR (*(ps2ptr *)PS2_PTR(0x70000158))   /* the packet write cursor */
 #ifndef SW2E_PC
@@ -47,30 +39,8 @@ float func_00136AB0(float x);                 /* cosf */
 #else
 #define DMA_PUT(v) (*(u32 *)PS2_PTR(SP_CURSOR) = (v), SP_CURSOR += 4)
 #endif
-typedef struct {
-    float x, y;
-} ScreenPoint;
-extern u8 g_005B4BC0[2][0x240], g_0076ECA0[];
-extern float g_00574D90[4];              /* the shadows' colour (w: alpha) */
-extern unsigned long long g_0040C618[2]; /* a blending mode (GS ALPHA) */
-
-extern u8 g_0076E940[][0x20];          /* the camera offsets of 0x002582D0 */
-extern float g_0045D528;               /* degrees the opening camera has turned */
-extern u32 g_0045D2C0;                 /* the drawing settings in use (PS2 address) */
-
-/* Own functions used before their definition. */
-u8 *func_002582D0(u8 *o);
-
 #define PI_F 3.1415927f
-#define TWO_PI_F 6.2831855f
 
-#define RAND_SEED (*(u32 *)PS2_PTR(0x7000015C))        /* (scratchpad) the LCG random seed */
-#define VIEW_MTX ((float *)PS2_PTR(0x70000000))        /* (scratchpad) a 4 x 4 matrix (the view?) */
-
-/* The duel's actor k (0..3), or 0. */
-#define DUEL_ACTOR(o, k) ((u8 *)PS2_PTR(((ps2ptr *)((o) + 0x38))[k]))
-
-#define RANDOM() ((RAND_SEED = RAND_SEED * 0x41C64E6D + 0x3039) >> 16 & 0xFFFF)
 
 /* The angle of direction (x, z) (f_angle with its arguments taken in the default order). */
 #ifndef SW2E_PC
@@ -102,344 +72,6 @@ static inline float f_heading(float x, float z)
 #define PICKED_OR_LOW_RAM(p) ((void)0)
 #endif
 
-/* The DMA cnt + VIF UNPACK V4-32 (1 quadword to VU1 address 1) of the shadow colour, alpha 255
- * (VU0 vftoi4). */
-static inline void shadow_colour_packet(void)
-{
-    u32 *p = PS2_LOADP(u32 *, PS2_PTR(0x70000158));
-
-    p[0] = 0x10000001;
-    p[1] = 0;
-    PS2_STOREP(u32 *, PS2_PTR(0x70000158), p + 2);
-    DMA_PUT(0);
-    DMA_PUT(0x6C010001);                 /* VIF UNPACK V4-32, 1 to 1 */
-    g_00574D90[3] = 255.0f;
-    v4_ftoi4(PS2_LOADP(u32 *, PS2_PTR(0x70000158)), g_00574D90);
-    SP_CURSOR += 0x10;
-}
-
-/* The record of the move test 0x001F2EF0 (PS2 addresses; `hit`: something is in the way). */
-typedef struct {
-    u32 from, to, unit;
-    float radius, height;
-    u32 _14;
-    u8 hit;
-    u8 _19[0x27];
-} MoveTest;
-
-/* 0x00257CD0, 0x37C bytes, matching. Places the duel's actors in a ring: their mean position, then actor k
- * moved 80 units from it at angle k * 360 / n degrees (n = actors present), when the move test
- * (0x001F2EF0) is clear, and turned to face along that angle. As in the original, the second loop
- * runs over the first n slots only. */
-void func_00257CD0(u8 *o)
-{
-    float mean[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-    float to[4], dir[4], d[4];
-    MoveTest rec;
-    u8 *u;
-    float step, radius, angle, diff;
-    u32 i, n;
-
-    n = 0;
-    for (i = 0; i < 4; i++) {
-        u = DUEL_ACTOR(o, i);
-        if (u != 0) {
-            n++;
-            v4_add(mean, mean, u + 0x90);
-        }
-    }
-    if (n == 0)
-        return;
-    v4_scale(mean, mean, 1.0f / (float)n);
-    radius = 80.0f;
-    step = (PI_F * (360.0f / (float)n)) / 180.0f;
-    for (i = 0; i < n; i++) {
-        u = DUEL_ACTOR(o, i);
-        if (u == 0)
-            continue;
-        angle = step * (float)i;
-        dir[0] = func_00136C88(angle);
-        dir[1] = 0.0f;
-        dir[2] = func_00136AB0(angle);
-        dir[3] = 0.0f;
-        v4_scale(dir, dir, radius);
-        v4_add(to, mean, dir);
-        rec.from = PS2_ADDR(u + 0x90);
-        rec.to = PS2_ADDR(to);
-        rec.unit = PS2_ADDR(u);
-        rec.radius = *(float *)((u8 *)PS2_PTR(*(u32 *)(u + 0x114)) + 0x88);
-        rec.height = *(float *)((u8 *)PS2_PTR(*(u32 *)(u + 0x114)) + 0x84) - 50.0f;
-        func_001F2EF0((u8 *)&rec);
-        if (rec.hit != 0)
-            continue;
-        v4_sub(d, to, u + 0x90);
-        v4_add(u + 0x90, u + 0x90, d);
-        v4_add(u + 0x40, u + 0x40, d);
-        diff = f_heading(dir[0], dir[2]) - *(float *)(u + 0x54);
-        if (diff > PI_F)
-            diff -= TWO_PI_F;
-        else if (diff < -PI_F)
-            diff += TWO_PI_F;
-        func_00254610(*(float *)(u + 0x54) + diff, u);
-    }
-}
-
-/* 0x002582D0, 0x3C bytes. The camera offsets (two vectors: eye, target) for the duel's actor
- * count and its first actor's kind (+0x14E): table 0x0076E940, rows of 0x20 bytes. */
-u8 *func_002582D0(u8 *o)
-{
-    u8 *lead = DUEL_ACTOR(o, 0);
-    int n = func_00254550((int)PS2_ADDR(o)) - 3;
-
-    return g_0076E940[n + lead[0x14E] * 2];
-}
-
-/* One chance in two. */
-static inline int one_in_two(void)
-{
-    return RANDOM() % 100 < 50 ? 1 : 0;
-}
-
-/* The angle `a` brought back between -pi and pi. */
-static inline float wrap_angle(float a)
-{
-    if (PI_F < a)
-        return a - TWO_PI_F;
-    if (!(-PI_F < a))
-        return TWO_PI_F + a;
-    return a;
-}
-
-/* The original's loop is laid out as one that calls something, but no call is left in it: some code
- * the compiler removed (a check of the debug build?). */
-#define DEAD_CALL() do { if (0) func_0014FE00(); } while (0)
-
-/* 0x00258310, 0x3D0 bytes, matching. Sets the duel's opening camera: target the actors' mean position,
- * eye 300 units out from it toward one of the player actors (+0x14E below 2, picked at random),
- * turned 90 degrees either way when there are two actors, both at that actor's height - 20, plus
- * the offsets of 0x002582D0; then the camera matrices (0x0017A920) and the turn counter reset. */
-void func_00258310(u8 *o, u8 *cam)
-{
-    ps2ptr actors[4];                   /* (only written) */
-    float mean[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-    float d[4], eye[4], at[4];
-    u8 *offs;
-    float deg, a, s, c, x;
-    u8 *u;
-    u32 i, n;
-    u8 *pick;
-
-    n = 0;
-    pick = 0;
-    for (i = 0; i < 4; i++) {
-        u = DUEL_ACTOR(o, i);
-        actors[i] = PS2_ADDR(u);
-        if (u != 0) {
-            v4_add(mean, mean, u + 0x90);
-            n++;
-            if (u[0x14E] < 2 && (pick == 0 || one_in_two()))
-                pick = u;
-            DEAD_CALL();
-        }
-    }
-    if (n != 0)
-        v4_scale(mean, mean, 1.0f / (float)n);
-    PICKED_OR_LOW_RAM(pick);
-    v4_sub(d, pick + 0x90, mean);
-    d[1] = 0.0f;
-    v4_normal(d, d);
-    if (n == 2)
-        deg = one_in_two() ? 90.0f : -90.0f;
-    else if (n == 3)
-        deg = 0.0f;
-    else
-        deg = 0.0f;
-    a = (PI_F * deg) / 180.0f;
-    a = wrap_angle(a);
-    c = f_cos(a);
-    s = f_sin(a);
-    x = d[0];
-    d[0] = c * x + s * d[2];
-    d[2] = c * d[2] - s * x;
-    v4_scale(d, d, 300.0f);
-    v4_copy(at, mean);
-    at[1] = *(float *)(pick + 0x94);
-    at[1] += -20.0f;
-    v4_add(eye, mean, d);
-    eye[1] = at[1];
-    offs = func_002582D0(o);
-    v4_add(eye, eye, offs);
-    v4_add(at, at, offs + 0x10);
-    func_0017A920(cam);
-    v4_copy(cam + 0x1D0, at);
-    v4_copy(cam + 0x1C0, eye);
-    g_0045D528 = 0.0f;
-}
-
-/* 0x002586E0, 0x238 bytes. Turns the duel's opening camera: while the sequence runs (+8 > 0) with
- * 3 or more actors, the eye (+0x1C0) turns 4 degrees a frame about the Y axis of the scratchpad
- * matrix moved to the target (+0x1D0), slowing down over the last 30 of 360 degrees. The
- * matrix inverse is the original's transpose of the rotation rows plus the turned-back
- * translation (orthonormal rows assumed). */
-void func_002586E0(u8 *o, u8 *cam)
-{
-    float p[4], at[4], m[4][4], inv[4][4];
-    float step;
-
-    if (*(float *)(o + 8) > 0.0f && (u32)func_00254550((int)PS2_ADDR(o)) > 2) {
-        step = 4.0f;
-        if (g_0045D528 < 360.0f) {
-            if (!(g_0045D528 < 330.0f))
-                step *= (360.0f - g_0045D528) / 30.0f;
-            v4_copy(p, cam + 0x1C0);
-            v4_copy(at, cam + 0x1D0);
-            m4_move(m, VIEW_MTX, at);
-            m4_inverse(m, m);
-            m4_turn_y(inv, m, (PI_F * step) / 180.0f);
-            m4_apply(p, inv, p);
-            m4_move(m, VIEW_MTX, at);
-            m4_apply(p, m, p);
-            v4_copy(cam + 0x1C0, p);
-            g_0045D528 += step;
-        }
-    }
-}
-
-/* 0x00259230, 0x1C4 bytes, matching. Draws a duel view (state +0x24): state 5 by 0x00257B20; states 0-4
- * the frame's three boxes of record +4 (0x60 bytes each, in the file +0x48) at the duel position
- * (+0x90), the drawing set 0x0076ECA0 with the object +0x150, the shadow colour, then the first
- * actor's model drawn with camera 0 (shadow pass 0x0014FCB0 .. 0x001500E0, 0x00147F70,
- * 0x001698D0). */
-void func_00259230(int *d)
-{
-    u8 *s = (u8 *)d;
-    u32 state = *(u32 *)(s + 0x24);
-    u8 *lead = (u8 *)PS2_PTR(*(u32 *)(s + 0x38));
-    unsigned long long blend = g_0040C618[0];
-    float *view = (float *)(s + 0x90);
-
-    if (state == 5) {
-        func_00257B20(s);
-    } else if (state < 6 && state != 5) {
-        u8 *file = (u8 *)PS2_PTR(*(u32 *)(s + 0x48));
-        float *quads = (float *)(file + *(int *)(file + 8) + *(int *)(s + 4) * 0x60);
-
-        func_0020F130();
-        SCREEN_QUAD(view, quads, 0.0f, 0.0f, 0);
-        SCREEN_QUAD(view, quads + 8, 0.03125f, 1.0f, blend);
-        SCREEN_QUAD(view, quads + 16, 0.03125f, 1.0f, blend);
-        func_0020F190();
-        g_0045D2C0 = PS2_ADDR(g_0076ECA0);
-        func_001CAF50(s + 0x150);
-        shadow_colour_packet();
-        func_0014FCB0(CAMERA_K(0));
-        func_0014FE00();
-        func_001500E0(100);
-        func_00147F70(PS2_PTR(*(u32 *)(lead + 0x130)), lead[0x14F]);
-        func_001698D0(lead, 0);
-    }
-}
-
-/* Draws unit `u` (seen by `view` / camera `cam`) in a half of the screen (`rect`). */
-#define DRAW_HALF(u, view, rect, cam, half, side)                                              \
-    func_002576A0((int)PS2_ADDR(u), (int)PS2_ADDR(view), (int)PS2_ADDR(rect), (int)PS2_ADDR(cam), half, side)
-
-/* 0x0025A550, 0x340 bytes. Draws the split-screen duel views (state +0x24; state 5 by
- * 0x00257B20): unless the duel kind (+0) is in its closing step (kinds 2 / 4: step +0x28 is 5 or
- * 6; kind 3: state 5 or 6), the shadow colour, then the top half (0, 0)-(512, 224) and the bottom
- * half (0, 224)-(512, 448) drawn by 0x002576A0, each from one actor's camera and position
- * (+0x90 for camera 0, +0xC0 for camera 1, by the first actor's kind +0x14E), with drawing sets
- * 0x005B4BC0 / 0x005B4E00; when the second actor is not a player (+0x14E 2 or more) both views
- * get 0x001C95C0 last. */
-void func_0025A550(int *d)
-{
-    u8 *s = (u8 *)d;
-    u8 *u = DUEL_ACTOR(s, 0), *other = DUEL_ACTOR(s, 1), *lead = u, *u2, *cam;
-    float *view;
-    u32 state = *(u32 *)(s + 0x24);
-    ScreenPoint rect[4];
-    int skip;
-
-    if (state == 5) {
-        func_00257B20(s);
-    } else if (state < 6) {
-        switch (*(int *)s) {
-        case 2:
-            skip = *(int *)(s + 0x28) == 5 || *(int *)(s + 0x28) == 6;
-            break;
-        case 3:
-            skip = state == 5;
-            if (!skip)
-                skip = state == 6;
-            break;
-        case 4:
-            skip = *(int *)(s + 0x28) == 5 || *(int *)(s + 0x28) == 6;
-            break;
-        default:
-            skip = 0;
-            break;
-        }
-        if (skip)
-            return;
-
-        /* the top half */
-        if (lead[0x14E] == 0) {
-            view = (float *)(s + 0x90);
-            cam = CAMERA_K(0);
-        } else {
-            u = other;
-            view = (float *)(s + 0xC0);
-            cam = CAMERA_K(1);
-        }
-        shadow_colour_packet();
-        rect[0].x = 0.0f;
-        rect[0].y = 0.0f;
-        rect[1].x = 512.0f;
-        rect[1].y = 0.0f;
-        rect[2].x = 0.0f;
-        rect[2].y = 224.0f;
-        rect[3].x = 512.0f;
-        rect[3].y = 224.0f;
-        g_0045D2C0 = PS2_ADDR(g_005B4BC0[0]);
-        if (other[0x14E] < 2)
-            DRAW_HALF(u, view, rect, cam, 0, lead[0x14E] == 0 ? 0 : 1);
-        else
-            DRAW_HALF(u, view, rect, cam, 0, 4);
-
-        /* the bottom half */
-        if (lead[0x14E] == 1) {
-            u2 = lead;
-            view = (float *)(s + 0x90);
-            cam = CAMERA_K(0);
-        } else {
-            u2 = other;
-            view = (float *)(s + 0xC0);
-            cam = CAMERA_K(1);
-        }
-        rect[0].x = 0.0f;
-        rect[0].y = 224.0f;
-        rect[1].x = 512.0f;
-        rect[1].y = 224.0f;
-        rect[2].x = 0.0f;
-        rect[2].y = 448.0f;
-        rect[3].x = 512.0f;
-        rect[3].y = 448.0f;
-        if (other[0x14E] < 2) {
-            g_0045D2C0 = PS2_ADDR(g_005B4BC0[1]);
-            DRAW_HALF(u2, view, rect, cam, 1, lead[0x14E] == 1 ? 0 : 1);
-        } else {
-            g_0045D2C0 = PS2_ADDR(g_005B4BC0[0]);
-            DRAW_HALF(u2, view, rect, cam, 1, 4);
-        }
-
-        if (other[0x14E] >= 2) {
-            g_0045D2C0 = PS2_ADDR(g_005B4BC0[0]);
-            func_001C95C0(0, 2);
-            func_001C95C0(1, 3);
-        }
-    }
-}
-
 typedef struct {
     float x, y, z, w;
 } __attribute__((aligned(16))) IconVec;
@@ -464,9 +96,11 @@ static inline void icon_gs(u64 *out, const IconVec *p)
 static inline void icon_xyz(u64 *out, const IconVec *p)
 {
     IconVec v;
+    float y;
 
     v4_copy(&v, p);
-    v.y = (1.1666666f * v.y) * 0.5f;
+    y = 1.1666666f * v.y;
+    v.y = y * 0.5f;
     icon_gs(out, &v);
 }
 
@@ -478,7 +112,9 @@ static inline u64 icon_rgbaq(int alpha)
 
 /* The two players' icon states (0x00732220 + 0x350). */
 typedef struct {
-    u8 _0[0x18];
+    int flash;                          /* the frame's flash, 0..20 */
+    u8 _4[0x10];
+    u8 shown[4];                        /* +0x14 the markers' states */
     u8 stock_timer;                     /* +0x18 */
     u8 count;                           /* +0x19 */
     u8 count_timer;                     /* +0x1A */
@@ -628,249 +264,6 @@ static int func_0025C850(u8 *pkt, int n, int p, int x, int y)
 /* ---- the HUD panels ---- */
 
 extern u64 g_0068F0F0[];                 /* TEX0 of the HUD texture sets */
-void vu0_sincos(float a, float *s, float *c);   /* VU0 micro subroutine 0x20 */
-float vu0_cos(float a);                         /* VU0 micro subroutine 0x10 */
-
-
-#define P64(o) (*(u64 *)(b + (o)))
-#define S16(p, o) (*(short *)((p) + (o)))
-
-/* Per-player settings record (0x669D60 + side * 0x48). */
-#define SETTINGS(side) ((u8 *)PS2_PTR(0x00669D60 + (side) * 0x48))
-
-/* A GS XYZ value: x in pixels (12.4 with the 0x7000 offset added here), y already in GS units
- * (16 bits), z 0xFFFD. */
-#define XYZ(x, y16) ((u64)(long long)(int)((x) * 16 + 0x7000) | 0xFFFD00000000ULL \
-                     | (u64)(u32)(y16) << 16)
-
-/* A screen line converted to GS y (448 of 480 lines, offset 0x7900). */
-static int line_y(int y)
-{
-    return ((0x5AC + y) * 128 / 480) * 448 / 512 * 8 + 0x7900;
-}
-
-/* A dial vertex position for step k (12 steps over a quarter turn), 12.4 fixed point, z 65533. */
-static u64 dial_pos(int k)
-{
-    float a = ((float)k * 1.5707964f) / 12.0f;
-    float s, c;
-    int x, y, z;
-
-    if (a < -3.1415927f)
-        a = -3.1415927f;
-    if (a > 3.1415927f)
-        a = 3.1415927f;
-    vu0_sincos(a, &s, &c);
-    x = (int)(((48.0f - s * 32.0f) + 1792.0f) * 16.0f);
-    y = (int)(((c * 30.0f + 337.0f) * 1.1666666f * 0.5f + 1936.0f) * 16.0f);
-    z = (int)(65533.0f * 16.0f) >> 4;
-    return (u64)(u32)z << 32 | (u32)x | (u64)(long long)y << 16;
-}
-
-/* 0x0025EE30, 0x1148 bytes. Updates the panel packets `b` of the officer record `o` (1-player
- * HUD): mount life bar (from the record at o+0xC), musou gauge blocks, musou bar, life bar with its
- * colour (red under 1/4, yellow under 1/2), the experience dial (filled by experience / the
- * experience needed for the next level), the flashing frame and the musou stock icons. */
-void func_0025EE30(u8 *b, u8 *o)
-{
-    u32 flags = *(u32 *)(o + 0xB8);
-    int side = 0;                       /* the original leaves it unset when neither bit is set */
-    u8 *st, *set;
-    u32 officer, exp, need;
-    int mount_w = 0, mount_v = 0;
-    int unit, blocks, block_w;
-    float max_life, f;
-    int x80, x82, x84, x86, x88;
-    int red, yellow, lim;
-    int i, j, k, count, alpha, stock, full, empty;
-    int stocks_ok, gauge_ok, x;
-
-    if (flags & 4)
-        side = 0;
-    else if (flags & 8)
-        side = 1;
-    st = (u8 *)PS2_PTR(0x00732570 + side * 0x1C);
-    set = SETTINGS(side);
-    officer = *(u32 *)(set + 0x88);
-
-    if (*(u32 *)(o + 0xC) != 0) {
-        u8 *m = (u8 *)PS2_PTR(*(u32 *)(o + 0xC));
-        float mmax = (float)S16(m, 0x80);
-        float r = mmax / 460.0f;
-
-        mount_w = (int)(250.0f * r);
-        mount_v = (int)(250.0f * (r * ((float)S16(m, 0x82) / mmax)));
-    }
-
-    unit = S16(set, 0xC4);
-    blocks = S16(o, 0x86) / unit;
-    max_life = (float)S16(o, 0x80);
-    block_w = (int)(250.0f * ((float)unit / 460.0f));
-    {
-        float r82 = (float)S16(o, 0x82) / max_life;
-        float m86 = (float)S16(o, 0x86);
-        float r88 = (float)S16(o, 0x88) / m86;
-        float w86 = m86 / 460.0f;
-        float w80 = max_life / 460.0f;
-        float l80 = 250.0f * w80;
-
-        x82 = (int)(250.0f * (w80 * r82));
-        x80 = (int)l80;
-        x84 = (int)((l80 * (float)S16(o, 0x84)) / max_life);
-        x86 = (int)(250.0f * w86);
-        x88 = (int)(250.0f * (w86 * r88));
-    }
-
-    /* mount life bar */
-    if (mount_w > 0) {
-        P64(0x5D0) = 0xFFFD84D873F0ULL;
-        P64(0x5E0) = 0xFFFD85487570ULL;
-        P64(0x620) = 0xFFFD84D87570ULL;
-        P64(0x630) = XYZ(mount_w + 0x57, 0x8548);
-        P64(0x670) = XYZ(mount_w + 0x57, 0x84D8);
-        P64(0x680) = XYZ(mount_w + 0x77, 0x8548);
-        P64(0x300) = 0xFFFD84F07570ULL;
-        P64(0x310) = XYZ(mount_w + 0x5B, 0x8518);
-        P64(0x440) = 0xFFFD84F07570ULL;
-        P64(0x450) = XYZ(mount_v + 0x57, 0x8518);
-        P64(0x430) = 0x3F8000008008386BULL;
-    } else {
-        P64(0x5D0) = 0;
-        P64(0x5E0) = 0;
-        P64(0x620) = 0;
-        P64(0x630) = 0;
-        P64(0x670) = 0;
-        P64(0x680) = 0;
-        P64(0x300) = 0;
-        P64(0x310) = 0;
-        P64(0x440) = 0;
-        P64(0x450) = 0;
-    }
-
-    /* musou gauge block separators */
-    for (i = 0; i < 2; i++) {
-        u32 q = 0x500 + i * 0x50;
-
-        if (i < blocks) {
-            int w = (i + 1) * block_w;
-
-            P64(q + 0x30) = XYZ(w + 0x53, 0x85C8);
-            P64(q + 0x40) = XYZ(w + 0x5B, 0x8620);
-        } else {
-            P64(q + 0x30) = 0;
-            P64(q + 0x40) = 0;
-        }
-    }
-
-    /* musou bar */
-    P64(0x720) = XYZ(x86 + 0x57, 0x8640);
-    P64(0x760) = XYZ(x86 + 0x57, 0x85B0);
-    P64(0x770) = XYZ(x86 + 0x77, 0x8640);
-    P64(0x3B0) = XYZ(x86 + 0x5B, 0x8620);
-    P64(0x4F0) = XYZ(x88 + 0x57, 0x8620);
-    func_0025C160(b + 0x4B0, S16(o, 0x88) / S16(set, 0xC4));
-
-    /* life bar */
-    P64(0x810) = XYZ(x80 + 0x57, 0x85B0);
-    P64(0x850) = XYZ(x80 + 0x57, 0x8540);
-    P64(0x860) = XYZ(x80 + 0x77, 0x85B0);
-    P64(0x360) = XYZ(x80 + 0x5B, 0x85A0);
-    P64(0x4A0) = XYZ(x82 + 0x57, 0x8598);
-    P64(0x400) = XYZ(x84 + 0x57, 0x8598);
-
-    /* life colour: red under a quarter (at most 50), yellow under a half (at most 100) */
-    red = 0;
-    yellow = 0;
-    lim = S16(o, 0x80) / 4 < 50 ? S16(o, 0x80) / 4 : 50;
-    if (S16(o, 0x82) < lim) {
-        red = 1;
-        P64(0x3E0) = 0x3F80000078272560ULL;
-    } else {
-        lim = S16(o, 0x80) / 2 < 100 ? S16(o, 0x80) / 2 : 100;
-        if (S16(o, 0x82) < lim) {
-            yellow = 1;
-            P64(0x3E0) = 0x3F800000781E5069ULL;
-        } else {
-            P64(0x3E0) = 0x3F80000078404F26ULL;
-        }
-    }
-    func_0025BE80(b + 0x460, red, yellow, S16(o, 0x82) == S16(o, 0x80));
-
-    /* experience dial: experience over the experience needed for the next level (table of
-     * experience per level at 0x428348) */
-    exp = *(u32 *)(set + 0x98);
-    if ((u8)func_002F41E0(officer) < 0x13) {
-        u32 lv = (u8)func_002F41E0(officer);
-
-        if (lv < 0x13)
-            need = *(u32 *)PS2_PTR(0x00428348 + ((lv + 1) & 0xFF) * 4)
-                   - *(u32 *)PS2_PTR(0x00428348 + lv * 4);
-        else
-            need = 100000;
-    } else {
-        need = (*(u32 *)PS2_PTR(0x00428394) - *(u32 *)PS2_PTR(0x00428390)) >> 1;
-    }
-    count = (int)(((float)exp / (float)need) * 12.0f);
-    k = 0;
-    for (i = 0; i < 3; i++) {
-        u32 q = 0x9B0 + i * 0x90;
-
-        for (j = 0; j < 5; j++) {
-            P64(q + 0x40 + j * 0x10) = dial_pos(k < count ? k : count);
-            if (j < 4)
-                k++;
-        }
-    }
-
-    /* frame flash: grows while one of the 4 flags is set, shrinks otherwise */
-    empty = 1;
-    for (i = 0; i < 4; i++) {
-        if (st[0x14 + i] != 0)
-            empty = 0;
-    }
-    if (empty) {
-        *(int *)st = *(int *)st < 2 ? 0 : *(int *)st - 1;
-        alpha = 0;
-    } else {
-        int c = *(int *)st + 1;
-
-        if (c > 20)
-            c = 20;
-        *(int *)st = c;
-        alpha = (c << 7) / 10;
-        if (alpha > 0x80)
-            alpha = 0x80;
-    }
-    f = vu0_cos(((float)*(int *)st * 1.5707964f) / 20.0f) * 16.0f;
-    func_0025AD70(side, b, (int)-f, (int)f, alpha);
-
-    /* musou stock icons */
-    x = 0x44;
-    stock = S16(o, 0x88) / S16(set, 0xC4);
-    stocks_ok = func_0025C850(b, blocks, side, 0x44, 0x16B);
-    gauge_ok = func_0025C3C0(b, stock, side, 0x44, 0x16B);
-    for (i = 0; i < blocks; i++) {
-        u8 *e = b + 0x8C0 + i * 0x50;
-
-        if (stocks_ok == 0 && i == blocks - 1)
-            continue;
-        full = 0;
-        if (gauge_ok == 0 && stock == i + 1)
-            full = 1;
-        else if (i + 1 < stock)
-            full = 1;
-        if (full) {
-            *(u64 *)(e + 0x18) = func_00106C90(g_0068F0F0[0], 0x3F40);
-            func_0025C750(e);
-        } else {
-            *(u64 *)(e + 0x18) = func_00106C90(g_0068F0F0[0], 0x3F41);
-            *(u64 *)(e + 0x20) = 0x3F80000080808080ULL;
-        }
-        *(u64 *)(e + 0x30) = XYZ(x, line_y(0x16B));
-        *(u64 *)(e + 0x40) = XYZ(x + 0x10, line_y(0x16B) + 0x12 * 8);
-        x += 0xE;
-    }
-}
 
 /* A HUD panel sprite: colour and two corners. */
 typedef struct {
@@ -913,6 +306,338 @@ static inline u8 hud_has_mount(u8 *o)
 }
 
 #define HUD_RGBAQ(c) ((u64)(c) | (u64)0x3F800000 << 32)
+
+/* The experience needed per officer level (0x00428348) is in this block, at +0x1D28. */
+extern u8 g_00426620[];
+extern u32 g_00428390[], g_00428394[];
+
+/* The vertices of the experience dial's three parts (at +0x9B0 of the panel packets, 0x90 bytes each). */
+typedef struct {
+    u8 _0[0x40];
+    struct { u64 xyz, uv; } v[5];
+} DialPart;
+
+/* The experience of each level, and what an officer of level `lv` needs for the next one. */
+typedef struct {
+    u8 _0[0x1D28];
+    u32 exp[20];
+} LevelTables;
+
+
+static inline u32 exp_for_next(int lv)
+{
+    if (lv >= 0x13)
+        return 100000;
+    {
+        u32 *cur = &((LevelTables *)g_00426620)->exp[(u8)lv];
+        u32 *next = &((LevelTables *)g_00426620)->exp[(u8)(lv + 1)];
+
+        return *next - *cur;
+    }
+}
+
+/* f_min / f_max as the original has them before a call of the VU0 sine: `.set noreorder`, so that no
+ * nop follows. */
+#ifndef SW2E_PC
+static inline float f_min_a(float a, float b)
+{
+    float r;
+
+    asm {
+        .set noreorder
+        min.s r, a, b
+        .set reorder
+    }
+    return r;
+}
+
+static inline float f_max_a(float a, float b)
+{
+    float r;
+
+    asm {
+        .set noreorder
+        max.s r, a, b
+        .set reorder
+    }
+    return r;
+}
+#else
+#define f_min_a(a, b) f_min(a, b)
+#define f_max_a(a, b) f_max(a, b)
+#endif
+
+/* Vertex `k` (at most `last`) of the experience dial: 12 steps over a quarter turn. */
+#define DIAL_VERTEX(out, k, last) do {                                                         \
+        float s_, c_;                                                                           \
+        float a_ = 1.5707964f * (float)((k) < (last) ? (k) : (last)) / 12.0f;                   \
+                                                                                               \
+        a_ = f_min_a(f_max_a(a_, -PI_F), PI_F);                                                 \
+        f_sincos(a_, &s_, &c_);                                                                 \
+        pos.x = 0.0f + 48.0f - 32.0f * s_;                                                      \
+        pos.y = 0.0f + 337.0f + 30.0f * c_;                                                     \
+        icon_xyz(out, &pos);                                                                    \
+    } while (0)
+
+/* The musou gauge's unit of side `side`. */
+#define HUD_UNIT(side) (((HudSettings *)(g_00669D60 + (side) * 0x48))->gauge_unit)
+
+static inline int is_set(u32 v)
+{
+    int r = v != 0;
+
+    return r;
+}
+
+/* 0x0025EE30, 0x1148 bytes, matching. Updates the panel packets `pkt` of the officer record `o` (1-player
+ * HUD): mount life bar (from the record at o+0xC), musou gauge blocks, musou bar, life bar with its
+ * colour (red under 1/4, yellow under 1/2), the experience dial (filled by experience / the
+ * experience needed for the next level), the flashing frame and the musou stock icons. */
+void func_0025EE30(u8 *pkt, u8 *o)
+{
+    float m86;
+    float w86;
+    int b84;
+    float r82;
+    int low;
+    int b80;
+    int x84;
+    HudSprite *gauge;
+    int mount_v;
+    int b82;
+    int stocks_ok;
+    float max;
+    int block_w;
+    int x82;
+    float need;
+    float f;
+    int x88;
+    IconState *ps;
+    int i;
+    int full;
+    int blocks;
+    int none;
+    int x;
+    u32 officer;
+    float old;
+    int count;
+    int red;
+    int x86;
+    float w80;
+    int mount_w;
+    int x80;
+    int k;
+    int stock;
+    int n;
+    int gauge_ok;
+    IconVec pos;
+    int alpha;
+    HudSprite *s;
+    int yellow;
+    float r88;
+    HudStats *st;
+    float l80;
+    int side;
+    enum { STOCK_LINE = 0x16B } line;
+
+    if (*(u32 *)(o + 0xB8) & 4)
+        side = 0;
+    else if (*(u32 *)(o + 0xB8) & 8)
+        side = 1;
+#ifdef SW2E_PC
+    else
+        side = 0;               /* the original leaves it unset */
+#endif
+    officer = *(u32 *)(g_00669D60 + side * 0x48 + 0x88);
+    ps = &g_00732220.icon[side];
+    if (is_set(*(u32 *)(o + 0xC))) {
+        u8 *m = (u8 *)PS2_PTR(*(u32 *)(o + 0xC));
+        float mmax = (float)*(short *)(m + 0x80);
+        float r = mmax / 460.0f;
+
+        mount_w = (int)(250.0f * r);
+        mount_v = (int)(250.0f * (r * ((float)*(short *)(m + 0x82) / mmax)));
+    } else {
+        mount_w = 0;
+        mount_v = 0;
+    }
+    st = (HudStats *)(o + 0x80);
+    blocks = st->gauge_max / HUD_UNIT(side);
+    max = (float)st->life_max;
+    w80 = max / 460.0f;
+    l80 = 250.0f * w80;
+    old = (float)st->life_old;
+    x80 = (int)l80;
+    r82 = (float)st->life / max;
+    x84 = (int)(l80 * old / max);
+    x82 = (int)(250.0f * (w80 * r82));
+    block_w = (int)(250.0f * ((float)HUD_UNIT(side) / 460.0f));
+    m86 = (float)st->gauge_max;
+    w86 = m86 / 460.0f;
+    x86 = (int)(250.0f * w86);
+    r88 = (float)st->gauge / m86;
+    x88 = (int)(250.0f * (w86 * r88));
+
+    /* the mount's life bar */
+    if (mount_w > 0) {
+        s = HUD_SPR(0x5A0);
+        s->xyz0 = HUD_XYZ(0x3F, 379);
+        s->xyz1 = HUD_XYZ(0x57, 379 + 14);
+        s = HUD_SPR(0x5F0);
+        s->xyz0 = HUD_XYZ(0x57, 379);
+        n = mount_w + 0x57;
+        s->xyz1 = HUD_XYZ(n, 379 + 14);
+        s = HUD_SPR(0x640);
+        s->xyz0 = HUD_XYZ(n, 379);
+        s->xyz1 = HUD_XYZ(n + 0x20, 379 + 14);
+        s = HUD_SPR(0x2D0);
+        s->xyz0 = HUD_XYZ(0x57, 382);
+        s->xyz1 = HUD_XYZ(mount_w + 0x5B, 382 + 5);
+        s = HUD_SPR(0x410);
+        s->xyz0 = HUD_XYZ(0x57, 382);
+        s->xyz1 = HUD_XYZ(mount_v + 0x57, 382 + 5);
+        s->rgbaq = HUD_RGBAQ(0x8008386B);
+    } else {
+        HUD_SPR(0x5A0)->xyz0 = 0;
+        HUD_SPR(0x5A0)->xyz1 = 0;
+        HUD_SPR(0x5F0)->xyz0 = 0;
+        HUD_SPR(0x5F0)->xyz1 = 0;
+        HUD_SPR(0x640)->xyz0 = 0;
+        HUD_SPR(0x640)->xyz1 = 0;
+        HUD_SPR(0x2D0)->xyz0 = 0;
+        HUD_SPR(0x2D0)->xyz1 = 0;
+        HUD_SPR(0x410)->xyz0 = 0;
+        HUD_SPR(0x410)->xyz1 = 0;
+    }
+
+    /* the separators of the musou gauge's blocks */
+    for (i = 0; i < 2; i++) {
+        s = (HudSprite *)(pkt + i * 0x50 + 0x500);
+        if (blocks <= i) {
+            s->xyz0 = 0;
+            s->xyz1 = 0;
+        } else {
+            x = block_w * (i + 1) + 0x53;
+            s->xyz0 = HUD_XYZ(x, 409);
+            s->xyz1 = HUD_XYZ(x + 8, 409 + 11);
+        }
+    }
+
+    /* the musou gauge */
+    x = x86 + 0x57;
+    HUD_SPR(0x6E0)->xyz1 = HUD_XYZ(x, 424);
+    s = HUD_SPR(0x730);
+    s->xyz0 = HUD_XYZ(x, 406);
+    s->xyz1 = HUD_XYZ(x + 0x20, 406 + 18);
+    HUD_SPR(0x370)->xyz1 = HUD_XYZ(x + 4, 420);
+    x = x88 + 0x57;
+    s = HUD_SPR(0x4B0);
+    s->xyz1 = HUD_XYZ(x, 420);
+    func_0025C160((u8 *)s, st->gauge / HUD_UNIT(side));
+
+    /* the life bar */
+    b80 = x80 + 0x57;
+    HUD_SPR(0x7E0)->xyz0 = HUD_XYZ(b80, 406);
+    HUD_SPR(0x820)->xyz0 = HUD_XYZ(b80, 392);
+    HUD_SPR(0x820)->xyz1 = HUD_XYZ(b80 + 0x20, 392 + 14);
+    HUD_SPR(0x320)->xyz1 = HUD_XYZ(b80 + 4, 404);
+    gauge = HUD_SPR(0x460);
+    b82 = x82 + 0x57;
+    gauge->xyz1 = HUD_XYZ(b82, 403);
+    b84 = x84 + 0x57;
+    s = HUD_SPR(0x3C0);
+    s->xyz1 = HUD_XYZ(b84, 403);
+
+    /* its colour: red under a quarter (at most 50), yellow under a half (at most 100) */
+    yellow = 0;
+    red = 0;
+    low = st->life < (st->life_max / 4 < 50 ? st->life_max / 4 : 50);
+    if (low) {
+        s->rgbaq = HUD_RGBAQ(0x78272560);
+        red = 1;
+    } else {
+        low = st->life < (st->life_max / 2 < 100 ? st->life_max / 2 : 100);
+        if (low) {
+            s->rgbaq = HUD_RGBAQ(0x781E5069);
+            yellow = 1;
+        } else {
+            s->rgbaq = HUD_RGBAQ(0x78404F26);
+        }
+    }
+    full = 0;
+    n = st->life_max;
+    if (st->life == n)
+        full = 1;
+    func_0025BE80((u8 *)gauge, red, yellow, full);
+
+    /* the experience dial */
+    f = (float)*(u32 *)(g_00669D60 + side * 0x48 + 0x98);
+    if ((u8)func_002F41E0(officer) < 0x13)
+        need = (float)exp_for_next((u8)func_002F41E0(officer));
+    else
+        need = (float)((g_00428394[0] - g_00428390[0]) >> 1);
+    count = (int)(12.0f * (f / need));
+    k = 0;
+    pos.z = 1.0f;
+    pos.w = 0.0f;
+    for (i = 0; i < 3; i++) {
+        DialPart *d = (DialPart *)(pkt + i * 0x90 + 0x9B0);
+
+        DIAL_VERTEX(&d->v[0].xyz, k, count);
+        k++;
+        DIAL_VERTEX(&d->v[1].xyz, k, count);
+        k++;
+        DIAL_VERTEX(&d->v[2].xyz, k, count);
+        k++;
+        DIAL_VERTEX(&d->v[3].xyz, k, count);
+        k++;
+        DIAL_VERTEX(&d->v[4].xyz, k, count);
+    }
+
+    /* the frame's flash: grows while one of the 4 flags is set, shrinks otherwise */
+    none = 1;
+    for (i = 0; i < 4; i++) {
+        if (ps->shown[i] != 0)
+            none = 0;
+    }
+    if (none) {
+        ps->flash = (ps->flash > 1 ? ps->flash : 1) - 1;
+        alpha = 0;
+    } else {
+        ps->flash = ps->flash + 1 > 20 ? 20 : ps->flash + 1;
+        alpha = (ps->flash << 7) / 10;
+        alpha = alpha > 0x80 ? 0x80 : alpha;
+    }
+    f = 16.0f * f_cos(1.5707964f * (float)ps->flash / 20.0f);
+    func_0025AD70(side, pkt, (int)-f, (int)f, alpha);
+
+    /* the musou stocks */
+    stock = st->gauge / HUD_UNIT(side);
+    x = 0x44;
+    stocks_ok = func_0025C850(pkt, blocks, side, x, 0x16B);
+    gauge_ok = func_0025C3C0(pkt, stock, side, x, 0x16B);
+    for (i = 0; blocks > i; i++) {
+        s = (HudSprite *)(pkt + i * 0x50 + 0x8C0);
+        gauge = (HudSprite *)(pkt + i * 0x50 + 0x8C0);
+        if (stocks_ok != 0 || blocks - 1 != i) {
+            if (gauge_ok == 0 && stock == i + 1) {
+                gauge->tex0 = func_00106C90(g_0068F0F0[0], 0x3F40);
+                func_0025C750((u8 *)gauge);
+            } else if (i + 1 < stock) {
+                gauge->tex0 = func_00106C90(g_0068F0F0[0], 0x3F40);
+                func_0025C750((u8 *)gauge);
+            } else {
+                gauge->tex0 = func_00106C90(g_0068F0F0[0], 0x3F41);
+                gauge->rgbaq = HUD_RGBAQ(0x80808080);
+            }
+            line = STOCK_LINE;
+            gauge->xyz0 = HUD_XYZ(x, HUD_LINE(line));
+            line = STOCK_LINE;
+            gauge->xyz1 = HUD_XYZ(x + 16, HUD_LINE(line) + 18);
+            x += 14;
+        }
+    }
+}
 
 /* 0x00261470, 0xCB8 bytes, matching. The same for the 2-player layout (the second player's panel
  * is 0xC0 lines lower): the packets `pkt` of the officer record `o`. */

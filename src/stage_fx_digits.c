@@ -163,7 +163,13 @@ void func_002C1CC0(u8 *m)
     }
 }
 
-/* 0x002C1DC0, 0xB4 bytes. Launches a projectile of record SC[1] at a random point of the
+/* The projectile kinds (0x48 bytes each). */
+static inline u8 *shot_kinds(void)
+{
+    return (u8 *)PS2_PTR(G_0045D2FC) + 0x10;
+}
+
+/* 0x002C1DC0, 0xB4 bytes, matching. Launches a projectile of record SC[1] at a random point of the
  * set-up's area (x in +0x30..+0x38, z in +0x34..+0x3C, ground height from func_001911A0),
  * falling from the scratchpad vector at 0x70000020. */
 void func_002C1DC0(void)
@@ -176,7 +182,7 @@ void func_002C1DC0(void)
     xz[0] = func_002B9DC0(F32(SCA, 0x30), F32(SCA, 0x38));
     xz[1] = func_002B9DC0(F32(SCA, 0x34), F32(SCA, 0x3C));
     func_001911A0(at, xz);
-    rec = (u8 *)PS2_PTR(SCA[1] * 0x48 + (int)G_0045D2FC + 0x10);
+    rec = shot_kinds() + SCA[1] * 0x48;
     p = func_00177ED0();
     if (p != 0) {
         func_001ACA70(p, rec, at, (float *)PS2_PTR(0x70000020), 0);

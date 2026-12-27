@@ -8,7 +8,9 @@
  */
 
 #define SW2E_FILE_HUD_DIAL_C
+#define SW2E_ASM_OUT_LAST
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -23,139 +25,229 @@ extern u64 g_0068F0F0[], g_0068F100[];
 #define g_0068F0F0 (g_0068F0F0[0])
 #define g_0068F100 (g_0068F100[0])
 #endif
-extern u8 g_00732588[][0x1C];            /* per player: the panel's state */
-
-void vu0_sincos(float a, float *s, float *c);   /* VU0 micro subroutine 0x20 */
+extern u8 g_00732220[];                  /* the HUD object; +0x368 + p * 0x1C: a panel's state */
 
 #define P64(o) (*(u64 *)(b + (o)))
 #define LINE_STEP (*(int *)PS2_PTR(0x70000154))   /* (scratchpad) the frame's line step */
 #define GREY 0x3F80000080808080ULL          /* RGBAQ: 0x80 grey, Q 1 */
 
-/* A screen corner: x (12.4, offset 0x7000 included by the caller), y (lines, scaled by the line
- * step, offset 0x8000), z 0xFFFD. */
-static u64 corner(u32 x, int y)
+/* A point of the 640 x 480 screen. */
+typedef struct {
+    float x, y, z, w;
+} ScrPoint;
+
+/* The GS XYZ2 value of a point. */
+static inline u64 gs_point(const ScrPoint *at)
 {
-    return (u64)(u32)(y / LINE_STEP + 0x8000) << 16 | 0xFFFD00000000ULL | x;
+    int i[4];
+    ScrPoint v;
+
+    v4_copy(&v, at);
+    v.x += 1792.0f;
+    v.y += 1936.0f;
+    v.z = 65534.0f - v.z;
+    v4_ftoi4(i, &v);
+    i[2] >>= 4;
+    return (u64)(long long)i[0] | (u64)(long long)i[1] << 16 | (u64)(long long)i[2] << 32;
 }
 
-/* A textured sprite at `o`: its texture (from the set `set` with CLUT `clut`), grey, two texture
- * corners and two screen corners. */
-static void sprite(u8 *b, u32 o, u64 set, int clut, u64 uv0, u64 uv1, u32 x0, int y0, u32 x1,
-                   int y1)
+/* The same with y squeezed from 384 lines to the 448 of the half height picture. */
+static inline u64 screen_point(const ScrPoint *at)
 {
-    func_001057F0(b + o, func_00106C90(set, clut), 0);
-    P64(o + 0x20) = GREY;
-    P64(o + 0x28) = uv0;
-    P64(o + 0x38) = uv1;
-    P64(o + 0x30) = corner(x0, y0);
-    P64(o + 0x40) = corner(x1, y1);
+    ScrPoint p;
+    float y;
+
+    v4_copy(&p, at);
+    y = 1.1666666f * p.y;
+    p.y = 0.5f * y;
+    return gs_point(&p);
 }
 
-/* A vertex of the dial at step `k` (12 steps over a quarter turn): its texture coordinates and
- * its screen position (12.4 fixed point, z 65533). */
-static void dial_vertex(u8 *b, u32 o, int k)
+typedef struct {             /* a sprite's packet (0x50 bytes) */
+    u64 head[4];
+    u64 rgba, uv0, xyz0, uv1, xyz1, end;
+} PanelSprite;
+typedef struct {             /* a triangle fan: the hub and five rim vertices (0x90 bytes) */
+    u64 head[4];
+    u64 rgba, uv, xyz;
+    struct { u64 uv, xyz; } rim[5];
+    u64 end;
+} DialFan;
+
+#define AT(o) ((PanelSprite *)(b + (o)))
+
+/* A screen corner of the dial at depth 0xFFFD (x 12.4, y in lines x 16). */
+#define DIAL_XYZ(x, y) ((long long)(x) | (0xFFFDLL << 32) | (long long)((y) / LINE_STEP + 0x7FFF + 1) << 16)
+
+/* A GS XYZ2 value. */
+#define gs_xyz(x, y, z) ((long long)(x) | (long long)(y) << 16 | (long long)(z) << 32)
+
+/* The same as DIAL_SPRITE for a letter. */
+#define LETTER_SPRITE(set, clut, uv0_, uv1_, x0, y0, x1, y1) \
+    func_001057F0((u8 *)s, func_00106C90(set, clut), 0); \
+    s->rgba = GREY; \
+    s->uv0 = uv0_; \
+    s->uv1 = uv1_; \
+    s->xyz0 = gs_xyz(x0, (y0) / LINE_STEP + 0x7FFF + 1, 0xFFFD); \
+    s->xyz1 = gs_xyz(x1, (y1) / LINE_STEP + 0x7FFF + 1, 0xFFFD)
+
+/* A grey sprite at depth 0xFFFD, at packet `s`. */
+#define DIAL_SPRITE(set, clut, uv0_, uv1_, x0, y0, x1, y1) \
+    func_001057F0((u8 *)s, func_00106C90(set, clut), 0); \
+    s->rgba = GREY; \
+    s->uv0 = uv0_; \
+    s->uv1 = uv1_; \
+    s->xyz0 = DIAL_XYZ(x0, y0); \
+    s->xyz1 = DIAL_XYZ(x1, y1)
+
+/* Its corners cleared (placed each frame). */
+#define PANEL_HIDE() \
+    s->xyz0 = 0; \
+    s->xyz1 = 0
+
+#define UV(u, v) ((u64)*(u32 *)&(u) | (u64)*(u32 *)&(v) << 32)
+
+/* A 480 line y on the 448 lines of the picture. */
+static inline int hud_y(short y)
 {
-    float s, c;
-    int x, y;
-
-    vu0_sincos(((float)k * 1.5707964f) / 12.0f, &s, &c);
-    {
-        float t = (c * 30.0f) / 256.0f + 0.7578125f, u = 0.453125f - (s * 32.0f) / 512.0f;
-
-        P64(o) = (u64)*(u32 *)&t << 32 | *(u32 *)&u;
-    }
-    x = (int)(((48.0f - s * 32.0f) + 1792.0f) * 16.0f);
-    y = (int)(((c * 30.0f + 337.0f) * 1.1666666f * 0.5f + 1936.0f) * 16.0f);
-    P64(o + 8) = (u64)(u32)((int)(65533.0f * 16.0f) >> 4) << 32 | (u32)x | (u64)(u32)y << 16;
+    return y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
 }
 
-/* 0x0025CD80, 0x1C14 bytes. Builds player `p`'s panel packets in `b`: its state cleared, the
+#define LETTER_X(x) ((x) * 0x10 + 0x7000)
+#define LETTER_Y(y) ((y) * 0x10 - 0xE00)
+
+/* Rim vertex n of the fan, at step k (12 steps over a quarter turn). */
+#define DIAL_VERTEX(n) { \
+    float sn; \
+    float cs; \
+    f_sincos(((float)k * 1.5707964f) / 12.0f, &sn, &cs); \
+    u = 0.453125f - (32.0f * sn) / 512.0f; \
+    v = 0.7578125f + (30.0f * cs) / 256.0f; \
+    f->rim[n].uv = UV(u, v); \
+    at.x = 48.0f - 32.0f * sn; \
+    at.y = 337.0f + 30.0f * cs; \
+    f->rim[n].xyz = screen_point(&at); \
+}
+
+/* 0x0025CD80, 0x1C14 bytes, matching. Builds player `p`'s panel packets in `b`: its state cleared, the
  * frame (set 0x0068F100), the dial (three fans of five rim vertices around (1840, 2132.6)), the
  * gauges and marks (set 0x0068F0F0; some with their corners cleared, to be placed each frame,
  * some tinted), two register headers, then 0x0025A890. */
 void func_0025CD80(u8 *b, int p)
 {
-    int i, j, x;
+    PanelSprite *s;
+    int i;
+    int y;
+    DialFan *f;
+    ScrPoint at;
+    float u;
+    float v;
+    int k;                 /* the dial's step, then the letters' x */
+    u8 *h;
 
-    g_00732588[p][0] = 0;
-    g_00732588[p][1] = 0;
-    g_00732588[p][2] = 0;
-    sprite(b, 0x870, g_0068F100, 0x3F93, 0x80008, 0x4C80508, 0x7050, 0x770, 0x7550, 0xCF0);
+    h = g_00732220 + p * 0x1C;
+    h[0x368] = 0;
+    h[0x369] = 0;
+    h[0x36A] = 0;
+    s = AT(0x870);
+    DIAL_SPRITE(g_0068F100, 0x3F93, 0x80008, 0x4C80508, 0x7050, 0x770, 0x7550, 0xCF0);
+    at.z = 1.0f;
+    at.w = 0.0f;
+    k = 0;
     for (i = 0; i < 3; i++) {
-        u32 o = 0x9B0 + i * 0x90;
-        float cx = 1840.0f, cy = 2132.5833f;
-
-        func_00105D50(b + o, func_00106C90(g_0068F0F0, 0x3F2C));
-        P64(o + 0x20) = GREY;
-        P64(o + 0x28) = 0x3F4200003EE80000ULL;
-        P64(o + 0x30) = (u64)(u32)((int)(65533.0f * 16.0f) >> 4) << 32 | (u32)(int)(cx * 16.0f)
-                        | (u64)(u32)(int)(cy * 16.0f) << 16;
-        for (j = 0; j < 5; j++)
-            dial_vertex(b, o + 0x38 + j * 0x10, i * 4 + j);
+        f = (DialFan *)(b + 0x9B0 + i * 0x90);
+        func_00105D50((u8 *)f, func_00106C90(g_0068F0F0, 0x3F2C));
+        f->rgba = GREY;
+        u = 0.453125f;
+        v = 0.7578125f;
+        f->uv = UV(u, v);
+        at.x = 48.0f;
+        at.y = 337.0f;
+        f->xyz = screen_point(&at);
+        DIAL_VERTEX(0);
+        k++;
+        DIAL_VERTEX(1);
+        k++;
+        DIAL_VERTEX(2);
+        k++;
+        DIAL_VERTEX(3);
+        k++;
+        DIAL_VERTEX(4);
     }
-    sprite(b, 0x5A0, g_0068F0F0, 0x3EF5, 0x8C80388, 0x9880508, 0x73F0, 0x9B0, 0x7570, 0xA90);
-    P64(0x5D0) = 0;
-    P64(0x5E0) = 0;
-    sprite(b, 0x5F0, g_0068F0F0, 0x3EF5, 0x8C80508, 0x9880578, 0x7570, 0x9B0, 0x75F0, 0xA90);
-    P64(0x620) = 0;
-    P64(0x630) = 0;
-    sprite(b, 0x640, g_0068F0F0, 0x3EF5, 0x8C80588, 0x9880788, 0x75F0, 0x9B0, 0x77F0, 0xA90);
-    P64(0x670) = 0;
-    P64(0x680) = 0;
-    sprite(b, 0x780, g_0068F0F0, 0x3EF5, 0x9880388, 0xA3804F8, 0x73F0, 0xA80, 0x7570, 0xB60);
-    sprite(b, 0x7D0, g_0068F0F0, 0x3EF5, 0x9880508, 0xA380578, 0x7570, 0xA80, 0x75F0, 0xB60);
-    sprite(b, 0x820, g_0068F0F0, 0x3EF5, 0x9880588, 0xA380778, 0x75F0, 0xA80, 0x77F0, 0xB60);
-    sprite(b, 0x690, g_0068F0F0, 0x3EF5, 0xB080C08, 0xBF80D78, 0x73F0, 0xB60, 0x7570, 0xC80);
-    sprite(b, 0x6E0, g_0068F0F0, 0x3EF5, 0xB080D88, 0xBF80DF8, 0x7570, 0xB60, 0x75F0, 0xC80);
-    sprite(b, 0x730, g_0068F0F0, 0x3EF5, 0xB080E08, 0xBF80FF8, 0x75F0, 0xB60, 0x77F0, 0xC80);
-    sprite(b, 0x2D0, g_0068F0F0, 0x3F2A, 0xB080888, 0xB7808F8, 0x7570, 0x9E0, 0x75F0, 0xA20);
-    P64(0x300) = 0;
-    P64(0x310) = 0;
-    sprite(b, 0x410, g_0068F0F0, 0x3F29, 0xB080808, 0xB780878, 0x7570, 0x9E0, 0x75F0, 0xA20);
-    P64(0x430) = 0x3F8000008008386BULL;
-    P64(0x440) = 0;
-    P64(0x450) = 0;
-    sprite(b, 0x320, g_0068F0F0, 0x3F2A, 0xB080888, 0xB7808F8, 0x7570, 0xAB0, 0x75F0, 0xB30);
-    sprite(b, 0x460, g_0068F0F0, 0x3F29, 0xB080808, 0xB780878, 0x7570, 0xAB0, 0x75F0, 0xB20);
-    P64(0x480) = 0x3F80000080404F26ULL;
-    sprite(b, 0x3C0, g_0068F0F0, 0x3F2A, 0xB080888, 0xB7808F8, 0x7570, 0xAB0, 0x75F0, 0xB20);
-    P64(0x3E0) = 0x3F80000078404F26ULL;
-    sprite(b, 0x370, g_0068F0F0, 0x3F2A, 0xB080888, 0xB7808F8, 0x7570, 0xB90, 0x75F0, 0xC40);
-    sprite(b, 0x4B0, g_0068F0F0, 0x3F29, 0xB080808, 0xB780878, 0x7570, 0xB90, 0x75F0, 0xC30);
-    P64(0x4D0) = 0x3F800000803E265CULL;
+    s = AT(0x5A0);
+    DIAL_SPRITE(g_0068F0F0, 0x3EF5, 0x8C80388, 0x9880508, 0x73F0, 0x9B0, 0x7570, 0xA90);
+    PANEL_HIDE();
+    s = AT(0x5F0);
+    DIAL_SPRITE(g_0068F0F0, 0x3EF5, 0x8C80508, 0x9880578, 0x7570, 0x9B0, 0x75F0, 0xA90);
+    PANEL_HIDE();
+    s = AT(0x640);
+    DIAL_SPRITE(g_0068F0F0, 0x3EF5, 0x8C80588, 0x9880788, 0x75F0, 0x9B0, 0x77F0, 0xA90);
+    PANEL_HIDE();
+    s = AT(0x780);
+    DIAL_SPRITE(g_0068F0F0, 0x3EF5, 0x9880388, 0xA3804F8, 0x73F0, 0xA80, 0x7570, 0xB60);
+    s = AT(0x7D0);
+    DIAL_SPRITE(g_0068F0F0, 0x3EF5, 0x9880508, 0xA380578, 0x7570, 0xA80, 0x75F0, 0xB60);
+    s = AT(0x820);
+    DIAL_SPRITE(g_0068F0F0, 0x3EF5, 0x9880588, 0xA380778, 0x75F0, 0xA80, 0x77F0, 0xB60);
+    s = AT(0x690);
+    DIAL_SPRITE(g_0068F0F0, 0x3EF5, 0xB080C08, 0xBF80D78, 0x73F0, 0xB60, 0x7570, 0xC80);
+    s = AT(0x6E0);
+    DIAL_SPRITE(g_0068F0F0, 0x3EF5, 0xB080D88, 0xBF80DF8, 0x7570, 0xB60, 0x75F0, 0xC80);
+    s = AT(0x730);
+    DIAL_SPRITE(g_0068F0F0, 0x3EF5, 0xB080E08, 0xBF80FF8, 0x75F0, 0xB60, 0x77F0, 0xC80);
+    s = AT(0x2D0);
+    DIAL_SPRITE(g_0068F0F0, 0x3F2A, 0xB080888, 0xB7808F8, 0x7570, 0x9E0, 0x75F0, 0xA20);
+    PANEL_HIDE();
+    s = AT(0x410);
+    DIAL_SPRITE(g_0068F0F0, 0x3F29, 0xB080808, 0xB780878, 0x7570, 0x9E0, 0x75F0, 0xA20);
+    s->rgba = 0x3F8000008008386BULL;
+    PANEL_HIDE();
+    s = AT(0x320);
+    DIAL_SPRITE(g_0068F0F0, 0x3F2A, 0xB080888, 0xB7808F8, 0x7570, 0xAB0, 0x75F0, 0xB30);
+    s = AT(0x460);
+    DIAL_SPRITE(g_0068F0F0, 0x3F29, 0xB080808, 0xB780878, 0x7570, 0xAB0, 0x75F0, 0xB20);
+    s->rgba = 0x3F80000080404F26ULL;
+    s = AT(0x3C0);
+    DIAL_SPRITE(g_0068F0F0, 0x3F2A, 0xB080888, 0xB7808F8, 0x7570, 0xAB0, 0x75F0, 0xB20);
+    s->rgba = 0x3F80000078404F26ULL;
+    s = AT(0x370);
+    DIAL_SPRITE(g_0068F0F0, 0x3F2A, 0xB080888, 0xB7808F8, 0x7570, 0xB90, 0x75F0, 0xC40);
+    s = AT(0x4B0);
+    DIAL_SPRITE(g_0068F0F0, 0x3F29, 0xB080808, 0xB780878, 0x7570, 0xB90, 0x75F0, 0xC30);
+    s->rgba = 0x3F800000803E265CULL;
     for (i = 0; i < 2; i++) {
-        u32 o = 0x500 + i * 0x50;
-
-        sprite(b, o, g_0068F0F0, 0x3EF8, 0x9C80788, 0xA3807F8, 0x7570, 0xB90, 0x75F0, 0xC40);
-        P64(o + 0x30) = 0;
-        P64(o + 0x40) = 0;
+        s = (PanelSprite *)(b + i * 0x50 + 0x500);
+        DIAL_SPRITE(g_0068F0F0, 0x3EF8, 0x9C80788, 0xA3807F8, 0x7570, 0xB90, 0x75F0, 0xC40);
+        PANEL_HIDE();
     }
-    x = 0x44;
+    k = 0x44;
+    y = 363;
     for (i = 0; i < 3; i++) {
-        u32 o = 0x8C0 + i * 0x50;
-
-        sprite(b, o, g_0068F0F0, 0x3F41, 0xC081588, 0xD081688, x * 0x10 + 0x7000, 0xC70,
-               (x + 0x10) * 0x10 + 0x7000, 0xD90);
-        x += 0xE;
-        P64(o + 0x20) = GREY;
-        P64(o + 0x30) = 0;
-        P64(o + 0x40) = 0;
+        s = (PanelSprite *)(b + i * 0x50 + 0x8C0);
+        LETTER_SPRITE(g_0068F0F0, 0x3F41, 0xC081588, 0xD081688, LETTER_X(k), LETTER_Y(hud_y(y)),
+                    LETTER_X(k + 0x10), LETTER_Y(hud_y(y) + 0x12));
+        k += 0xE;
+        s->rgba = GREY;
+        PANEL_HIDE();
     }
-    for (i = 0; i < 2; i++) {
-        u32 o = i == 0 ? 0xB60 : 0xBD0;
-
-        sprite(b, o, g_0068F0F0, 0x3F40, 0xC081588, 0xD081678, x * 0x10 + 0x7000, 0xC70,
-               (x + 0x10) * 0x10 + 0x7000, 0xD90);
-        P64(o + 0x20) = GREY;
-        P64(o + 0x30) = 0;
-        P64(o + 0x40) = 0;
-    }
-    func_001050B0(b + 0xC20);
-    P64(0xC30) = 0x8000000044ULL;
-    P64(0xC38) = 0x43;
-    func_001050B0(b + 0xBB0);
-    P64(0xBC0) = 0x48;
-    P64(0xBC8) = 0x43;
+    s = AT(0xB60);
+    LETTER_SPRITE(g_0068F0F0, 0x3F40, 0xC081588, 0xD081678, LETTER_X(k), LETTER_Y(hud_y(y)),
+                LETTER_X(k + 0x10), LETTER_Y(hud_y(y) + 0x12));
+    s->rgba = GREY;
+    PANEL_HIDE();
+    s = AT(0xBD0);
+    LETTER_SPRITE(g_0068F0F0, 0x3F40, 0xC081588, 0xD081678, LETTER_X(k), LETTER_Y(hud_y(y)),
+                LETTER_X(k + 0x10), LETTER_Y(hud_y(y) + 0x12));
+    s->rgba = GREY;
+    PANEL_HIDE();
+    h = b + 0xC20;
+    func_001050B0(h);
+    *(u64 *)(h + 0x10) = 0x8000000044;
+    *(u64 *)(h + 0x18) = 0x43;
+    s = AT(0xBB0);
+    func_001050B0((u8 *)s);
+    s->head[2] = 0x48;
+    s->head[3] = 0x43;
     func_0025A890(p, b, -0x10, 0x10);
 }
 
@@ -184,10 +276,6 @@ static inline u64 font_page(void)
     return g_004053F8;
 }
 
-typedef struct {             /* a sprite's packet (0x50 bytes) */
-    u64 head[4];
-    u64 rgba, uv0, xyz0, uv1, xyz1, end;
-} PanelSprite;
 typedef struct {             /* the officer panel's packets */
     PanelSprite bar[2];      /* +0 */
     PanelSprite name2[10];   /* +0xA0 */
@@ -209,11 +297,6 @@ typedef struct { u16 h[7]; u8 b[2]; } PanelState;
     s->uv1 = uv1_; \
     s->xyz0 = PANEL_XYZ(x0, y0); \
     s->xyz1 = PANEL_XYZ(x1, y1)
-
-/* Its corners cleared (placed each frame). */
-#define PANEL_HIDE() \
-    s->xyz0 = 0; \
-    s->xyz1 = 0
 
 /* 0x002622C0, 0x80C bytes, matching. Builds the officer panel's packets in `b` (state at 0x007325A8
  * cleared; its portrait frame `face` set up by 0x001A9450 / 0x001AA2B0): frame, gauge parts,
@@ -346,7 +429,6 @@ typedef struct {
     u8 count[2][0x14];       /* +0x420 per player: the combo counter's state */
 } Hud;
 
-extern u8 g_00732220[];
 extern int g_00669F60[];
 extern u64 g_0068F0F0_w[];
 

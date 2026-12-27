@@ -1,6 +1,6 @@
 /*
- * effect_parts.c - effect parts (effect.c, 0x001C3490-0x001C755C): sprite and model part set-up,
- * their per-frame motion (swings, swirls, ground following), the parts' matrices and the effects'
+ * effect_parts.c - effect parts (effect.c, 0x001C15E0-0x001C755C): sprite and model part set-up,
+ * their start velocity, forces and colour / alpha fades, their per-frame motion (swings, swirls, ground following), the parts' matrices and the effects'
  * distance tests against the players.
  *
  * Decompiled by reading the original machine code (Ghidra + R5900 extension, checked against the
@@ -13,6 +13,9 @@
  */
 
 #define SW2E_FILE_EFFECT_PARTS_C
+#ifndef SW2E_PC
+#pragma always_inline on            /* the vector helpers are inlined whatever their size */
+#endif
 #define SW2E_ASM_OUT_LAST
 #include "sw2e_mem.h"
 #include "sw2e_asm.h"
@@ -124,20 +127,25 @@ typedef struct { u8 pad0[0x14]; ps2ptr textures, looks, hows; } FxShared;   /* t
 extern u8 g_00426000[], g_00426070[];
 extern int g_0072C82C[];
 
-float sqrtf(float x), fabsf(float x);float vu0_sin(float a);                  /* VU0 micro subroutine 0x00 */
+float sqrtf(float x), fabsf(float x);
+float vu0_sin(float a);                  /* VU0 micro subroutine 0x00 */
 float vu0_cos(float a);                  /* VU0 micro subroutine 0x10 */
 void vu0_rotate(float out[4][4], float in[4][4], float angle);   /* stand-in for VU0 micro 0x70 */
 void vu0_rot_x(float m[4][4], float a);                          /* stand-in for VU0 micro 0x60 */
 float func_00136AB0(float x);            /* cosf */
 
 /* This file's functions used before their definition. */
-void func_001C3800(u8 *p, u8 *d);
 static int func_001C4050(float a, float k, u8 *q, u8 *d, float *v, u32 flags, int slow);
 static int func_001C4200(float a, float k, u8 *q, u8 *d, float *v, u32 flags, int slow);
+extern u8 g_00425EB0[];                  /* factors of the four corners */
+static void func_001C53F0(u8 *q, u8 *out, int flags);
+static void func_001C5C70(float param_1, u8 *param_2, u8 *param_3, int param_4);
+static void func_001C5D40(u8 *param_2, int param_3, float param_1);
+void func_001C5040(int runner, int body);
+void func_001C5230(u8 *q);
+void func_001C5E20(u8 *o, u8 *q);
 static void func_001C43A0(u8 *q, u32 flags);
 static void func_001C45E0(u8 *q, u32 flags);
-void func_001C5640(u8 *q, u32 flags, float *m);
-void func_001C5A00(u8 *o, u8 *q, u32 f1, u32 f2, float *m);
 
 /* Copies four words. */
 static void copy4(void *d, const void *s)
@@ -164,6 +172,319 @@ static inline float f_abs(float a)
 #else
 #define f_abs(a) fabsf(a)
 #endif
+
+static void func_001C2AF0(u8 *part, u8 *def, int mode);
+
+#define PI_F 3.1415927f
+#define TWO_PI_F 6.2831855f
+#define TIME_SCALED (g_70000D68 != 0)
+#define TIME_SCALE g_70000D6C
+
+/* The part's vectors are local to its matrix. */
+#define PART_LOCAL(part) (((Bits8 *)((part) + 0x2AC))->b1)
+
+/* An angle brought back into (-pi, pi]. */
+#define WRAP_PI(a) (PI_F < (a) ? (a) - TWO_PI_F : -PI_F >= (a) ? TWO_PI_F + (a) : (a))
+
+#define CLAMP01(v) f_max(0.0f, f_min(1.0f, v))
+
+/* Scatters the first `n` values of `v` by +- half of `range`'s. */
+#define SCATTER(v, range, n)                                                    \
+    {                                                                           \
+        u32 i;                                                                  \
+                                                                                \
+        for (i = 0; i < n; i++) {                                               \
+            float half = 0.5f * (range)[i];                                     \
+                                                                                \
+            (v)[i] = (v)[i] + half                                              \
+                     - (range)[i] / 65535.0f * (float)(int)(RANDOM() % 0xFFFF); \
+        }                                                                       \
+    }
+
+typedef struct {                         /* a sprite part's body (see effect_parts.c) */
+    u8 pad0[0x268];
+    ps2ptr shared;                       /* 0x268 the shared effect */
+    u32 index;                           /* 0x26C */
+    u8 pad270[0x10];
+    float w0, h0, step_w, step_h;        /* 0x280 start size and its change */
+    float w, h;                          /* 0x290 */
+    float frame;                         /* 0x298 */
+} FxSize;
+
+typedef struct {                         /* a part's description */
+    u32 pad0, rows, columns;             /* +4 / +8 its texture's frames */
+    u8 padC[0x1C];
+    float step_w, step_h;                /* 0x28 */
+    u8 pad30[8];
+    float w, h;                          /* 0x38 */
+    float range_w, range_h;              /* 0x40 */
+} FxSizeDef;
+
+/* A random value around `mid`, `range` wide. */
+static inline float around(float mid, float range)
+{
+    return mid + 0.5f * range - range / 65535.0f * (float)(int)(RANDOM() % 0xFFFF);
+}
+
+/* 0x001C15E0, 0x224 bytes, matching. A sprite part's size from its description `d` (+0x38 / +0x3C the
+ * size, +0x40 / +0x44 random ranges; flag 0x40 keeps the proportions) and its first frame
+ * (flag 0x20: a random one of +8 x +4). */
+static void func_001C15E0(u8 *p, u8 *d, u32 flags)
+{
+    FxSize *o = (FxSize *)p;
+    FxSizeDef *e = (FxSizeDef *)d;
+
+    if (e->range_w > 0.0f || e->range_h > 0.0f) {
+        if (flags & 0x40) {
+            float k, h;
+
+            o->w = around(e->w, e->range_w);
+            k = (o->w - e->w) / e->w;
+            h = e->h;
+            o->h = h + k * h;
+        } else {
+            o->w = around(e->w, e->range_w);
+            o->h = around(e->h, e->range_h);
+        }
+    } else {
+        o->w = e->w;
+        o->h = e->h;
+    }
+    if (flags & 0x20) {
+        u32 n = e->columns * e->rows;
+
+        o->frame = (float)(int)(n != 0 ? RANDOM() % n : 0);
+    } else {
+        o->frame = 0.0f;
+    }
+    o->w0 = o->w;
+    o->h0 = o->h;
+    o->step_w = e->step_w;
+    o->step_h = e->step_h;
+}
+
+typedef struct { u8 pad0[8]; ps2ptr start, end; } FxColours;   /* +8: the two colour tables */
+
+/* 0x001C1810, 0xE8 bytes, matching. A part's colours and motion from description `d`: four vectors, and
+ * two more from the part's colour set (+0x268, entry +0x26C) or the description. */
+static void func_001C1810(u8 *p, u8 *d)
+{
+    FxColours *set;
+    volatile ps2ptr *row;                /* (the original loads its value twice) */
+
+    v4_copy(p + 0x2B0, d + 0x50);
+    v4_copy(p + 0x2C0, d + 0x60);
+    v4_copy(p + 0x2D0, d + 0xA0);
+    v4_copy(p + 0x2E0, d + 0xB0);
+    set = PS2_LOADP(FxColours *, p + 0x268);
+    if (set != 0 && *(row = &set->start) != 0) {
+        u8 *from = (u8 *)PS2_PTR(*row) + W32(p, 0x26C) * 0x10;
+
+        v4_copy(p + 0x2F0, from);
+    }
+    else
+        v4_copy(p + 0x2F0, d + 0xF0);
+    set = PS2_LOADP(FxColours *, p + 0x268);
+    if (set != 0 && *(row = &set->end) != 0) {
+        u8 *from = (u8 *)PS2_PTR(*row) + W32(p, 0x26C) * 0x10;
+
+        v4_copy(p + 0x300, from);
+    }
+    else
+        v4_copy(p + 0x300, d + 0x100);
+}
+
+typedef struct { u8 pad0[0x10]; ps2ptr steps; } FxKeys;    /* +0x10: a colour step for each part */
+
+static inline float clamp01(float v)
+{
+    return 0.0f > (1.0f > v ? v : 1.0f) ? 0.0f : 1.0f > v ? v : 1.0f;
+}
+
+/* 0x001C1900, 0x824 bytes. Gives a new effect part its start motion. `how` bits 0xF000: a
+ * random push (+-250 on two or three axes; 0x2000 x/z, 0x4000 x/y, 0x8000 x/y around y -250)
+ * normalised to the speed src +0x20 and added to the position; else bits 0x30000: a push of
+ * src +0x20 along -y (0x10000: along z) turned about Z (0x10000: about Y) by an angle picked
+ * from src +0x28..+0x2C in src +0x1C steps (step `pick` with 0x100000, else random), kept in
+ * +0x29C; else `jitter` bit 4 scatters the position by def +0x80. Then with `src`: `jitter`
+ * 0x2000 turns the position about src +0x30 by the angles src +0x40, and `how` 0x2C0000 keeps
+ * src +0x30 as origin +0x310. `jitter` bits 8 / 0x40 / 0x80 / 0x400 / 0x800 scatter the
+ * velocity, rotation, spin, colour and colour step by def +0x90 / +0xD0 / +0xE0 / +0x120 /
+ * +0x130. */
+static void func_001C1900(u8 *part, u8 *def, u8 *src, u32 how, u32 jitter_bits, int pick)
+{
+    float base[4], range[4], d[4], m[4][4];
+
+    if (how & 0xF000) {
+        float k;
+
+        if (how & 0x2000) {
+            base[0] = 0.0f;
+            base[1] = 0.0f;
+            base[2] = 0.0f;
+            base[3] = 0.0f;
+            range[0] = 500.0f;
+            range[1] = 0.0f;
+            range[2] = 500.0f;
+            range[3] = 0.0f;
+        } else if (how & 0x4000) {
+            base[0] = 0.0f;
+            base[1] = 0.0f;
+            base[2] = 0.0f;
+            base[3] = 0.0f;
+            range[0] = 500.0f;
+            range[1] = 500.0f;
+            range[2] = 0.0f;
+            range[3] = 0.0f;
+        } else if (how & 0x8000) {
+            base[0] = 0.0f;
+            base[1] = -250.0f;
+            base[2] = 0.0f;
+            base[3] = 0.0f;
+            range[0] = 500.0f;
+            range[1] = 500.0f;
+            range[2] = 0.0f;
+            range[3] = 0.0f;
+        } else {
+            base[0] = 0.0f;
+            base[1] = 0.0f;
+            base[2] = 0.0f;
+            base[3] = 0.0f;
+            range[0] = 500.0f;
+            range[1] = 500.0f;
+            range[2] = 500.0f;
+            range[3] = 0.0f;
+        }
+        SCATTER(base, range, 3);
+        k = *(float *)(src + 0x20) / SW2E_NZ(v_dist(base, ZERO4));
+        v4_scale(base, base, k);
+        v4_add(part + 0x2B0, part + 0x2B0, base);
+    } else if (how & 0x30000) {
+        float step;
+        u32 n;
+
+        if (how & 0x10000) {
+            base[0] = 0.0f;
+            base[1] = 0.0f;
+            base[2] = *(float *)(src + 0x20);
+            base[3] = 0.0f;
+        } else {
+            base[0] = 0.0f;
+            base[1] = -1.0f * *(float *)(src + 0x20);
+            base[2] = 0.0f;
+            base[3] = 0.0f;
+        }
+        n = *(u32 *)(src + 0x1C);
+        step = (*(float *)(src + 0x2C) - *(float *)(src + 0x28)) / (float)(int)n;
+        if (!(how & 0x100000)) {
+            if (n != 0)
+                pick = RANDOM() % n;
+            else
+                pick = 0;
+        }
+        *(float *)(part + 0x29C) = *(float *)(src + 0x28) + step * (float)pick;
+        if (how & 0x10000)
+            m4_turn_y(m, UNIT, *(float *)(part + 0x29C));
+        else
+            m4_turn_z(m, UNIT, *(float *)(part + 0x29C));
+        m4_apply(base, m, base);
+        v4_add(part + 0x2B0, part + 0x2B0, base);
+    } else if (jitter_bits & 4) {
+        SCATTER((float *)(part + 0x2B0), (float *)(def + 0x80), 3);
+    }
+
+    if (src != 0) {
+        if (jitter_bits & 0x2000) {
+            v4_sub(d, part + 0x2B0, src + 0x30);
+            m4_rot(m, src + 0x40);
+            m4_apply(d, m, d);
+            v4_add(part + 0x2B0, d, src + 0x30);
+        }
+        if (how & 0x2C0000)
+            v4_copy(part + 0x310, src + 0x30);
+    }
+
+    if (jitter_bits & 0xCC8) {
+        if (jitter_bits & 8)
+            SCATTER((float *)(part + 0x2C0), (float *)(def + 0x90), 3);
+        if (jitter_bits & 0x40)
+            SCATTER((float *)(part + 0x2D0), (float *)(def + 0xD0), 3);
+        if (jitter_bits & 0x80)
+            SCATTER((float *)(part + 0x2E0), (float *)(def + 0xE0), 3);
+        if (jitter_bits & 0x400)
+            SCATTER((float *)(part + 0x2F0), (float *)(def + 0x120), 4);
+        if (jitter_bits & 0x800)
+            SCATTER((float *)(part + 0x300), (float *)(def + 0x130), 4);
+    }
+}
+
+/* 0x001C2130, 0x140 bytes, matching. Forces on an effect part's velocity (unscaled time): bit 8 adds
+ * the constant def +0x20, bit 0x20 pulls towards the point def +0x40 at speed def +0; bits
+ * 0x100 / 0x400 swirl around def +0x70 / +0x90 (func_001C2AF0). */
+static void func_001C2130(u8 *part, u8 *def, u32 flags)
+{
+    if (flags & 8)
+        v4_add(part + 0x2C0, part + 0x2C0, def + 0x20);
+    if (flags & 0x20) {
+        float d[4], v[4], k;
+
+        v4_sub(d, def + 0x40, part + 0x2B0);
+        k = *(float *)def / SW2E_NZ(v_dist(d, ZERO4));
+        v4_scale(v, d, k);
+        v4_add(part + 0x2C0, part + 0x2C0, v);
+    }
+    if (flags & 0x100)
+        func_001C2AF0(part, def, 0x100);
+    if (flags & 0x400)
+        func_001C2AF0(part, def, 0x400);
+}
+
+/* 0x001C2270, 0x2CC bytes, matching. Moves an effect part one frame (unscaled time): velocity += def
+ * +0x70 (bit 2), position += velocity (bits 0x100B), spin += def +0xC0 (0x20), position +=
+ * `push` when given, rotation += spin wrapped to -pi..pi (0xB0), colour step += the part's key
+ * table entry or def +0x110 (0x200), colour += step clamped to 0..1 (0xB00). Returns 1. */
+static int func_001C2270(u8 *part, u8 *def, u32 flags, float *push)
+{
+    float *pos = (float *)(part + 0x2B0);
+    float *vel = (float *)(part + 0x2C0);
+    float *rot = (float *)(part + 0x2D0);
+    float *spin = (float *)(part + 0x2E0);
+    float *col = (float *)(part + 0x2F0);
+    float *step = (float *)(part + 0x300);
+    float t[4];
+
+    if (flags & 2)
+        v4_add(vel, vel, def + 0x70);
+    if (flags & 0x100B)
+        v4_add(pos, pos, vel);
+    if (flags & 0x20)
+        v4_add(spin, spin, def + 0xC0);
+    if (push != 0)
+        v4_add(pos, pos, push);
+    if (flags & 0xB0) {
+        v4_add(t, rot, part + 0x2E0);
+        rot[0] = WRAP_PI(t[0]);
+        rot[1] = WRAP_PI(t[1]);
+        rot[2] = WRAP_PI(t[2]);
+    }
+    if (flags & 0x200) {
+        FxKeys *keys = (FxKeys *)PS2_PTR(*(u32 *)(part + 0x268));
+        volatile u32 *steps;
+
+        if (keys != 0 && *(steps = &keys->steps) != 0)
+            v4_add(step, step, PS2_PTR(*steps + *(int *)(part + 0x26C) * 0x10));
+        else
+            v4_add(step, step, def + 0x110);
+    }
+    if (flags & 0xB00) {
+        v4_add(t, col, step);
+        col[0] = CLAMP01(t[0]);
+        col[1] = CLAMP01(t[1]);
+        col[2] = CLAMP01(t[2]);
+        col[3] = CLAMP01(t[3]);
+    }
+    return 1;
+}
 
 /* 0x001C2540, 0x200 bytes, matching. An effect part's alpha +0x2FC over its life: the full alpha comes
  * from the key table (+8, entry +0xC) or def +0xFC. While the fade-in `*fade` is below 1 it
@@ -231,34 +552,235 @@ static void func_001C2540(float t, u8 *part, u8 *def, float *fade, float *time, 
     }
 }
 
-/* 0x001C3890, 0x10C bytes. Steps effect model `p`: its parts (+0x20) against the definition
- * (+0xC, +0x10) by the step mode +0x298 (func_001C2270, or func_001C2D30 while the scratchpad time
- * scale 0x70000D68 is on), the emission (func_001C2540) and the flags +0x290 (1: func_001C2740,
- * 2: func_001C27C0); the time +0 advances by the definition's rate (scaled); a sound (+0x2C4,
- * 0x30: none) follows the position `list`. */
-void func_001C3890(float *p, int *list)
+/* 0x001C2740, 0x78 bytes, matching. */
+static void func_001C2740(u8 *param_1, u8 *param_2)
 {
-    u8 *part = (u8 *)p + 0x20;
-    u8 *def = (u8 *)PS2_PTR(*(u32 *)((u8 *)p + 0xC)) + 0x10;
-    u32 snd;
-
-    if (*(int *)PS2_PTR(0x70000D68) == 0)
-        func_001C2270(part, def, *(u32 *)(part + 0x278), 0);
-    else
-        func_001C2D30(part, def, *(u32 *)(part + 0x278), 0);
-    func_001C2540(p[0], part, def, p + 1, p + 2, *(u32 *)(part + 0x270));
-    if ((*(u32 *)(part + 0x270) & 1) != 0)
-        func_001C2740(part, def);
-    if ((*(u32 *)(part + 0x270) & 2) != 0)
-        func_001C27C0(part, def);
-    if (*(int *)PS2_PTR(0x70000D68) == 0)
-        p[0] = p[0] + *(float *)(def + 0x10);
-    else
-        p[0] = *(float *)(def + 0x10) * *(float *)PS2_PTR(0x70000D6C) + p[0] + 0.0f;
-    snd = *(u32 *)(part + 0x2A4);
-    if (snd != 0x30)
-        func_002A8090(snd, (const float *)list);
+  if (g_70000D68 != 0)
+    *(float *)(param_1 + 0x298) = 0.0f + *(float *)(param_1 + 0x298) + *(float *)(param_2 + 0x24) * g_70000D6C;
+  else
+    *(float *)(param_1 + 0x298) = *(float *)(param_1 + 0x298) + *(float *)(param_2 + 0x24);
+  if (!(*(float *)(param_1 + 0x298) <= (float)(*(int *)(param_2 + 8) * *(int *)(param_2 + 4) - 1)))
+    *(u32 *)(param_1 + 0x298) = 0;
+  return;
 }
+
+/* 0x001C27C0, 0x11C bytes, matching. */
+#define F1(o) (*(float *)(param_1 + (o)))
+#define F2(o) (*(float *)(param_2 + (o)))
+static void func_001C27C0(u8 *param_1, u8 *param_2)
+{
+    if (g_70000D68 != 0) {
+        F1(0x288) = F2(0x30) * g_70000D6C + F1(0x288);
+        F1(0x28C) = F2(0x34) * g_70000D6C + F1(0x28C);
+        { float m = F1(0x280) * F1(0x288); F1(0x290) = m * g_70000D6C + F1(0x290); }
+        { float m = F1(0x284) * F1(0x28C); F1(0x294) = m * g_70000D6C + F1(0x294); }
+    } else {
+        F1(0x288) = F1(0x288) + F2(0x30);
+        F1(0x28C) = F1(0x28C) + F2(0x34);
+        F1(0x290) = F1(0x280) * F1(0x288) + F1(0x290);
+        F1(0x294) = F1(0x284) * F1(0x28C) + F1(0x294);
+    }
+    if (F1(0x290) < 0.0f)
+        F1(0x290) = 0.0f;
+    if (F1(0x294) < 0.0f)
+        F1(0x294) = 0.0f;
+}
+#undef F1
+#undef F2
+
+/* 0x001C28E0, 0x210 bytes, matching. More forces on an effect part's velocity (unscaled time): bit 0x10
+ * adds def +0x30, bit 0x40 pulls towards def +0x50 at speed def +4 (both through the part
+ * matrix +0x320 when flag bit 1 of +0x2AC is set); bits 0x200 / 0x800 swirl around def +0x80 /
+ * +0xA0 (func_001C2AF0). */
+static void func_001C28E0(u8 *part, u8 *def, u32 flags)
+{
+    float d[4], push[4], v[4], k;
+
+    if (flags & 0x10) {
+        if (!PART_LOCAL(part)) {
+            v4_add(part + 0x2C0, part + 0x2C0, def + 0x30);
+        } else {
+            m4_apply(v, part + 0x320, def + 0x30);
+            v4_add(part + 0x2C0, part + 0x2C0, v);
+        }
+    }
+    if (flags & 0x40) {
+        if (!PART_LOCAL(part)) {
+            v4_sub(d, def + 0x50, part + 0x2B0);
+        } else {
+            m4_apply(v, part + 0x320, def + 0x50);
+            v4_sub(d, v, part + 0x2B0);
+        }
+        k = *(float *)(def + 4) / SW2E_NZ(v_dist(d, ZERO4));
+        v4_scale(push, d, k);
+        v4_add(part + 0x2C0, part + 0x2C0, push);
+    }
+    if (flags & 0x200)
+        func_001C2AF0(part, def, 0x200);
+    if (flags & 0x800)
+        func_001C2AF0(part, def, 0x800);
+}
+
+/* 0x001C2AF0, 0x234 bytes, matching. A swirl force on an effect part's velocity: around the centre def
+ * +0x70 / +0x90 / +0x80 / +0xA0 (mode 0x100 / 0x400 / 0x200 / other; through the part matrix
+ * +0x320 when flag bit 1 of +0x2AC is set) about the axis z (0x100, 0x200) or y, with the
+ * strength def +0xC / +0x14 / +0x10 / +0x18 (times the scratchpad time scale when on): the
+ * tangent built from cross products, normalised to the strength. */
+static void func_001C2AF0(u8 *part, u8 *def, int mode)
+{
+    float side[4], axis[4], d[4], back[4], r[4], push[4], local[4];
+    float k = TIME_SCALED ? TIME_SCALE : 1.0f;
+    float *centre;
+
+    if (mode == 0x100) {
+        axis[0] = 0.0f;
+        axis[1] = 0.0f;
+        axis[2] = 1.0f;
+        axis[3] = 0.0f;
+        k *= *(float *)(def + 0xC);
+        centre = (float *)(def + 0x70);
+    } else if (mode == 0x400) {
+        axis[0] = 0.0f;
+        axis[1] = 1.0f;
+        axis[2] = 0.0f;
+        axis[3] = 0.0f;
+        k *= *(float *)(def + 0x14);
+        centre = (float *)(def + 0x90);
+    } else if (mode == 0x200) {
+        axis[0] = 0.0f;
+        axis[1] = 0.0f;
+        axis[2] = 1.0f;
+        axis[3] = 0.0f;
+        k *= *(float *)(def + 0x10);
+        centre = (float *)(def + 0x80);
+    } else {
+        axis[0] = 0.0f;
+        axis[1] = 1.0f;
+        axis[2] = 0.0f;
+        axis[3] = 0.0f;
+        k *= *(float *)(def + 0x18);
+        centre = (float *)(def + 0xA0);
+    }
+    if (PART_LOCAL(part)) {
+        m4_apply(local, part + 0x320, centre);
+        centre = local;
+    }
+    v4_sub(d, centre, part + 0x2B0);
+    v4_cross(side, axis, d);
+    d[1] = 0.0f;
+    v4_cross(axis, d, side);
+    v4_sub(back, part + 0x2B0, centre);
+    v4_cross(r, back, axis);
+    k = k / SW2E_NZ(v_dist(r, ZERO4));
+    v4_scale(push, r, k);
+    v4_add(part + 0x2C0, part + 0x2C0, push);
+}
+
+/* 0x001C2D30, 0x51C bytes, matching. func_001C2270 with every step times the scratchpad time scale
+ * (0x70000D6C). Bit 0x200 adds the colour step twice as the original does: the key table entry
+ * scaled twice, or def +0x110 unscaled then scaled. Returns 1. */
+static int func_001C2D30(u8 *part, u8 *def, u32 flags, float *push)
+{
+    float *pos = (float *)(part + 0x2B0);
+    float *vel = (float *)(part + 0x2C0);
+    float *rot = (float *)(part + 0x2D0);
+    float *spin = (float *)(part + 0x2E0);
+    float *step = (float *)(part + 0x300);
+    float r[4], t[4], k;
+
+    if (flags & 2) {
+        k = TIME_SCALE;
+        v4_scale(t, def + 0x70, k);
+        v4_add(vel, vel, t);
+    }
+    if (flags & 0x100B) {
+        k = TIME_SCALE;
+        v4_scale(t, vel, k);
+        v4_add(pos, pos, t);
+    }
+    if (flags & 0x20) {
+        k = TIME_SCALE;
+        v4_scale(t, def + 0xC0, k);
+        v4_add(spin, spin, t);
+    }
+    if (push != 0)
+        v4_add(pos, pos, push);
+    if (flags & 0xB0) {
+        k = TIME_SCALE;
+        v4_scale(t, spin, k);
+        v4_add(r, rot, t);
+        rot[0] = WRAP_PI(r[0]);
+        rot[1] = WRAP_PI(r[1]);
+        rot[2] = WRAP_PI(r[2]);
+    }
+    if (flags & 0x200) {
+        FxKeys *keys = (FxKeys *)PS2_PTR(*(u32 *)(part + 0x268));
+        volatile u32 *steps;
+
+        if (keys != 0 && *(steps = &keys->steps) != 0) {
+            float *src = (float *)PS2_PTR(*steps + *(int *)(part + 0x26C) * 0x10);
+
+            k = TIME_SCALE;
+            v4_scale(t, src, k);
+            v4_add(step, step, t);
+        } else {
+            k = TIME_SCALE;
+            v4_scale(t, def + 0x110, k);
+            v4_add(step, step, def + 0x110);
+        }
+    }
+    if (flags & 0x200)
+        v4_add(step, step, t);
+    if (flags & 0xB00) {
+        k = TIME_SCALE;
+        v4_scale(t, step, k);
+        *(float *)(part + 0x2F0) = clamp01(*(float *)(part + 0x2F0) + t[0]);
+        *(float *)(part + 0x2F4) = clamp01(*(float *)(part + 0x2F4) + t[1]);
+        *(float *)(part + 0x2F8) = clamp01(*(float *)(part + 0x2F8) + t[2]);
+        *(float *)(part + 0x2FC) = clamp01(*(float *)(part + 0x2FC) + t[3]);
+    }
+    return 1;
+}
+
+/* 0x001C3250, 0x234 bytes, matching. func_001C28E0 with the forces times the scratchpad time scale. */
+static void func_001C3250(u8 *part, u8 *def, u32 flags)
+{
+    float d[4], push[4], v[4], t[4], k;
+
+    if (flags & 0x10) {
+        if (!PART_LOCAL(part)) {
+            k = TIME_SCALE;
+            v4_scale(t, def + 0x30, k);
+            v4_add(part + 0x2C0, part + 0x2C0, t);
+        } else {
+            m4_apply(v, part + 0x320, def + 0x30);
+            k = TIME_SCALE;
+            v4_scale(t, v, k);
+            v4_add(part + 0x2C0, part + 0x2C0, t);
+        }
+    }
+    if (flags & 0x40) {
+        float ts;
+
+        if (!PART_LOCAL(part)) {
+            v4_sub(d, def + 0x50, part + 0x2B0);
+        } else {
+            m4_apply(v, part + 0x320, def + 0x50);
+            v4_sub(d, v, part + 0x2B0);
+        }
+        k = SW2E_NZ(v_dist(d, ZERO4));
+        ts = TIME_SCALE;
+        k = *(float *)(def + 4) * ts / k;
+        v4_scale(push, d, k);
+        v4_add(part + 0x2C0, part + 0x2C0, push);
+    }
+    if (flags & 0x200)
+        func_001C2AF0(part, def, 0x200);
+    if (flags & 0x800)
+        func_001C2AF0(part, def, 0x800);
+}
+
+static void func_001C3800(u8 *p, u8 *d);
 
 /* 0x001C3490, 0x368 bytes, matching. Starts sprite part `k` of runner `r` from description `d` (values
  * from the shared effect's tables when it has them): a new part at the end of the sprite list,
@@ -319,22 +841,51 @@ void func_001C3490(u8 *r, u8 *d, u32 k, u8 *shared)
         b->sound = 0x30;
 }
 
-/* 0x001C3800, 0x84 bytes. Sets up sprite part `p` (description `d`, its block from +0x10): size
+/* 0x001C3800, 0x84 bytes, matching. Sets up sprite part `p` (description `d`, its block from +0x10): size
  * and first frame, colours and motion, start values; time 0, its step from the description
  * (+0x24; below 1 the part starts with +0x31C cleared), fade +0x2C0 full. */
-void func_001C3800(u8 *p, u8 *d)
+static void func_001C3800(u8 *p, u8 *d)
 {
     u8 *q = p + 0x20, *e = d + 0x10;
 
     func_001C15E0(q, e, W32(p, 0x290));
     func_001C1810(q, e);
     func_001C1900(q, e, 0, 0, W32(q, 0x278), 0);
-    W32(p, 0) = 0;
-    W32(p, 8) = 0;
+    F32(p, 0) = 0.0f;
+    F32(p, 8) = 0.0f;
     F32(p, 4) = F32(e, 0x14);
     if (F32(p, 4) < 1.0f)
         F32(q, 0x2FC) = 0.0f;
     F32(q, 0x2A0) = 1.0f;
+}
+
+/* 0x001C3890, 0x10C bytes, matching. Steps effect model `p`: its parts (+0x20) against the definition
+ * (+0xC, +0x10) by the step mode +0x298 (func_001C2270, or func_001C2D30 while the scratchpad time
+ * scale 0x70000D68 is on), the emission (func_001C2540) and the flags +0x290 (1: func_001C2740,
+ * 2: func_001C27C0); the time +0 advances by the definition's rate (scaled); a sound (+0x2C4,
+ * 0x30: none) follows the position `list`. */
+void func_001C3890(float *p, int *list)
+{
+    u8 *part = (u8 *)p + 0x20;
+    u8 *def = (u8 *)PS2_PTR(*(u32 *)((u8 *)p + 0xC)) + 0x10;
+    u32 snd;
+
+    if (g_70000D68 != 0)
+        func_001C2D30(part, def, *(u32 *)(part + 0x278), 0);
+    else
+        func_001C2270(part, def, *(u32 *)(part + 0x278), 0);
+    func_001C2540(p[0], part, def, p + 1, p + 2, *(u32 *)(part + 0x270));
+    if ((*(u32 *)(part + 0x270) & 1) != 0)
+        func_001C2740(part, def);
+    if ((*(u32 *)(part + 0x270) & 2) != 0)
+        func_001C27C0(part, def);
+    if (g_70000D68 != 0)
+        p[0] = p[0] + *(float *)(def + 0x10) * g_70000D6C;
+    else
+        p[0] = p[0] + *(float *)(def + 0x10);
+    snd = *(u32 *)(part + 0x2A4);
+    if (snd != 0x30)
+        func_002A8090(snd, (const float *)list);
 }
 
 /* 0x001C3AB0, 0x598 bytes. Starts model part `k` of runner `r` from description `d` (emission
@@ -610,11 +1161,180 @@ void func_001C46F0(u8 *r, float *part)
         p->time += p->step;
 }
 
+typedef struct {                         /* a part's body as a link of the runner's drawing list */
+    u8 pad0[0x260];
+    ps2ptr prev, next;                   /* 0x260 */
+    u8 pad268[8];
+    u32 look;                            /* 0x270 */
+    u8 pad274[8];
+    u32 texture;                         /* 0x27C */
+    u8 pad280[0x2C];
+    Bits8 bits;                          /* 0x2AC */
+} FxLink;
+
+typedef struct { u8 pad0[0x18]; ps2ptr first, last; u8 pad20[0x14]; u32 flags; } FxList;
+
+/* 0x001C5040, 0x158 bytes, matching. Puts body `b` into runner `r`'s drawing list (+0x18 / +0x1C): with
+ * runner flag 0x100 before the first body whose look bit 0x40000 is set; else beside the bodies
+ * of the same look bit 0x10, then of the same texture, then of the same look bits 0x3FF0000. */
+void func_001C5040(int runner, int body)
+{
+    FxList *r = (FxList *)PS2_PTR(runner);
+    FxLink *b = (FxLink *)PS2_PTR(body), *at, *first;
+
+    b->prev = 0;
+    b->next = 0;
+    if (r->last != 0) {
+        if (r->flags & 0x100) {
+            for (at = first = (FxLink *)PS2_PTR(r->first); at != 0; at = (FxLink *)PS2_PTR(at->next)) {
+                if (at->look & 0x40000)
+                    break;
+            }
+        } else {
+            for (at = first = (FxLink *)PS2_PTR(r->first); at != 0; at = (FxLink *)PS2_PTR(at->next)) {
+                if ((b->look & 0x10) == (at->look & 0x10))
+                    break;
+            }
+            for (; at != 0; at = (FxLink *)PS2_PTR(at->next)) {
+                if (b->texture == at->texture)
+                    break;
+            }
+            for (; at != 0; at = (FxLink *)PS2_PTR(at->next)) {
+                if ((b->look & 0x3FF0000) == (at->look & 0x3FF0000))
+                    break;
+            }
+        }
+        if (at == 0) {
+            ((FxLink *)PS2_PTR(r->last))->next = PS2_ADDR(b);
+            b->prev = r->last;
+            r->last = PS2_ADDR(b);
+        } else if (at == first) {
+            first->prev = PS2_ADDR(b);
+            b->next = r->first;
+            r->first = PS2_ADDR(b);
+        } else {
+            FxLink *before = (FxLink *)PS2_PTR(at->prev);
+
+            at->prev = PS2_ADDR(b);
+            b->next = PS2_ADDR(at);
+            b->prev = PS2_ADDR(before);
+            before->next = PS2_ADDR(b);
+        }
+    } else {
+        r->first = PS2_ADDR(b);
+        r->last = PS2_ADDR(b);
+        b->bits.b2 = 1;
+    }
+}
+
+typedef struct {                         /* a body's drawing block, one for each frame buffer */
+    u8 pad0[0x50];
+    u32 on[4];                           /* 0x50 look bits 4, 8, trail bit 0x400000, look bit 31 */
+    u8 pad60[0x10];
+    struct { float uv[4], pad[4], at[4]; } corner[4];   /* 0x70 (corner 0's pad: the colour) */
+} FxBlock;
+
+/* 0x001C5230, 0x1B8 bytes. Fills both drawing blocks (0x130 bytes each) of a new body `q`: the
+ * four flags, the corners' half sizes, texture corners, colours and scales; this frame's block
+ * is built, then its corners copied to the other. */
+void func_001C5230(u8 *q)
+{
+    FxBody *b = (FxBody *)q;
+    u32 look = b->look, trail = b->trail, how = b->how;
+    FxBlock *o = (FxBlock *)(q + g_70000150 * 0x130);
+    FxBlock *o2 = (FxBlock *)(q + (g_70000150 ^ 1) * 0x130);
+    u8 *v = (u8 *)o + 0x60, *v2 = (u8 *)o2 + 0x60;
+    u32 *colour, *colour2;
+    u8 *at2, *uv, *uv2, *at, *from, *to;
+    float half_w, half_h;
+    u32 k;
+
+    o->on[0] = o2->on[0] = (look & 4) != 0;
+    o->on[1] = o2->on[1] = (look & 8) != 0;
+    o->on[2] = o2->on[2] = (trail & 0x400000) != 0;
+    o->on[3] = o2->on[3] = (look & 0x80000000) != 0;
+    half_w = b->w / 2.0f;
+    half_h = b->h / 2.0f;
+    o->corner[0].at[0] = half_w;
+    o->corner[0].at[1] = half_h;
+    o->corner[0].at[2] = 0.0f;
+    from = v + 0x30;
+    to = v + 0x60;
+    for (k = 1; k < 4; k++) {
+        v4_copy(to, from);
+        to += 0x30;
+    }
+    func_001C53F0(q, v, look);
+    func_001C5C70(b->fade, v, q, how | 0x10A);
+    func_001C5D40(v, look | 2, half_h);
+    colour = (u32 *)(v + 0x20);
+    colour2 = (u32 *)(v2 + 0x20);
+    at = v + 0x30;
+    uv = v + 0x10;
+    at2 = v2 + 0x30;
+    uv2 = v2 + 0x10;
+    for (k = 0; k < 4; k++) {
+        v4_copy(at2, at);
+        v4_copy(uv2, uv);
+        *colour2 = *colour;
+        at += 0x30;
+        at2 += 0x30;
+        uv += 0x30;
+        uv2 += 0x30;
+        colour++;
+        colour2++;
+    }
+}
+
+extern const u8 g_00425E90[16], g_00425EA0[16];   /* the corners' u and v picks, per turn */
+extern const u8 g_004260E0[], g_00426150[];      /* the sheets' rows and columns */
+#define UV_CORNER(out, k, u, v) \
+    *(float *)((out) + 0x10 + (k) * 0x30) = (u); \
+    *(float *)((out) + 0x14 + (k) * 0x30) = (v)
+/* 0x001C53F0, 0x250 bytes, matching. The texture corners of sprite `q` for its picture (+0x298) of sheet
+ * +0x27C: flag 0x4000000 mirrors it, 0x10000000-0x40000000 turn it. */
+static void func_001C53F0(u8 *q, u8 *out, int flags)
+{
+    float uv[4];
+    int cols = g_00426150[*(int *)(q + 0x27C)];
+    int rows = g_004260E0[*(int *)(q + 0x27C)];
+    int x = (int)*(float *)(q + 0x298) % cols;
+    int y = (int)*(float *)(q + 0x298) / cols;
+    int turn;
+    const u8 *u, *v;
+
+    if ((flags & 0x4000000) == 0) {
+        uv[0] = (float)x / (float)cols;
+        uv[1] = (float)y / (float)rows;
+        uv[2] = (float)(x + 1) / (float)cols;
+        uv[3] = (float)(y + 1) / (float)rows;
+    } else {
+        uv[0] = (float)(x + 1) / (float)cols;
+        uv[1] = (float)y / (float)rows;
+        uv[2] = (float)x / (float)cols;
+        uv[3] = (float)(y + 1) / (float)rows;
+    }
+    if ((flags & 0x70000000) == 0)
+        turn = 0;
+    else if (flags & 0x10000000)
+        turn = 4;
+    else if (flags & 0x20000000)
+        turn = 8;
+    else if (flags & 0x40000000)
+        turn = 12;
+    u = &g_00425E90[turn];
+    v = &g_00425EA0[turn];
+    UV_CORNER(out, 0, uv[u[0]], uv[v[0]]);
+    UV_CORNER(out, 1, uv[u[1]], uv[v[1]]);
+    UV_CORNER(out, 2, uv[u[2]], uv[v[2]]);
+    UV_CORNER(out, 3, uv[u[3]], uv[v[3]]);
+}
+
 /* 0x001C5640, 0x3BC bytes, matching. The facing matrix m of part `q` (+0x2B0 its position, +0x310 the
  * point it moves from): flag 0x40000 (along the motion, turned about the fixed axis at
  * 0x00424D00), 0x80000 (the same, other order) or 0x200000 (along the motion, turned about z);
  * unit rows, translation row of the unit matrix. Other flags leave m as it is. */
-void func_001C5640(u8 *q, u32 flags, float *m)
+static void func_001C5640(u8 *q, u32 flags, float *m)
 {
     if (flags & 0x40000) {
         v4_copy(m + 4, UP4);
@@ -652,7 +1372,7 @@ void func_001C5640(u8 *q, u32 flags, float *m)
  * +0x2D8 (flags f1 0xC, or layers 6 / 14), the rotation +0x2D0 (then through the facing matrix m
  * with f2 0x2C0000), or with f2 0x400000 only its second row, from the turns about y (+0x29C)
  * and x (+0x2D0). */
-void func_001C5A00(u8 *o, u8 *q, u32 f1, u32 f2, float *m)
+static void func_001C5A00(u8 *o, u8 *q, u32 f1, u32 f2, float *m)
 {
     if (f1 & 0xC) {
         m4_turn_z(o + 0x10, UNIT, F32(q, 0x2D8));
@@ -673,33 +1393,89 @@ void func_001C5A00(u8 *o, u8 *q, u32 f1, u32 f2, float *m)
     }
 }
 
-/* 0x001C5E20, 0x124 bytes. Builds drawing block `o` of part `q`: with flag 2 the four corners'
+/* 0x001C5C70, 0xCC bytes, matching. */
+static void func_001C5C70(float param_1, u8 *param_2, u8 *param_3, int param_4)
+{
+  param_1 = param_1 * *(float *)(param_3 + 0x2fc);
+  if (g_70000D60 == 3) {
+    *(u32 *)(param_2 + 0x20) = 0;
+    *(u32 *)(param_2 + 0x24) = 0;
+    *(u32 *)(param_2 + 0x28) = 0;
+    *(u32 *)(param_2 + 0x2c) = 0xff;
+  }
+  else if ((param_4 & 0x10a) != 0) {
+    *(int *)(param_2 + 0x20) = (int)(*(float *)(param_3 + 0x2f0) * 128.0f);
+    *(int *)(param_2 + 0x24) = (int)(*(float *)(param_3 + 0x2f4) * 128.0f);
+    *(int *)(param_2 + 0x28) = (int)(*(float *)(param_3 + 0x2f8) * 128.0f);
+    *(int *)(param_2 + 0x2c) = (int)(param_1 * 128.0f);
+  } else {
+    *(int *)(param_2 + 0x2c) = (int)(param_1 * 128.0f);
+  }
+  return;
+}
+
+#define T(k) ((float (*)[4])g_00425EB0)[k]
+/* 0x001C5D40, 0xD4 bytes, matching. */
+static void func_001C5D40(u8 *param_2, int param_3, float param_1)
+{
+    u32 k;
+
+    for (k = 0; k < 4; k++) {
+        if ((param_3 & 2) != 0) {
+            float *v = (float *)(param_2 + 0x30), t;
+
+            t = T(k)[0];
+            v[0] = v[0] * t;
+            if (g_70000D60 == 6 || g_70000D60 == 0xE) {
+                union { u32 i; float f; } u;
+
+                u.i = 0xFFFE0;
+                v[1] = v[1] * (T(k)[1] * 0.54f);
+                v[2] = u.f;
+            } else {
+                t = T(k)[1];
+                v[1] = v[1] * t;
+            }
+            if ((param_3 & 0x100) != 0)
+                v[1] = v[1] - param_1;
+        }
+        param_2 += 0x30;
+    }
+}
+#undef T
+
+/* 0x001C5E20, 0x124 bytes, matching. Builds drawing block `o` of part `q`: with flag 2 the four corners'
  * half sizes (+0x90.. every 0x30), the corners (flag 1), the facing and turn, its position
  * (+0x40; on the ground for layers 6 / 14), colour and corner scales. */
 void func_001C5E20(u8 *o, u8 *q)
 {
-    u32 f1 = W32(q, 0x270), f2 = W32(q, 0x274), f3 = W32(q, 0x278);
+    FxBody *b = (FxBody *)q;
     u8 *v = o + 0x60;
-    float m[16], half_h = 0.0f;     /* (unset in the original without flag 2; unused then) */
+    u32 look = b->look, trail = b->trail, how = b->how;
+    float m[16], half_w, half_h;
     u32 k;
 
-    if (f1 & 2) {
-        F32(v, 0x30) = F32(q, 0x290) / 2.0f;
-        half_h = F32(q, 0x294) / 2.0f;
+#ifdef SW2E_PC
+    half_h = 0.0f;                       /* (unset in the original without flag 2; unused then) */
+#endif
+    if (look & 2) {
+        half_w = b->w / 2.0f;
+        half_h = b->h / 2.0f;
+        F32(v, 0x30) = half_w;
         F32(v, 0x34) = half_h;
-        W32(v, 0x38) = 0;
+        F32(v, 0x38) = 0.0f;
         for (k = 1; k < 4; k++)
-            copy4(v + 0x30 + k * 0x30, v + 0x30);
+            v4_copy(v + 0x30 + k * 0x30, v + 0x30);
     }
-    if (f1 & 1)
-        func_001C53F0(q, v, (int)f1);
-    func_001C5640(q, f2, m);
-    func_001C5A00(o, q, f1, f2, m);
-    copy4(o + 0x40, q + 0x2B0);
+    if (look & 1)
+        func_001C53F0(q, v, look);
+    func_001C5640(q, trail, m);
+    func_001C5A00(o, q, look, trail, m);
+    v4_copy(o + 0x40, b->pos);
     if (g_70000D60 == 6 || g_70000D60 == 0xE)
-        W32(o, 0x48) = 0;
-    func_001C5C70(F32(q, 0x2A0), v, q, (int)f3);
-    func_001C5D40(half_h, v, (int)f1);
+        F32(o, 0x48) = 0.0f;
+    func_001C5C70(b->fade, v, q, how);
+    func_001C5D40(v, look, half_h);
 }
 
 /* 0x001C6010, 0x218 bytes, matching. The matrix of model object `o` for this frame's buffer (+0x60 +

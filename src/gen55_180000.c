@@ -1459,53 +1459,6 @@ void func_0022ECD0(int param_1)
 
 
 
-/* 0x002554B0, 0x11C bytes. */
-
-void func_002554B0(u8 *param_1)
-
-{
-
-    int iVar1;
-
-
-
-
-  
-
-  iVar1 = *(int *)(param_1 + 0x38);
-
-  func_00255430(PS2_ADDR(param_1));
-
-  *(u32 *)(param_1 + 0x20) = 0x42be0000;
-
-  func_0017A920((unsigned char *)PS2_PTR(func_00254080(0)));
-
-  (*(float *)(g_0076EC60 + 0x0)) = (*(float *)(g_005B4D80 + 0x0));
-
-  (*(float *)(g_0076EC60 + 0x4)) = (*(float *)(g_005B4D80 + 0x4));
-
-  (*(float *)(g_0076EC60 + 0x8)) = (*(float *)(g_005B4D80 + 0x8));
-
-  (*(float *)(g_0076EC60 + 0xC)) = (*(float *)(g_005B4D80 + 0x10));
-
-  (*(float *)(g_0076EC60 + 0x10)) = (*(float *)(g_005B4D80 + 0x14));
-
-  (*(float *)(g_0076EC60 + 0x14)) = (*(float *)(g_005B4D80 + 0x18));
-
-  (*(float *)(g_0076EC60 + 0x18)) = (*(float *)(g_005B4D80 + 0x64));
-
-  (*(float *)(g_0076EC60 + 0x1C)) = (*(float *)(g_005B4D80 + 0x60));
-
-  func_00254330(g_0076EC40, PS2_ADDR(g_005B4BC0), iVar1, iVar1 + 0x40);
-
-  func_0020EFB0(((float *)g_00410AC0)[*(int *)(param_1 + 4)], (float *)(param_1 + 0x90),
-               (float *)(g_00410A80 + *(int *)(param_1 + 4) * 0x10));
-
-  g_0045D374 = 1;
-
-  return;
-
-}
 
 /* MISSING ['0x5b4d80', '0x5b4d84', '0x5b4d88', '0x5b4d90', '0x5b4d94', '0x5b4d98', '0x5b4de0', '0x5b4de4', '0x76ec60', '0x76ec64', '0x76ec68', '0x76ec6c', '0x76ec70', '0x76ec74', '0x76ec78', '0x76ec7c'] */
 
@@ -1515,117 +1468,11 @@ void func_002554B0(u8 *param_1)
 
 
 
-/* 0x00256310, 0x26C bytes, matching. Starts a duel frame: the two screen corners are copied to the duel's
- * record (0x0076EC60), the four gauges read their officers' life, the two bars are set. */
-/* Copies a screen corner (position, target, two angles) to the duel's own record. */
-#define CORNER_COPY(d, s) \
-    do { \
-        *(float *)((d) + 0x00) = *(float *)((s) + 0x00); \
-        *(float *)((d) + 0x04) = *(float *)((s) + 0x04); \
-        *(float *)((d) + 0x08) = *(float *)((s) + 0x08); \
-        *(float *)((d) + 0x0C) = *(float *)((s) + 0x10); \
-        *(float *)((d) + 0x10) = *(float *)((s) + 0x14); \
-        *(float *)((d) + 0x14) = *(float *)((s) + 0x18); \
-        *(float *)((d) + 0x18) = *(float *)((s) + 0x64); \
-        *(float *)((d) + 0x1C) = *(float *)((s) + 0x60); \
-    } while (0)
-#ifdef SW2E_PC
-#define GAUGE_SET(d, i) \
-    func_0020EFB0(((float *)g_00410AC0)[i], (float *)(d), (float *)PS2_PTR(0x410A80 + (i) * 0x10))
-#else
-#define GAUGE_SET(d, i) \
-    func_0020EFB0((float *)(d), ((float (*)[4])g_00410A80)[i], ((float *)g_00410AC0)[i])
-#endif
-typedef struct { u8 b[0x400]; } Corners;
-extern Corners g_005B4E00;
-void func_00256310(u8 *param_1)
-{
-    int i;
-    u8 *d;
-    u8 *s;
-#ifndef SW2E_PC
-    void func_0020EFB0(float *, float *, float);
-#endif
-
-    func_00255430(PS2_ADDR(param_1));
-    func_002EB210();
-    CORNER_COPY(g_0076EC60, g_005B4D80);
-    *(float *)(param_1 + 0x20) = 500.0f;
-    *(int *)(param_1 + 0x28) = 8;
-    *(int *)(param_1 + 0x2C) = 8;
-    *(int *)(param_1 + 0x30) = 8;
-    for (i = 0; i < 2; i++)
-        func_0017A920((unsigned char *)PS2_PTR(func_00254080(i)));
-    CORNER_COPY(g_0076EC60, g_005B4D80);
-    s = (u8 *)&g_005B4E00;
-    d = g_0076EC60 + 0x20;
-    CORNER_COPY(d, s + 0x1C0);
-    for (i = 0; i < 4; i++) {
-        int o = ((int *)param_1)[i + 14];
-        if (o != 0)
-            *(float *)(param_1 + i * 4 + 0x4C) = *(float *)((u8 *)PS2_PTR(o) + 0x54);
-        *(int *)(param_1 + i * 4 + 0x5C) = 0;
-    }
-    *(u32 *)(param_1 + 4) = 0;
-    GAUGE_SET(param_1 + 0x90, *(u32 *)(param_1 + 4));
-    *(u32 *)(param_1 + 4) = 1;
-    GAUGE_SET(param_1 + 0xC0, *(u32 *)(param_1 + 4));
-    g_0045D374 = 1;
-}
 
 /* MISSING ['0x410ac0', '0x410ac4', '0x5b4d80', '0x5b4d84', '0x5b4d88', '0x5b4d90', '0x5b4d94', '0x5b4d98', '0x5b4de0', '0x5b4de4', '0x5b4fc0', '0x5b4fc4', '0x5b4fc8', '0x5b4fd0', '0x5b4fd4', '0x5b4fd8', '0x5b5020', '0x5b5024', '0x76ec60', '0x76ec64', '0x76ec68', '0x76ec6c', '0x76ec70', '0x76ec74', '0x76ec78', '0x76ec7c', '0x76ec80', '0x76ec84', '0x76ec88', '0x76ec8c', '0x76ec90', '0x76ec94', '0x76ec98', '0x76ec9c'] */
 
 
 
-/* 0x00258920, 0x120 bytes. */
-
-void func_00258920(u8 *param_1)
-
-{
-
-    int iVar1;
-
-
-
-
-  
-
-  iVar1 = *(int *)(param_1 + 0x38);
-
-  func_00255430(PS2_ADDR(param_1));
-
-  *(u32 *)(param_1 + 0x20) = 0x43fa0000;
-
-  func_002EB210();
-
-  func_0017A920((unsigned char *)PS2_PTR(func_00254080(0)));
-
-  (*(float *)(g_0076EC60 + 0x0)) = (*(float *)(g_005B4D80 + 0x0));
-
-  (*(float *)(g_0076EC60 + 0x4)) = (*(float *)(g_005B4D80 + 0x4));
-
-  (*(float *)(g_0076EC60 + 0x8)) = (*(float *)(g_005B4D80 + 0x8));
-
-  (*(float *)(g_0076EC60 + 0xC)) = (*(float *)(g_005B4D80 + 0x10));
-
-  (*(float *)(g_0076EC60 + 0x10)) = (*(float *)(g_005B4D80 + 0x14));
-
-  (*(float *)(g_0076EC60 + 0x14)) = (*(float *)(g_005B4D80 + 0x18));
-
-  (*(float *)(g_0076EC60 + 0x18)) = (*(float *)(g_005B4D80 + 0x64));
-
-  (*(float *)(g_0076EC60 + 0x1C)) = (*(float *)(g_005B4D80 + 0x60));
-
-  func_00254330(g_0076EC40, PS2_ADDR(g_005B4BC0), iVar1, iVar1 + 0x40);
-
-  func_0020EFB0(((float *)g_00410AC0)[*(int *)(param_1 + 4)], (float *)(param_1 + 0x90),
-               (float *)(g_00410A80 + *(int *)(param_1 + 4) * 0x10));
-
-  g_0045D374 = 1;
-
-  return;
-
-}
 
 /* MISSING ['0x5b4d80', '0x5b4d84', '0x5b4d88', '0x5b4d90', '0x5b4d94', '0x5b4d98', '0x5b4de0', '0x5b4de4', '0x76ec60', '0x76ec64', '0x76ec68', '0x76ec6c', '0x76ec70', '0x76ec74', '0x76ec78', '0x76ec7c'] */
 
@@ -1635,41 +1482,6 @@ void func_00258920(u8 *param_1)
 
 
 
-/* 0x00259400, 0x26C bytes, matching. The same for the other duel mode. */
-void func_00259400(u8 *param_1)
-{
-    int i;
-    u8 *d;
-    u8 *s;
-#ifndef SW2E_PC
-    void func_0020EFB0(float *, float *, float);
-#endif
-
-    func_00255430(PS2_ADDR(param_1));
-    func_002EB210();
-    CORNER_COPY(g_0076EC60, g_005B4D80);
-    *(float *)(param_1 + 0x20) = 500.0f;
-    *(int *)(param_1 + 0x28) = 8;
-    *(int *)(param_1 + 0x2C) = 8;
-    *(int *)(param_1 + 0x30) = 8;
-    for (i = 0; i < 2; i++)
-        func_0017A920((unsigned char *)PS2_PTR(func_00254080(i)));
-    CORNER_COPY(g_0076EC60, g_005B4D80);
-    s = (u8 *)&g_005B4E00;
-    d = g_0076EC60 + 0x20;
-    CORNER_COPY(d, s + 0x1C0);
-    for (i = 0; i < 4; i++) {
-        int o = ((int *)param_1)[i + 14];
-        if (o != 0)
-            *(float *)(param_1 + i * 4 + 0x4C) = *(float *)((u8 *)PS2_PTR(o) + 0x54);
-        *(int *)(param_1 + i * 4 + 0x5C) = 0;
-    }
-    *(u32 *)(param_1 + 4) = 0;
-    GAUGE_SET(param_1 + 0x90, *(u32 *)(param_1 + 4));
-    *(u32 *)(param_1 + 4) = 1;
-    GAUGE_SET(param_1 + 0xC0, *(u32 *)(param_1 + 4));
-    g_0045D374 = 1;
-}
 
 /* MISSING ['0x410ac0', '0x410ac4', '0x5b4d80', '0x5b4d84', '0x5b4d88', '0x5b4d90', '0x5b4d94', '0x5b4d98', '0x5b4de0', '0x5b4de4', '0x5b4fc0', '0x5b4fc4', '0x5b4fc8', '0x5b4fd0', '0x5b4fd4', '0x5b4fd8', '0x5b5020', '0x5b5024', '0x76ec60', '0x76ec64', '0x76ec68', '0x76ec6c', '0x76ec70', '0x76ec74', '0x76ec78', '0x76ec7c', '0x76ec80', '0x76ec84', '0x76ec88', '0x76ec8c', '0x76ec90', '0x76ec94', '0x76ec98', '0x76ec9c'] */
 

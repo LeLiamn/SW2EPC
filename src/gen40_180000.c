@@ -428,43 +428,6 @@ int func_00412490();
 
 extern u8 g_0076E9C0[];                  /* per-side records, 0x140 bytes each */
 
-/* 0x00255310, 0x120 bytes, matching. For object a (+0 kind, +0x38 its unit): of the three
- * vectors (0x20 bytes apart, from +0xE0 for kind 1 else +0x80 of the unit's side record), the
- * one func_00254880 scores highest after func_00254470; 2 when no score reaches 0xFFFE795F. */
-int func_00255310(int *a)
-{
-    u8 work[0x240];
-    u32 best = 0;
-    u32 pick = 0;
-    u32 k;
-    u8 *o;
-    int off;
-    u8 *m;
-
-    o = (u8 *)PS2_PTR(a[0xE]);
-    func_0017A920(work);
-    k = 0;
-    off = 0;
-    do {
-        u32 v;
-
-        if (*a == 1)
-            m = off + (g_0076E9C0 + o[0x14E] * 0x140) + 0xE0;
-        else
-            m = off + (g_0076E9C0 + o[0x14E] * 0x140) + 0x80;
-        func_00254470(work, (float *)m, o, o + 0x40);
-        v = func_00254880(o + 0xB0, work + 0x1C0);
-        if (best < v) {
-            best = v;
-            pick = k;
-        }
-        k++;
-        off += 0x20;
-    } while (k < 3);
-    if (best < 0xFFFE795F)
-        pick = 2;
-    return pick;
-}
 
 /* MISSING ['0x5b4d80', '0x5b4d84', '0x5b4d88', '0x5b4d90', '0x5b4d94', '0x5b4d98', '0x5b4de0', '0x5b4de4', '0x76ec60', '0x76ec64', '0x76ec68', '0x76ec6c', '0x76ec70', '0x76ec74', '0x76ec78', '0x76ec7c'] */
 

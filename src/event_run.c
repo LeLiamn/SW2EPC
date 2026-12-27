@@ -24,7 +24,22 @@ void func_001D75D0(unsigned char *);
 #else
 #define SET_EVENT_VIEW(p) func_001D75D0()
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001E1380            /* its argument is not masked here */
+#define func_001E1380 old_001E1380
+#define SW2E_OWN_PROTO_func_0014DFC0            /* its float comes last */
+#define func_0014DFC0 old_0014DFC0
+#endif
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+#undef func_001E1380
+void func_001E1380(int);
+#undef func_0014DFC0
+void func_0014DFC0(void *, void *, unsigned char **, int, float);
+#define EXPR_PLAY(t, a, s, expr, part) func_0014DFC0(a, s, expr, part, t)
+#else
+#define EXPR_PLAY(t, a, s, expr, part) func_0014DFC0(t, a, s, expr, part)
+#endif
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -383,7 +398,18 @@ static char func_001DBA20(int v)
  * motion / expression times, +0x18 kinds (u16), +0x1C sub-actor set, +0x24 flags, +0x28 sub-actor
  * tables, +0x34 count; addresses all) ---- */
 
-extern u8 g_00730DE0[2][0x38];
+/* The event scene's actor lists as a record (all addresses). */
+typedef struct {
+    ps2ptr actors, motions, exprs, expr_states, times, expr_times;
+    ps2ptr kinds;                               /* (+0x18) */
+    ps2ptr set;                                 /* (+0x1C) */
+    ps2ptr unknown_20;
+    ps2ptr flags;                               /* (+0x24) */
+    ps2ptr parts[2];                            /* (+0x28) */
+    ps2ptr unknown_30;
+    int count;                                  /* (+0x34) */
+} EvActors;
+extern EvActors g_00730DE0[2];
 
 /* The matrix of rotation `rot` and position `pos` (VU0 micro subroutine 0x50) into m. */
 #ifdef SW2E_PC
@@ -402,7 +428,7 @@ extern u8 g_00730DE0[2][0x38];
                      : : "r"(m), "r"(rot), "r"(pos) : "$9", "memory")
 #endif
 
-#define EVL() (g_00730DE0[g_0045D3E0])
+#define EVL() (((u8 (*)[0x38])g_00730DE0)[g_0045D3E0])
 #define EVW(o) (*(u32 *)(EVL() + (o)))
 #define EVA(o, i, sz) ((u8 *)PS2_PTR(EVW(o)) + (i) * (sz))
 
@@ -410,15 +436,6 @@ extern u8 g_00730DE0[2][0x38];
 static int ev_has_actor(u32 i)
 {
     return (int)i < (int)EVW(0x34) && *(u32 *)EVA(0, i, 4) != 0;
-}
-
-/* `t` kept within the motion's frames (0 .. count - 1). */
-static float ev_clamp(float t, u32 frames)
-{
-    float n = (float)(frames - 1);
-
-    t = t > 0.0f ? t : 0.0f;
-    return t < n ? t : n;
 }
 
 /* 0x001DFE70, 0x35C bytes. Event horse `i` (kinds 0x3D-0x3F): its motion's tracks evaluated by
@@ -506,62 +523,7 @@ void func_001DFE70(u16 i)
     }
 }
 
-/* 0x001E01D0, 0x6F0 bytes. Event actor `i` at time `t` past its times: its motion (0x0014D9A0)
- * and, but for kind 0x30, its expression's three parts (0x0014DFC0); posed (0x0014D6C0), its
- * root reset when flagged (0x40), shown (+0x20C bit 4) with its kind's lighting (0x0014D390); then
- * its sub-actors (weapons, flags...: on, flag 2) the same, lit as 3. */
-void func_001E01D0(float t, u16 i)
-{
-    u8 *a, *tab;
-    u32 k;
-
-    i &= 0xFFFF;
-    a = (u8 *)PS2_PTR(*(u32 *)EVA(0, i, 4));
-    if (ev_has_actor(i) && *(u32 *)EVA(4, i, 0x20) != 0) {
-        u8 *ms = EVA(4, i, 0x20);
-
-        func_0014D9A0(ev_clamp(t + *(float *)EVA(0x10, i, 4),
-                               *(u32 *)((u8 *)PS2_PTR(*(u32 *)ms) + 8)), a, ms);
-    }
-    if (ev_has_actor(i) && *(u32 *)EVA(8, i, 0x10) != 0 && *(u16 *)EVA(0x18, i, 2) != 0x30) {
-        u8 **rec = (u8 **)EVA(8, i, 0x10);
-        float f = ev_clamp(t + *(float *)EVA(0x14, i, 4), func_00147BF0(rec));
-        u8 *ms = (u8 *)PS2_PTR(*(u32 *)EVA(0xC, i, 4));
-
-        func_0014DFC0(f, a, ms, rec, 0);
-        func_0014DFC0(f, a, ms, rec, 1);
-        func_0014DFC0(f, a, ms, rec, 2);
-    }
-    func_0014D6C0(a);
-    if ((*(u32 *)EVA(0x24, i, 4) & 0x40) != 0) {
-        u8 *nodes = (u8 *)PS2_PTR(*(u32 *)(a + 0x208));
-
-        func_00118850(nodes + 0x480, 0x40);
-        *(float *)(nodes + 0x4BC) = 1.0f;
-    }
-    a[0x20C] = (a[0x20C] & 0xEF) | 0x10;
-    func_0014D390(a, (char)func_001DBA20(*(u16 *)EVA(0x18, i, 2)));
-    tab = (u8 *)PS2_PTR(EVW(0x28 + *(u8 *)EVA(0x1C, i, 1) * 4)) + i * 8;
-    for (k = 0; k < *(u32 *)tab; k = (k + 1) & 0xFFFF) {
-        u8 *e;
-
-        if (!ev_has_actor(i))
-            continue;
-        e = (u8 *)PS2_PTR(*(u32 *)(tab + 4)) + k * 0x10;
-        if (*(u32 *)e == 0 || (e[0xF] & 2) == 0 || e[0xC] == 0)
-            continue;
-        if (*(u32 *)(e + 4) != 0) {
-            u8 *ms = (u8 *)PS2_PTR(*(u32 *)(e + 4));
-
-            func_0014D9A0(ev_clamp(*(float *)(e + 8) + t, *(u32 *)((u8 *)PS2_PTR(*(u32 *)ms) + 8)),
-                          (u8 *)PS2_PTR(*(u32 *)e), ms);
-        }
-        func_0014D6C0((u8 *)PS2_PTR(*(u32 *)e));
-        func_0014D390((u8 *)PS2_PTR(*(u32 *)e), 3);
-    }
-}
-
-/* The event scene's actor lists as a record (all addresses). */
+/* A sub-actor's record. */
 typedef struct {
     u32 obj;                                    /* the sub-actor's object */
     ps2ptr motion;                              /* its motion state */
@@ -571,17 +533,7 @@ typedef struct {
     u8 flags;                                   /* (+0xF) 2: drawn */
 } EvPart;
 typedef struct { u32 n; ps2ptr parts; } EvParts;       /* parts: EvPart records */
-typedef struct {
-    ps2ptr actors, motions, exprs, expr_states, times, expr_times;
-    ps2ptr kinds;                               /* (+0x18) */
-    ps2ptr set;                                 /* (+0x1C) */
-    ps2ptr unknown_20;
-    ps2ptr flags;                               /* (+0x24) */
-    ps2ptr parts[2];                            /* (+0x28) */
-    ps2ptr unknown_30;
-    int count;                                  /* (+0x34) */
-} EvActors;
-#define EV_ACTORS ((EvActors *)g_00730DE0)
+#define EV_ACTORS ((EvActors *)(void *)g_00730DE0)
 
 /* Whether entry `i` has an actor. */
 static inline int ev_actor_on(u16 i)
@@ -644,6 +596,82 @@ static inline int ev_motion_on(u16 i)
 static inline int ev_expr_on(u16 i)
 {
     return ev_actor_on(i) ? ((EvExpr *)PS2_PTR(EV_ACTORS[g_0045D3E0].exprs))[i].file != 0 : 0;
+}
+
+/* `t` kept within lo .. hi. The original has two versions, whose arguments are worked out (last to
+ * first) in different orders: EV_WITHIN_BODY is their common body. */
+#ifndef SW2E_PC
+#define EV_WITHIN_BODY                                  \
+    float r;                                            \
+                                                        \
+    asm {                                               \
+        .set noreorder;                                 \
+        max.s r, t, lo;                                 \
+        min.s r, r, hi;                                 \
+        .set reorder;                                   \
+    }                                                   \
+    return r;
+#else
+#define EV_WITHIN_BODY return f_min(f_max(t, lo), hi);
+#endif
+static inline float ev_within(float hi, float t, float lo)
+{
+    EV_WITHIN_BODY
+}
+static inline float ev_within2(float lo, float hi, float t)
+{
+    EV_WITHIN_BODY
+}
+
+/* Time `t` kept within `n` frames (0 .. n - 1). */
+#define EV_IN_FRAMES(t, n) ev_within((float)((u32)(n) - 1), t, 0.0f)
+#define EV_FRAMES(m) (*(u32 *)((u8 *)PS2_PTR((m)->motion) + 8))
+
+/* 0x001E01D0, 0x6F0 bytes, matching. Event actor `i` at time `t` past its times: its motion (0x0014D9A0)
+ * and, but for kind 0x30, its expression's three parts (0x0014DFC0); posed (0x0014D6C0), its
+ * root reset when flagged (0x40), shown (+0x20C bit 4) with its kind's lighting (0x0014D390); then
+ * its sub-actors (weapons, flags...: on, flag 2) the same, lit as 3. */
+void func_001E01D0(float t, u16 i)
+{
+    u8 *a = (u8 *)PS2_PTR(((u32 *)PS2_PTR(EV_ACTORS[g_0045D3E0].actors))[i]);
+    u16 k;
+
+    if (ev_motion_on(i)) {
+        func_0014D9A0(EV_IN_FRAMES(t + ((float *)PS2_PTR(EV_ACTORS[g_0045D3E0].times))[i], EV_FRAMES(&((EvMotion *)PS2_PTR(EV_ACTORS[g_0045D3E0].motions))[i])), a, &((EvMotion *)PS2_PTR(EV_ACTORS[g_0045D3E0].motions))[i]);
+    }
+    if (ev_expr_on(i) && ((u16 *)PS2_PTR(EV_ACTORS[g_0045D3E0].kinds))[i] != 0x30) {
+        float f = t + ((float *)PS2_PTR(EV_ACTORS[g_0045D3E0].expr_times))[i];
+        u8 **r = (u8 **)&((EvExpr *)PS2_PTR(EV_ACTORS[g_0045D3E0].exprs))[i];
+        u32 n;
+
+        n = func_00147BF0(r);
+        f = ev_within2(0.0f, (float)(n - 1), f);
+        EXPR_PLAY(f, a, (u8 *)PS2_PTR(((u32 *)PS2_PTR(EV_ACTORS[g_0045D3E0].expr_states))[i]), r, 0);
+        EXPR_PLAY(f, a, (u8 *)PS2_PTR(((u32 *)PS2_PTR(EV_ACTORS[g_0045D3E0].expr_states))[i]), r, 1);
+        EXPR_PLAY(f, a, (u8 *)PS2_PTR(((u32 *)PS2_PTR(EV_ACTORS[g_0045D3E0].expr_states))[i]), r, 2);
+    }
+    func_0014D6C0(a);
+    if (((u32 *)PS2_PTR(EV_ACTORS[g_0045D3E0].flags))[i] & 0x40) {
+        u8 *n = (u8 *)PS2_PTR(*(u32 *)(a + 0x208)) + 10 * 0x70;
+
+        func_00118850(n + 0x20, 0x40);
+        *(float *)(n + 0x5C) = 1.0f;
+    }
+    ((EvBits *)(a + 0x20C))->b4 = 1;
+    func_0014D390(a, func_001DBA20(((u16 *)PS2_PTR(EV_ACTORS[g_0045D3E0].kinds))[i]));
+    for (k = 0; k < ev_part_count(i); k++) {
+        if (ev_part_shown(i, k) && ev_part_model(i, k)) {
+            EvPart *q = ev_part_at(i, k);
+
+            if (ev_part_motion(i, k)) {
+                EvMotion *m = (EvMotion *)PS2_PTR(q->motion);
+
+                func_0014D9A0(EV_IN_FRAMES(q->time + t, EV_FRAMES(m)), PS2_PTR(q->obj), m);
+            }
+            func_0014D6C0(PS2_PTR(q->obj));
+            func_0014D390(PS2_PTR(q->obj), 3);
+        }
+    }
 }
 
 /* Time `t` one step on, kept where it is at the last of `frames` frames. */
@@ -986,7 +1014,7 @@ extern u32 g_0045D3D8[2];                /* (small data) per player: the spark s
 /* 0x001E1900, 0x24 bytes, matching. The number of event actors. */
 int func_001E1900(void)
 {
-    return *(int *)(g_00730DE0[g_0045D3E0] + 0x34);
+    return *(int *)((u8 *)&g_00730DE0[g_0045D3E0] + 0x34);
 }
 
 /* 0x001D77B0, 0x40 bytes, matching. A free spark slot; 0 for none. */
@@ -1432,9 +1460,7 @@ extern ps2ptr g_0045D300_a;                   /* the model slots' records (0xA0 
 extern u8 *g_0045D300;
 #endif
 
-#define EV_PACKET (*(u32 *)PS2_PTR(0x70000158))
-#define EV_LIGHT_DIR ((float *)PS2_PTR(0x00730DD0))   /* the event scene's light direction */
-#define EV_SHADOW ((u8 *)PS2_PTR(0x0045D3EC))         /* (small data) the shadow colour */
+
 
 /* A ground probe (0x001F2BF0): the ground under `pos`. */
 typedef struct {
@@ -1448,29 +1474,7 @@ typedef struct {
     float normal[4];         /* +0x30 the ground's normal */
 } EvProbe;
 
-/* Puts the quadword (a, b, c, d) into the frame's packet. */
-static void ev_pk(u32 a, u32 b, u32 c, u32 d)
-{
-    u32 *w = (u32 *)PS2_PTR(EV_PACKET);
-
-    w[0] = a;
-    w[1] = b;
-    w[2] = c;
-    w[3] = d;
-    EV_PACKET = PS2_ADDR(w + 4);
-}
-
-/* Puts the 64-bit pair (lo, hi) into the frame's packet. */
-static void ev_pk64(unsigned long long lo, unsigned long long hi)
-{
-    unsigned long long *w = (unsigned long long *)PS2_PTR(EV_PACKET);
-
-    w[0] = lo;
-    w[1] = hi;
-    EV_PACKET = PS2_ADDR(w + 2);
-}
-
-/* 0x001DD540, 0x2EC bytes. Sets model `m`'s lighting matrices for the frame (+0x40 normal
+/* 0x001DD540, 0x2EC bytes, matching. Sets model `m`'s lighting matrices for the frame (+0x40 normal
  * light matrix, +0x80 colour matrix, in the player's 0xD0 slot): the event light 0x00730DD0
  * (colour: stage light `light` kind 5), straight up (black), and the player's point light
  * (g_0045D3F0: +0 its position, +0x10 its colour 0x00279FF0, +0x14 / +0x1C its strength now /
@@ -1478,16 +1482,13 @@ static void ev_pk64(unsigned long long lo, unsigned long long hi)
  * distance, its colour at most 255; the ambient stage light `light` kind 4. */
 void func_001DD540(u8 *m, float *pos, u8 light)
 {
-    u8 *l = g_0045D3F0[g_0045D3E0];
-    float d0[4], c0[4], d1[4], c1[4], d2[4], c2[4], amb[4];
+    float d2[4], d1[4], d0[4], c2[4], c1[4], c0[4], amb[4];
     float *src;
-    int i;
+    u8 *l = g_0045D3F0[g_0045D3E0];
 
-    for (i = 0; i < 4; i++)
-        d0[i] = EV_LIGHT_DIR[i];
+    v4_copy(d0, g_00730DD0);
     src = (float *)PS2_PTR(func_002184D0(5, light));
-    for (i = 0; i < 4; i++)
-        c0[i] = src[i];
+    v4_copy(c0, src);
     d1[0] = 0.0f;
     d1[1] = 1.0f;
     d1[2] = 0.0f;
@@ -1496,7 +1497,21 @@ void func_001DD540(u8 *m, float *pos, u8 light)
     c1[1] = 0.0f;
     c1[2] = 0.0f;
     c1[3] = 1.0f;
-    if (pos == 0 || !(*(float *)(l + 0x14) < *(float *)(l + 0x1C))) {
+    if (pos != 0 && *(float *)(l + 0x14) < *(float *)(l + 0x1C)) {
+        float len, f, s;
+
+        v4_sub(d2, pos, l);
+        len = v_dist(d2, PS2_PTR(0x700000C0));
+        v4_normal(d2, d2);
+        f = 1.0f - len / SW2E_NZ(*(float *)(l + 0x20));
+        f = 0.0f > f ? 0.0f : f;
+        f *= (*(float *)(l + 0x1C) - *(float *)(l + 0x14)) / SW2E_NZ(*(float *)(l + 0x1C));
+        s = f * *(float *)(l + 0x24);
+        v4_scale(c2, func_00279FF0(*(int *)(l + 0x10)), s);
+        c2[0] = c2[0] > 255.0f ? 255.0f : c2[0];
+        c2[1] = c2[1] > 255.0f ? 255.0f : c2[1];
+        c2[2] = c2[2] > 255.0f ? 255.0f : c2[2];
+    } else {
         d2[0] = 0.0f;
         d2[1] = 1.0f;
         d2[2] = 0.0f;
@@ -1505,29 +1520,9 @@ void func_001DD540(u8 *m, float *pos, u8 light)
         c2[1] = 0.0f;
         c2[2] = 0.0f;
         c2[3] = 1.0f;
-    } else {
-        float len, f, s, *col;
-
-        for (i = 0; i < 4; i++)
-            d2[i] = pos[i] - ((float *)l)[i];
-        len = SW2E_NZ(sqrtf(d2[0] * d2[0] + d2[1] * d2[1] + d2[2] * d2[2]));
-        for (i = 0; i < 3; i++)
-            d2[i] = d2[i] * (1.0f / len);
-        d2[3] = 0.0f;
-        f = 1.0f - len / *(float *)(l + 0x20);
-        if (!(0.0f <= f))
-            f = 0.0f;
-        s = f * ((*(float *)(l + 0x1C) - *(float *)(l + 0x14)) / *(float *)(l + 0x1C))
-            * *(float *)(l + 0x24);
-        col = (float *)func_00279FF0(*(int *)(l + 0x10));
-        for (i = 0; i < 4; i++)
-            c2[i] = col[i] * s;
-        for (i = 0; i < 3; i++)
-            c2[i] = c2[i] <= 255.0f ? c2[i] : 255.0f;
     }
     src = (float *)PS2_PTR(func_002184D0(4, light));
-    for (i = 0; i < 4; i++)
-        amb[i] = src[i];
+    v4_copy(amb, src);
     m += *(u32 *)PS2_PTR(0x70000150) * 0xD0;
     func_00143268(m + 0x40, d0, d1, d2);
     func_00143328(m + 0x80, c0, c1, c2, amb);
@@ -1663,16 +1658,6 @@ void func_001E10D0(int entry, const float *light, const float *normal, const flo
     }
 }
 
-/* Actor `a`'s position, with the ground under it into `q`; the position put 1 above the ground
- * (Y down). */
-#define ev_place(a, pos, q)                             \
-    do {                                                \
-        actor_point(pos, a);                            \
-        SW2E_PSET((q)->pos, pos);                       \
-        func_001F2BF0((u8 *)(q));                       \
-        (pos)[1] = (q)->ground - 1.0f;                  \
-    } while (0)
-
 /* 0x001E1530, 0x144 bytes, matching. Lights the 4 riders of entry `i` (+0x30: 4 entries each) by the
  * ground under them (0x001DD540, their sub-actors 0x001E0E60). */
 void func_001E1530(int i)
@@ -1702,7 +1687,39 @@ void func_001E1530(int i)
     }
 }
 
-/* 0x001E29C0, 0x64C bytes. Draws the event scene's actors (`k` the view, for their motion
+/* The player's actor lists. */
+static inline EvActors *ev_list(void)
+{
+    return &g_00730DE0[g_0045D3E0];
+}
+
+/* Whether entry `i` has an actor (from those). */
+static inline int ev_listed(u16 i)
+{
+    return (int)i < ev_list()->count ? ((u32 *)PS2_PTR(ev_list()->actors))[i] != 0 : 0;
+}
+
+/* Whether entry `i`'s actor is there and shown; whether it is an event horse (kinds 0x3D-0x3F);
+ * whether it is there and of kind `kind`. */
+static inline u32 ev_shown(u16 i)
+{
+    return ev_listed(i) ? ((u32 *)PS2_PTR(ev_list()->flags))[i] & 2 : 0;
+}
+static inline int ev_is_horse(u16 i)
+{
+    return (u32)((u16 *)PS2_PTR(ev_list()->kinds))[i] - 0x3D <= 2;
+}
+static inline int ev_is_kind(u16 i, int kind)
+{
+    return ev_listed(i) ? ((u16 *)PS2_PTR(ev_list()->kinds))[i] == kind : 0;
+}
+
+/* A kind's model (+0x10 of its set-up record). */
+typedef struct { u8 _0[10]; u16 frames; } KindModel;
+
+extern float g_00574D90[4];                     /* the shadows' colour (w: alpha) */
+
+/* 0x001E29C0, 0x64C bytes, matching. Draws the event scene's actors (`k` the view, for their motion
  * frames 0x001DF110): the GS set-up (0x001E08C0), the shadow colour (0x00574D90, alpha 255) to
  * VU1, the shadow pass (0x0014FCB0 .. 0x0014FF60): each shown actor (flags +0x24 bit 1, not a
  * horse 0x3D-0x3F) lit by the ground under it, its riders (bit 4), and unless bits 2 / 3 its
@@ -1712,74 +1729,74 @@ void func_001E1530(int i)
  * (riders 0x001E1680 in set 0), each closed by a flush. */
 void func_001E29C0(u32 *e, int k)
 {
-    float *c = (float *)PS2_PTR(0x00574D90);
-    int *o;
-    u32 i;
+    int i;
 
-    (void)e;
     func_001E08C0();
-    ev_pk(0x10000001, 0, 0, 0x6C010001);
-    c[3] = 255.0f;
-    o = (int *)PS2_PTR(EV_PACKET);
-    for (i = 0; i < 4; i++)
-        o[i] = (int)(c[i] * 16.0f);
-    EV_PACKET = PS2_ADDR(o + 4);
-    func_0014FCB0((u8 *)PS2_PTR(0x00730570 + g_0045D3E0 * 0x240));
+    pkt_tag(0x10000001);
+    pkt_word(0);
+    pkt_word(0x6C010001);
+    g_00574D90[3] = 255.0f;
+    v4_ftoi4(EV_PKT, g_00574D90);
+    EV_PKT_SET(EV_PKT + 4);
+    func_0014FCB0(g_00730570[g_0045D3E0]);
     func_0014FEB0();
     func_001501C0();
-    for (i = 0; (int)i < (int)EVW(0x34); i = (i + 1) & 0xFFFF) {
-        u8 *a;
-        float pos[4];
+    for (i = 0; i < ev_list()->count; i = (u16)(i + 1)) {
         EvProbe q;
-        u8 l;
+        float pos[4];
+        u8 *a;
         u32 f;
 
-        if (!ev_has_actor(i) || (*(u32 *)EVA(0x24, i, 4) & 2) == 0)
+        pos[0] = 0.0f;
+        pos[1] = 0.0f;
+        pos[2] = 0.0f;
+        pos[3] = 1.0f;
+        if (!ev_shown(i) || ev_is_horse(i))
             continue;
-        if ((u32)(*(u16 *)EVA(0x18, i, 2) - 0x3D) < 3)
-            continue;
-        a = (u8 *)PS2_PTR(*(u32 *)EVA(0, i, 4));
-        ev_place(a, pos, &q);
-        l = q.light;
-        func_001DD540(a, pos, l);
-        func_001E0E60(i, l);
-        if ((*(u32 *)EVA(0x24, i, 4) & 0x10) != 0)
+        a = (u8 *)PS2_PTR(((u32 *)PS2_PTR(ev_list()->actors))[(u16)i]);
+        m4_apply(pos, a + 0x1A0, pos);
+        v4_scale(pos, pos, 1.0f / SW2E_NZ(pos[3]));
+        SW2E_PSET(q.pos, pos);
+        func_001F2BF0((u8 *)&q);
+        pos[1] = q.ground - 1.0f;
+        func_001DD540(a, pos, q.light);
+        func_001E0E60(i, q.light);
+        if (((u32 *)PS2_PTR(ev_list()->flags))[(u16)i] & 0x10)
             func_001E1530(i);
-        f = *(u32 *)EVA(0x24, i, 4);
+        f = ((u32 *)PS2_PTR(ev_list()->flags))[(u16)i];
         if ((f & 4) == 0 && (f & 8) == 0) {
-            func_0014F4B0(a, EV_LIGHT_DIR, q.normal, pos, EV_SHADOW);
-            func_001E10D0(i, EV_LIGHT_DIR, q.normal, pos, EV_SHADOW);
+            func_0014F4B0(a, (float *)g_00730DD0, q.normal, pos, (u8 *)&g_0045D3EC);
+            func_001E10D0(i, (float *)g_00730DD0, q.normal, pos, (u8 *)&g_0045D3EC);
         }
     }
-    func_0014FF60((u8 *)PS2_PTR(0x00730570 + g_0045D3E0 * 0x240));
-    for (i = 0; (int)i < (int)EVW(0x34); i = (i + 1) & 0xFFFF) {
-        u32 kind, a;
-        int n, max;
+    func_0014FF60(g_00730570[g_0045D3E0]);
+    for (i = 0; i < ev_list()->count; i = (u16)(i + 1)) {
+        KindModel *m;
+        int n;
+        u32 a;
 
-        if (!ev_has_actor(i) || (*(u32 *)EVA(0x24, i, 4) & 2) == 0)
+        if (!ev_shown(i) || ev_is_horse(i))
             continue;
-        kind = *(u16 *)EVA(0x18, i, 2);
-        if ((u32)(kind - 0x3D) < 3)
-            continue;
-        func_001500E0(g_0045D300[kind * 0xA0 + 0x99]);
-        kind = *(u16 *)EVA(0x18, i, 2);
+        func_001500E0(g_0045D300[((u16 *)PS2_PTR(ev_list()->kinds))[(u16)i] * 0xA0 + 0x99]);
+        m = (KindModel *)(g_006CDF50[((u16 *)PS2_PTR(ev_list()->kinds))[(u16)i]] + 0x10);
         n = func_001DF110(i, k);
         if (n == -1)
-            n = func_001F0570(*(u16 *)EVA(0x20, i, 2));
-        max = *(u16 *)PS2_PTR(0x006CDF6A + kind * 0x150) - 1;
-        n = n < max ? n : max;
-        a = *(u32 *)EVA(0, i, 4);
-        if (ev_has_actor(i) && *(short *)EVA(0x18, i, 2) == 0x3C) {
+            n = func_001F0570(((u16 *)PS2_PTR(ev_list()->unknown_20))[(u16)i]);
+        n = n < m->frames - 1 ? n : m->frames - 1;
+        a = ((u32 *)PS2_PTR(ev_list()->actors))[(u16)i];
+        if (ev_is_kind(i, 0x3C)) {
             func_001E1380(i);
         } else {
             func_001E1480(i, a, n, 0x80);
-            if ((*(u32 *)EVA(0x24, i, 4) & 0x10) != 0) {
+            if (((u32 *)PS2_PTR(ev_list()->flags))[(u16)i] & 0x10) {
                 func_001500E0(0);
                 func_001E1680(i, n);
                 func_001500E0(100);
             }
         }
-        ev_pk(0x10000000, 0, 0x13000000, 0);
+        pkt_tag(0x10000000);
+        pkt_word(0x13000000);
+        pkt_word(0);
     }
     func_001DC430();
 }

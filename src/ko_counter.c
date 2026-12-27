@@ -17,239 +17,279 @@ typedef unsigned short u16;
 typedef unsigned int u32;
 typedef unsigned long long u64;
 
-float vu0_sin(float a);                       /* VU0 micro subroutine 0x00 */
-
 #define PI_F 3.1415927f
 
 #define RAND_SEED (*(u32 *)PS2_PTR(0x7000015C))     /* (scratchpad) the LCG random seed */
 #define FRAME_SET (*(u32 *)PS2_PTR(0x70000150))     /* (scratchpad) the frame buffer set in use */
 #define Y_SCALE (*(int *)PS2_PTR(0x70000154))       /* (scratchpad) the vertical scale divisor */
 
-/* The per-player counter records: 0x2C bytes at 0x7325E8 (+0x14 target count, +0x1C shown count,
- * +0x25 timer, +0x26 phase). */
-#define KO_REC(p) (0x007325E8 + (p) * 0x2C)
-#define KO_TARGET(p) (*(int *)PS2_PTR(KO_REC(p) + 0x14))
-#define KO_SHOWN(p) (*(int *)PS2_PTR(KO_REC(p) + 0x1C))
-#define KO_TIMER(p) (*(u8 *)PS2_PTR(KO_REC(p) + 0x25))
-#define KO_PHASE(p) (*(u8 *)PS2_PTR(KO_REC(p) + 0x26))
+/* The per-player counter records: 0x2C bytes each at g_00732220 + 0x3C8 (+0x14 value to reach, +0x1C value shown,
+ * +0x25 timer, +0x26 state). */
+extern u8 g_00732220[];
+extern u32 g_00669F60[];
+extern u8 g_0076F3A0[], g_0076F3D0[];     /* the main menu: +0xC its image pack; its choice, windows */
+extern u8 g_00693970[];
+extern u32 g_00732500[];                 /* packet of each frame (PS2 addresses) */
 
-#define RGBA_GREY 0x3F80000000808080ull   /* RGB 0x80, Q 1.0, alpha added above bit 24 */
+/* A point of the 640 x 480 screen. */
+typedef struct {
+    float x, y, z, w;
+} ScrPoint;
 
-/* A GS XYZ2 from a screen point (VU0 vftoi4 of (x + 1792, y * 7/6 / 2 + 1936, 65534)). */
-static u64 hud_xyz(float x, float y)
+static inline u64 gs_point(const ScrPoint *at)
 {
-    int ix = (int)((x + 1792.0f) * 16.0f);
-    int iy = (int)((y * 1.1666666f * 0.5f + 1936.0f) * 16.0f);
-    int iz = (int)(65534.0f * 16.0f);
+    int i[4];
+    ScrPoint v;
 
-    return (u64)(long long)(iz >> 4) << 32 | (u64)(long long)ix | (u64)(long long)iy << 16;
+    v4_copy(&v, at);
+    v.x += 1792.0f;
+    v.y += 1936.0f;
+    v.z = 65534.0f - v.z;
+    v4_ftoi4(i, &v);
+    i[2] >>= 4;
+    return (u64)(long long)i[0] | (u64)(long long)i[1] << 16 | (u64)(long long)i[2] << 32;
 }
 
-/* A GS XYZ2 from integer coordinates already in GS units, Z 0xFFFE. */
-static u64 hud_xyz_int(int x, int y)
+static inline u64 screen_point(const ScrPoint *at)
 {
-    return (u64)(long long)x | (u64)(long long)y << 16 | 0xFFFEull << 32;
+    ScrPoint p;
+
+    v4_copy(&p, at);
+    p.y = 0.5f * (1.1666666f * p.y);
+    return gs_point(&p);
 }
 
-/* The RGBAQ of the grey colour with alpha `a`. */
-static u64 grey_alpha(int a)
+static inline long long gs_xyz(int x, int y, long long z)
 {
-    return (u64)(long long)a << 24 | RGBA_GREY;
+    return (long long)x | (long long)y << 16 | z << 32;
 }
 
-/* The UV pair of digit `d` of the counter font: cells 40 x 48 from (200, 0), five per row. */
-static u64 digit_uv0(int d)
+#define P64(p, o) (*(u64 *)((p) + (o)))
+#define ALPHA(a) ((long long)(int)(a) << 24 | 0x3F80000000808080)
+#define LINE_448(y) ((y) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
+#define XYZ_AT(x, y) gs_xyz((x) * 0x10 + 0x7000, (y) * 8 + 0x7900, 0xFFFE)
+#define UV_LOW ((long long)(u * 0x10 | 8) | (long long)(t * 0x10 | 8) << 16)
+#define UV_HIGH ((long long)((u + 0x28) * 0x10 | 8) | (long long)((t + 0x30) * 0x10 | 8) << 16)
+
+/* A digit cell at whole screen coordinates. */
+static inline void put_cell(u8 *s, int x, int y, int w, int h, int u, int t, u64 c)
 {
-    return (u64)(long long)(((d % 5) * 40 + 200) * 0x10 | 8)
-           | (u64)(long long)((d / 5) * 0x300 | 8) << 16;
+    P64(s, 0x20) = c;
+    P64(s, 0x28) = UV_LOW;
+    P64(s, 0x38) = UV_HIGH;
+    P64(s, 0x30) = XYZ_AT(x, LINE_448(y));
+    P64(s, 0x40) = XYZ_AT(x + w, LINE_448(y) + h);
 }
 
-static u64 digit_uv1(int d)
-{
-    return (u64)(long long)(((d % 5) * 40 + 240) * 0x10 | 8)
-           | (u64)(long long)(((d / 5) * 0x30 + 0x30) * 0x10 | 8) << 16;
-}
-
-/* 0x00266370, 0x1994 bytes. Updates the KO counter of player `p` in the frame's packet: the
+/* 0x00266370, 0x1994 bytes, matching. Updates the KO counter of player `p` in the frame's packet: the
  * header sprite (popping in at phase 0, pulsing at phase 4), then each digit of the shown count
  * (phase 0 zoom in, phase 2 grow and fade, phase 3 shrink, otherwise a digit that rolls to the
  * next value). When the timer runs out the phase moves on and the shown count steps 100, 10 or 1
  * toward the target. */
 void func_00266370(int p)
 {
-    int off = 0, digits, shown, next, diff, i;
-    u32 pk;
-    float t, s, w, h, x, y;
-    float a16, y0, a25, a100, d100, d16;
-    u64 rgba16;
+    u8 *r = g_00732220 + p * 0x2C + 0x3C8;
+    u8 *pk = (u8 *)PS2_PTR(g_00732500[FRAME_SET]);
+    int off = 0;
+    int digits;
+    ScrPoint v;
+    ScrPoint o;
+    u8 *s;
+    u8 *g;
+    int i;
+    int value;
+    int next;
+    int diff;
+    int left;
+    int d;
+    int e;
+    int u;
+    int t;
+    float k;
+    float w;
+    float h;
+    float f;
 
-#define Q(o) (*(u64 *)PS2_PTR(pk + (o)))
-
-    if ((*(u32 *)PS2_PTR(0x00669F60) & 2) != 0 && p != 0)
-        off = 0xC0;                       /* the second player's counter lower on the screen */
-    digits = func_001A2970(KO_SHOWN(p));
-    pk = *(u32 *)PS2_PTR(0x00732500 + FRAME_SET * 4) + p * 0x1380;
-
-    /* The header sprite. */
-    if (KO_PHASE(p) == 0) {
-        s = 1.0f - (float)KO_TIMER(p) / 16.0f;
-        w = s * 7.5000005f + 25.0f;
-        h = s * 6.3f + 21.0f;
-        x = 480.0f - (w - 25.0f) * 0.5f;
-        y = ((float)off + 157.0f + 0.0f) - (h - 21.0f) * 0.5f;
-        Q(0x1B7A0) = hud_xyz(x, y);
-        Q(0x1B7B0) = hud_xyz(x + w, y + h);
-        Q(0x1B790) = grey_alpha((int)(s * 128.0f));
-    } else if (KO_PHASE(p) == 4) {
-        s = (float)KO_TIMER(p) / 100.0f;
-        w = s * 0.2f + 25.0f;
-        h = s * 0.2f + 21.0f;
-        x = 480.0f - (w - 25.0f) * 0.5f;
-        y = ((float)off + 157.0f + 0.0f) - (h - 21.0f) * 0.5f;
-        Q(0x1B7A0) = hud_xyz(x, y);
-        Q(0x1B7B0) = hud_xyz(x + w, y + h);
-        Q(0x1B790) = grey_alpha((int)(s * 128.0f));
+    if (g_00669F60[0] & 2)
+        off = p == 0 ? 0 : 0xC0;
+    digits = func_001A2970(*(int *)(r + 0x1C));
+    v.z = 0.0f;
+    v.w = 0.0f;
+    if (r[0x26] == 0) {
+        k = 1.0f - (float)r[0x25] / 16.0f;
+        w = 25.0f + 7.5000005f * k;
+        h = 21.0f + 6.3f * k;
+        v.x = 480.0f - 0.5f * (w - 25.0f);
+        v.y = 157.0f + (float)off - 0.5f * (h - 21.0f);
+        s = pk + p * 0x1380 + 0x1B770;
+        P64(s, 0x30) = screen_point(&v);
+        v.x += w;
+        v.y += h;
+        P64(s, 0x40) = screen_point(&v);
+        P64(s, 0x20) = ALPHA(128.0f * k);
+    } else if (r[0x26] == 4) {
+        k = (float)r[0x25] / 100.0f;
+        w = 25.0f + 0.2f * k;
+        h = 21.0f + 0.2f * k;
+        v.x = 480.0f - 0.5f * (w - 25.0f);
+        v.y = 157.0f + (float)off - 0.5f * (h - 21.0f);
+        s = pk + p * 0x1380 + 0x1B770;
+        P64(s, 0x30) = screen_point(&v);
+        v.x += w;
+        v.y += h;
+        P64(s, 0x40) = screen_point(&v);
+        P64(s, 0x20) = ALPHA(128.0f * k);
     } else {
-        Q(0x1B7A0) = hud_xyz(477.0f, (float)off + 153.0f);
-        Q(0x1B7B0) = hud_xyz(507.0f, (float)off + 153.0f + 25.0f);
-        Q(0x1B790) = 0x3F80000080808080ull;
+        w = 30.0f;
+        h = 25.0f;
+        v.x = 477.0f;
+        v.y = 153.0f + (float)off;
+        s = pk + p * 0x1380 + 0x1B770;
+        P64(s, 0x30) = screen_point(&v);
+        v.x += w;
+        v.y += h;
+        P64(s, 0x40) = screen_point(&v);
+        P64(s, 0x20) = 0x3F80000080808080;
     }
-
-    /* The value the digits roll to. */
-    shown = KO_SHOWN(p);
-    diff = KO_TARGET(p) - shown;
+    value = *(int *)(r + 0x1C);
+    diff = *(int *)(r + 0x14) - value;
     if (diff >= 100)
-        next = shown + 100;
+        next = value + 100;
     else if (diff >= 10)
-        next = shown + 10;
-    else if (diff >= 1)
-        next = shown + 1;
+        next = value + 10;
+    else if (diff > 0)
+        next = value + 1;
     else
-        next = shown;
-
-    if (digits > 0) {
-        t = (float)KO_TIMER(p);
-        a16 = 1.0f - t / 16.0f;
-        y0 = (float)off + 153.0f;
-        a25 = 1.0f - t / 25.0f;
-        a100 = 1.0f - t / 100.0f;
-        d100 = 1.0f - a100;
-        d16 = 1.0f - a16;
-        rgba16 = grey_alpha((int)(a16 * 128.0f));
-        for (i = 0; i < digits; i++) {
-            u32 slot = (u32)(4 - i) * 0x50;          /* digit slots right to left */
-            u8 phase = KO_PHASE(p);
-
-            if (phase == 0) {
-                w = a16 * 5.4f + 18.0f;
-                x = 467.0f - (w - 18.0f);
-                h = a16 * 6.3f + 21.0f;
-                y = ((float)off + 157.0f) - (h - 21.0f);
-                Q(slot + 0x1B7F0) = hud_xyz(x, y);
-                Q(slot + 0x1B800) = hud_xyz(x + w, y + h);
-                Q(slot + 0x1B7E0) = rgba16;
-            } else if (phase == 2) {
-                s = (1.0f - a25) * 0.3f + 1.0f;
-                w = s * 21.0f;
-                h = s * 25.0f;
-                x = ((float)(0x1D0 - i * 0x10) + 0.0f) - (w - 21.0f) * 0.5f;
-                y = (y0 + 0.0f) - (h - 25.0f) * 0.5f;
-                Q(slot + 0x1B7F0) = hud_xyz(x, y);
-                Q(slot + 0x1B9A0) = hud_xyz(x, y);
-                x += w;
-                y += h;
-                Q(slot + 0x1B800) = hud_xyz(x, y);
-                Q(slot + 0x1B9B0) = hud_xyz(x, y);
-                Q(slot + 0x1B7E0) = grey_alpha((int)(a25 * 128.0f));
-                Q(slot + 0x1B990) = grey_alpha((int)(a25 * 32.0f));
-                Q(slot + 0x1B7E8) = digit_uv0(shown % 10);
-                Q(slot + 0x1B7F8) = digit_uv1(shown % 10);
-                Q(slot + 0x1B998) = Q(slot + 0x1B7E8);
-                Q(slot + 0x1B9A8) = Q(slot + 0x1B7F8);
-                Q(0x1B960) = 0x48;
-                Q(0x1B968) = 0x43;
-            } else if (phase == 3) {
-                float x0 = (float)(0x1D0 - i * 0x10), sq;
-
-                s = a100 * 1.4f + 1.0f;
-                w = s * 21.0f;
-                h = s * 25.0f;
-                x = (x0 + 0.0f) - (w - 21.0f) * 0.5f;
-                y = (y0 + 0.0f) - (h - 25.0f) * 0.5f;
-                Q(slot + 0x1B9A0) = hud_xyz(x, y);
-                Q(slot + 0x1B9B0) = hud_xyz(x + w, y + h);
-                Q(slot + 0x1B990) = grey_alpha((int)(d100 * 32.0f));
-                Q(slot + 0x1B7F0) = hud_xyz(x0 - 0.0f, y0 - 0.0f);
-                Q(slot + 0x1B800) = hud_xyz(x0 - 0.0f + 21.0f, y0 - 0.0f + 25.0f);
-                sq = d100 * d100;
-                if (sq < 0.0f)                       /* (max.s with 0) */
-                    sq = 0.0f;
-                Q(slot + 0x1B7E0) = grey_alpha((int)(sq * 128.0f));
+        next = value;
+    left = r[0x25];
+    for (i = 0; digits > i; i++) {
+        if (r[0x26] == 0) {
+            k = 1.0f - (float)left / 16.0f;
+            w = 18.0f + 5.4f * k;
+            h = 21.0f + 6.3f * k;
+            v.x = 467.0f - (w - 18.0f);
+            v.y = 157.0f + (float)off - (h - 21.0f);
+            s = pk + p * 0x1380 + (4 - i) * 0x50 + 0x1B7C0;
+            P64(s, 0x30) = screen_point(&v);
+            v.x += w;
+            v.y += h;
+            P64(s, 0x40) = screen_point(&v);
+            P64(s, 0x20) = ALPHA(128.0f * k);
+        } else if (r[0x26] == 2) {
+            k = 1.0f - (float)left / 25.0f;
+            v.x = (float)(0x1D0 - i * 0x10);
+            v.y = 153.0f + (float)off;
+            s = pk + p * 0x1380 + (4 - i) * 0x50 + 0x1B7C0;
+            g = pk + p * 0x1380 + (4 - i) * 0x50 + 0x1B970;
+            w = 21.0f * (1.0f + 0.3f * (1.0f - k));
+            h = 25.0f * (1.0f + 0.3f * (1.0f - k));
+            v.x -= 0.5f * (w - 21.0f);
+            v.y -= 0.5f * (h - 25.0f);
+            P64(s, 0x30) = screen_point(&v);
+            P64(g, 0x30) = screen_point(&v);
+            v.x += w;
+            v.y += h;
+            P64(s, 0x40) = screen_point(&v);
+            P64(g, 0x40) = screen_point(&v);
+            P64(s, 0x20) = ALPHA(128.0f * k);
+            P64(g, 0x20) = ALPHA(32.0f * k);
+            d = value % 10;
+            u = d % 5 * 0x28 + 200;
+            t = d / 5 * 0x30;
+            P64(s, 0x28) = UV_LOW;
+            P64(s, 0x38) = UV_HIGH;
+            P64(g, 0x28) = P64(s, 0x28);
+            P64(g, 0x38) = P64(s, 0x38);
+            s = pk + p * 0x1380 + 0x1B960;
+            P64(s, 0) = 0x48;
+            P64(s, 8) = 0x43;
+        } else if (r[0x26] == 3) {
+            v.x = (float)(0x1D0 - i * 0x10);
+            k = 1.0f - (float)left / 100.0f;
+            v.y = 153.0f + (float)off;
+            v4_copy(&o, &v);
+            w = 21.0f * (1.0f + 1.4f * k);
+            h = 25.0f * (1.0f + 1.4f * k);
+            o.x -= 0.5f * (w - 21.0f);
+            o.y -= 0.5f * (h - 25.0f);
+            s = pk + p * 0x1380 + (4 - i) * 0x50 + 0x1B7C0;
+            g = pk + p * 0x1380 + (4 - i) * 0x50 + 0x1B970;
+            P64(g, 0x30) = screen_point(&o);
+            o.x += w;
+            o.y += h;
+            P64(g, 0x40) = screen_point(&o);
+            P64(g, 0x20) = ALPHA(32.0f * (1.0f - k));
+            f = (1.0f - k) * (1.0f - k);
+            w = 21.0f;
+            h = 25.0f;
+            v.x -= 0.5f * (w - 21.0f);
+            v.y -= 0.5f * (h - 25.0f);
+            P64(s, 0x30) = screen_point(&v);
+            v.x += w;
+            v.y += h;
+            P64(s, 0x40) = screen_point(&v);
+            P64(s, 0x20) = ALPHA(128.0f * f_max(0.0f, f));
+        } else {
+            v.x = (float)(0x1D0 - i * 0x10);
+            v.y = 153.0f + (float)off;
+            d = value % 10;
+            u = d % 5 * 0x28 + 200;
+            t = d / 5 * 0x30;
+            e = next % 10;
+            if (e == d) {
+                s = pk + p * 0x1380 + (4 - i) * 0x50 + 0x1B7C0;
+                put_cell(s, (int)v.x, (int)v.y, 0x15, 0x1C, u, t, 0x3F80000080808080);
+                g = pk + p * 0x1380 + (4 - i) * 0x50 + 0x1B970;
+                P64(g, 0x30) = 0;
+                P64(g, 0x40) = 0;
             } else {
-                int d = shown % 10, n = next % 10;
-                int x0 = (int)(float)(0x1D0 - i * 0x10);
-                int gy = ((int)y0 * 640 / 480 * 448) / 512;
-
-                if (n == d) {
-                    Q(slot + 0x1B7E0) = 0x3F80000080808080ull;
-                    Q(slot + 0x1B7E8) = digit_uv0(d);
-                    Q(slot + 0x1B7F8) = digit_uv1(d);
-                    Q(slot + 0x1B7F0) = hud_xyz_int(x0 * 0x10 + 0x7000, gy * 8 + 0x7900);
-                    Q(slot + 0x1B800) = hud_xyz_int((x0 + 0x15) * 0x10 + 0x7000, (gy + 0x1C) * 8 + 0x7900);
-                    Q(slot + 0x1B9A0) = 0;
-                    Q(slot + 0x1B9B0) = 0;
-                } else {
-                    float fx = (float)(0x1D0 - i * 0x10);
-
-                    Q(slot + 0x1B7E0) = grey_alpha((int)(d16 * 128.0f));
-                    Q(slot + 0x1B7E8) = digit_uv0(d);
-                    Q(slot + 0x1B7F8) = digit_uv1(d);
-                    x = d16 * 46.0f + fx + 0.0f;
-                    y = (25.0f - a16 * 25.0f) * 0.5f + y0 + 0.0f;
-                    Q(slot + 0x1B7F0) = hud_xyz_int(x0 * 0x10 + 0x7000, gy * 8 + 0x7900);
-                    Q(slot + 0x1B800) = hud_xyz_int((x0 + 0x15) * 0x10 + 0x7000, (gy + 0x1C) * 8 + 0x7900);
-                    Q(slot + 0x1B9A0) = hud_xyz(x, y);
-                    Q(slot + 0x1B9B0) = hud_xyz(x + d16 * 21.0f + 21.0f, y + a16 * 25.0f);
-                    Q(slot + 0x1B990) = rgba16;
-                    Q(slot + 0x1B998) = digit_uv0(n);
-                    Q(slot + 0x1B9A8) = digit_uv1(n);
-                }
+                k = 1.0f - (float)left / 16.0f;
+                s = pk + p * 0x1380 + (4 - i) * 0x50 + 0x1B7C0;
+                put_cell(s, (int)v.x, (int)v.y, 0x15, 0x1C, u, t, ALPHA(128.0f * (1.0f - k)));
+                w = 21.0f + 21.0f * (1.0f - k);
+                h = 25.0f * k;
+                v.x += 46.0f * (1.0f - k);
+                v.y += 0.5f * (25.0f - h);
+                u = e % 5 * 0x28 + 200;
+                t = e / 5 * 0x30;
+                g = pk + p * 0x1380 + (4 - i) * 0x50 + 0x1B970;
+                P64(g, 0x30) = screen_point(&v);
+                v.x += w;
+                v.y += h;
+                P64(g, 0x40) = screen_point(&v);
+                P64(g, 0x20) = ALPHA(128.0f * k);
+                P64(g, 0x28) = UV_LOW;
+                P64(g, 0x38) = UV_HIGH;
             }
-            shown /= 10;
-            next /= 10;
         }
+        value /= 10;
+        next /= 10;
     }
-
-    /* The timer and the phase changes. */
-    if (KO_TIMER(p) != 0) {
-        KO_TIMER(p)--;
-        if (KO_TIMER(p) == 0) {
-            u8 phase = KO_PHASE(p);
-
-            if (phase == 0) {
-                KO_PHASE(p) = 1;
-            } else if (phase == 2) {
-                KO_SHOWN(p) = KO_TARGET(p);
-                KO_TIMER(p) = 100;
-                KO_PHASE(p) = 3;
-            } else if (phase == 3) {
-                KO_PHASE(p) = 4;
+    if (r[0x25] > 0) {
+        r[0x25]--;
+        if (r[0x25] == 0) {
+            if (r[0x26] == 0) {
+                r[0x26] = 1;
+            } else if (r[0x26] == 2) {
+                *(int *)(r + 0x1C) = *(int *)(r + 0x14);
+                r[0x25] = 100;
+                r[0x26] = 3;
+            } else if (r[0x26] == 3) {
+                r[0x26] = 4;
                 func_002695F0(p);
             } else {
-                shown = KO_SHOWN(p);
-                diff = KO_TARGET(p) - shown;
+                diff = *(int *)(r + 0x14) - *(int *)(r + 0x1C);
                 if (diff >= 100)
-                    KO_SHOWN(p) = shown + 100;
+                    *(int *)(r + 0x1C) += 100;
                 else if (diff >= 10)
-                    KO_SHOWN(p) = shown + 10;
+                    *(int *)(r + 0x1C) += 10;
                 else if (diff > 0)
-                    KO_SHOWN(p) = shown + 1;
-                if (KO_SHOWN(p) < KO_TARGET(p))
-                    KO_TIMER(p) = 0x10;
+                    *(int *)(r + 0x1C) += 1;
+                if (*(int *)(r + 0x1C) < *(int *)(r + 0x14))
+                    r[0x25] = 16;
             }
         }
     }
-#undef Q
 }
 
 /* 0x00271C40, 0xA8 bytes, matching. Range test between soldier `s` and its target (+8, PS2 address; each
@@ -269,55 +309,63 @@ int func_00271C40(float r, u8 *s, int outside)
     return in;
 }
 
-/* 0x00274550, 0x4C0 bytes. Draws a pulsing sprite (image 0x31 of the pack at 0x76F3AC, grey
+/* A screen corner (x 12.4, y in lines x 16) at depth 0xFFFE. */
+#define MENU_XYZ(x, y) ((long long)(x) | (long long)((y) / Y_SCALE + 0x7FFF + 1) << 16 | 0xFFFELL << 32)
+
+/* A 480 line y on the 448 lines of the picture. */
+static inline int hud_y(int y)
+{
+    return y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+}
+
+/* 0x00274550, 0x4C0 bytes, matching. Draws a pulsing sprite (image 0x31 of the pack at 0x76F3AC, grey
  * level 0x46 + 58 * sin of a random phase) over one of two windows (0x76F5D8 when 0x76F3D8 is
  * set, else 0x76F5EC), then two labels in both windows: 0x32 / 0x3B and 0x744C0() + 0x34 / + 0x3C
  * depending on 0x76F3D8. */
 void func_00274550(void)
 {
+    u8 *pack = g_0076F3A0;
+    u8 *m = g_0076F3D0;
     u64 h;
-    u8 *pk;
-    short rect[4];                      /* x, y, w, h */
     u8 alpha;
     u32 iw, ih;
-    short u, v;
+    short rect[4];                      /* x, y, w, h */
+    short image[4];
+    u8 *pk;
+    u8 c;
+    int hy;
     float sn;
-    int c, gy0, gy1;
-    u8 *win_a = (u8 *)PS2_PTR(0x0076F5D8), *win_b = (u8 *)PS2_PTR(0x0076F5EC);
-    int sel = *(int *)PS2_PTR(0x0076F3D8);
 
     h = func_002790E0(0x31, 1);
-    if (sel != 0)
-        func_001AE550(1.0f, win_a, rect, &alpha, 0);
+    if (*(int *)(m + 8) != 0)
+        func_001AE550(1.0f, m + 0x208, rect, &alpha, 0);
     else
-        func_001AE550(1.0f, win_b, rect, &alpha, 0);
-    func_001AC0A0((u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0076F3AC)), 0x31, &iw, &ih);
-    u = (short)iw;
-    v = (short)ih;
-    sn = vu0_sin((float)((u32)func_001020C0() % 50) * PI_F / 50.0f);
+        func_001AE550(1.0f, m + 0x21C, rect, &alpha, 0);
+    func_001AC0A0((u8 *)PS2_PTR(*(u32 *)(pack + 0xC)), 0x31, &iw, &ih);
+    image[0] = 0;
+    image[1] = 0;
+    image[2] = iw;
+    image[3] = ih;
+    sn = f_sin((float)((u32)func_001020C0() % 50) * PI_F / 50.0f);
     pk = func_00105860(h, 0);
-    c = (((int)(sn * 58.0f) & 0xFF) + 0x46) & 0xFF;
-    *(u64 *)(pk + 0x20) = (u64)c << 16 | (u64)c | (u64)c << 8 | 0x3F80000080000000ull;
+    c = 0x46 + (u8)(58.0f * sn);
+    *(u64 *)(pk + 0x20) = (long long)c | (long long)c << 8 | (long long)c << 16 | 0x3F80000080000000;
     *(u64 *)(pk + 0x28) = 0x80008;
-    *(u64 *)(pk + 0x38) = (u64)(long long)(int)(u << 4 | 8) | (u64)(long long)(int)(v << 4 | 8) << 16;
-    gy0 = (rect[1] * 640 / 480 * 448) / 512;
-    *(u64 *)(pk + 0x30) = (u64)(long long)(rect[0] * 0x10 + 0x7000)
-                          | (u64)(long long)((gy0 * 0x10 - 0xE00) / Y_SCALE + 0x8000) << 16
-                          | 0xFFFEull << 32;
-    gy1 = (rect[3] * 640 / 480 * 448) / 512;
-    *(u64 *)(pk + 0x40) = (u64)(long long)((rect[2] + rect[0]) * 0x10 + 0x7000)
-                          | (u64)(long long)(((gy1 + gy0) * 0x10 - 0xE00) / Y_SCALE + 0x8000) << 16
-                          | 0xFFFEull << 32;
+    *(u64 *)(pk + 0x38) = (long long)(image[2] << 4 | 8) | (long long)(image[3] << 4 | 8) << 16;
+    *(u64 *)(pk + 0x30) = MENU_XYZ(rect[0] * 0x10 + 0x7000, hud_y(rect[1]) * 0x10 - 0xE00);
+    hy = hud_y(rect[3]);
+    *(u64 *)(pk + 0x40) = MENU_XYZ((rect[2] + rect[0]) * 0x10 + 0x7000,
+                                   (hy + hud_y(rect[1])) * 0x10 - 0xE00);
     func_00105900(pk, 1);
-    if (sel != 0) {
-        func_001AE550(1.0f, win_a, rect, &alpha, 0);
+    if (*(int *)(m + 8) != 0) {
+        func_001AE550(1.0f, m + 0x208, rect, &alpha, 0);
         func_00278FC0(func_002744C0() + 0x34, (u16 *)rect, alpha, 0, 1);
-        func_001AE550(1.0f, win_b, rect, &alpha, 0);
+        func_001AE550(1.0f, m + 0x21C, rect, &alpha, 0);
         func_00278FC0(0x3B, (u16 *)rect, alpha, 0, 1);
     } else {
-        func_001AE550(1.0f, win_a, rect, &alpha, 0);
+        func_001AE550(1.0f, m + 0x208, rect, &alpha, 0);
         func_00278FC0(0x32, (u16 *)rect, alpha, 0, 1);
-        func_001AE550(1.0f, win_b, rect, &alpha, 0);
+        func_001AE550(1.0f, m + 0x21C, rect, &alpha, 0);
         func_00278FC0(func_002744C0() + 0x3C, (u16 *)rect, alpha, 0, 1);
     }
 }
@@ -339,54 +387,58 @@ void func_0027A080(float radius, u8 *pos, int kind, int value)
     *(int *)(s + 0x24) = value;
 }
 
-/* 0x0027B350, 0x2B8 bytes. Picks a target for soldier `s` among the 118 officer records from a
+/* 0x0027B350, 0x2B8 bytes, matching. Picks a target for soldier `s` among the 118 officer records from a
  * random start (0x6A3A30 + (k + 4) * 0xC0): active (+0xB8 bit 0, not bit 1), another side (unit
  * +0x79) and not down (unit +0x84 bit 1), within `dist2` (squared, x/z plane) of the command
  * position `cmd` (+0x14 -> +0x40), not blocked (0x190610) and fewer than 4 field cells away by
  * route (0x18F6F0). Stores it in +8 (clearing +0xBC bit 1 when it changes) and returns 1, else 0. */
 int func_0027B350(float dist2, u8 *s, u8 *cmd)
 {
-    u8 side = *((u8 *)PS2_PTR(*(u32 *)(s + 0x10)) + 0x79);
-    float own[4], pos[4], cell[4], dx, dz;
-    u16 own_cell, cell2;
-    u32 k, n;
-    int j;
+    int side = ((u8 *)PS2_PTR(*(u32 *)(s + 0x10)))[0x79];
+    u8 own_cell[2];
+    u8 cell2[2];
+    float cell[2];
+    float own[4], pos[4];
+    u32 n;
+    u32 k;
+    u8 *r;
+    u8 *unit;
+    u8 *at;
 
-    for (j = 0; j < 4; j++)
-        own[j] = ((float *)PS2_PTR(*(u32 *)(cmd + 0x14) + 0x40))[j];
+    at = (u8 *)PS2_PTR(*(u32 *)(cmd + 0x14)) + 0x40;
+    v4_copy(own, at);
     func_00191200(cell, own);
-    ((u8 *)&own_cell)[0] = (u8)((int)cell[0] / 5000);
-    ((u8 *)&own_cell)[1] = (u8)((int)cell[1] / 5000);
+    own_cell[0] = (int)cell[0] / 5000;
+    own_cell[1] = (int)cell[1] / 5000;
     RAND_SEED = RAND_SEED * 0x41C64E6D + 0x3039;
     k = (RAND_SEED >> 16 & 0xFFFF) % 0x76;
     for (n = 0; n < 0x76; n++) {
-        u32 rec = 0x006A3A30 + (k + 4) * 0xC0;
-        u8 *r = (u8 *)PS2_PTR(rec), *unit;
-
+        r = g_00693970 + (k + 4) * 0xC0 + 0x100C0;
         if (k < 0x75)
             k++;
         else
             k = 0;
-        if ((*(u32 *)(r + 0xB8) & 1) == 0 || (*(u32 *)(r + 0xB8) & 2) != 0)
+        if (!(*(u32 *)(r + 0xB8) & 1))
+            continue;
+        if (*(u32 *)(r + 0xB8) & 2)
             continue;
         unit = (u8 *)PS2_PTR(*(u32 *)(r + 0x10));
-        if (side == unit[0x79] || (*(u32 *)(unit + 0x84) & 2) != 0)
+        if (side == unit[0x79])
             continue;
-        for (j = 0; j < 4; j++)
-            pos[j] = ((float *)PS2_PTR(*(u32 *)(r + 0x14) + 0x40))[j];
-        dx = own[0] - pos[0];
-        dz = own[2] - pos[2];
-        if (!(dx * dx + dz * dz <= dist2))
+        if (*(u32 *)(unit + 0x84) & 2)
+            continue;
+        v4_copy(pos, PS2_PTR(*(u32 *)(r + 0x14) + 0x40));
+        if (!(v_distxz2(pos, own) <= dist2))
             continue;
         if (func_00190610(pos, 2) != 0)
             continue;
         func_00191200(cell, pos);
-        ((u8 *)&cell2)[0] = (u8)((int)cell[0] / 5000);
-        ((u8 *)&cell2)[1] = (u8)((int)cell[1] / 5000);
-        if ((func_0018F6F0(&own_cell, &cell2, 0) & 0xFFFF) < 4) {
-            if (*(u32 *)(s + 8) != rec)
-                *(u32 *)(s + 0xBC) &= ~2u;
-            *(u32 *)(s + 8) = rec;
+        cell2[0] = (int)cell[0] / 5000;
+        cell2[1] = (int)cell[1] / 5000;
+        if ((u16)func_0018F6F0((u16 *)own_cell, (u16 *)cell2, 0) < 4) {
+            if ((u8 *)PS2_PTR(*(u32 *)(s + 8)) != r)
+                *(u32 *)(s + 0xBC) &= ~2;
+            *(u32 *)(s + 8) = PS2_ADDR(r);
             return 1;
         }
     }

@@ -276,7 +276,7 @@ static inline float rad(float d)
     return 0.017453292f * d;
 }
 
-/* 0x002B19A0, 0x208 bytes. Turns the unit toward its target by at most its turn speed (+0x24C,
+/* 0x002B19A0, 0x208 bytes, matching. Turns the unit toward its target by at most its turn speed (+0x24C,
  * degrees) when within 45 degrees (and stops its move), else starts a turn (0x00204BB0); the
  * angle left (0 without target). */
 float func_002B19A0(u8 *o)
@@ -304,7 +304,11 @@ float func_002B19A0(u8 *o)
     stop_move(UNIT(o));
     step = rad(F32(UNIT(o), 0x24C));
     if (!(ad <= step)) {
-        a = rot[1] + (diff >= 0.0f ? step : -step);
+        if (diff >= 0.0f)
+            step = step;             /* as in the original: both branches are kept */
+        else
+            step = -step;
+        a = rot[1] + step;
         a = WRAP_PI(a);
     }
     u = UNIT(o);
@@ -361,6 +365,12 @@ void func_002B1D00(u8 *o, u8 *l)
     FL_BC(o) |= 0x10000;
 }
 
+/* `d` times 4 degrees. */
+static inline float deg4(float d)
+{
+    return DEG4_F * d;
+}
+
 /* Turns `o`'s unit toward direction `d` (x, z) by at most 4 degrees times its turn speed when
  * within 45 degrees; with flag 1 of +0xBC it also aims up or down (+0x240, within 30 degrees)
  * at `d` once nearly facing it, and keeps +0x54. */
@@ -374,11 +384,14 @@ static inline void face_dir(u8 *o, float *d)
     diff = WRAP_PI(diff);
     ad = f_abs(diff);
     if (ad <= QUARTER_PI_F) {
-        step = F32(UNIT(o), 0x24C) * DEG4_F;
+        step = deg4(F32(UNIT(o), 0x24C));
         if (!(ad <= step)) {
-            step = diff >= 0.0f ? step : -step;
+            if (diff >= 0.0f)
+                step = step;
+            else
+                step = -step;
             a = rot[1] + step;
-        a = WRAP_PI(a);
+            a = WRAP_PI(a);
         }
         u = UNIT(o);
         if (FL_BC(o) & 1) {
@@ -413,7 +426,7 @@ static inline void beside(u8 *o, float *d, float *tp, float *own, float *w, floa
     v4_sub(d, tp, own);
 }
 
-/* 0x002B20A0, 0x468 bytes. A group member (place +0x7F 1-6, in rows of 2 spaced 30) turns
+/* 0x002B20A0, 0x468 bytes, matching. A group member (place +0x7F 1-6, in rows of 2 spaced 30) turns
  * toward a point beside the target. */
 void func_002B20A0(u8 *o)
 {
@@ -476,7 +489,7 @@ static inline int chance_01(u32 n)
     return 0;
 }
 
-/* 0x002B2510, 0x28C bytes. A leader's charge order by its kind's chance (byte 2 when its record
+/* 0x002B2510, 0x28C bytes, matching. A leader's charge order by its kind's chance (byte 2 when its record
  * +0x68 is scenario record 0x22F, else byte 3): when the target is within 45 degrees ahead and
  * reachable (0x001F45E0), plays a shout (0x14 or 0x15) and sets the whole group charging. 1 when
  * ordered. */
@@ -486,11 +499,13 @@ int func_002B2510(u8 *o)
     const u8 *c;
     u8 *u;
     u32 n;
+    int who;
 
     if ((FL_B8(o) & 0x180) == 0)
         return 0;
+    who = *(int *)(o + 0x68);
     c = g_00441D40[o[0x7B]].n;
-    if ((*(int *)(o + 0x68) - g_005BA6A0[0]) / 0x2C == 0x22F)
+    if ((who - g_005BA6A0[0]) / 0x2C == 0x22F)
         n = c[2];
     else
         n = c[3];
@@ -562,7 +577,7 @@ void func_002B27F0(u8 *o)
     }
 }
 
-/* 0x002B29B0, 0x490 bytes. A group member (places +0x7F 1-4 and 6-9, two rows of 5 in pairs
+/* 0x002B29B0, 0x490 bytes, matching. A group member (places +0x7F 1-4 and 6-9, two rows of 5 in pairs
  * spaced 40) turns toward a point beside the target. */
 void func_002B29B0(u8 *o)
 {

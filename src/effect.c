@@ -324,8 +324,6 @@ void func_001C09C0(u8 *r, u8 *e)
 }
 
 #define g_70000150 (*(int *)PS2_PTR(0x70000150))    /* (scratchpad) the frame's buffer (0 / 1) */
-#define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))    /* (scratchpad) the random seed */
-#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 
 extern u32 g_0045D2A8;                   /* (small data) the game paused */
 extern float g_0045CC7C;                 /* (small data) the battle's slow motion factor */
@@ -608,61 +606,6 @@ void func_001C1530(u8 *e)
         PS2_STOREP(u8 *, (PS2_LOADP(u8 *, (e + 0x10C)) + 0x108), PS2_LOADP(u8 *, (e + 0x108)));
     free_parts(e);
     func_001CB570(e);
-}
-
-/* 0x001C15E0, 0x224 bytes. A sprite part's size from its description `d` (+0x38 / +0x3C the
- * size, +0x40 / +0x44 random ranges; flag 0x40 keeps the proportions) and its first frame
- * (flag 0x20: a random one of +8 x +4). */
-void func_001C15E0(u8 *p, u8 *d, u32 flags)
-{
-    if (F32(d, 0x40) > 0.0f || F32(d, 0x44) > 0.0f) {
-        F32(p, 0x290) = (F32(d, 0x40) * 0.5f + F32(d, 0x38) + 0.0f)
-                        - F32(d, 0x40) / 65535.0f * (float)(RANDOM() % 0xFFFF);
-        if ((flags & 0x40) == 0)
-            F32(p, 0x294) = (F32(d, 0x44) * 0.5f + F32(d, 0x3C) + 0.0f)
-                            - F32(d, 0x44) / 65535.0f * (float)(RANDOM() % 0xFFFF);
-        else
-            F32(p, 0x294) = (F32(p, 0x290) - F32(d, 0x38)) / F32(d, 0x38) * F32(d, 0x3C)
-                            + F32(d, 0x3C) + 0.0f;
-    } else {
-        F32(p, 0x290) = F32(d, 0x38);
-        F32(p, 0x294) = F32(d, 0x3C);
-    }
-    if ((flags & 0x20) == 0) {
-        F32(p, 0x298) = 0.0f;
-    } else {
-        int n = *(int *)(d + 8) * *(int *)(d + 4);
-
-        F32(p, 0x298) = (float)(n == 0 ? 0 : (int)RANDOM() % n);
-    }
-    W32(p, 0x280) = W32(p, 0x290);
-    W32(p, 0x284) = W32(p, 0x294);
-    W32(p, 0x288) = W32(d, 0x28);
-    W32(p, 0x28C) = W32(d, 0x2C);
-}
-
-/* Copies four words. */
-#define COPY16(d, s) do { int i_; for (i_ = 0; i_ < 4; i_++) ((u32 *)(d))[i_] = ((u32 *)(s))[i_]; } while (0)
-
-/* 0x001C1810, 0xE8 bytes. A part's colours and motion from description `d`: four vectors, and
- * two more from the part's colour set (+0x268, entry +0x26C) or the description. */
-void func_001C1810(u8 *p, u8 *d)
-{
-    u8 *set = PS2_LOADP(u8 *, (p + 0x268));
-
-    COPY16(p + 0x2B0, d + 0x50);
-    COPY16(p + 0x2C0, d + 0x60);
-    COPY16(p + 0x2D0, d + 0xA0);
-    COPY16(p + 0x2E0, d + 0xB0);
-    if (set == 0 || PS2_LOADP(u8 *, (set + 8)) == 0)
-        COPY16(p + 0x2F0, d + 0xF0);
-    else
-        COPY16(p + 0x2F0, PS2_LOADP(u8 *, (set + 8)) + *(int *)(p + 0x26C) * 0x10);
-    set = PS2_LOADP(u8 *, (p + 0x268));
-    if (set == 0 || PS2_LOADP(u8 *, (set + 0xC)) == 0)
-        COPY16(p + 0x300, d + 0x100);
-    else
-        COPY16(p + 0x300, PS2_LOADP(u8 *, (set + 0xC)) + *(int *)(p + 0x26C) * 0x10);
 }
 
 typedef unsigned long long u64;

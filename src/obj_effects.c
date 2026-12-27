@@ -191,7 +191,7 @@ static inline float neg1(float x)
 {
     return -1.0f * x;
 }
-/* 0x002AED00, 0x100 bytes. A new effect request of kind `kind` at `pos`; its index (0xFF:
+/* 0x002AED00, 0x100 bytes, matching. A new effect request of kind `kind` at `pos`; its index (0xFF:
  * none). */
 u32 func_002AED00(float f, int kind, u32 *pos, int b)
 {
@@ -208,8 +208,8 @@ u32 func_002AED00(float f, int kind, u32 *pos, int b)
         *(float *)(a + 8) = f;
         *(int *)(a + 0x1C) = g_00441430[kind];
         *(int *)(a + 0x10) = 0x107;
-        g_0045CEC8--;
         a[0xD] = 0x40;
+        g_0045CEC8--;
         *(int *)(a + 0x20) = 0;
         g_0045D58C++;
         *(int *)(a + 0x24) = 0;

@@ -1013,14 +1013,13 @@ static inline u8 time_left(Timer *t)
 
     return t->now < end;
 }
-/* Whether soldier `s`'s order has run its time: no time set (+0x78), or its counter over. */
-#define AT_END(s) (*(u16 *)((s) + 0x78) <= 0 || !time_left((Timer *)((s) + 0x80)))
 
-/* 0x00201780, 0x124 bytes. Order 0x20000 (rest): a healing item at its end; called off when
+/* 0x00201780, 0x124 bytes, matching. Order 0x20000 (rest): a healing item at its end; called off when
  * struck. */
 void func_00201780(u8 *s)
 {
     u8 *a = PS2_LOADP(u8 *, (s + 0x14));
+    Timer *t;
 
     if ((*(u32 *)(PS2_LOADP(u8 *, (a + 0x210)) + 0x18) & 0x800) != 0) {
         *(u32 *)(s + 0xBC) &= ~0x20000;
@@ -1028,7 +1027,10 @@ void func_00201780(u8 *s)
         stop_target(a);
         *(u32 *)(s + 0xBC) &= 0xFFF8003F;
         s[0x7D] = 0;
-    } else if (AT_END(s)) {
+    } else {
+        t = (Timer *)(s + 0x80);
+        if (*(u16 *)(s + 0x78) > 0 && time_left(t))
+            return;
         *(u32 *)(s + 0xBC) &= ~0x20000;
         func_00253690(0xB, a);
         stop_target(a);
@@ -1062,11 +1064,12 @@ void func_00201CA0(u8 *s)
     }
 }
 
-/* 0x00201D30, 0xF4 bytes. Order 0x40 (charge up): turns into order 0x80 at its end; called off
+/* 0x00201D30, 0xF4 bytes, matching. Order 0x40 (charge up): turns into order 0x80 at its end; called off
  * when struck. */
 void func_00201D30(u8 *s)
 {
     u8 *a = PS2_LOADP(u8 *, (s + 0x14));
+    Timer *t;
 
     if ((*(u32 *)(PS2_LOADP(u8 *, (a + 0x210)) + 0x18) & 0x800) != 0) {
         *(u32 *)(s + 0xBC) &= ~0x40;
@@ -1074,7 +1077,10 @@ void func_00201D30(u8 *s)
         stop_target(a);
         *(u32 *)(s + 0xBC) &= 0xFFF8003F;
         s[0x7D] = 0;
-    } else if (AT_END(s)) {
+    } else {
+        t = (Timer *)(s + 0x80);
+        if (*(u16 *)(s + 0x78) > 0 && time_left(t))
+            return;
         *(u32 *)(s + 0xBC) &= ~0x40;
         func_00253690(0xB, a);
         stop_target(a);

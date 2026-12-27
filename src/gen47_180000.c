@@ -1169,15 +1169,6 @@ void func_002470B0(int param_1)
 
 
 
-/* 0x00254080, 0x1C bytes, matching. */
-
-int func_00254080(int param_1)
-
-{
-
-  return PS2_ADDR(g_0076EEE0 + param_1 * 0x240);
-
-}
 
 /* 0x002540B0, 0x20 bytes, matching. */
 

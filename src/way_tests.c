@@ -18,17 +18,18 @@
 #define SW2E_OWN_PROTO_func_001FD4B0
 void func_001FD4B0(unsigned char *o, unsigned int id, unsigned char *m, float f);
 #define OBJ_DRAW(f, o, id, m) func_001FD4B0(o, id, (unsigned char *)(m), f)
+#define SW2E_OWN_PROTO_func_002AEE90
+void func_002AEE90(int, int, float);
+#define FLAG_DRAW(f, k, side) func_002AEE90(k, side, f)
 #else
 #define OBJ_DRAW(f, o, id, m) func_001FD4B0(f, PS2_ADDR(o), id, PS2_ADDR(m))
+#define FLAG_DRAW(f, k, side) func_002AEE90(f, k, side)
 #endif
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
-
-float sqrtf(float x);
-void vu0_rot_y(float m[4][4], float yaw);        /* VU0 micro subroutine 0x70 */
 
 /* The moving-sphere test block in the scratchpad (0x700006E0-0x7000073F): at 0x6E0 the step's
  * vector, 0x6F0 its unit vector, 0x700 its length, 0x708 the test mode, 0x709 the count of cells
@@ -104,78 +105,37 @@ static inline void box_add(void *p, void *box)
 }
 #endif
 
-static float len3(const float *v)
+/* m4_mul with the arguments evaluated in order, the second one read through a copy. */
+#ifndef SW2E_PC
+static inline void m4_mul_s(void *out, const void *a, const void *b)
 {
-    return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    const void *s = b;
+
+    asm {
+        .set noreorder
+        lqc2 vf4, 0(a)
+        lqc2 vf5, 16(a)
+        lqc2 vf6, 32(a)
+        lqc2 vf7, 48(a)
+        addi $7, $0, 4
+    @loop:
+        lqc2 vf8, 0(s)
+        vmulax.xyzw ACC, vf4, vf8x
+        vmadday.xyzw ACC, vf5, vf8y
+        vmaddaz.xyzw ACC, vf6, vf8z
+        vmaddw.xyzw vf9, vf7, vf8w
+        sqc2 vf9, 0(out)
+        addi $7, $7, -1
+        addi s, s, 16
+        addi out, out, 16
+        bne $0, $7, @loop
+        vnop
+        .set reorder
+    }
 }
-
-/* The step from `a` to `b` at SP 0x6E0: vector, length (SP 0x700) and unit vector (SP 0x6F0);
- * returns the flat length (x, z). */
-static float ray_step(const float *a, const float *b)
-{
-    float *dir = (float *)(RAY - 0x20), *u = (float *)(RAY - 0x10), q;
-    int c;
-
-    for (c = 0; c < 4; c++)
-        dir[c] = b[c] - a[c];
-    RAY_F(0) = len3(dir);
-    q = 1.0f / SW2E_NZ(len3(dir));
-    for (c = 0; c < 3; c++)
-        u[c] = dir[c] * q;
-    u[3] = 0.0f;
-    return sqrtf(dir[0] * dir[0] + dir[2] * dir[2]);
-}
-
-/* out = v x m (row vector times matrix). */
-static void mat_vec(float *out, const float *m, const float *v)
-{
-    float r[4];
-    int k;
-
-    for (k = 0; k < 4; k++)
-        r[k] = m[k] * v[0] + m[4 + k] * v[1] + m[8 + k] * v[2] + m[12 + k] * v[3];
-    for (k = 0; k < 4; k++)
-        out[k] = r[k];
-}
-
-/* out = a x m (each row of a times m); out may be a. */
-static void mat_mul(float out[4][4], float a[4][4], const float *m)
-{
-    int i;
-
-    for (i = 0; i < 4; i++)
-        mat_vec(out[i], m, a[i]);
-}
-
-static void mat_copy(float out[4][4], const float *m)
-{
-    int i, k;
-
-    for (i = 0; i < 4; i++)
-        for (k = 0; k < 4; k++)
-            out[i][k] = m[i * 4 + k];
-}
-
-static void cross3(float *out, const float *a, const float *b)
-{
-    float x = a[1] * b[2] - b[1] * a[2];
-    float y = a[2] * b[0] - b[2] * a[0];
-    float z = a[0] * b[1] - b[0] * a[1];
-
-    out[0] = x;
-    out[1] = y;
-    out[2] = z;
-    out[3] = 0.0f;
-}
-
-/* The 5000-unit area cell of a point (x, z) into the two bytes of `c`. */
-static void area_cell(u16 *c, const float *p)
-{
-    u8 *b = (u8 *)c;
-
-    b[0] = (u8)((int)p[0] / 5000);
-    b[1] = (u8)((int)p[1] / 5000);
-}
+#else
+#define m4_mul_s(out, a, b) m4_mul(out, a, b)
+#endif
 
 extern u8 g_00693970[];                    /* the game state */
 
@@ -282,40 +242,38 @@ int func_001EF900(u8 *u, u8 *v)
     return func_0018C420(ua.b, va.b) <= range;
 }
 
-
-/* 0x001F0CD0, 0x2E4 bytes. Picks a free 1000-unit cell behind troop `t`'s unit (+0x14: point
+/* 0x001F0CD0, 0x2E4 bytes, matching. Picks a free 1000-unit cell behind troop `t`'s unit (+0x14: point
  * +0x40, facing +0x70): ten tries, 500 or 1000 behind and sideways by the five offsets of the
  * table at 0x0040CD80; a try is taken when its cell is free (0x0018C160) and the route back to
  * the unit is short (0x0018F6F0 under 3). Else a free cell of the 5x5 block of +0x10's +0x40
  * (0x001F1640). */
 void func_001F0CD0(u8 *t, u8 *cell)
 {
-    u8 *u = (u8 *)PS2_PTR(*(u32 *)(t + 0x14));
-    float *pos = (float *)(u + 0x40), *fw = (float *)(u + 0x70);
-    const float *upv = (const float *)PS2_PTR(0x70000010);
-    float sideways[5], back[4], side[4], p[4], out[4];
+    MapCell there, here;
+    GroundPos out;
+    float at[4], p[4], back[4], shift[4], side[4], sideways[5] = {0.0f, 500.0f, -500.0f, 1000.0f, -1000.0f};
     u32 k;
-    int c;
+    float *pos, *fw;
+    u8 *u;
 
-    for (c = 0; c < 5; c++)
-        sideways[c] = ((float *)PS2_PTR(0x0040CD80))[c];
-    for (c = 0; c < 4; c++)
-        back[c] = fw[c] * -1.0f;
-    cross3(side, back, upv);
+    u = (u8 *)PS2_PTR(*(u32 *)(t + 0x14));
+    pos = (float *)(u + 0x40);
+    fw = (float *)(u + 0x70);
+    v4_scale(back, fw, -1.0f);
+    v4_cross(side, back, PS2_PTR(0x70000010));
     for (k = 0; k < 10; k++) {
-        float d = (k & 1) != 0 ? 1000.0f : 500.0f;
-        u16 a, b;
-
-        for (c = 0; c < 4; c++)
-            p[c] = pos[c] + (back[c] * d + side[c] * sideways[k >> 1]);
-        func_00191200(out, p);
-        cell[0] = (u8)((int)out[0] / 1000);
-        cell[1] = (u8)((int)out[1] / 1000);
+        v4_scale(p, back, (k & 1) == 0 ? 500.0f : 1000.0f);
+        v4_scale(shift, side, sideways[k >> 1]);
+        v4_add(p, p, shift);
+        v4_add(at, pos, p);
+        func_00191200(out.f, at);
+        cell[0] = (int)out.f[0] / 1000;
+        cell[1] = (int)out.f[1] / 1000;
         if (func_0018C160(cell) != 0) {
-            area_cell(&a, out);
-            func_00191200(out, pos);
-            area_cell(&b, out);
-            if ((func_0018F6F0(&a, &b, 0) & 0xFFFF) < 3)
+            SET_CELL(there, out, 5000);
+            func_00191200(out.f, pos);
+            SET_CELL(here, out, 5000);
+            if ((u16)func_0018F6F0(&there.all, &here.all, 0) <= 2)
                 return;
         }
     }
@@ -421,233 +379,321 @@ int func_001F34F0(u8 *obj, u8 *u, u8 *atk)
 }
 #pragma pop
 
-/* 0x001F3CF0, 0x2C4 bytes. Whether a sphere of radius 45 moves from `a` to `b` without stopping:
+#pragma push
+#pragma opt_loop_invariants off
+/* 0x001F3CF0, 0x2C4 bytes, matching. Whether a sphere of radius 45 moves from `a` to `b` without stopping:
  * steps of about 1250 units, each tested 50 lower against the terrain walls (0x002E41F0 mode 0)
  * and the stage objects (0x0020DDF0 kind 5). A way under 0.1 passes. */
 int func_001F3CF0(float *a, float *b)
 {
-    float cur[4], next[4], d[4];
-    int n, i, c;
+    float cur[4], next[4];
+    int n, i;
 
-    for (c = 0; c < 4; c++)
-        d[c] = b[c] - a[c];
-    RAY_F(0) = len3(d);
-    if (RAY_F(0) < 0.1f)
+    RAY_F(0) = v_dist(a, b);
+    if (0.1f > RAY_F(0))
         return 1;
-    RAY_W(0x24) = PS2_ADDR(next);
-    for (c = 0; c < 4; c++)
-        next[c] = a[c];
+    v4_copy(next, a);
     RAY_W(0x20) = PS2_ADDR(cur);
+    RAY_W(0x24) = PS2_ADDR(next);
     RAY_W(0x28) = 0;
     RAY_F(0x2C) = 45.0f;
     RAY_W(0x30) = 0;
     RAY[8] = 0;
     n = (int)(0.0008f * RAY_F(0)) + 1;
-    for (i = 0; i < n; i++) {
-        float t = (float)(i + 1) / (float)n;
+    i = 0;
+    if (i < n) {
+        float one = 1.0f, low = -50.0f;
 
-        for (c = 0; c < 4; c++)
-            cur[c] = next[c];
-        for (c = 0; c < 4; c++)
-            next[c] = b[c] * t + a[c] * (1.0f - t);
-        RAY_W(0x38) = 0;
-        RAY_F(0x34) = 1.0f;
-        ray_step(cur, next);
-        RAY[9] = (u8)func_002E49A0(REC);
-        if (RAY[9] != 0) {
-            cur[1] += -50.0f;
-            next[1] += -50.0f;
-            func_002E41F0(REC, 0);
-            func_0020DDF0(PS2_ADDR(REC), 5);
-            if (RAY[0x38] != 0)
-                break;
-            next[1] -= -50.0f;
-        }
+        do {
+            v4_copy(cur, next);
+            v4_lerp(next, b, a, (float)(i + 1) / (float)n);
+            RAY_W(0x38) = 0;
+            RAY_F(0x34) = one;
+            v4_sub(STEP, PS2_PTR(RAY_W(0x24)), PS2_PTR(RAY_W(0x20)));
+            RAY_F(0) = v_dist(STEP, ZERO4);
+            v4_normal(STEP_UNIT, STEP);
+            RAY[9] = func_002E49A0(REC);
+            if (RAY[9] != 0) {
+                cur[1] += low;
+                next[1] += low;
+                func_002E41F0(REC, 0);
+                func_0020DDF0(PS2_ADDR(REC), 5);
+                if (RAY[0x38] != 0)
+                    break;
+                next[1] -= low;
+            }
+            i++;
+        } while (i < n);
     }
     return i == n;
 }
+#pragma pop
 
-/* 0x001F4280, 0x258 bytes. Walks a sphere of radius 40 (range 40) from `a` to `b` in steps of
+#pragma push
+#pragma opt_loop_invariants off
+/* 0x001F4280, 0x258 bytes, matching. Walks a sphere of radius 40 (range 40) from `a` to `b` in steps of
  * about 1250 units through the stage objects (0x0020DDF0 kind 2) without stopping (pushes them
  * aside?). */
 void func_001F4280(u8 *a, u8 *b)
 {
-    float *pa = (float *)a, *pb = (float *)b, cur[4], next[4], *dir = (float *)(RAY - 0x20);
-    int n, i, c;
+    float cur[4], next[4];
+    int n, i;
 
-    ray_step(pa, pb);
+    v4_sub(STEP, b, a);
+    RAY_F(0) = v_dist(STEP, ZERO4);
+    v4_normal(STEP_UNIT, STEP);
     RAY[8] = 0;
-    RAY_W(0x24) = PS2_ADDR(next);
-    for (c = 0; c < 4; c++)
-        next[c] = pa[c];
+    v4_copy(next, a);
     RAY_W(0x20) = PS2_ADDR(cur);
+    RAY_W(0x24) = PS2_ADDR(next);
     RAY_W(0x28) = 0;
     RAY_F(0x2C) = 40.0f;
     RAY_F(0x30) = 40.0f;
     n = (int)(0.0008f * RAY_F(0)) + 1;
-    for (i = 0; i < n; i++) {
-        float t = (float)(i + 1) / (float)n;
+    i = 0;
+    if (i < n) {
+        float one = 1.0f;
 
-        for (c = 0; c < 4; c++)
-            cur[c] = next[c];
-        for (c = 0; c < 4; c++)
-            next[c] = pb[c] * t + pa[c] * (1.0f - t);
-        RAY_W(0x38) = 0;
-        RAY_F(0x34) = 1.0f;
-        for (c = 0; c < 4; c++)
-            dir[c] = next[c] - cur[c];
-        RAY_F(0) = len3(dir);
-        RAY[9] = (u8)func_002E49A0(REC);
-        if (RAY[9] != 0)
-            func_0020DDF0(PS2_ADDR(REC), 2);
+        do {
+            v4_copy(cur, next);
+            v4_lerp(next, b, a, (float)(i + 1) / (float)n);
+            RAY_W(0x38) = 0;
+            RAY_F(0x34) = one;
+            v4_sub(STEP, PS2_PTR(RAY_W(0x24)), PS2_PTR(RAY_W(0x20)));
+            RAY_F(0) = v_dist(STEP, ZERO4);
+            RAY[9] = func_002E49A0(REC);
+            if (RAY[9] != 0)
+                func_0020DDF0(PS2_ADDR(REC), 2);
+            i++;
+        } while (i < n);
     }
 }
+#pragma pop
 
-/* 0x001F45E0, 0x290 bytes. Whether a sphere of radius 10 moves from `a` to `b` without stopping:
+#pragma push
+#pragma opt_loop_invariants off
+/* 0x001F45E0, 0x290 bytes, matching. Whether a sphere of radius 10 moves from `a` to `b` without stopping:
  * steps of about 1250 units against the terrain walls (0x002E41F0 mode 2) and the stage objects
  * (0x0020DDF0 kind 0). A way under 0.1 passes. */
 int func_001F45E0(float *a, float *b)
 {
-    float cur[4], next[4], d[4];
-    int n, i, c;
+    float cur[4], next[4];
+    int n, i;
 
-    for (c = 0; c < 4; c++)
-        d[c] = b[c] - a[c];
-    RAY_F(0) = len3(d);
-    if (RAY_F(0) < 0.1f)
+    RAY_F(0) = v_dist(a, b);
+    if (0.1f > RAY_F(0))
         return 1;
-    RAY_W(0x24) = PS2_ADDR(next);
-    for (c = 0; c < 4; c++)
-        next[c] = a[c];
+    v4_copy(next, a);
     RAY_W(0x20) = PS2_ADDR(cur);
+    RAY_W(0x24) = PS2_ADDR(next);
     RAY_W(0x28) = 0;
     RAY_F(0x2C) = 10.0f;
     RAY_W(0x30) = 0;
     RAY[8] = 0;
     n = (int)(0.0008f * RAY_F(0)) + 1;
-    for (i = 0; i < n; i++) {
-        float t = (float)(i + 1) / (float)n;
+    i = 0;
+    if (i < n) {
+        float one = 1.0f;
 
-        for (c = 0; c < 4; c++)
-            cur[c] = next[c];
-        for (c = 0; c < 4; c++)
-            next[c] = b[c] * t + a[c] * (1.0f - t);
-        RAY_W(0x38) = 0;
-        RAY_F(0x34) = 1.0f;
-        ray_step(cur, next);
-        RAY[9] = (u8)func_002E49A0(REC);
-        if (RAY[9] != 0) {
-            func_002E41F0(REC, 2);
-            func_0020DDF0(PS2_ADDR(REC), 0);
-            if (RAY[0x38] != 0)
-                break;
-        }
+        do {
+            v4_copy(cur, next);
+            v4_lerp(next, b, a, (float)(i + 1) / (float)n);
+            RAY_W(0x38) = 0;
+            RAY_F(0x34) = one;
+            v4_sub(STEP, PS2_PTR(RAY_W(0x24)), PS2_PTR(RAY_W(0x20)));
+            RAY_F(0) = v_dist(STEP, ZERO4);
+            v4_normal(STEP_UNIT, STEP);
+            RAY[9] = func_002E49A0(REC);
+            if (RAY[9] != 0) {
+                func_002E41F0(REC, 2);
+                func_0020DDF0(PS2_ADDR(REC), 0);
+                if (RAY[0x38] != 0)
+                    break;
+            }
+            i++;
+        } while (i < n);
     }
     return i == n;
 }
+#pragma pop
 
-/* One shadow sprite into the VIF packet at SP 0x70000158: a matrix turned to face along `axis`,
- * scaled by `s`, placed at `pos`, then the colour 0x00574D90 (w = `alpha`) in 4-bit fixed point
- * with its third word replaced by `strength` / 128, then the microprogram start (MSCAL 0). */
-static void shadow_packet(const float *axis, const float *pos, float s, float alpha, float strength)
+/* A sub-model of a map object. */
+typedef struct {
+    u16 id, pad2;
+    float turn;              /* +4 */
+    u8 pad08[4];
+    int place;               /* +0xC 1 turned, 2 moved, 3 as the object, else both */
+    float at[4];             /* +0x10 */
+} SubModel;
+
+/* A map object's sub-models. */
+typedef struct {
+    u16 h0, flags, count;    /* +2 how many flags, +4 sub-models */
+    u8 pad06[0x2A];
+} SubModels;
+
+/* The packet cursor, and one word added at it. */
+#ifndef SW2E_PC
+#define PKT (*(u32 **)0x70000158)
+#define PKT_SET(p) (PKT = (p))
+#define put(v) (*PKT++ = (v))
+#else
+#define PKT PS2_GETP(u32 *, 0x70000158)
+#define PKT_SET(p) PS2_SETP(0x70000158, p)
+static inline void put(u32 v)
 {
-    float r[4][4], a[4], b[4];
-    const float *col = (const float *)PS2_PTR(0x00574D90);
-    u32 p = *(u32 *)PS2_PTR(0x70000158);
-    u8 *pk = (u8 *)PS2_PTR(p);
-    int i, c;
+    u32 *p = PKT;
 
-    cross3(a, axis, SCRATCH_ID);
-    cross3(b, a, axis);
-    for (c = 0; c < 4; c++) {
-        r[0][c] = a[c];
-        r[1][c] = axis[c];
-        r[2][c] = b[c];
-        r[3][c] = c == 3 ? 1.0f : 0.0f;
-    }
-    /* times diag(s, s, s, 1) */
-    for (i = 0; i < 4; i++)
-        for (c = 0; c < 3; c++)
-            r[i][c] *= s;
-    for (c = 0; c < 3; c++)
-        r[3][c] += pos[c];
+    *p = v;
+    PKT_SET(p + 1);
+}
+#endif
 
-    *(u32 *)(pk + 0x0) = 0x10000005;      /* DMA cnt, 5 qwords */
-    *(u32 *)(pk + 0x4) = 0;
-    *(u32 *)(pk + 0x8) = 0x13000000;
-    *(u32 *)(pk + 0xC) = 0x6C058000;      /* UNPACK V4-32 x5 */
-    for (i = 0; i < 4; i++)
-        for (c = 0; c < 4; c++)
-            *(float *)(pk + 0x10 + i * 0x10 + c * 4) = r[i][c];
-    *(float *)PS2_PTR(0x00574D9C) = alpha;
-    for (c = 0; c < 4; c++)
-        *(int *)(pk + 0x50 + c * 4) = (int)(col[c] * 16.0f);
-    *(float *)(pk + 0x58) = strength / 128.0f;
-    *(u32 *)(pk + 0x60) = 0x10000000;
-    *(u32 *)(pk + 0x64) = 0;
-    *(u32 *)(pk + 0x68) = 0;
-    *(u32 *)(pk + 0x6C) = 0x14000000;     /* MSCAL 0 */
-    *(u32 *)PS2_PTR(0x70000158) = p + 0x70;
+/* A DMA tag (`tag`, no address) at the cursor. */
+static inline void put_tag(u32 tag)
+{
+    u32 *p = PKT;
+
+    p[0] = tag;
+    p[1] = 0;
+    PKT_SET(p + 2);
 }
 
-/* 0x001FC020, 0x7DC bytes. Draws the shadows of the current stage's shown objects (list at
+extern float g_00574D90[4];              /* the sprites' colour, [3] its opacity */
+
+/* One shadow sprite into the VIF packet at SP 0x70000158: a matrix turned to face along `axis`,
+ * as wide as 0.27 `size`, placed at `pos`, then the colour 0x00574D90 (w = `alpha`) in 4-bit
+ * fixed point with its third word replaced by `strength` / 128, then the microprogram start
+ * (MSCAL 0). */
+static inline void shadow_packet(float *axis, float *pos, float size, float alpha, float strength)
+{
+    float q, a[4], b[4], grow[4][4], m[4][4];
+    u32 *p;
+
+    m4_unit(grow);
+    size = 0.75f * (0.35355338f * size);
+    grow[0][0] = grow[1][1] = grow[2][2] = size;
+    v4_cross(a, axis, SCRATCH_ID);
+    v4_cross(b, a, axis);
+    b[3] = 0.0f;
+    a[3] = 0.0f;
+    v4_copy(m[0], a);
+    v4_copy(m[1], axis);
+    v4_copy(m[2], b);
+    m[3][0] = 0.0f;
+    m[3][1] = 0.0f;
+    m[3][2] = 0.0f;
+    m[3][3] = 1.0f;
+    m4_mul_s(m, grow, m);
+    m4_move(m, m, pos);
+
+    put_tag(0x10000005);
+    put(0x13000000);
+    put(0x6C058000);                 /* UNPACK V4-32 x5 */
+    p = PKT;
+    {
+        u32 *e = p + 16;
+
+        m4_copy(p, m);
+        PKT_SET(e);
+    }
+    g_00574D90[3] = alpha;
+    v4_ftoi4(PKT, g_00574D90);
+    q = strength / 128.0f;
+    PKT[2] = *(u32 *)&q;
+    PKT_SET(PKT + 4);
+    put_tag(0x10000000);
+    put(0);
+    put(0x14000000);                 /* MSCAL 0 */
+}
+
+/* Whether a point through the camera's matrix falls outside the view. */
+static inline int off_view(float *v)
+{
+    float w = v[3];
+
+    if (v[0] < -w || v[0] > w)
+        return 1;
+    if (v[1] < -w || v[1] > w)
+        return 1;
+    if (v[2] < -w || v[2] > w)
+        return 1;
+    return 0;
+}
+
+/* A stage's shown objects. */
+typedef struct {
+    u8 pad000[0x648];
+    u32 count;               /* +0x648 */
+    ps2ptr obj[32];          /* +0x64C */
+    float shade[33];         /* +0x6CC how dark their shadows are */
+} StageShown;
+
+extern StageShown g_00732670[];
+extern ps2ptr g_0045D2C0;                /* the camera */
+
+/* What the ground search 0x001F2BF0 takes and gives. */
+typedef struct {
+    SW2E_PFIELD(float *) at; /* the point */
+    u8 pad04[12];
+    float height;            /* +0x10 of the ground below */
+    u8 pad14[0x1C];
+    float normal[4];         /* +0x30 the ground's */
+} GroundBelow;
+
+/* 0x001FC020, 0x7DC bytes, matching. Draws the shadows of the current stage's shown objects (list at
  * 0x00732CBC + stage * 0x750, count before it, strengths at +0x80 from the list): for each
  * sub-model of an object with a positive strength, its box centre placed by the object's matrix
  * and dropped on the ground (0x001F2BF0), kept when inside the view (camera matrix +0x140), then
  * a sprite as wide as the box (x, z) faded with the depth (0x00200130's range). Objects of kind
- * '6' (0x001FF100 field 10) face another axis. */
+ * '6' (0x001FF100 field 10) lie along the ground's slope, the others flat. */
 void func_001FC020(void)
 {
-    u8 *st = (u8 *)PS2_PTR(0x00732670 + *(int *)PS2_PTR(0x7000088C) * 0x750);
-    u8 *cam = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2C0)) + 0x140;
-    u32 count = *(u32 *)(st + 0x648), i, j;
-    float clip[4], far;
+    GroundBelow below;
+    float at[4], range[4], seen[4];
+    StageShown *st = &g_00732670[*(int *)PS2_PTR(0x7000088C)];
+    u32 count = st->count;
+    float *shade;
+    u32 i, j;
+    ps2ptr *obj;
+    float far, fade;
 
-    func_00200130(clip);
-    far = clip[0] * (clip[2] - clip[3]);
-    for (i = 0; i < count; i++) {
-        float strength = *(float *)(st + 0x6CC + i * 4);
-        u8 *obj, *grp, *part;
+    func_00200130(range);
+    far = range[0] * (range[2] - range[3]);
+    obj = st->obj;
+    shade = st->shade;
+    for (i = 0; i < count; i++, obj++, shade++) {
+        float none = 0.0f;
 
-        if (!(0.0f < strength))
-            continue;
-        obj = (u8 *)PS2_PTR(*(u32 *)(st + 0x64C + i * 4));
-        grp = func_001FF140(*(u16 *)(obj + 0x54));
-        part = grp + 0x30;
-        for (j = 0; j < *(u16 *)(grp + 4); j++, part = func_001FF230(part)) {
-            u8 *m = func_00207DC0(*(u16 *)part), rec[0x40];
-            float *b0, *b1, mid[4], pos[4], v[4], dx, dz, size, fade, s;
-            int c;
+        if (none < *shade) {
+            SubModels *set = (SubModels *)func_001FF140(*(u16 *)((u8 *)PS2_PTR(*obj) + 0x54));
+            u8 *part = (u8 *)set + 0x30;
 
-            if (m == 0)
-                continue;
-            b0 = (float *)m;
-            b1 = (float *)(m + 0x10);
-            for (c = 0; c < 4; c++)
-                mid[c] = b0[c] * 0.5f + b1[c] * (1.0f - 0.5f);
-            mat_vec(pos, (float *)obj, mid);
-            *(u32 *)rec = PS2_ADDR(pos);
-            func_001F2BF0(rec);
-            pos[1] = *(float *)(rec + 0x10);
-            mat_vec(v, (float *)cam, pos);
-            if (v[0] < -v[3] || !(v[0] <= v[3]) || v[1] < -v[3] || !(v[1] <= v[3]) ||
-                v[2] < -v[3] || !(v[2] <= v[3]))
-                continue;
-            dx = b1[0] - b0[0];
-            dz = b1[2] - b0[2];
-            size = sqrtf(dx * dx + dz * dz);
-            pos[1] -= size / 20.0f;
-            fade = (v[2] - clip[1]) * clip[0];
-            fade = fade > 0.0f ? fade : 0.0f;
-            fade = fade < far ? fade : far;
-            s = 0.75f * (0.35355338f * size);
-            if ((func_001FF100(*(u16 *)(obj + 0x54), 10) & 0xFF) == 0x36) {
-                /* the original reads a stack vector (sp+0x280) this function never writes */
-                float axis6[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+            for (j = 0; j < set->count; j++, part = func_001FF230(part)) {
+                float *box = (float *)func_00207DC0(*(u16 *)part);
+                float size;
 
-                shadow_packet(axis6, pos, s, 255.0f - fade, strength);
-            } else {
-                shadow_packet((float *)PS2_PTR(0x70000130), pos, s, 255.0f - fade, strength);
+                if (box == 0)
+                    continue;
+                v4_lerp(at, box, box + 4, 0.5f);
+                m4_apply(at, PS2_PTR(*obj), at);
+                SW2E_PSET(below.at, at);
+                func_001F2BF0((u8 *)&below);
+                at[1] = below.height;
+                m4_apply(seen, (u8 *)PS2_PTR(g_0045D2C0) + 0x140, at);
+                if (off_view(seen))
+                    continue;
+                size = v_distxz(box, box + 4);
+                at[1] -= size / 20.0f;
+                fade = seen[2] - range[1];
+                fade = fade * range[0];
+                fade = f_max(fade, none);
+                fade = f_min(fade, far);
+                fade = 255.0f - fade;
+                if ((u8)func_001FF100(*(u16 *)((u8 *)PS2_PTR(*obj) + 0x54), 10) == 0x36)
+                    shadow_packet(below.normal, at, size, fade, *shade);
+                else
+                    shadow_packet((float *)PS2_PTR(0x70000130), at, size, fade, *shade);
             }
         }
     }
@@ -665,22 +711,22 @@ void func_001FF760(float f, u8 *obj)
     u32 i;
     u32 list[16], n, k;
 
-    if (*(u32 *)(unit + 0x11C) != 0) {
-        e = func_001FF140(*(u16 *)(obj + 0x54));
-        n = *(u16 *)(e + 4);
-        e += 0x30;
-        for (k = 0; k < n; ) {
-            list[k++] = PS2_ADDR(e);
-            e = (u8 *)func_001FF230(e);
-        }
-        func_001FF6E0(n, list);
-        for (i = 0; i < n; i++) {
-            node = func_0016A190(unit, i & 0xFF);
-            m4_turn_y(m, node, PI);
-            m4_mul(m, unit, m);
-            e = (u8 *)PS2_PTR(list[i]);
-            OBJ_DRAW(f, obj, *(u16 *)e, m);
-        }
+    if (*(u32 *)(unit + 0x11C) == 0)
+        return;
+    e = func_001FF140(*(u16 *)(obj + 0x54));
+    n = *(u16 *)(e + 4);
+    e += 0x30;
+    for (k = 0; k < n; ) {
+        list[k++] = PS2_ADDR(e);
+        e = (u8 *)func_001FF230(e);
+    }
+    func_001FF6E0(n, list);
+    for (i = 0; i < n; i++) {
+        node = func_0016A190(unit, i & 0xFF);
+        m4_turn_y(m, node, PI);
+        m4_mul_s(m, unit, m);
+        e = (u8 *)PS2_PTR(list[i]);
+        OBJ_DRAW(f, obj, *(u16 *)e, m);
     }
 }
 
@@ -712,7 +758,10 @@ void func_001FF8F0(u8 *obj, u8 *u)
     }
 }
 
-/* 0x001FFAC0, 0x434 bytes. Draws a base's 27 sub-models (map object `obj`, strength `f`) shown
+/* Whether sub-model `k` of a base is one of those lit apart. */
+#define IS_LIT(k) (((k) >= 4 && (k) <= 7) || ((k) >= 12 && (k) <= 15) || ((k) >= 20 && (k) <= 23))
+
+/* 0x001FFAC0, 0x434 bytes, matching. Draws a base's 27 sub-models (map object `obj`, strength `f`) shown
  * for its state (row of the table at 0x0040CDC0: owner kind 0x0034EDB0 and 0x0034EE60), each
  * placed by its own kind (+0xC: 3 the object's matrix, 1 turned by +4, 2 moved by +0x10, else
  * both) times the object's matrix; sub-models 4-7, 12-15 and 20-23 inside 0x003BF990 /
@@ -720,72 +769,79 @@ void func_001FF8F0(u8 *obj, u8 *u)
  * 0x0032E7B0 or without a base (0x00353280). */
 void func_001FFAC0(float f, u8 *obj)
 {
-    int table[0x87], row;
-    u8 *base, *g, *part;
+    float m[4][4];
+    /* the sub-models shown: free, held, neither, then the first two while attacked */
+    int shown[5][27] = {
+        {0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0},
+        {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0},
+        {1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0},
+        {0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1},
+        {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
+    };
+    u32 n;
+    SubModel *part;
+    int side;
     u32 k;
+    u8 *base;
+    u32 first;
+    SubModels *g;
+    u32 id;
+    int row;
 
-    for (k = 0; k < 0x87; k++)
-        table[k] = ((int *)PS2_PTR(0x0040CDC0))[k];
     if (func_0032E7B0() != 0)
         return;
     base = func_00353280(obj);
     if (base == 0)
         return;
     switch (func_0034EDB0(base)) {
-    case 1:
-        row = func_0034EE60(base) != 0 ? 4 : 1;
-        break;
-    case 0:
-        row = func_0034EE60(base) != 0 ? 3 : 0;
-        break;
     default:
         row = 2;
         break;
+    case 0:
+        row = func_0034EE60(base) ? 3 : 0;
+        break;
+    case 1:
+        row = func_0034EE60(base) ? 4 : 1;
+        break;
     }
-    g = func_001FF140(*(u16 *)(obj + 0x54));
-    if (*(u16 *)(g + 4) != 0x1B)
+    g = (SubModels *)func_001FF140(*(u16 *)(obj + 0x54));
+    n = g->count;
+    if (n != 27)
         return;
-    part = g + 0x30;
-    for (k = 0; k < 0x1B; k++, part = func_001FF230(part)) {
-        u32 id;
-        int lit, kind;
+    part = (SubModel *)((u8 *)g + 0x30);
+    for (k = 0; k < n; k++, part = (SubModel *)func_001FF230((u8 *)part)) {
+        if (shown[row][k] != 0) {
+            id = part->id;
 
-        if (table[row * 0x1B + k] == 0)
-            continue;
-        id = *(u16 *)part;
-        if (func_00207CE0(id) == 0)
-            continue;
-        lit = (k > 3 && k < 8) || (k > 0xB && k < 0x10) || (k > 0x13 && k < 0x18);
-        if (lit)
-            func_003BF990(PS2_ADDR(obj), k);
-        kind = *(int *)(part + 0xC);
-        if (kind == 3) {
-            OBJ_DRAW(f, obj, id, obj);
-        } else {
-            float m[4][4], *at = (float *)(part + 0x10);
-            int c;
-
-            mat_copy(m, SCRATCH_ID);
-            if (kind == 1) {
-                vu0_rot_y(m, *(float *)(part + 4));
-            } else if (kind == 2) {
-                for (c = 0; c < 3; c++)
-                    m[3][c] += at[c];
-            } else {
-                vu0_rot_y(m, *(float *)(part + 4));
-                for (c = 0; c < 3; c++)
-                    m[3][c] += at[c];
+            if (func_00207CE0(id) != 0) {
+                if (IS_LIT(k))
+                    func_003BF990(PS2_ADDR(obj), k);
+                if (part->place == 3) {
+                    OBJ_DRAW(f, obj, id, obj);
+                } else {
+                    if (part->place == 1) {
+                        m4_turn_y(m, SCRATCH_ID, part->turn);
+                    } else if (part->place == 2) {
+                        m4_move(m, SCRATCH_ID, part->at);
+                    } else {
+                        m4_turn_y(m, SCRATCH_ID, part->turn);
+                        m4_move(m, m, part->at);
+                    }
+                    m4_mul_s(m, obj, m);
+                    OBJ_DRAW(f, obj, id, m);
+                }
+                if (IS_LIT(k))
+                    func_003BF9C0();
             }
-            mat_mul(m, m, (float *)obj);
-            OBJ_DRAW(f, obj, id, m);
         }
-        if (lit)
-            func_003BF9C0();
     }
-    if ((obj[0x69] & 0x10) == 0 && obj[0x5A] != 0xFF) {
-        int side = (obj[0x69] & 0x20) != 0 ? 1 : 2;
+    if (!(obj[0x69] & 0x10)) {
+        first = obj[0x5A];
+        if (first != 0xFF) {
+            side = obj[0x69] & 0x20 ? 1 : 2;
 
-        for (k = 0; k < *(u16 *)(g + 2); k++)
-            func_002AEE90(f, obj[0x5A] + k, side);
+            for (k = 0; k < g->flags; k++)
+                FLAG_DRAW(f, first + k, side);
+        }
     }
 }

@@ -932,6 +932,40 @@ The original used Sony's inline assembly for vectors. Those instructions cannot 
 - `for (...; i++, p = next(p))` puts the `i++` before the call; `for (r = base, i = 0; ...)` shows in the code.
 - `*(volatile u32 *)g_X` for a global the original reads again. `const` lets a table load move above a store.
 
+### Rules found in the third 2026-12-27 pass (75.03 % -> 80.44 %)
+
+- Several levels of small inline helpers in one big function: `#pragma push`, `#pragma inline_depth(8)`, `#pragma pop`.
+- A caller that keeps values in t-, a- or f-registers across calls without saving them: the callees are static functions
+  of the same original file. Join the files first, the rest often matches at once (duels, effect parts, hit counters).
+- `mov f12` before or after the integer arguments tells whether the callee's float parameter is first or last.
+- `andi x,x,0xffff` on a value already loaded: keep it in an `int`, pass it to an inline with an `int` parameter, and
+  write `id = (u16)id;` inside.
+- An inline helper with a `short` parameter stops the folding of constant arithmetic (screen coordinates).
+- Loop with float constants next to an address rebuilt each time: `#pragma opt_loop_invariants off`, and
+  `if (i < n) { float one = 1.0f; do { ... } while (i < n); }`.
+- Local arrays with constant values need a real initialiser (`float s[5] = {...}`), not copies from an extern table.
+- `(field - base) / size == n`: load the field into a local before the table pointer is computed.
+- Packet cursor: `*(*(u32 **)0x70000158)++ = v` stores the pointer first.
+- Quads drawn by a macro and by an inline function put their point temporaries in a different stack order; try both. The
+  same goes for the packing of GS coordinates.
+- `if (c) x = x; else x = -x;` keeps both branches. `a = t; a *= 2.0f;` gives `mul fd, t, 2.0`.
+- `f(...) <= 2` gives `slti at`, `< 3` gives `slti v1`. `ok = p >= 2; if (ok) ok = p < 4;` gives `sltiu; xori`.
+- `half_w = w / 2.0f; half_h = h / 2.0f;` before both stores gives two divisions, then two stores.
+- An integer 0 stored in a float field gives `sw zero`, `0.0f` gives `mtc1; swc1`.
+- When only registers differ: all inner declarations at the top, then try declaration orders; which switch cases share a
+  float variable also decides the float registers.
+- Tables written and read by one function: a typed `extern Struct g[]` behind an inline accessor decides which loads are
+  repeated. `(u32)k - 0x3D <= 2` is a range test; operand order decides whether `at` is used.
+- Arguments of an inline helper are evaluated last to first; `f *= A; s = f * B;` keeps one register.
+- The argument order of the small vector routines can differ per call inside one function: with a wrong register rotation
+  around one call, try the orders of that call.
+- A local's address stored in a structure: a `u32` field gets the address computed once before the loop, a pointer field
+  gets it computed each time.
+- Pointers walking in a loop are declared at function level, not in the block.
+- An inline packet writer that computes `next = p + 2` before the stores and returns it gives the original pointer chain.
+- `x > -2` gives one fused `slti`, `x >= -1` does not. A value loaded twice: a `volatile` read for the second one.
+- `#pragma always_inline on` when helpers called from helpers become real calls.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

@@ -19,8 +19,13 @@
 #define func_0029F790 old_0029F790
 #define func_001ACA70 old_001ACA70
 #define func_001AE230 old_001AE230
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_003DD4F0
+unsigned int func_003DD4F0(int);         /* not masked here */
+#endif
 #ifndef SW2E_PC       /* the original callers here see these with their floats last */
 #define func_001D14B0 old_001D14B0
+#define func_001AE3D0 old_001AE3D0
 #define func_0015EE10 old_0015EE10
 #define func_00166510 old_00166510
 #define func_001AD0F0 old_001AD0F0
@@ -48,6 +53,7 @@ void func_001ACA70(void *b, unsigned char *kind, float *pos, float *dir, void *u
 int func_001AE230(void *b, void *slot, float *dir, float *at);
 #ifndef SW2E_PC
 #undef func_0015EE10
+#undef func_001AE3D0
 #undef func_00166510
 #undef func_001AD0F0
 #undef func_0017E240
@@ -122,6 +128,29 @@ static inline float f_abs(float a)
 }
 #else
 #define f_abs(a) fabsf(a)
+#endif
+
+#ifndef SW2E_PC
+/* f_angle with its arguments in the other order. */
+static inline float f_heading(float x, float z)
+{
+    float r;
+
+    asm {
+        .set noreorder
+        mfc1 $9, x
+        qmtc2 $9, vf1
+        mfc1 $9, z
+        qmtc2 $9, vf2
+        vcallms 0x30
+        qmfc2.i $9, vf1
+        mtc1 $9, r
+        .set reorder
+    }
+    return r;
+}
+#else
+#define f_heading(x, z) f_angle(x, z)
 #endif
 
 /* A list of units found in an area of the battlefield grid. */
@@ -286,7 +315,7 @@ u8 *func_00177ED0(void)
 }
 
 extern u8 g_005B4BC0[2][0x240];          /* the two players' cursors (bit 0 of +0x230: on) */
-extern u8 g_005AD490[0x8F][0x10], g_005ACBA0[0x8F][0x10];   /* per unit: two cleared pairs */
+extern u8 g_005AC2B0[0x8F][0x10], g_005AD490[0x8F][0x10], g_005ACBA0[0x8F][0x10];   /* per unit: two cleared pairs */
 extern u8 g_005B0D80[];                  /* the battlefield's second grid */
 extern u32 g_0045D2A4, g_0045D2A8, g_0045D2AC, g_0045D2B0, g_0045D2B4;   /* (small data) */
 extern u32 g_0045D2C4;                   /* (small data) 0x33 at start */
@@ -525,16 +554,6 @@ void func_0017A640(void)
     g_0045CC80 = 8;
 }
 
-/* The identity matrix. */
-static inline void identity(float *m)
-{
-    int i, k;
-
-    for (i = 0; i < 4; i++)
-        for (k = 0; k < 4; k++)
-            m[i * 4 + k] = i == k ? 1.0f : 0.0f;
-}
-
 /* 0x0017A6C0, 0x78 bytes, matching. A perspective matrix: screen `w` x `h` at distance `d`, depth from
  * `n` to `f`. */
 static void func_0017A6C0(float w, float h, float d, float n, float f, float *m)
@@ -742,41 +761,68 @@ typedef struct {
 typedef struct {
     u8 _0[0x40];
     float pos[4];                       /* +0x40 */
-    u8 _50[0x20];
+    u8 _50[4];
+    float heading;                      /* +0x54 */
+    u8 _58[0x18];
     float facing[4];                    /* +0x70 */
-    u8 _80[0x10];
+    float offset[4];                    /* +0x80: from its position to its body */
     float ground[4];                    /* +0x90 */
     float old_pos[4], old_ground[4];    /* +0xA0, +0xB0: the frame before */
     u8 _c0[0x10];
     SW2E_PFIELD(float *) probe;         /* +0xD0: the ground search: its point */
     u8 _d4[0xC];
     float height;                       /* +0xE0: the ground's height found */
-    u8 _e4[0x2C];
+    u8 _e4[0x1C];
+    float normal[4];                    /* +0x100: the ground's */
     SW2E_PFIELD(u8 *) model;            /* +0x110 */
     SW2E_PFIELD(u8 *) body;             /* +0x114: +0x80 its bottom, +0x88 its radius */
     int state;                          /* +0x118 */
     SW2E_PFIELD(u8 *) target;           /* +0x11C */
-    u8 _120[0x1C];
+    u8 _120[0x10];
+    SW2E_PFIELD(void *) pictures;       /* +0x130: its texture file */
+    u8 _134[8];
     u32 buttons;                        /* +0x13C */
-    u8 _140[0xE];
+    u8 _140[0xD];
+    u8 shade;                           /* +0x14D: its shadow's */
     u8 player;                          /* +0x14E */
-    u8 _14f[5];
+    u8 colours;                         /* +0x14F: its palette */
+    float range;                        /* +0x150: the square of its distance to the players */
     u8 side;                            /* +0x154 */
-    u8 _155[0x43];
+    u8 _155[0x23];
+    short officer;                      /* +0x178 */
+    u16 pushed;                         /* +0x17A: frames spent pushed */
+    u8 _17c[4];
+    u8 horse;                           /* +0x180: a horse's kind */
+    u8 aloft;                           /* +0x181: its shadow lies flat */
+    u8 _182[4];
+    u8 alpha;                           /* +0x186: by its distance */
+    u8 _187[0xB];
+    u16 charge;                         /* +0x192: frames of a charge left? */
+    u8 _194[3];
+    Bits8 touch;                        /* +0x197: 0 touches, 1 charging, 2 horse charging, 3 riding up */
     Bits8 f198, f199;
     u8 _19a[2];
     Bits8 f19c;
-    u8 _19d;
+    Bits8 f19d;
     Bits8 f19e, f19f;
-    u8 _1a0[0x30];
+    u8 _1a0[0x1A];
+    u8 level;                           /* +0x1BA */
+    u8 beyond;                          /* +0x1BB: frames spent beyond the views' depth */
+    u8 _1bc;
+    u8 rank, order;                     /* +0x1BD: among the units drawn, +0x1BE: among those seen */
+    u8 _1bf;
+    float depth[4];                     /* +0x1C0: per view; [2] its draw key */
     float move[4];                      /* +0x1D0 */
-    u8 _1e0[0x30];
+    u8 anim[0x30];                      /* +0x1E0 */
     SW2E_PFIELD(u8 *) motion;           /* +0x210: +0 its number, +0x18 its flags */
-    u8 _214[0x64];
+    u8 _214[0x61];
+    u8 held;                            /* +0x275: 0xFF not */
+    u8 _276[2];
     u16 next;                           /* +0x278: the action to start */
     u8 _27a[2];
     Bits8 f27c;
-    u8 _27d[0xB];
+    u8 _27d[7];
+    SW2E_PFIELD(void *) holder;         /* +0x284 */
     SW2E_PFIELD(void *) mount;          /* +0x288 */
     SW2E_PFIELD(void *) rider;          /* +0x28C: a horse's */
     WeaponSlot slots[2];                /* +0x290 */
@@ -955,298 +1001,342 @@ extern u32 g_0045D2FC;                   /* (small data) the hit records block (
 extern float g_0045CC78;                 /* (small data) the push distance scale */
 extern u8 g_004066D0[0x10];              /* per mount kind: its charge hit record */
 extern u8 g_004066E0[10];                /* charge hit records by 0x003DD4F0 */
-extern u8 g_006A3A30[][0xC0];            /* the officers (+0x7B their rank) */
 
-float vu0_angle(float x, float z);       /* VU0 micro subroutine 0x30 */
-float func_00172450(float a);
 
-#define TOUCH(u) (U8(u, 0x197))          /* bit 0 touches, 1 charging, 2 horse charging, 3 riding up */
+extern u8 g_00693970[];                  /* the game state (officers from +0x100C0) */
+typedef struct { u8 b[0x48]; } HitKind;
+
+static inline u8 *hit_kind(int n)
+{
+    HitKind *t = (HitKind *)((u8 *)PS2_PTR(g_0045D2FC) + 0x10);
+
+    return (u8 *)&t[n];
+}
+#define ZERO_VEC     ((float *)PS2_PTR(0x700000C0))        /* in the scratchpad */
+
+typedef struct { u8 b[10]; } KindTable;
+
+static inline int is_held(UnitFrame *u)
+{
+    return u->holder != 0 ? u->held < 0xFF : 0;
+}
+
+typedef struct { u8 _0[0x4C]; float speed; } AnimState;      /* a unit's +0x1E0 */
+
+static inline int fast_enough(UnitFrame *u)
+{
+    AnimState *a = (AnimState *)u->anim;
+
+    if ((U32(SW2E_PGET(u8 *, u->motion), 0x1C) & 0x8000000) != 0 && !(a->speed < 13.9999f))
+        return 1;
+    return 0;
+}
 
 /* An angle brought into [-pi, pi]. */
-static float wrap_angle(float a)
+static inline float wrap_angle(float a)
 {
-    if (3.1415927f < a)
+    if (a > 3.1415927f)
         a -= 6.2831855f;
     else if (a < -3.1415927f)
         a += 6.2831855f;
     return a;
 }
 
+/* The opposite of heading `a`. */
+static inline float turned_back(float a)
+{
+    a += 3.1415927f;
+    if (a > 3.1415927f)
+        a -= 6.2831855f;
+    return a;
+}
+
 /* The point of unit `u` the pushes use: its body's centre (+0x90, raised by half its height),
  * or its position in states 0x3D-0x3F. */
-static void touch_point(u8 *u, float *c, float half)
+static inline void touch_point(float *c, UnitFrame *u, float half)
 {
-    int i;
-
-    if ((u32)(S32(u, 0x118) - 0x3D) < 3) {
-        for (i = 0; i < 4; i++)
-            c[i] = F32(u, 0x40 + i * 4);
+    if ((u32)(u->state - 0x3D) <= 2) {
+        v4_copy(c, u->pos);
     } else {
-        for (i = 0; i < 4; i++)
-            c[i] = F32(u, 0x90 + i * 4);
-        c[1] = F32(u, 0x94) + half;
+        v4_copy(c, u->ground);
+        c[1] += half;
     }
 }
 
-/* Whether horse `u` wins over horse `v`: by their riders (none loses), players first, then the
- * lower +0x180, the first player. */
-static int horse_wins(u8 *u, u8 *v)
+static inline int strong_action(UnitFrame *u)
 {
-    u8 *ru = PTR(u, 0x28C), *rv = PTR(v, 0x28C);
+    u32 f = U32(SW2E_PGET(u8 *, u->motion), 0x18);
 
-    if (ru == 0)
-        return 0;
-    if (rv == 0)
+    if ((f & 0x20) != 0 && (f & 0x800) != 0)
         return 1;
-    if (U8(ru, 0x14E) < 2) {
-        if (U8(rv, 0x14E) >= 2)
-            return 1;
-        if (U8(u, 0x180) == U8(v, 0x180))
-            return U8(ru, 0x14E) == 0;
-        return U8(v, 0x180) < U8(u, 0x180);
+    return 0;
+}
+
+static inline u8 *officer_of(UnitFrame *u)
+{
+    return g_00693970 + u->officer * 0xC0 + 0x100C0;
+}
+
+/* Whether unit `v` gives way to unit `u` when they overlap (else `u` does): bodies on the ground
+ * last, then pushed units, horses by their riders (none loses; players first, then the higher
+ * kind, the first player), players, the stronger action, level, rank, the nearest to the players. */
+static inline int other_gives_way(UnitFrame *u, UnitFrame *v)
+{
+    UnitFrame *a, *b;
+    u32 ru, rv;
+
+    if ((u32)(u->state - 0x3D) <= 2)
+        return 1;
+    if ((u32)(v->state - 0x3D) <= 2)
+        return 0;
+    if (u->f199.f3)
+        return 1;
+    if (v->f199.f3)
+        return 0;
+    if (u->state == 0x3C) {
+        a = SW2E_PGET(UnitFrame *, u->rider);
+        if (v->state == 0x3C) {
+            b = SW2E_PGET(UnitFrame *, v->rider);
+            if (a == 0)
+                return 0;
+            if (b == 0)
+                return 1;
+            if (a->player <= 1) {
+                if (b->player <= 1) {
+                    if (u->horse == v->horse)
+                        return a->player == 0;
+                    return u->horse > v->horse;
+                }
+                return 1;
+            }
+            if (b->player <= 1)
+                return 0;
+        }
+        return 1;
     }
-    return U8(rv, 0x14E) > 1;
-}
-
-/* Whether unit `v` gives way to unit `u` when they overlap (else `u` does). */
-static int other_gives_way(u8 *u, u8 *v)
-{
-    u32 fu, fv;
-
-    if ((u32)(S32(u, 0x118) - 0x3D) < 3)
-        return 1;
-    if ((u32)(S32(v, 0x118) - 0x3D) < 3)
+    if (v->state == 0x3C) {
+        a = SW2E_PGET(UnitFrame *, v->rider);
+        if (u->state == 0x3C) {
+            b = SW2E_PGET(UnitFrame *, u->rider);
+            if (a == 0)
+                return 0;
+            if (b == 0)
+                return 1;
+            if (a->player <= 1) {
+                if (b->player <= 1) {
+                    if (u->horse == v->horse)
+                        return a->player == 0;
+                    return u->horse <= v->horse;
+                }
+                return 0;
+            }
+            if (b->player <= 1)
+                return 1;
+        }
         return 0;
-    if (BIT(u, 0x199, 3))
-        return 1;
-    if (BIT(v, 0x199, 3))
-        return 0;
-    if (S32(u, 0x118) == 0x3C)
-        return S32(v, 0x118) == 0x3C ? horse_wins(u, v) : 1;
-    if (S32(v, 0x118) == 0x3C)
-        return 0;
-    if (U8(u, 0x14E) < 2)
-        return 1;
-    if (U8(v, 0x14E) < 2)
-        return 0;
-    fu = U32(PTR(u, 0x210), 0x18);
-    if ((fu & 0x20) != 0 && (fu & 0x800) != 0)
-        return 1;
-    fv = U32(PTR(v, 0x210), 0x18);
-    if ((fv & 0x20) != 0 && (fv & 0x800) != 0)
-        return 0;
-    if (U8(u, 0x1BA) < U8(v, 0x1BA))
-        return 1;
-    if (U8(v, 0x1BA) < U8(u, 0x1BA))
-        return 0;
-    {
-        u8 a = g_006A3A30[S16(u, 0x178)][0x7B], b = g_006A3A30[S16(v, 0x178)][0x7B];
-
-        if (a == b)
-            return !(F32(v, 0x150) <= F32(u, 0x150));
-        return b < a;
     }
+    if (u->player <= 1)
+        return 1;
+    if (v->player <= 1)
+        return 0;
+    if (strong_action(u))
+        return 1;
+    if (strong_action(v))
+        return 0;
+    if ((u32)u->level < (u32)v->level)
+        return 1;
+    if ((u32)u->level > (u32)v->level)
+        return 0;
+    ru = U8(officer_of(u), 0x7B);
+    rv = U8(officer_of(v), 0x7B);
+    if (ru == rv)
+        return u->range < v->range;
+    return ru > rv;
 }
 
-/* Whether `v` is one `u` may touch: itself touching, and neither carries nor rides the other. */
-static int may_touch(u8 *u, u8 *v)
+/* The hit of a charge on a horse of kind `n`. */
+static inline u8 *charge_hit(UnitFrame *u)
 {
-    return v != u && (TOUCH(v) & 1) != 0 && v != PTR(u, 0x288) && PTR(v, 0x288) != u
-           && v != PTR(u, 0x28C) && PTR(v, 0x28C) != u;
+    if (u->horse <= 0xF)
+        return hit_kind(g_004066D0[u->horse]);
+    if (u->horse <= 0x13) {
+        KindTable t = *(KindTable *)g_004066E0;
+        u32 x = func_003DD4F0(u->horse);
+
+        if (x <= 9)
+            return hit_kind(t.b[x]);
+    }
+    return hit_kind(g_004066D0[0]);
 }
 
-/* 0x001724C0, 0xF68 bytes. The units touching each other this frame: which may (on the field,
+static inline float times(float x, float k)
+{
+    return x * k;
+}
+
+/* 0x00172450, 0x64 bytes, matching. A horse's reach at angle `a`: an ellipse 45 wide and 140 long. */
+static float func_00172450(float a)
+{
+    float s, c, r;
+
+    f_sincos(a, &s, &c);
+    s = times(s, 45.0f);
+    r = s * s;
+    c = times(c, 140.0f);
+    return v_sqrt(r + c * c);
+}
+
+/* 0x001724C0, 0xF68 bytes, matching. The units touching each other this frame: which may (on the field,
  * with a body, not carried or riding, not in the actions or states that pass through: +0x197
  * bit 0; bit 1 running with a charge, bit 2 horses carrying a rider in a charge, bit 3 units
  * riding up); each pair closer than their radii (a horse's by its facing, 0x00172450) and
  * overlapping in height: the charges first (0x00172170 / 0x00171FE0 may take the touch over),
  * else the one giving way (bodies 0x3D-0x3F, then pushed units, horses by their riders, players,
- * the stronger action, rank, power) is pushed out (+0x90, +0x40 from it; bit 2 of +0x199 when
+ * the stronger action, level, rank, the nearest to the players) is pushed out (+0x90, +0x40 from it; bit 2 of +0x199 when
  * `u` is); a horse touching a player of its rider's side stops (0x0015FB50 9). Then frames spent
  * pushed are counted (+0x17A), and charging horses run into units ahead of them (within 1.1
  * times their radius, facing them within 0.75): the hit (0x00172280, by the mount kind's
  * record) stops the horse the same way. */
 void func_001724C0(void)
 {
-    u8 *blk = (u8 *)PS2_PTR(g_0045D2FC);
-    UnitList list;
-    float box[4], c[4], cv[4], d[4];
+    UnitFrame *u, *v, *w;
     int k;
     u32 j;
+    float c[4], cv[4], d[4];
+    UnitList list;
+    float box[4];
+    u8 *push = hit_kind(179), *charge = hit_kind(180);
+    u8 side;
+    float r, hu, hv, ru, rv, rr, d2, len, over;
 
-    for (k = 0; k < 0x8F; k++) {
-        u8 *u = g_00574DE0[k];
-        int held;
-
-        TOUCH(u) = 0;
-        U8(u, 0x199) &= 0xFB;
-        if (!F198(u, 1) || S32(u, 0x11C) == 0 || (U32(PTR(u, 0x210), 0x18) & 0x200) != 0
-            || S32(u, 0x288) != 0)
+    for (k = 0, u = UNIT_FRAMES; k < 0x8F; k++, u++) {
+        *(u8 *)&u->touch = 0;
+        u->f199.f2 = 0;
+        if (!u->f198.f1 || u->target == 0)
             continue;
-        held = S32(u, 0x284) != 0 && (signed char)U8(u, 0x275) != -1;
-        if (held || BIT(u, 0x19E, 7) || BIT(u, 0x19C, 7) || BIT(u, 0x19D, 3))
+        if ((U32(SW2E_PGET(u8 *, u->motion), 0x18) & 0x200) != 0 || u->mount != 0)
             continue;
-        TOUCH(u) = (TOUCH(u) & 0xFE) | 1;
-        if (S32(u, 0x118) == 0x3C) {
-            if (S32(u, 0x28C) != 0 && (U32(PTR(u, 0x210), 0x1C) & 0x8000000) != 0)
-                TOUCH(u) = (TOUCH(u) & 0xFB) | 4;
-        } else if (S32(u, 0x118) < 0x3C) {
-            if (S16(u, 0x192) != 0) {
-                TOUCH(u) = (TOUCH(u) & 0xF7) | 8;
-            } else if ((U32(PTR(u, 0x210), 0x18) & 0x8000000) == 0
-                       && (U32(PTR(u, 0x210), 0x1C) & 0x8000000) != 0
-                       && !(F32(u, 0x22C) < 13.9999f)) {
-                TOUCH(u) = (TOUCH(u) & 0xFD) | 2;
-            }
+        if (is_held(u) || u->f19e.f7 || u->f19c.f7 || u->f19d.f3)
+            continue;
+        u->touch.f0 = 1;
+        if (u->state == 0x3C) {
+            if (u->rider != 0 && (U32(SW2E_PGET(u8 *, u->motion), 0x1C) & 0x8000000) != 0)
+                u->touch.f2 = 1;
+        } else if (u->state <= 0x3B) {
+            if (u->charge != 0)
+                u->touch.f3 = 1;
+            else if ((U32(SW2E_PGET(u8 *, u->motion), 0x18) & 0x8000000) == 0 && fast_enough(u))
+                u->touch.f1 = 1;
         }
     }
 
-    for (k = 0; k < 0x8F; k++) {
-        u8 *u = g_00574DE0[k];
-        float r, hu, ru;
-
-        if ((TOUCH(u) & 1) == 0)
+    for (k = 0, u = UNIT_FRAMES; k < 0x8F; k++, u++) {
+        if (!u->touch.f0)
             continue;
-        r = F32(PTR(u, 0x114), 0x88) + 22.0f;
+        r = 22.0f + F32(SW2E_PGET(u8 *, u->body), 0x88);
         list.count = 0;
-        box[0] = F32(u, 0x40) - r;
-        box[1] = F32(u, 0x40) + r;
-        box[2] = F32(u, 0x48) - r;
-        box[3] = F32(u, 0x48) + r;
+        box[0] = u->pos[0] - r;
+        box[1] = u->pos[0] + r;
+        box[2] = u->pos[2] - r;
+        box[3] = u->pos[2] + r;
         func_0017E560(g_005B2BB0, &list, box);
-        hu = F32(PTR(u, 0x114), 0x84) * 0.5f;
-        touch_point(u, c, hu);
-        ru = F32(PTR(u, 0x114), 0x88);
+        hu = times(0.5f, F32(SW2E_PGET(u8 *, u->body), 0x84));
+        touch_point(c, u, hu);
+        ru = F32(SW2E_PGET(u8 *, u->body), 0x88);
         for (j = 0; j < list.count; j++) {
-            u8 *v = list.found[j];
-            float hv, rv, rr, d2, len, over;
-            int i;
-
-            if (!may_touch(u, v))
+            v = (UnitFrame *)list.found[j];
+            if (v == u || !v->touch.f0 || v == SW2E_PGET(UnitFrame *, u->mount)
+                || SW2E_PGET(UnitFrame *, v->mount) == u || v == SW2E_PGET(UnitFrame *, u->rider)
+                || SW2E_PGET(UnitFrame *, v->rider) == u)
                 continue;
-            hv = F32(PTR(v, 0x114), 0x84) * 0.5f;
-            touch_point(v, cv, hv);
-            for (i = 0; i < 4; i++)
-                d[i] = cv[i] - c[i];
-            if (S32(u, 0x118) == 0x3C) {
-                ru = func_00172450(wrap_angle(vu0_angle(d[0], d[2]) - F32(u, 0x54)));
-                rv = F32(PTR(v, 0x114), 0x88);
-            } else if (S32(v, 0x118) != 0x3C) {
-                rv = F32(PTR(v, 0x114), 0x88);
+            hv = times(0.5f, F32(SW2E_PGET(u8 *, v->body), 0x84));
+            touch_point(cv, v, hv);
+            v4_sub(d, cv, c);
+            if (u->state == 0x3C) {
+                ru = func_00172450(wrap_angle(f_heading(d[0], d[2]) - u->heading));
+                rv = F32(SW2E_PGET(u8 *, v->body), 0x88);
+            } else if (v->state == 0x3C) {
+                rv = func_00172450(wrap_angle(turned_back(f_heading(-1.0f * d[0], -1.0f * d[2])) - v->heading));
             } else {
-                float a = vu0_angle(d[0] * -1.0f, d[2] * -1.0f) + 3.1415927f;
-
-                if (3.1415927f < a)
-                    a -= 6.2831855f;
-                rv = func_00172450(wrap_angle(a - F32(v, 0x54)));
+                rv = F32(SW2E_PGET(u8 *, v->body), 0x88);
             }
             rr = g_0045CC78 * (ru + rv);
-            d2 = d[0] * d[0] + d[2] * d[2];
-            if (!(d2 <= rr * rr) || !(fabsf(d[1]) <= hu + hv))
+            d2 = v_distxz2(d, ZERO_VEC);
+            if (!(d2 <= rr * rr) || !(f_abs(d[1]) <= hu + hv))
                 continue;
-            if ((TOUCH(u) & 8) != 0 && !BIT(v, 0x19F, 3) && func_00172170(u, v, blk + 0x32B0) != 0)
+            if (u->touch.f3 && !v->f19f.f3 && func_00172170(u, v, charge) != 0)
                 continue;
-            if ((TOUCH(u) & 2) != 0 && S32(v, 0x118) <= 0x3B && func_00171FE0(u, v, blk + 0x3268) != 0)
+            if (u->touch.f1 && v->state <= 0x3B && func_00171FE0(u, v, push) != 0)
                 continue;
             d[1] = 0.0f;
-            len = SW2E_NZ(sqrtf(d2));
+            len = v_sqrt(d2);
             over = rr - len;
-            for (i = 0; i < 4; i++)
-                d[i] = d[i] * (1.0f / len);
+            v4_div(d, d, len);
             if (other_gives_way(u, v)) {
-                for (i = 0; i < 4; i++) {
-                    F32(v, 0x90 + i * 4) = F32(v, 0x90 + i * 4) + d[i] * over;
-                    F32(v, 0x40 + i * 4) = F32(v, 0x90 + i * 4) - F32(v, 0x80 + i * 4);
-                }
+                v4_scale(d, d, over);
+                v4_add(v->ground, v->ground, d);
+                v4_sub(v->pos, v->ground, v->offset);
             } else {
-                for (i = 0; i < 4; i++) {
-                    F32(u, 0x90 + i * 4) = F32(u, 0x90 + i * 4) + d[i] * (over * -1.0f);
-                    F32(u, 0x40 + i * 4) = F32(u, 0x90 + i * 4) - F32(u, 0x80 + i * 4);
-                }
-                U8(u, 0x199) = (U8(u, 0x199) & 0xFB) | 4;
+                v4_scale(d, d, -1.0f * over);
+                v4_add(u->ground, u->ground, d);
+                v4_sub(u->pos, u->ground, u->offset);
+                u->f199.f2 = 1;
             }
-            if (S32(u, 0x118) == 0x3C && U8(v, 0x14E) < 2) {
-                u8 *w = PTR(u, 0x28C) != 0 ? PTR(u, 0x28C) : u;
-
-                if (U8(w, 0x14E) > 1 && U8(w, 0x154) == U8(v, 0x154)
-                    && (U32(PTR(u, 0x210), 0x18) & 0x80) != 0) {
+            if (u->state == 0x3C && v->player <= 1) {
+                w = SW2E_PGET(UnitFrame *, u->rider);
+                if (w == 0)
+                    w = u;
+                if (w->player < 2)
+                    continue;
+                side = v->side;
+                if (w->side == side && (U32(SW2E_PGET(u8 *, u->motion), 0x18) & 0x80) != 0) {
                     func_0015FB50(u, 9);
-                    U8(u, 0x19F) = (U8(u, 0x19F) & 0x7F) | 0x80;
+                    u->f19f.f7 = 1;
                 }
             }
         }
     }
 
-    for (k = 0; k < 0x8F; k++) {
-        u8 *u = g_00574DE0[k];
-        float r, hu, ru;
-
-        if (BIT(u, 0x199, 2))
-            S16(u, 0x17A)++;
+    for (k = 0, u = UNIT_FRAMES; k < 0x8F; k++, u++) {
+        if (u->f199.f2)
+            u->pushed++;
         else
-            S16(u, 0x17A) = 0;
-        if ((TOUCH(u) & 4) == 0 || S32(u, 0x118) != 0x3C)
+            u->pushed = 0;
+        if (!u->touch.f2 || u->state != 0x3C)
             continue;
-        r = F32(PTR(u, 0x114), 0x88) + 50.0f;
+        r = 50.0f + F32(SW2E_PGET(u8 *, u->body), 0x88);
         list.count = 0;
-        box[0] = F32(u, 0x40) - r;
-        box[1] = F32(u, 0x40) + r;
-        box[2] = F32(u, 0x48) - r;
-        box[3] = F32(u, 0x48) + r;
+        box[0] = u->pos[0] - r;
+        box[1] = u->pos[0] + r;
+        box[2] = u->pos[2] - r;
+        box[3] = u->pos[2] + r;
         func_0017E560(g_005B2BB0, &list, box);
-        hu = F32(PTR(u, 0x114), 0x84) * 0.5f;
-        c[0] = F32(u, 0x90);
-        c[1] = F32(u, 0x94) + hu;
-        c[2] = F32(u, 0x98);
-        c[3] = F32(u, 0x9C);
-        ru = F32(PTR(u, 0x114), 0x88);
+        hu = times(0.5f, F32(SW2E_PGET(u8 *, u->body), 0x84));
+        v4_copy(c, u->ground);
+        c[1] += hu;
+        ru = times(1.1f, F32(SW2E_PGET(u8 *, u->body), 0x88));
         for (j = 0; j < list.count; j++) {
-            u8 *v = list.found[j], *hit;
-            float hv, rr, d2, q;
-            int i;
-
-            if (!may_touch(u, v) || S32(v, 0x118) >= 0x3C)
+            v = (UnitFrame *)list.found[j];
+            if (v == u || !v->touch.f0 || v->state > 0x3B || v == SW2E_PGET(UnitFrame *, u->mount)
+                || SW2E_PGET(UnitFrame *, v->mount) == u || v == SW2E_PGET(UnitFrame *, u->rider)
+                || SW2E_PGET(UnitFrame *, v->rider) == u)
                 continue;
-            hv = F32(PTR(v, 0x114), 0x84) * 0.5f;
-            cv[0] = F32(v, 0x90);
-            cv[1] = F32(v, 0x94) + hv;
-            cv[2] = F32(v, 0x98);
-            cv[3] = F32(v, 0x9C);
-            for (i = 0; i < 4; i++)
-                d[i] = cv[i] - c[i];
-            rr = g_0045CC78 * (ru * 1.1f + F32(PTR(v, 0x114), 0x88));
-            d2 = d[0] * d[0] + d[2] * d[2];
-            if (!(d2 <= rr * rr) || !(fabsf(d[1]) <= hu + hv))
+            hv = times(0.5f, F32(SW2E_PGET(u8 *, v->body), 0x84));
+            v4_copy(cv, v->ground);
+            cv[1] += hv;
+            v4_sub(d, cv, c);
+            rr = g_0045CC78 * (ru + F32(SW2E_PGET(u8 *, v->body), 0x88));
+            d2 = v_distxz2(d, ZERO_VEC);
+            if (!(d2 <= rr * rr) || !(f_abs(d[1]) <= hu + hv))
                 continue;
             d[1] = 0.0f;
-            q = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
-            d[0] *= q;
-            d[1] *= q;
-            d[2] *= q;
-            d[3] = 0.0f;
-            if (!(0.75f <= d[0] * F32(u, 0x70) + d[1] * F32(u, 0x74) + d[2] * F32(u, 0x78)))
+            v4_normal(d, d);
+            if (v_dot(d, u->facing) < 0.75f)
                 continue;
-            {
-                u8 b = U8(u, 0x180), rec = g_004066D0[0];
-
-                if (b < 0x10) {
-                    rec = g_004066D0[b];
-                } else if (b < 0x14) {
-                    u8 t[10];
-                    u32 x;
-
-                    for (i = 0; i < 10; i++)
-                        t[i] = g_004066E0[i];
-                    x = func_003DD4F0(U8(u, 0x180));
-                    if (x < 10)
-                        rec = t[x];
-                }
-                hit = blk + 0x10 + rec * 0x48;
-            }
-            if (func_00172280(u, v, hit) != 0) {
-                if ((U32(PTR(u, 0x210), 0x18) & 0x80) != 0) {
+            if (func_00172280(u, v, charge_hit(u)) != 0) {
+                if ((U32(SW2E_PGET(u8 *, u->motion), 0x18) & 0x80) != 0) {
                     func_0015FB50(u, 9);
-                    U8(u, 0x19F) = (U8(u, 0x19F) & 0x7F) | 0x80;
+                    u->f19f.f7 = 1;
                 }
                 break;
             }
@@ -1469,81 +1559,18 @@ void func_001784E0(float dt)
 
 float sqrtf(float x);
 #define DMA_AT (*(u32 *)PS2_PTR(0x70000158))           /* (scratchpad) the DMA chain's write cursor */
-#define SHADOW_RGBA ((float *)PS2_PTR(0x00574D90))      /* the shadows' colour (w: alpha) */
+extern float g_00574D90[4];              /* the shadows' colour (w: alpha) */
+#define SHADOW_RGBA g_00574D90
 void func_001794D0(float *a, float *b);
 void func_0024CA80(void);
 void func_001FC020(void);
 void func_0024C5C0(float far);
-void func_001AE3D0(float far, u8 *rec);
-
-/* out = v x m (VU0 vmula / vmadda over the four rows) */
-static void mat_vec(float *out, const float *m, const float *v)
-{
-    int j;
-
-    for (j = 0; j < 4; j++)
-        out[j] = m[j] * v[0] + m[4 + j] * v[1] + m[8 + j] * v[2] + m[12 + j] * v[3];
-}
-
-static void cross3(float *out, const float *a, const float *b)
-{
-    out[0] = a[1] * b[2] - b[1] * a[2];
-    out[1] = a[2] * b[0] - b[2] * a[0];
-    out[2] = a[0] * b[1] - b[0] * a[1];
-    out[3] = 0.0f;
-}
-
-/* Starts a VU1 batch of one quadword: the shadows' colour with alpha `a` (VU0 vftoi4). */
-static u32 *shadow_colour(u32 *p, float a)
-{
-    int k;
-
-    SHADOW_RGBA[3] = a;
-    for (k = 0; k < 4; k++)
-        p[k] = (u32)(int)(SHADOW_RGBA[k] * 16.0f);
-    return p + 4;
-}
-
-static void shadow_header(void)
-{
-    u32 *p = (u32 *)PS2_PTR(DMA_AT);
-
-    p[0] = 0x10000001;                  /* DMA cnt, 1 quadword */
-    p[1] = 0;
-    p[2] = 0;
-    p[3] = 0x6C010001;                  /* VIF UNPACK V4-32, 1 to 1 */
-    p = shadow_colour(p + 4, 255.0f);
-    DMA_AT = PS2_ADDR(p);
-}
-
-/* A unit's shadow: the matrix (4 rows) and its colour (z: the shade) to VU1, then MSCAL 0. */
-static void shadow_packet(const float *m, float alpha, float shade)
-{
-    u32 *p = (u32 *)PS2_PTR(DMA_AT);
-    union { float f; u32 u; } c;
-
-    p[0] = 0x10000005;                  /* DMA cnt, 5 quadwords */
-    p[1] = 0;
-    p[2] = 0x13000000;                  /* VIF FLUSHA */
-    p[3] = 0x6C058000;                  /* VIF UNPACK V4-32, 5 to 0 (+TOPS) */
-    {
-        int i;
-        union { float f; u32 u; } w;
-
-        for (i = 0; i < 16; i++) {
-            w.f = m[i];
-            p[4 + i] = w.u;
-        }
-    }
-    p = shadow_colour(p + 0x14, alpha);
-    c.f = shade;
-    p[-2] = c.u;
-    p[0] = 0x10000000;                  /* DMA cnt, 0 */
-    p[1] = 0;
-    p[2] = 0;
-    p[3] = 0x14000000;                  /* VIF MSCAL 0 */
-    DMA_AT = PS2_ADDR(p + 4);
-}
+#ifndef SW2E_PC
+void func_001AE3D0(u8 *rec, float far);
+#define SHOT_DRAW(rec, far) func_001AE3D0(rec, far)
+#else
+#define SHOT_DRAW(rec, far) func_001AE3D0(far, rec)
+#endif
 
 extern u8 g_003FC870[];         /* the DMA list that loads the shadows' VU1 program */
 extern u8 g_004066F0[];         /* its constants (15 quadwords) */
@@ -1583,7 +1610,91 @@ void func_001794D0(float *a, float *b)
     dma_tag(0x3000000F, PS2_ADDR(g_004066F0), 0, 0);
 }
 
-/* 0x00179700, 0xC50 bytes. Draws player `player`'s view of the units (the list of the view:
+/* Starts a DMA chunk of one VIF unpack and puts the shadows' colour with alpha `a` in it. */
+static inline void shadow_colour(float a)
+{
+    SHADOW_RGBA[3] = a;
+    v4_ftoi4(g_70000158, SHADOW_RGBA);
+}
+
+static inline void shadow_header(void)
+{
+    dma_tag(0x10000001, 0, 0, 0x6C010001);      /* unpacks 1 quadword to 1 */
+    shadow_colour(255.0f);
+    g_70000158_SET(g_70000158 + 4);
+}
+
+/* A unit's shadow: the matrix (4 rows) and its colour (z: the shade) to VU1, then MSCAL 0. */
+static inline void shadow_packet(const float *m, float alpha, float shade)
+{
+    union { float f; u32 u; } c;
+    Mx *p, *n;
+
+    dma_tag(0x10000005, 0, 0x13000000, 0x6C058000);     /* unpacks 5 quadwords to 0 (+TOPS) */
+    p = (Mx *)g_70000158;
+    n = p;
+    p++;
+    m4_copy(n, m);
+    g_70000158_SET((u32 *)p);
+    shadow_colour(alpha);
+    c.f = shade / 128.0f;
+    g_70000158[2] = c.u;
+    g_70000158_SET(g_70000158 + 4);
+    dma_tag(0x10000000, 0, 0, 0x14000000);
+}
+
+/* A shadow on the ground at `pos`, turned to the ground's normal `nrm` and the way `facing`. */
+static inline void shadow_on_slope(const float *pos, const float *normal, const float *facing, float size,
+                                   float alpha, float shade)
+{
+    const float *nrm = normal;
+    float a[4], b[4], s[4][4], m[4][4];
+
+    m4_unit(s);
+    s[0][0] = s[1][1] = s[2][2] = size;
+    v4_cross(a, nrm, facing);
+    v4_cross(b, a, nrm);
+    a[3] = b[3] = 0.0f;
+    v4_copy(m[0], a);
+    v4_copy(m[1], nrm);
+    v4_copy(m[2], b);
+    m[3][0] = 0.0f;
+    m[3][1] = 0.0f;
+    m[3][2] = 0.0f;
+    m[3][3] = 1.0f;
+    m4_mul(m, s, m);
+    m4_move(m, m, pos);
+    shadow_packet(m[0], alpha, shade);
+}
+
+/* A shadow lying flat at `pos`. */
+static inline void shadow_flat(const float *pos, float size, float alpha, float shade)
+{
+    float m[4][4];
+
+    m4_move(m, PS2_PTR(0x70000000), pos);
+    m[0][0] = m[1][1] = m[2][2] = size;
+    shadow_packet(m[0], alpha, shade);
+}
+
+static inline void set_shown(UnitFrame *u, signed char v)
+{
+    u->f198.f3 = v;
+}
+static inline void set_lit(UnitFrame *u, signed char v)
+{
+    u->f19f.f2 = v;
+}
+static inline void set_both(UnitFrame *u, int v)
+{
+    u->f198.f3 = v;
+    u->f19f.f2 = v;
+}
+typedef struct { u32 key; int unit; u32 _8[2]; } SeenUnit;      /* a view's list of units */
+#pragma push
+#pragma opt_unroll_loops on
+#pragma inline_depth(8)
+/* 0x00179700, 0xC50 bytes, matching. Draws player `player`'s view of the units (the list of the view:
  * 0x5AD490 with one player, 0x5ACBA0 / 0x5AC2B0 for each of two): for each unit on the field,
  * its place on the screen (the view's matrix at g_0045D2C0), its alpha by distance
  * (func_001BE7C0), whether it is near enough to be drawn (flag 3 of +0x198: under 100 units, or
@@ -1594,125 +1705,87 @@ void func_001794D0(float *a, float *b)
  * 64 effect records' projectiles (func_001AE3D0). */
 void func_00179700(int player)
 {
-    u8 *cam = (u8 *)PS2_PTR(g_0045D2C0);
-    float far = F32(cam, 0x23C), range, near, alpha;
-    u32 *list;
+    float *eye, *screen;
+    float pos[4], scr[4], far, range, near, alpha, size;
+    SeenUnit *seen, *list;
+    UnitFrame *u, *last = 0;
     int n, k, cut;
-    u8 *last = 0, tex = 0;
-    float d0, d2;
+    u8 tex;
 
+    TIMER0_READ();
     shadow_header();
+    far = F32(PS2_PTR(g_0045D2C0), 0x23C);
     cut = func_001F2450();
-    if ((SETTING_FLAGS & 2) == 0) {
-        list = (u32 *)PS2_PTR(0x005AD490);
-        n = (int)g_0045D2AC;
-    } else if (player == 0) {
-        list = (u32 *)PS2_PTR(0x005ACBA0);
-        n = (int)g_0045D2B0;
-    } else {
-        list = (u32 *)PS2_PTR(0x005AC2B0);
-        n = (int)g_0045D2B4;
-    }
-    d0 = F32(cam, 0x1C0) - F32(cam, 0x1D0);
-    d2 = F32(cam, 0x1C8) - F32(cam, 0x1D8);
-    range = sqrtf(d0 * d0 + d2 * d2);
-    near = cut == 0 ? 100.0f : range;
-    func_001794D0((float *)(cam + 0xC0), (float *)(cam + 0x80));
-
-    for (k = 0; k < n; k++) {
-        Unit *u = g_00574DE0[list[k * 4 + 1]];
-        float scr[4];
-
-        if (!BIT(u, 0x198, 1) || S32(u, 0x11C) == 0)
-            continue;
-        mat_vec(scr, (float *)cam, (float *)(u + 0x90));
-        {
-            float q = 1.0f / scr[3];
-
-            scr[0] *= q;
-            scr[1] *= q;
-            scr[2] *= q;
-            scr[3] *= q;
-        }
-        alpha = func_001BE7C0(scr[2], far);
-        if (cut == 0 && (SETTING_FLAGS & 2) != 0) {
-            U8(u, 0x198) = U8(u, 0x198) & 0xF7;
-            U8(u, 0x19F) = U8(u, 0x19F) & 0xFB;
+    if (SETTING_FLAGS & 2) {
+        if (player == 0) {
+            n = g_0045D2B0;
+            list = (SeenUnit *)g_005ACBA0;
         } else {
-            int shown = !BIT(u, 0x198, 5);
-
-            if (S32(u, 0x118) < 0x3C) {
-                if (near <= scr[2])
-                    shown = 0;
-            } else if ((cut == 0 && S32(u, 0x28C) != 0) || range <= scr[2]) {
-                shown = 0;
+            n = g_0045D2B4;
+            list = (SeenUnit *)g_005AC2B0;
+        }
+    } else {
+        n = g_0045D2AC;
+        list = (SeenUnit *)g_005AD490;
+    }
+    eye = (float *)PS2_PTR(g_0045D2C0 + 0x1C0);
+    range = v_distxz((float *)PS2_PTR(g_0045D2C0 + 0x1D0), eye);
+    near = cut ? range : 100.0f;
+    screen = (float *)PS2_PTR(g_0045D2C0 + 0x80);
+    func_001794D0((float *)PS2_PTR(g_0045D2C0 + 0xC0), screen);
+    for (k = 0, seen = list; k < n; k++, seen++) {
+        u = &UNIT_FRAMES[seen->unit];
+        if (!u->f198.f1 || u->target == 0)
+            continue;
+        m4_apply(scr, PS2_PTR(g_0045D2C0), u->ground);
+        v4_div(scr, scr, SW2E_NZ(scr[3]));
+        alpha = func_001BE7C0(scr[2], far);
+        if (!cut && (SETTING_FLAGS & 2)) {
+            set_both(u, 0);
+        } else {
+            if (u->state < 0x3C) {
+                if (!(near <= scr[2]))
+                    set_shown(u, !u->f198.f5);
+                else
+                    set_shown(u, 0);
+            } else {
+                if ((cut || u->rider == 0) && !(range <= scr[2]))
+                    set_shown(u, !u->f198.f5);
+                else
+                    set_shown(u, 0);
             }
-            U8(u, 0x198) = (U8(u, 0x198) & 0xF7) | (shown ? 8 : 0);
-            if (g_0045D2A8 == 0 || range <= scr[2])
-                U8(u, 0x19F) = U8(u, 0x19F) & 0xFB;
+            if (g_0045D2A8 != 0 && !(range <= scr[2]))
+                set_lit(u, !u->f198.f5);
             else
-                U8(u, 0x19F) = (U8(u, 0x19F) & 0xFB) | (!BIT(u, 0x198, 5) ? 4 : 0);
+                set_lit(u, 0);
         }
-        if (cut != 0 && U8(u, 0x14E) < 2) {
-            U8(u, 0x198) = U8(u, 0x198) & 0xF7;
-            U8(u, 0x19F) = U8(u, 0x19F) & 0xFB;
-        }
-        if ((u32)(S32(u, 0x118) - 0x3D) >= 3 && !BIT(u, 0x19D, 3)
-            && (U32(PTR(u, 0x210), 0x18) & 0x8000000) == 0) {
-            float pos[4], m[16], size, shade;
-            int i;
-
-            if (S32(u, 0x118) == 0x3C) {        /* a horse: its shadow 40 ahead, larger */
-                for (i = 0; i < 4; i++)
-                    pos[i] = F32(u, 0x70 + i * 4) * 40.0f + F32(u, 0x90 + i * 4);
+        if (cut && u->player < 2)
+            set_both(u, 0);
+        if (!((u32)u->state - 0x3D <= 2) && !u->f19d.f3 && (MOTION_FLAGS(u) & 0x8000000) == 0) {
+            if (u->state == 0x3C) {         /* a horse: its shadow 40 ahead, larger */
+                v4_scale(pos, u->facing, 40.0f);
+                v4_add(pos, pos, u->ground);
                 size = 100.0f;
             } else {
-                for (i = 0; i < 4; i++)
-                    pos[i] = F32(u, 0x90 + i * 4);
+                v4_copy(pos, u->ground);
                 size = 50.0f;
             }
-            pos[1] = F32(u, 0xE0);
-            shade = (float)U8(u, 0x14D) / 128.0f;
-            size = size * 0.75f;
-            if (U8(u, 0x181) == 0) {            /* on the ground, turned to its normal */
-                const float *nrm = (const float *)(u + 0x100);
-                float a[4], b[4];
-
-                cross3(a, nrm, (const float *)(u + 0x70));
-                cross3(b, a, nrm);
-                for (i = 0; i < 3; i++) {
-                    m[i] = a[i] * size;
-                    m[4 + i] = nrm[i] * size;
-                    m[8 + i] = b[i] * size;
-                }
-                m[3] = a[3];
-                m[7] = nrm[3];
-                m[11] = b[3];
-                m[12] = pos[0];
-                m[13] = pos[1];
-                m[14] = pos[2];
-                m[15] = 1.0f;
-            } else {                            /* flat, under the camera's matrix */
-                for (i = 0; i < 16; i++)
-                    m[i] = ((const float *)PS2_PTR(0x70000000))[i];
-                for (i = 0; i < 3; i++)
-                    m[12 + i] += pos[i];
-                m[0] = size;
-                m[5] = size;
-                m[10] = size;
-            }
-            shadow_packet(m, alpha, shade);
+            pos[1] = u->height;
+            if (u->aloft == 0)
+                shadow_on_slope(pos, u->normal, u->facing, 0.75f * size, alpha,
+                                (float)(u32)u->shade);
+            else
+                shadow_flat(pos, 0.75f * size, alpha, (float)(u32)u->shade);
         }
-        U8(u, 0x186) = (u8)(u32)alpha;
+        u->alpha = alpha;
     }
     func_0024CA80();
     if (SETTING_VIEW != 4 && SETTING_VIEW != 2)
         func_001FC020();
-
     g_0045D2B8 = 0;
     for (k = 0; k < 0xF; k++)
         ((u32 *)g_00574DA0)[k] = 0;
-    func_0014FCB0(cam);
+    func_0014FCB0((u8 *)PS2_PTR(g_0045D2C0));
     func_0014FE00();
 #ifdef SW2E_PC
     {
@@ -1723,41 +1796,49 @@ void func_00179700(int player)
 #else
     func_001500E0(100);
 #endif
-    for (k = 0; k < n; k++) {
-        Unit *u = g_00574DE0[list[k * 4 + 1]];
-
-        if (!BIT(u, 0x198, 1) || S32(u, 0x11C) == 0 || (u32)(S32(u, 0x118) - 0x3D) < 3)
+    for (k = 0; k < n; k++, list++) {
+        u = &UNIT_FRAMES[list->unit];
+        if (!u->f198.f1 || u->target == 0 || (u32)(u->state - 0x3D) <= 2)
             continue;
-        if (S32(u, 0x118) == 0x3C && BIT(u, 0x198, 3) && g_0045D2B8 < 0xF) {
+        if (u->state == 0x3C && u->f198.f3 && g_0045D2B8 < 0xF) {
             ((u32 *)g_00574DA0)[g_0045D2B8++] = PS2_ADDR(u);
             continue;
         }
-        if (S32(u, 0x118) == 0x3C) {
-            func_002AD960(u);
-        } else if (last == 0 || U32(last, 0x130) != U32(u, 0x130)) {
-            func_00147F70(PTR(u, 0x130), U8(u, 0x14F));
-        } else if (tex != U8(u, 0x14F)) {
-            func_00148070(PTR(u, 0x130), U8(u, 0x14F));
-        } else {
-            func_001698D0(u, cut);
-            continue;
+        if (u->state == 0x3C) {
+            func_002AD960((u8 *)u);
+            tex = u->colours;
+            last = u;
+        } else if (last == 0 || last->pictures != u->pictures) {
+            func_00147F70(SW2E_PGET(void *, u->pictures), u->colours);
+            tex = u->colours;
+            last = u;
+        } else if (tex != u->colours) {
+            func_00148070(SW2E_PGET(void *, u->pictures), u->colours);
+            tex = u->colours;
+            last = u;
         }
-        tex = U8(u, 0x14F);
-        last = u;
         func_001698D0(u, cut);
     }
     shadow_header();
     func_001500E0(4);
     func_0024C5C0(far);
-    for (k = 0; k < 0x40; k++)
-        if (BIT(g_005ADD80[k], 0x8C, 0))
-            func_001AE3D0(far, g_005ADD80[k]);
+    for (k = 0; k < 0x40; k++) {
+        u8 *rec = g_005ADD80[k];
+
+        if (BIT(rec, 0x8C, 0))
+            SHOT_DRAW(rec, far);
+    }
+    TIMER0_READ();
+    TIMER0_READ();
 }
 
 /* ---- which units get a model this frame (0x00174CE0, 0x00175A60) ---- */
 
 extern u32 g_0045D2C4;                   /* (small data) the most units with a model */
-#define SLOT_HAS_TABLE(st) (*(u32 *)PS2_PTR(0x006CE038 + (st) * 0x150))   /* per kind: shared parts? */
+#pragma pop
+#define VIEW_LIST0 ((UnitRec *)g_005ACBA0)      /* the units seen by view 0, by view 1; the ones drawn */
+#define VIEW_LIST1 ((UnitRec *)g_005AC2B0)
+#define DRAW_LIST  ((UnitRec *)g_005AD490)
 void func_0016A0D0(void *u, float *out, unsigned char node);
 int func_00193450(unsigned int view, unsigned char *pos);
 void func_00165560(void *u);
@@ -1771,252 +1852,276 @@ typedef struct {
     u32 pad[2];
 } UnitRec;
 
-/* out = v x m, as mat_vec of func_00179700 */
-static void mv4(float *out, const float *m, const float *v)
+/* Whether the point `p` lies outside the clip box of the view matrix `m`. `c`: work. */
+static inline int outside_box(float *c, const float *m, const float *p)
 {
-    int j;
+    float w;
 
-    for (j = 0; j < 4; j++)
-        out[j] = m[j] * v[0] + m[4 + j] * v[1] + m[8 + j] * v[2] + m[12 + j] * v[3];
-}
-
-/* 1 when the point lies outside the clip box of the view matrix m. */
-static int clipped(const float *m, const float *p)
-{
-    float c[4];
-
-    mv4(c, m, p);
-    if (c[0] < -c[3] || c[3] < c[0])
+    m4_apply(c, m, p);
+    w = c[3];
+    if (c[0] < -w || c[0] > w)
         return 1;
-    if (c[1] < -c[3] || c[3] < c[1])
+    if (c[1] < -w || c[1] > w)
         return 1;
-    if (c[2] < -c[3] || c[3] < c[2])
+    if (c[2] < -w || c[2] > w)
         return 1;
     return 0;
 }
 
-/* the depth of p in the view: z / w of the view matrix, cut to an integer */
-static float view_depth(const float *m, const float *p)
+/* The depth of `p` in the view: z / w of the view matrix `m`, cut to an integer. */
+static inline float view_depth(float *c, const float *m, const float *p)
 {
-    float c[4];
-
-    mv4(c, m, p);
-    return (float)(int)(c[2] / c[3]);
+    m4_apply(c, m, p);
+    return (float)(int)(c[2] / SW2E_NZ(c[3]));
 }
 
-/* the view's hidden flag of a unit: bit 6 (view 0) or bit 7 (view 1) of +0x198 */
-static void set_hidden(Unit *u, int view, int on)
+/* A unit's hidden flag for a view: bit 6 (view 0) or bit 7 (view 1) of +0x198. */
+static inline void set_bit6(UnitFrame *u, signed char on)
+{
+    u->f198.f6 = on;
+}
+static inline void set_bit7(UnitFrame *u, signed char on)
+{
+    u->f198.f7 = on;
+}
+static inline void set_hidden(UnitFrame *u, int view, int on)
 {
     if (view == 0)
-        U8(u, 0x198) = (U8(u, 0x198) & 0xBF) | (on ? 0x40 : 0);
+        set_bit6(u, on);
     else
-        U8(u, 0x198) = (U8(u, 0x198) & 0x7F) | (on ? 0x80 : 0);
+        set_bit7(u, on);
 }
 
-static int hidden_in(Unit *u, int view)
+static inline int is_guard(u32 n)
 {
-    return view == 0 ? BIT(u, 0x198, 6) != 0 : BIT(u, 0x198, 7) != 0;
+    return n >= 2 && n < 4;
 }
 
-/* 0x00174CE0, 0xD74 bytes. Fills `out` with the units seen by view `view` (records of 16 bytes:
+/* The two ends of a horse with a model (nodes 0x11 and 0xE). */
+static inline int horse_ends(UnitFrame *u, float *a, float *b)
+{
+    if (u->target != 0) {
+        func_0016A0D0(u, a, 0x11);
+        func_0016A0D0(u, b, 0xE);
+        return 1;
+    }
+    return 0;
+}
+#pragma push
+#pragma inline_depth(8)
+/* 0x00174CE0, 0xD74 bytes, matching. Fills `out` with the units seen by view `view` (records of 16 bytes:
  * the unit's number at +4) and returns their count. Units that always count (players, their
  * guards, units in states 0x3D-0x3F, units held) are listed with depth 0; riders follow their
  * mounts; the others are clipped by the view's box (cursor +0x140; horses by two of their nodes
  * too) and kept between the near and far depths (32 / 10000, or 64 / 4500 with two players),
  * when they stand on a ground cell the view draws (func_00193450) or are marked. A unit dropped
- * with a model is marked to give it back (bit 0 of +0x199); +0x1BB counts its frames beyond. */
+ * with a model is marked to give it back (bit 0 of +0x199); +0x1BB counts its frames beyond. A listed
+ * unit loses that mark. */
 int func_00174CE0(int view, UnitRec *out)
 {
+    int n = 0, k, h, hid;
+    UnitFrame *m, *mount, *u;
+    u32 f;
+    float near, far, depth;
+    float p[4], a[4], b[4], see[16], clip[16], q[4], cp[4], cq[4], ca[4], cb[4];
     u8 *cur = g_005B4BC0[view];
-    float near, far, clip[16], depthm[16];
-    int k, n = 0, i;
 
-    if ((SETTING_FLAGS & 2) == 0) {
-        near = 32.0f;
-        far = 10000.0f;
-    } else {
-        near = 64.0f;
-        far = 4500.0f;
-    }
-    for (i = 0; i < 16; i++) {
-        depthm[i] = F32(cur, i * 4);
-        clip[i] = F32(cur, 0x140 + i * 4);
-    }
-    for (k = 0x8E; k >= 0; k--) {
-        Unit *u = g_00574DE0[k];
-        u8 *m = PTR(u, 0x28C), *mount;
-        float p[4], depth;
-        int out_of_view, add = 0;
-
-        if (!BIT(u, 0x198, 1))
+    near = (SETTING_FLAGS & 2) ? 64.0f : 32.0f;
+    far = (SETTING_FLAGS & 2) ? 4500.0f : 10000.0f;
+    m4_copy(see, cur);
+    m4_copy(clip, cur + 0x140);
+    for (u = &UNIT_FRAMES[0x8E], k = 0x8E; k >= 0; k--, u--) {
+        if (!u->f198.f1)
             continue;
-        if (U8(u, 0x14E) < 4 || (m != 0 && U8(m, 0x14E) < 2) || (u32)(S32(u, 0x118) - 0x3D) < 3
-            || (BIT(u, 0x19C, 7) && U8(u, 0x15A) == 0)) {
+        m = SW2E_PGET(UnitFrame *, u->rider);
+        if (u->player < 2 || is_guard(u->player) || (m != 0 && m->player < 2)
+            || (u32)u->state - 0x3D <= 2 || (u->f19c.f7 && u->_155[5] == 0)) {
             /* always listed, at depth 0 */
-            F32(u, 0x1C0 + view * 4) = 0.0f;
-            p[0] = F32(u, 0x90);
-            p[2] = F32(u, 0x98);
-            p[3] = F32(u, 0x9C);
-            if ((U32(PTR(u, 0x210), 0x18) & 0x20) == 0)
-                p[1] = F32(u, 0x44) - F32(PTR(u, 0x114), 0x80);
+            u->depth[view] = 0.0f;
+            v4_copy(p, u->ground);
+            if ((U32(SW2E_PGET(u8 *, u->motion), 0x18) & 0x20) != 0)
+                p[1] = u->pos[1];
             else
-                p[1] = F32(u, 0x44);
-            out_of_view = clipped(clip, p);
-            depth = view_depth(depthm, p);
-            set_hidden(u, view, out_of_view);
+                p[1] = u->pos[1] - F32(SW2E_PGET(u8 *, u->body), 0x80);
+            h = outside_box(cp, clip, p);
+            depth = view_depth(cp, see, p);
+            set_hidden(u, view, h);
             if (view == k) {
                 set_hidden(u, view, 0);
-                add = 1;
-            } else if (!(far < depth)) {
-                add = 1;
-            } else if ((u32)(S32(u, 0x118) - 0x3D) < 3 && (SETTING_FLAGS & 0x400000) != 0) {
-                set_hidden(u, view, 0);
-                add = 1;
-            } else {
-                if (S32(u, 0x11C) != 0)
-                    U8(u, 0x199) = (U8(u, 0x199) & 0xFE) | 1;
-                U8(u, 0x1BB) = 0;
-            }
-        } else if (S32(u, 0x118) < 0x3C && (mount = PTR(u, 0x288)) != 0) {
-            /* a rider: as its mount */
-            U8(u, 0x1BB) = U8(mount, 0x1BB);
-            if (S32(mount, 0x11C) != 0) {
-                F32(u, 0x1C0 + view * 4) = near + 10.0f;
-                set_hidden(u, view, hidden_in(mount, view));
-                add = !hidden_in(mount, view);
-            } else {
-                if (S32(u, 0x11C) != 0)
-                    U8(u, 0x199) = (U8(u, 0x199) & 0xFE) | 1;
-                set_hidden(u, view, hidden_in(mount, view));
+            } else if (far < depth) {
+                if ((u32)u->state - 0x3D <= 2 && (SETTING_FLAGS & 0x400000) != 0) {
+                    set_hidden(u, view, 0);
+                } else {
+                    if (u->target != 0)
+                        u->f199.f0 = 1;
+                    u->beyond = 0;
+                    continue;
+                }
             }
         } else {
-            u32 f = U32(PTR(u, 0x210), 0x18);
-
-            p[0] = F32(u, 0x90);
-            p[1] = F32(u, 0x94);
-            p[2] = F32(u, 0x98);
-            p[3] = F32(u, 0x9C);
-            if ((f & 0x40000) == 0)
-                p[1] = (f & 0x20) == 0 ? F32(u, 0x44) - F32(PTR(u, 0x114), 0x80) : F32(u, 0x44);
-            out_of_view = clipped(clip, p);
-            F32(u, 0x1C0 + view * 4) = view_depth(depthm, p);
-            if (S32(u, 0x118) == 0x3C && S32(u, 0x11C) != 0) {     /* a horse: its two ends too */
-                float a[4], b[4];
-
-                func_0016A0D0(u, a, 0x11);
-                func_0016A0D0(u, b, 0xE);
-                if (out_of_view)
-                    out_of_view = clipped(clip, a);
-                if (out_of_view)
-                    out_of_view = clipped(clip, b);
-            }
-            depth = F32(u, 0x1C0 + view * 4);
-            if (far < depth || depth < near) {
-                if (S32(u, 0x11C) != 0)
-                    U8(u, 0x199) = (U8(u, 0x199) & 0xFE) | 1;
-                set_hidden(u, view, 1);
-                if (far < depth)
-                    U8(u, 0x1BB) = U8(u, 0x1BB) + 1;
-                else
-                    U8(u, 0x1BB) = 0;
+            mount = SW2E_PGET(UnitFrame *, u->mount);
+            if (u->state <= 0x3B && mount != 0) {
+                /* a rider: as its mount */
+                u->beyond = mount->beyond;
+                if (mount->target != 0) {
+                    u->depth[view] = 10.0f + near;
+                    if (view == 0) {
+                        set_hidden(u, view, mount->f198.f6);
+                        h = mount->f198.f6;
+                    } else {
+                        set_hidden(u, view, mount->f198.f7);
+                        h = mount->f198.f7;
+                    }
+                    if (h)
+                        continue;
+                } else {
+                    if (u->target != 0)
+                        u->f199.f0 = 1;
+                    if (view == 0)
+                        set_hidden(u, view, mount->f198.f6);
+                    else
+                        set_hidden(u, view, mount->f198.f7);
+                    continue;
+                }
             } else {
-                set_hidden(u, view, out_of_view);
-                U8(u, 0x1BB) = 0;
-                if (BIT(u, 0x19F, 0) || S32(u, 0x284) != 0) {
-                    add = 1;
-                } else if (BIT(g_005B5030, 0, 0)) {
-                    if (!out_of_view
-                        && (func_00193450(2, u + 0xD0) != 0 || func_00193450(3, u + 0xD0) != 0))
-                        add = 1;
-                } else if (!out_of_view && func_00193450(0, u + 0xD0) != 0) {
-                    add = 1;
+                v4_copy(q, u->ground);
+                f = U32(SW2E_PGET(u8 *, u->motion), 0x18);
+                if ((f & 0x40000) == 0) {
+                    if ((f & 0x20) != 0)
+                        q[1] = u->pos[1];
+                    else
+                        q[1] = u->pos[1] - F32(SW2E_PGET(u8 *, u->body), 0x80);
                 }
-                if (!add) {
-                    if (S32(u, 0x11C) != 0 && !BIT(u, 0x19F, 0))
-                        U8(u, 0x199) = (U8(u, 0x199) & 0xFE) | 1;
+                hid = outside_box(cq, clip, q);
+                u->depth[view] = view_depth(cq, see, q);
+                if (u->state == 0x3C && horse_ends(u, a, b)) {      /* a horse: its two ends too */
+                    h = outside_box(ca, clip, a);
+                    view_depth(ca, see, a);
+                    if (hid)
+                        hid = h;
+                    if (u->state == 0x3C && u->target != 0) {
+                        h = outside_box(cb, clip, b);
+                        view_depth(cb, see, b);
+                        if (hid)
+                            hid = h;
+                    }
+                }
+                if (u->depth[view] > far || u->depth[view] < near) {
+                    if (u->target != 0)
+                        u->f199.f0 = 1;
                     set_hidden(u, view, 1);
+                    if (u->depth[view] > far)
+                        u->beyond++;
+                    else
+                        u->beyond = 0;
+                    continue;
+                }
+                set_hidden(u, view, hid);
+                if (hid)
+                    u->beyond = 0;
+                if (!u->f19f.f0 && u->holder == 0) {
+                    if (BIT(g_005B4BC0[1], 0x230, 0)) {       /* two players */
+                        if (hid || (func_00193450(2, (u8 *)&u->probe) == 0
+                                    && func_00193450(3, (u8 *)&u->probe) == 0)) {
+                            if (u->target != 0 && !u->f19f.f0)
+                                u->f199.f0 = 1;
+                            set_hidden(u, view, 1);
+                            continue;
+                        }
+                    } else if (hid || func_00193450(0, (u8 *)&u->probe) == 0) {
+                        if (u->target != 0 && !u->f19f.f0)
+                            u->f199.f0 = 1;
+                        set_hidden(u, view, 1);
+                        continue;
+                    }
                 }
             }
         }
-        if (add) {
-            if (BIT(u, 0x199, 0))
-                U8(u, 0x199) = U8(u, 0x199) & 0xFE;
-            out[n].unit = U8(u, 0x14E);
-            n++;
-        }
+        if (u->f199.f0)
+            u->f199.f0 = 0;
+        out->unit = u->player;
+        out++;
+        n++;
     }
     return n;
 }
+#pragma pop
+
+/* A unit slot's record per state (see unit_setup.c). */
+typedef struct {
+    u8 _0[0xE8];
+    u32 table;                          /* +0xE8: its parts are shared */
+    u8 _ec[0x64];
+} KindRec;
+
+extern KindRec g_006CDF50[];
+
+/* The smaller of `a` and `b` (`b` is worked out first). */
+static inline float less_of(float b, float a)
+{
+#ifndef SW2E_PC
+    float r;
+
+    asm {
+        min.s r, a, b
+    }
+    return r;
+#else
+    return f_min(a, b);
+#endif
+}
 
 /* The sort key of a listed unit (smaller first): 0 for the players and those that always count;
- * else by depth weighted by its importance (+0x1BA, the side `side` first with two players). */
-static float list_key(Unit *u, float depth, float far, int two, int side)
+ * else by depth weighted by its importance (+0x1BA, those of side `side` later with two players). */
+static inline float list_key(UnitFrame *u, float depth, float far, int side)
 {
-    u8 *m = PTR(u, 0x28C);
-    int st = S32(u, 0x118);
+    UnitFrame *m = SW2E_PGET(UnitFrame *, u->rider);
+    float d;
+    int st, k;
 
-    if (!two) {
-        if (U8(u, 0x14E) < 4 || (m != 0 && U8(m, 0x14E) < 2) || (u32)(st - 0x3D) < 3
-            || (BIT(u, 0x19C, 7) && U8(u, 0x15A) == 0))
+    if (*(int *)g_00669F60 & 2) {        /* two players */
+        if ((u->player <= 1 && side == u->side) || (m != 0 && m->player < 2) || (u32)(u->state - 0x3D) <= 2)
             return 0.0f;
-    } else if ((U8(u, 0x14E) < 2 && side == (signed char)U8(u, 0x154)) || (m != 0 && U8(m, 0x14E) < 2)
-               || (u32)(st - 0x3D) < 3) {
-        return 0.0f;
-    }
-    if (st == 0x3C) {
-        u8 b;
-
-        if (m == 0)
-            return far * 4.0f + depth;
-        b = U8(m, 0x1BA);
-        if (b < 5)
-            return far * (float)b + depth + 0.0f + (float)S32(m, 0x118);
-        return (float)b * (far + depth) + (float)S32(m, 0x118) + 0.0f;
-    }
-    if (!two)
-        return (float)U8(u, 0x1BA) * (far + depth) + (float)st + 0.0f;
-    if (U8(u, 0x1BA) < 4)
-        return side == (signed char)U8(u, 0x154) ? (far + depth) * 2.0f + (float)st + 0.0f : far + depth + (float)st;
-    return side == (signed char)U8(u, 0x154) ? (far + depth) * 10.0f * 2.0f + (float)st + 0.0f
-                                             : (far + depth) * 10.0f + (float)st + 0.0f;
-}
-
-/* One view's list (two players): keys, sorted, then units of kinds without a shared table past
- * the sixth pushed back (and their models given back); returns the count left. */
-static u32 view_list(int view, UnitRec *l, float far, Unit *me)
-{
-    int side = me == 0 ? 3 : (signed char)U8(me, 0x154);
-    u32 n = (u32)func_00174CE0(view, l), i, c = 0, dropped = 0;
-
-    for (i = 0; i < n; i++) {
-        Unit *u = g_00574DE0[l[i].unit];
-
-        l[i].key = list_key(u, F32(u, 0x1C0 + view * 4), far, 1, side);
-        U8(u, 0x198) = U8(u, 0x198) & (view == 0 ? 0xBF : 0x7F);
-    }
-    func_001183D0(n, l);
-    for (i = 0; i < n; i++) {
-        Unit *u = g_00574DE0[l[i].unit];
-
-        l[i].key = (float)(int)i;
-        if (SLOT_HAS_TABLE(S32(u, 0x118)) == 0) {
-            if (c > 5) {
-                l[i].key = l[i].key + 100.0f;
-                if (S32(u, 0x11C) != 0)
-                    U8(u, 0x199) = (U8(u, 0x199) & 0xFE) | 1;
-                dropped++;
+        st = u->state;
+        k = u->level;
+        if (st == 0x3C) {
+            if (m != 0) {
+                k = m->level;
+                if (k <= 4) {
+                    st = m->state; d = 0.0f + depth + far * (float)(u32)k; return d + (float)st;
+                }
+                st = m->state; return (float)k * (far + depth) + (0.0f + (float)st);
             }
-            c++;
+            return 4.0f * far + depth;
         }
+        if (k <= 3) {
+            if (side == u->side) {
+                return 2.0f * (far + depth) + (0.0f + (float)st);
+            }
+            d = far + depth; return d + (float)st;
+        }
+        if (side == u->side) {
+            return 2.0f * (10.0f * (far + depth)) + (0.0f + (float)st);
+        }
+        return 10.0f * (far + depth) + (0.0f + (float)st);
     }
-    func_001183D0(n, l);
-    return n - dropped;
+    if (u->player < 2 || is_guard(u->player) || (m != 0 && m->player < 2) || (u32)(u->state - 0x3D) <= 2
+        || (u->f19c.f7 && u->_155[5] == 0))
+        return 0.0f;
+    k = u->level;
+    if (u->state == 0x3C) {
+            if (m != 0) {
+                k = m->level;
+                if (k <= 4) {
+                    st = m->state; d = 0.0f + depth + far * (float)(u32)k; return d + (float)st;
+                }
+                st = m->state; return (float)k * (far + depth) + (0.0f + (float)st);
+            }
+            return 4.0f * far + depth;
+    }
+    return (float)k * (far + depth) + (0.0f + (float)(int)*(u32 *)&u->state);
 }
-
-static float fmaxf_(float a, float b) { return a < b ? b : a; }
-static float fminf_(float a, float b) { return a < b ? a : b; }
-
-/* 0x00175A60, 0x1AC4 bytes. Which units have a model this frame and in which order they are drawn:
+/* 0x00175A60, 0x1AC4 bytes, matching. Which units have a model this frame and in which order they are drawn:
  * the views' lists (func_00174CE0), sorted by importance and depth; the units marked are given back
  * their models (func_00165560 / func_001D1D10); the first ones within the budget (scratchpad
  * 0x70000168, up to g_0045D2C4, less the shared kinds) are kept (+0x181: their shadow kind by
@@ -2027,264 +2132,392 @@ static float fminf_(float a, float b) { return a < b ? a : b; }
  * their rank) and, with two players, to each view's list. */
 void func_00175A60(u32 give)
 {
-    static UnitRec own[0x8F];
-    UnitRec *l0 = (UnitRec *)PS2_PTR(0x005ACBA0), *l1 = (UnitRec *)PS2_PTR(0x005AC2B0);
-    UnitRec *all = (UnitRec *)PS2_PTR(0x005AD490);
+    UnitRec own[0x8F];
     int two = (SETTING_FLAGS & 2) != 0;
-    float floor_key, far;
-    Unit *p0, *p1;
-    u32 n, i, k, budget, kept, detail;
-    int a = 0, b = 0, c = 0;
-    int j;
+    float near, far, d;
+    UnitFrame *p0, *p1, *u, *m;
+    UnitRec *o;
+    int a, b, c, j, i, k;
+    int wb, wa, wc;
+    u32 n;
+    u32 dropped, detail, budget, sum, given;
+    u8 *model;
 
-    if (two) {
-        floor_key = 64.0f;
-        far = 4500.0f;
-    } else {
-        floor_key = 32.0f;
-        far = 10000.0f;
-    }
+    near = two ? 64.0f : 32.0f;
+    far = two ? 4500.0f : 10000.0f;
     if ((SETTING_FLAGS & 0x20000000) != 0)
-        floor_key = 300.0f;
-    p0 = BIT(g_00574DE0[0], 0x198, 1) ? g_00574DE0[0] : 0;
-    p1 = BIT(g_00574DE0[1], 0x198, 1) ? g_00574DE0[1] : 0;
-    for (k = 0; k < 0x8F; k++) {
-        Unit *u = g_00574DE0[k];
-
-        if (!BIT(u, 0x198, 1))
+        near = 300.0f;
+    p0 = &UNIT_FRAMES[0];
+    if (!UNIT_FRAMES[0].f198.f1)
+        p0 = 0;
+    p1 = &UNIT_FRAMES[1];
+    if (!p1->f198.f1)
+        p1 = 0;
+    for (u = UNIT_FRAMES, k = 0; k < 0x8F; k++, u++) {
+        if (!u->f198.f1)
             continue;
-        U8(u, 0x19C) = U8(u, 0x19C) & 0xEF;
-        F32(u, 0x1C0) = far;
-        F32(u, 0x1C4) = far;
-        U8(u, 0x198) = (U8(u, 0x198) & 0x3F) | 0xC0;
-        U8(u, 0x199) = U8(u, 0x199) & 0xFC;
+        u->f19c.f4 = 0;
+        u->depth[0] = far;
+        u->depth[1] = far;
+        u->f198.f6 = 1;
+        u->f198.f7 = 1;
+        u->f199.f1 = 0;
+        u->f199.f0 = 0;
     }
 
     if (two) {
-        g_0045D2B0 = view_list(0, l0, far, p0);
-        g_0045D2B4 = view_list(1, l1, far, p1);
+        /* each view's list; units of kinds without a shared table past the sixth go last (and
+         * give their models back) */
+        g_0045D2B0 = func_00174CE0(0, VIEW_LIST0);
+        {
+            UnitRec *l;
+            int i;
+
+            l = VIEW_LIST0;
+            for (i = 0; i < g_0045D2B0; i++, l++) {
+                u = &UNIT_FRAMES[l->unit];
+                l->key = list_key(u, u->depth[0], far, p0 != 0 ? p0->side : 3);
+                u->f198.f6 = 0;
+            }
+        }
+        func_001183D0(g_0045D2B0, VIEW_LIST0);
+        dropped = 0;
+        {
+            int k, i;
+            UnitRec *l;
+
+            k = 0;
+            l = VIEW_LIST0;
+            for (i = 0; i < g_0045D2B0; i++, l++) {
+                u = &UNIT_FRAMES[l->unit];
+                l->key = (float)i;
+                if (g_006CDF50[u->state].table == 0) {
+                    if ((u32)k > 5) {
+                        l->key += 100.0f;
+                        if (u->target != 0)
+                            u->f199.f0 = 1;
+                        dropped++;
+                    }
+                    k++;
+                }
+            }
+        }
+        func_001183D0(g_0045D2B0, VIEW_LIST0);
+        g_0045D2B0 -= dropped;
+
+        g_0045D2B4 = func_00174CE0(1, VIEW_LIST1);
+        {
+            int i;
+            UnitRec *l;
+
+            l = VIEW_LIST1;
+            for (i = 0; i < g_0045D2B4; i++, l++) {
+                u = &UNIT_FRAMES[l->unit];
+                l->key = list_key(u, u->depth[1], far, p1 != 0 ? p1->side : 3);
+                u->f198.f7 = 0;
+            }
+        }
+        func_001183D0(g_0045D2B4, VIEW_LIST1);
+        dropped = 0;
+        {
+            int k, i;
+            UnitRec *l;
+
+            k = 0;
+            l = VIEW_LIST1;
+            for (i = 0; i < g_0045D2B4; i++, l++) {
+                u = &UNIT_FRAMES[l->unit];
+                l->key = (float)i;
+                if (g_006CDF50[u->state].table == 0) {
+                    if ((u32)k > 5) {
+                        l->key += 100.0f;
+                        if (u->target != 0)
+                            u->f199.f0 = 1;
+                        dropped++;
+                    }
+                    k++;
+                }
+            }
+        }
+        func_001183D0(g_0045D2B4, VIEW_LIST1);
+        g_0045D2B4 -= dropped;
+
         /* both views' visible units, each once, up to 15 per view */
-        n = 0;
-        for (i = 0; i < g_0045D2B0; i++) {
-            Unit *u = g_00574DE0[l0[i].unit];
+        g_0045D2AC = 0;
+        o = own;
+        {
+            int i;
+            UnitRec *l;
 
-            if (!BIT(u, 0x198, 1))
-                continue;
-            if ((int)i < 0xF) {
-                own[n++].unit = U8(u, 0x14E);
-                U8(u, 0x199) = U8(u, 0x199) & 0xFE;
-            } else if (S32(u, 0x11C) != 0 && !BIT(u, 0x19F, 0)) {
-                U8(u, 0x199) = (U8(u, 0x199) & 0xFE) | 1;
+            l = VIEW_LIST0;
+            for (i = 0; i < g_0045D2B0; i++, l++) {
+                u = &UNIT_FRAMES[l->unit];
+                if (!u->f198.f1)
+                    continue;
+                if (i <= 0xE) {
+                    o->unit = u->player;
+                    o++;
+                    g_0045D2AC++;
+                    u->f199.f0 = 0;
+                } else if (u->target != 0 && !u->f19f.f0) {
+                    u->f199.f0 = 1;
+                }
             }
         }
-        for (i = 0; i < g_0045D2B4; i++) {
-            Unit *u = g_00574DE0[l1[i].unit];
+        {
+            int k, seen;
+            UnitRec *q;
+            int i;
+            UnitRec *l;
+            u32 n;
 
-            if (!BIT(u, 0x198, 1))
-                continue;
-            if ((int)i < 0xF) {
-                int seen = 0;
-
-                for (k = 0; k < n; k++)
-                    if (own[k].unit == U8(u, 0x14E))
-                        seen = 1;
-                if (!seen)
-                    own[n++].unit = U8(u, 0x14E);
-                U8(u, 0x199) = U8(u, 0x199) & 0xFE;
-            } else if (S32(u, 0x11C) != 0 && !BIT(u, 0x19F, 0)) {
-                U8(u, 0x199) = (U8(u, 0x199) & 0xFE) | 1;
+            l = VIEW_LIST1;
+            for (i = 0; i < g_0045D2B4; i++, l++) {
+                u = &UNIT_FRAMES[l->unit];
+                if (!u->f198.f1)
+                    continue;
+                if (i <= 0xE) {
+                    seen = 0;
+                    k = 0;
+                    n = g_0045D2AC;
+                    if ((u32)k < n) {
+                        q = own;
+                        do {
+                            if (u->player == q->unit)
+                                seen = 1;
+                            k++;
+                            q++;
+                        } while ((u32)k < n);
+                    }
+                    if (!seen) {
+                        o->unit = u->player;
+                        o++;
+                        g_0045D2AC++;
+                    }
+                    u->f199.f0 = 0;
+                } else if (u->target != 0 && !u->f19f.f0) {
+                    u->f199.f0 = 1;
+                }
             }
         }
-        g_0045D2AC = n;
-        for (i = 0; i < n; i++) {
-            Unit *u = g_00574DE0[own[i].unit];
-
-            U8(u, 0x199) = U8(u, 0x199) & 0xFE;
-            if (U8(u, 0x14E) < 2)
-                own[i].key = 0.0f;
-            else if (BIT(u, 0x198, 6))
-                own[i].key = fmaxf_(F32(u, 0x1C4), floor_key);
-            else if (BIT(u, 0x198, 7))
-                own[i].key = fmaxf_(F32(u, 0x1C0), floor_key);
-            else
-                own[i].key = fmaxf_(fminf_(F32(u, 0x1C0), F32(u, 0x1C4)), floor_key);
+        o = own;
+        for (i = 0; i < g_0045D2AC; i++, o++) {
+            u = &UNIT_FRAMES[o->unit];
+            u->f199.f0 = 0;
+            if (u->player <= 1) {
+                o->key = 0.0f;
+            } else if (u->f198.f6) {
+                o->key = u->depth[1];
+                o->key = f_max(near, o->key);
+            } else if (u->f198.f7) {
+                o->key = u->depth[0];
+                o->key = f_max(near, o->key);
+            } else {
+                o->key = less_of(u->depth[1], u->depth[0]);
+                o->key = f_max(near, o->key);
+            }
         }
-        func_001183D0(n, own);
+        func_001183D0(g_0045D2AC, own);
     } else {
-        n = (u32)func_00174CE0(0, own);
-        g_0045D2AC = n;
-        for (i = 0; i < n; i++) {
-            Unit *u = g_00574DE0[own[i].unit];
+        g_0045D2AC = func_00174CE0(0, own);
+        {
+            int i;
+            UnitRec *o;
 
-            own[i].key = list_key(u, F32(u, 0x1C0), far, 0, 3);
+            o = own;
+            for (i = 0; i < g_0045D2AC; i++, o++) {
+                u = &UNIT_FRAMES[o->unit];
+                o->key = list_key(u, u->depth[0], far, 3);
+            }
         }
-        func_001183D0(n, own);
+        func_001183D0(g_0045D2AC, own);
     }
 
     /* models given back */
-    for (k = 0; k < 0x8F; k++) {
-        Unit *u = g_00574DE0[k];
-
-        if (BIT(u, 0x198, 1) && BIT(u, 0x199, 0) && S32(u, 0x11C) != 0) {
+    for (k = 0, u = UNIT_FRAMES; k < 0x8F; k++, u++) {
+        if (u->f198.f1 && u->f199.f0 && u->target != 0) {
             func_00165560(u);
-            func_001D1D10(u);
+            func_001D1D10((u8 *)u);
         }
     }
 
     /* the budget */
+    a = 0;
+    b = 0;
+    c = 0;
     if (SP_168 < g_0045D2C4)
-        SP_168 = SP_168 + 1;
+        SP_168++;
     else
         SP_168 = g_0045D2C4;
-    for (j = (int)g_0045D2AC - 1; j >= 0; j--) {
-        Unit *u = g_00574DE0[own[j].unit];
-
+    j = g_0045D2AC - 1;
+    o = &own[j];
+    for (; j >= 0; j--, o--) {
+        u = &UNIT_FRAMES[o->unit];
         if ((u32)j <= SP_168) {
-            if (SLOT_HAS_TABLE(S32(u, 0x118)) == 0) {
-                if (S32(u, 0x118) < 0x1C)
+            if (g_006CDF50[u->state].table == 0) {
+                if (u->state <= 0x1B)
                     a++;
                 else
                     b++;
             }
-            if (S32(u, 0x118) == 0x3C)
+            if (*(u32 *)&u->state == 0x3C)
                 c++;
         }
-        U8(u, 0x1BE) = (u8)j;
+        u->order = j;
     }
     if (two) {
-        b = 0;
-        c = 0;
+        wa = a * 2 - a;
+        wb = 0;
+        wc = 0;
     } else {
-        a = a << 1;
+        wa = a * 2;
+        wb = b * 2 - b;
+        wc = c * 2 - c;
     }
-    budget = (u32)(c + a + b);
-    if (budget < SP_168) {
-        budget = SP_168 - budget;
-        if (budget < 3)
-            budget = 2;
+    sum = wc + (wa + wb);
+    if (sum < SP_168) {
+        budget = SP_168 - sum;
+        budget = budget > 2 ? budget : 2;
     } else {
         budget = 2;
     }
-    kept = 0;
-    for (j = (int)g_0045D2AC - 1; j >= 0; j--) {
-        Unit *u = g_00574DE0[own[j].unit];
-
+    j = g_0045D2AC - 1;
+    g_0045D2AC = 0;
+    o = &own[j];
+    for (; j >= 0; j--, o--) {
+        u = &UNIT_FRAMES[o->unit];
         if (budget < (u32)j) {
-            if (S32(u, 0x11C) != 0 && !BIT(u, 0x19F, 0) && S32(u, 0x284) == 0) {
+            if (u->target != 0 && !u->f19f.f0 && u->holder == 0) {
                 func_00165560(u);
-                func_001D1D10(u);
+                func_001D1D10((u8 *)u);
             }
-            U8(u, 0x1BB) = U8(u, 0x1BB) + 1;
+            u->beyond++;
         } else {
-            if (j < 5 || U8(u, 0x14E) < 4)
-                U8(u, 0x181) = 0;
-            else if (j < 0xF)
-                U8(u, 0x181) = 1;
+            if (j < 5 || u->player < 2 || is_guard(u->player))
+                u->aloft = 0;
+            else if (j <= 0xE)
+                u->aloft = 1;
             else
-                U8(u, 0x181) = 2;
-            U8(u, 0x1BB) = 0;
-            kept++;
+                u->aloft = 2;
+            u->beyond = 0;
+            g_0045D2AC++;
         }
     }
-    g_0045D2AC = kept;
 
     /* models given, detail, distances and draw keys */
+    given = 0;
+    detail = 0;
     if (SP_174 != 0 && g_0045CC80 == 0)
         give = 1;
-    detail = g_0045D2A0 != 0 ? 7 : 0;
-    for (i = 0, k = 0; (int)i < (int)g_0045D2AC; i++) {
-        Unit *u = g_00574DE0[own[i].unit];
-        u8 *model;
-
-        if (S32(u, 0x11C) == 0) {
-            if (S32(u, 0x118) >= 0x3C) {
+    if (g_0045D2A0 != 0)
+        detail = 7;
+    for (i = 0, o = own; i < (int)(n = g_0045D2AC); i++, o++) {
+        u = &UNIT_FRAMES[o->unit];
+        if (u->target == 0) {
+            if (u->state >= 0x3C) {
                 func_00164DA0(u, g_0045CC80 != 0);
-            } else if (PTR(u, 0x28C) != 0) {
-                if (S32(PTR(u, 0x28C), 0x11C) != 0)
+            } else if (u->rider != 0) {
+                m = SW2E_PGET(UnitFrame *, u->rider);
+                if (m->target != 0)
                     func_00164DA0(u, g_0045CC80 != 0);
-            } else if (U8(u, 0x1BA) == 3) {
+            } else if (u->level == 3) {
                 func_00164DA0(u, g_0045CC80 != 0);
-            } else if (k < give) {
+            } else if (given < give) {
                 func_00164DA0(u, g_0045CC80 != 0);
-                k++;
+                given++;
             }
         }
-        model = PTR(u, 0x11C);
+        model = SW2E_PGET(u8 *, u->target);
         if (model == 0)
             continue;
-        if (SLOT_HAS_TABLE(S32(u, 0x118)) == 0) {
+        if (g_006CDF50[u->state].table == 0) {
+            BIT(model, 0x20C, 1) = 0;
+            u->f19c.f4 = 0;
             detail += 2;
-            U8(model, 0x20C) = U8(model, 0x20C) & 0xFD;
-            U8(u, 0x19C) = U8(u, 0x19C) & 0xEF;
-        } else if (two || (u32)g_0045CC84 <= detail) {
-            U8(model, 0x20C) = (U8(model, 0x20C) & 0xFD) | 2;
-        } else {
+        } else if (!two && detail < (u32)g_0045CC84) {
+            BIT(model, 0x20C, 1) = 0;
             detail++;
-            U8(model, 0x20C) = U8(model, 0x20C) & 0xFD;
-        }
-        {
-            float d = 0.0f;
-            int have = 0, q;
-            Unit *ps[2];
-
-            ps[0] = p0;
-            ps[1] = p1;
-            for (q = 0; q < 2; q++) {
-                float dx, dz, e;
-
-                if (ps[q] == 0)
-                    continue;
-                dx = F32(u, 0x40) - F32(ps[q], 0x40);
-                dz = F32(u, 0x48) - F32(ps[q], 0x48);
-                e = dx * dx + dz * dz;
-                if (!have || e < d)
-                    d = e;
-                have = 1;
-            }
-            if (have)
-                F32(u, 0x150) = d;
-            else
-                S32(u, 0x150) = 0;
-        }
-        if (two || !BIT(u, 0x19C, 7)) {
-            if (U8(u, 0x14E) < 2)
-                own[i].key = 0.0f;
-            else if (S32(u, 0x118) == 0x3C)
-                own[i].key = far * 61.0f;
-            else if (U8(u, 0x1BA) < 5)
-                own[i].key = (float)(S32(u, 0x118) + 1) * far * 10.0f;
-            else
-                own[i].key = (float)(0x80 - S32(u, 0x118)) * far * 10.0f;
         } else {
-            own[i].key = (float)(S32(u, 0x118) + 1) * (far * 100.0f);
+            BIT(model, 0x20C, 1) = 1;
         }
-        F32(u, 0x1C8) = own[i].key;
+        if (p0 != 0) {
+            u->range = v_distxz2(p0->pos, u->pos);
+            if (p1 != 0) {
+                d = v_distxz2(p1->pos, u->pos);
+                u->range = d > u->range ? u->range : d;
+            }
+        } else if (p1 != 0) {
+            u->range = v_distxz2(p1->pos, u->pos);
+        } else {
+            u->range = 0.0f;
+        }
+        if (!two && u->f19c.f7)
+            o->key = (float)(u->state + 1) * (100.0f * far);
+        else if (u->player <= 1)
+            o->key = 0.0f;
+        else if (u->state == 0x3C)
+            o->key = (float)(u->state + 1) * far;
+        else if ((u32)u->level <= 4)
+            o->key = (float)(u->state + 1) * (10.0f * far);
+        else
+            o->key = (float)(0x80 - u->state) * (10.0f * far);
+        u->depth[2] = o->key;
     }
 
     /* the units drawn, in order */
-    n = g_0045D2AC;
-    g_0045D2AC = 0;
-    for (i = 0; i < n; i++) {
-        if (S32(g_00574DE0[own[i].unit], 0x11C) != 0)
-            all[g_0045D2AC++] = own[i];
+    {
+        UnitRec *o, *l;
+        int i;
+
+        o = own;
+        l = DRAW_LIST;
+        g_0045D2AC = 0;
+        for (i = 0; i < n; i++, o++) {
+            if (UNIT_FRAMES[o->unit].target != 0) {
+                *l = *o;
+                l++;
+                g_0045D2AC++;
+            }
+        }
     }
-    func_001183D0(g_0045D2AC, all);
+    func_001183D0(g_0045D2AC, DRAW_LIST);
     if (two) {
-        for (i = 0; i < g_0045D2B0; i++) {
-            Unit *u = g_00574DE0[l0[i].unit];
+        {
+            int i;
+            UnitRec *l;
 
-            l0[i].key = BIT(u, 0x198, 1) && S32(u, 0x11C) != 0 ? F32(u, 0x1C8) : 1000000.0f;
+            l = VIEW_LIST0;
+            for (i = 0; i < g_0045D2B0; i++, l++) {
+                u = &UNIT_FRAMES[l->unit];
+                if (!u->f198.f1 || u->target == 0)
+                    l->key = 1000000.0f;
+                else
+                    l->key = u->depth[2];
+            }
         }
-        func_001183D0(g_0045D2B0, l0);
-        for (i = 0; i < g_0045D2B4; i++) {
-            Unit *u = g_00574DE0[l1[i].unit];
+        func_001183D0(g_0045D2B0, VIEW_LIST0);
+        {
+            int i;
+            UnitRec *l;
 
-            l1[i].key = BIT(u, 0x198, 1) && S32(u, 0x11C) != 0 ? F32(u, 0x1C8) : 1000000.0f;
+            l = VIEW_LIST1;
+            for (i = 0; i < g_0045D2B4; i++, l++) {
+                u = &UNIT_FRAMES[l->unit];
+                if (!u->f198.f1 || u->target == 0)
+                    l->key = 1000000.0f;
+                else
+                    l->key = u->depth[2];
+            }
         }
-        func_001183D0(g_0045D2B4, l1);
+        func_001183D0(g_0045D2B4, VIEW_LIST1);
     }
-    for (j = 0; j < (int)g_0045D2AC; j++)
-        U8(g_00574DE0[all[j].unit], 0x1BD) = (u8)j;
+    {
+        int j;
+        UnitRec *l;
+
+        for (j = 0, l = DRAW_LIST; j < (int)g_0045D2AC; j++, l++)
+            UNIT_FRAMES[l->unit].rank = j;
+    }
 }
 
 /* ---- the players' input (0x00177530) ---- */
@@ -2295,10 +2528,66 @@ int func_0035F060(int p);
 u32 func_00104130(int port);
 void func_00150290(u8 *u, const float *dir, u32 flags);
 
-#define PAD(port) ((u8 *)PS2_PTR(0x00500700 + (port) * 0x88))
-#define PAD_READY(port) ((PAD(port)[0x64] & 1) != 0 && (PAD(port)[0x65] & 1) == 1)
 
-/* 0x00177530, 0x99C bytes. Player p's input this frame (pad port at settings +0xCA + p * 0x48):
+typedef struct {                         /* a pad (see pad.c) */
+    u8 pad0[4];
+    u8 raw[0x20];                        /* 0x04 the state read (6, 7: the left stick) */
+    u8 pad24[0x24];
+    u16 held[2];                         /* 0x48 */
+    u16 pressed[2];                      /* 0x4C */
+    u8 pad50[0x14];
+    u8 open, connected;                  /* 0x64 */
+    u8 pad66[0x22];
+} PadRec;
+extern PadRec g_00500700[2];
+typedef struct { u8 b[0x88]; } PadRaw;
+extern PadRaw g_00500704[2];             /* the pads from +4: the state read (6, 7: the left stick) */
+typedef enum { PAD_NO, PAD_YES } PadAnswer;
+static inline PadAnswer pad_open(int n)
+{
+    PadRec *p = &g_00500700[n];
+
+    return (p->open & 1) == 0 ? PAD_NO : PAD_YES;
+}
+static inline PadAnswer pad_read(int n)
+{
+    PadRec *p = &g_00500700[n];
+
+    return (p->connected & 1) == 1 ? PAD_YES : PAD_NO;
+}
+/* Pad `n` plugged in and ready. */
+static inline PadAnswer pad_on(int n)
+{
+    return pad_open(n) == PAD_NO ? PAD_NO : pad_read(n);
+}
+static inline u8 pad_raw(int n, int k)
+{
+    PadRaw *r = &g_00500704[n];
+
+    return r->b[k];
+}
+static inline u8 same_u8(u8 v)
+{
+    return v;
+}
+#define PAD_STICK(n, k) ((u8)(pad_on(n) == PAD_NO ? same_u8(0x80) : pad_raw(n, k)))
+#define PAD_PRESSED(n) ((u16)(pad_on(n) == PAD_NO ? 0 : g_00500700[n].pressed[0]))
+#define PAD_HELD(n) ((u16)(pad_on(n) == PAD_NO ? 0 : g_00500700[n].held[0]))
+#define SETTINGS_PAD(p) pad_port(p)
+static inline u8 pad_map(int p, int k)
+{
+    u8 *map = g_00669D60 + p * 0x12 + 0x2C;
+
+    return map[k];
+}
+static inline u8 pad_port(int p)
+{
+    u8 *q = g_00669D60 + p * 0x48;
+
+    return q[0xCA];
+}
+typedef enum { PAD_I0 } PadIndex;
+/* 0x00177530, 0x99C bytes, matching. Player p's input this frame (pad port at settings +0xCA + p * 0x48):
  * the direction (the left stick, or the D-pad when the settings say so) turned from the camera's
  * view to the field, the buttons through the player's button map (settings +0x2C, functions
  * 0-9: the new presses in bits 0-9, the held ones in bits 15-24), given to the unit
@@ -2306,78 +2595,85 @@ void func_00150290(u8 *u, const float *dir, u32 flags);
  * left); the bodyguards in follow mode copy the player's direction and buttons, the others stop. */
 void func_00177530(int p)
 {
-    int port = *(u8 *)PS2_PTR(0x00669E2A + p * 0x48);
-    u8 *cam = (u8 *)PS2_PTR(g_0045D2C0);
-    Unit *u = g_00574DE0[p];
-    float v[4] = { 0.0f, 0.0f, 0.0f, 0.0f }, m[4][4], d[4], a;
-    u32 now, held, bits = 0, pad;
-    int i, j;
+    float v[4], d[4], m[4][4], z;
+    u8 *u, *cam, *from;
+    u32 bits = 0, now, held;
+    int port = SETTINGS_PAD(p);
+    PadIndex i, j;
 
-    if (func_0035F060(p) == 0) {
-        if (func_00104130(port) & 0x8000)
-            v[0] = 127.0f;
-        else if (func_00104130(port) & 0x2000)
-            v[0] = -128.0f;
-        if (func_00104130(port) & 0x1000)
-            v[2] = 127.0f;
-        else if (func_00104130(port) & 0x4000)
-            v[2] = -128.0f;
-        v[2] = v[2] * -1.0f;
-    } else {
-        u8 x = PAD_READY(port) ? PAD(port)[0x0A] : 0x80;
-        u8 y = PAD_READY(port) ? PAD(port)[0x0B] : 0x80;
+    v[0] = 0.0f;
+    v[1] = 0.0f;
+    v[2] = 0.0f;
+    v[3] = 0.0f;
+    if (func_0035F060(p) != 0) {
+        int x = PAD_STICK(port, 6);
+        int y;
 
         if (x != 0x80)
             v[0] = 128.0f - (float)x;
+        else
+            v[0] = 0.0f;
+        y = PAD_STICK(port, 7);
         if (y != 0x80)
             v[2] = 128.0f - (float)y;
+        else
+            v[2] = 0.0f;
+        v[2] = v[2] * -1.0f;
+    } else {
+        if ((u16)func_00104130(port) & 0x8000)
+            v[0] = 127.0f;
+        else if ((u16)func_00104130(port) & 0x2000)
+            v[0] = -128.0f;
+        else
+            v[0] = 0.0f;
+        if ((u16)func_00104130(port) & 0x1000)
+            v[2] = 127.0f;
+        else if ((u16)func_00104130(port) & 0x4000)
+            v[2] = -128.0f;
+        else
+            v[2] = 0.0f;
         v[2] = v[2] * -1.0f;
     }
-    for (i = 0; i < 4; i++)
-        d[i] = (F32(cam, 0x1D0 + i * 4) - F32(cam, 0x1C0 + i * 4)) * -1.0f;
-    a = vu0_atan2(d[0], d[2]);
-    for (i = 0; i < 4; i++)
-        for (j = 0; j < 4; j++)
-            m[i][j] = i == j ? 1.0f : 0.0f;
-    vu0_rot_y(m, a);
-    for (j = 0; j < 4; j++)
-        d[j] = m[0][j] * v[0] + m[1][j] * v[1] + m[2][j] * v[2] + m[3][j] * v[3];
-
-    now = PAD_READY(port) ? *(u16 *)(PAD(port) + 0x4C) : 0;
-    held = PAD_READY(port) ? *(u16 *)(PAD(port) + 0x48) : 0;
-    for (i = 0; i < 0x10; i++) {
-        u8 f = *(u8 *)PS2_PTR(0x00669D8C + p * 0x12 + i);
+    cam = (u8 *)PS2_PTR(g_0045D2C0);
+    from = cam + 0x1C0;
+    v4_sub(d, cam + 0x1D0, from);
+    v4_scale(d, d, -1.0f);
+    m4_unit(m);
+    m4_turn_y(m, m, f_heading(d[0], d[2]));
+    m4_apply(v, m, v);
+    now = PAD_PRESSED(port);
+    held = PAD_HELD(port);
+    for (j = 0; j < 0x10; j++) {
+        int f = pad_map(p, j);
 
         if (f < 10) {
-            if (now & 1u << i)
-                bits |= 1u << f;
-            if (held & 1u << i)
-                bits |= 1u << (f + 0xF);
+            if (now & 1 << j)
+                bits |= 1 << f;
+            if (held & 1 << j)
+                bits |= 1 << (f + 0xF);
         }
     }
-    func_00150290(u, d, bits);
-    pad = PAD_READY(port) ? *(u16 *)(PAD(port) + 0x4C) : 0;
-    if (pad & 0x1000)
+    u = g_00574DE0[p];
+    func_00150290(u, v, bits);
+    if (PAD_PRESSED(port) & 0x1000)
         U32(u, 0x13C) |= 0x800;
-    if (pad & 0x4000)
+    if (PAD_PRESSED(port) & 0x4000)
         U32(u, 0x13C) |= 0x1000;
-    if (pad & 0x2000)
+    if (PAD_PRESSED(port) & 0x2000)
         U32(u, 0x13C) |= 0x2000;
-    if (pad & 0x8000)
+    if (PAD_PRESSED(port) & 0x8000)
         U32(u, 0x13C) |= 0x4000;
     for (i = 0; i < 3; i++) {
-        Unit *g = g_00574DE0[0x89 + p * 3 + i];
+        u8 *g = g_00574DE0[0x89 + p * 3 + i];
 
-        if (!BIT(g, 0x198, 1))
-            continue;
-        if (U8(g, 0x15A) == 1) {
-            for (j = 0; j < 4; j++)
-                U32(g, 0x1D0 + j * 4) = U32(u, 0x1D0 + j * 4);
-            U32(g, 0x13C) = U32(u, 0x13C);
-        } else {
-            U32(g, 0x13C) = 0;
-            for (j = 0; j < 4; j++)
-                U32(g, 0x1D0 + j * 4) = *(u32 *)PS2_PTR(0x700000C0 + j * 4);
+        if (BIT(g, 0x198, 1)) {
+            if (U8(g, 0x15A) == 1) {
+                v4_copy(g + 0x1D0, u + 0x1D0);
+                U32(g, 0x13C) = U32(u, 0x13C);
+            } else {
+                U32(g, 0x13C) = 0;
+                v4_copy(g + 0x1D0, PS2_PTR(0x700000C0));
+            }
         }
     }
 }
@@ -2411,7 +2707,7 @@ static inline UnitFrame *attacker(UnitFrame *u)
     return u;
 }
 
-/* 0x00173A70, 0x5A4 bytes. The units' attacks this frame: for each unit with a model and an
+/* 0x00173A70, 0x5A4 bytes, matching. The units' attacks this frame: for each unit with a model and an
  * attack under way (its action's +0x14), the enemies around it (the unit grid, 500 beyond its
  * size): two units both clashing (flag 1 of +0x19C) clash (func_00152840: both pushed back,
  * func_00152EE0); else, unless the victim guards it (func_0016B9B0), the first of the two weapon
@@ -2423,8 +2719,8 @@ void func_00173A70(void)
     UnitFrame *u, *v, *w, *by;
     int k;
     u32 j;
-    int i, n, done;
-    u8 *atk;
+    int i, m;                /* m: struck already, then the second loop's slot or sphere */
+    u8 *atk, *atk2;
     BodyPart *s;
     short out;
     float at[4];
@@ -2433,7 +2729,7 @@ void func_00173A70(void)
     u32 probe[16];          /* the search's record: the callee fills the rest */
     float size, e;
 
-for (k = 0, u = UNIT_FRAMES; k < 0x8F; k++, u++) {
+    for (k = 0, u = UNIT_FRAMES; k < 0x8F; k++, u++) {
         if (!u->f198.f1 || u->target == 0 || (atk = PTR(SW2E_PGET(u8 *, u->motion), 0x14)) == 0)
             continue;
         if ((U32(atk, 0x28) & 0x1000) != 0)
@@ -2449,7 +2745,7 @@ for (k = 0, u = UNIT_FRAMES; k < 0x8F; k++, u++) {
         func_0017E560(g_005B2BB0, &list, box);
         for (j = 0; j < list.count; j++) {
             v = (UnitFrame *)list.found[j];
-            done = 0;
+            m = 0;
             if (!v->f198.f1 || v == u || v->side == u->side)
                 continue;
             if (u->f19c.f1 && v->f19c.f1) {
@@ -2467,16 +2763,16 @@ for (k = 0, u = UNIT_FRAMES; k < 0x8F; k++, u++) {
             for (i = 0; i < 2; i++) {
                 WeaponSlot *slot = &u->slots[i];
 
-                if (!done && slot->f4c.f1 && func_0016B630((u8 *)slot, v, at) != 0) {
+                if (!m && slot->f4c.f1 && func_0016B630((u8 *)slot, v, at) != 0) {
                     w = v->state == 0x3C ? SW2E_PGET(UnitFrame *, v->rider) : v;
                     weapon_hit(u, w, atk, at, &out);
-                    done = 1;
+                    m = 1;
                 }
             }
             if (!v->f198.f1)
                 continue;
             for (s = u->parts, i = 0; i < 10; i++, s++) {
-                if (!done && s->f24.f0 && PART_HITS(v, s->to, at, s->r * size) != 0) {
+                if (!m && s->f24.f0 && PART_HITS(v, s->to, at, s->r * size) != 0) {
                     by = attacker(u);
                     v = v->state == 0x3C ? SW2E_PGET(UnitFrame *, v->rider) : v;
                     weapon_hit(by, v, atk, at, &out);
@@ -2486,30 +2782,30 @@ for (k = 0, u = UNIT_FRAMES; k < 0x8F; k++, u++) {
         }
     }
     for (k = 0, u = UNIT_FRAMES; k < 2; k++, u++) {
-        if (!u->f198.f1 || u->target == 0 || (atk = PTR(SW2E_PGET(u8 *, u->motion), 0x14)) == 0)
+        if (!u->f198.f1 || u->target == 0 || (atk2 = PTR(SW2E_PGET(u8 *, u->motion), 0x14)) == 0)
             continue;
-        for (i = 0; i < 2; i++) {
-            WeaponSlot *slot = &u->slots[i];
+        for (m = 0; m < 2; m++) {
+            WeaponSlot *slot = &u->slots[m];
 
             if (slot->f4c.f1) {
                 u8 *o;
 
-                for (n = 0; n < 2; n++)
-                    if ((o = SW2E_PGET(u8 *, slot->near_objs[n])) != 0 && BIT(o, 0x60, 1))
-                        func_001F34F0(o, (u8 *)u, atk);
-                for (n = 0; n < 2; n++)
-                    if ((o = SW2E_PGET(u8 *, slot->far_objs[n])) != 0 && BIT(o, 0x60, 1))
-                        func_001F34F0(o, (u8 *)u, atk);
+                for (i = 0; i < 2; i++)
+                    if ((o = SW2E_PGET(u8 *, slot->near_objs[i])) != 0 && BIT(o, 0x60, 1))
+                        func_001F34F0(o, (u8 *)u, atk2);
+                for (i = 0; i < 2; i++)
+                    if ((o = SW2E_PGET(u8 *, slot->far_objs[i])) != 0 && BIT(o, 0x60, 1))
+                        func_001F34F0(o, (u8 *)u, atk2);
             }
         }
-        for (s = u->parts, i = 0; i < 10; i++, s++) {
+        for (s = u->parts, m = 0; m < 10; m++, s++) {
             if (s->f24.f0) {
                 probe[0] = PS2_ADDR(s->from);
                 probe[1] = PS2_ADDR(s->to);
                 probe[2] = PS2_ADDR(u);
                 *(float *)&probe[3] = s->r;
                 probe[4] = 0;
-                func_001F3360(probe, atk);
+                func_001F3360(probe, atk2);
             }
         }
     }
@@ -2591,7 +2887,6 @@ void func_001809C0(u8 *r)
     }
 }
 
-extern u8 g_00693970[];
 extern int g_006AA5C8[], g_006AA5D0[];     /* per player: a joining record's timer, the officer called (0x1AD none) */
 /* An officer record's fields read here. */
 typedef struct MapRec {
@@ -2703,20 +2998,23 @@ typedef struct {
 #endif
 
 /* Record `n` (0x48 bytes) of the projectile kinds' file. */
-static inline u8 *shot_kind(u32 file, int n)
+static inline u8 *past_head(u8 *f)
 {
-    u32 a = file;
+    return f + 0x10;
+}
+static inline u8 *shot_kind(int n)
+{
+    u8 *f = (u8 *)PS2_PTR(g_0045D2FC);
 
-    a = n * 0x48 + a;
-    a += 0x10;
-    return (u8 *)PS2_PTR(a);
+    f = past_head(f) + n * 0x48;
+    return f;
 }
 
 /* The projectile ends: dropped, or (flag 0x400 of its kind) bursting into the follow-up kind. */
 static inline void shot_end(Shot *b)
 {
     if ((SHOT_FLAGS(b) & 0x400) != 0) {
-        u8 *next = shot_kind(g_0045D2FC, U8(SHOT_KIND(b), 0x43));
+        u8 *next = shot_kind(U8(SHOT_KIND(b), 0x43));
         UnitFrame *by = SW2E_PGET(UnitFrame *, b->owner);
 
         func_001AD090((u8 *)b);
@@ -2737,7 +3035,7 @@ static inline void shot_owner(Shot *b, UnitFrame *u)
         b->side = 3;
 }
 
-/* 0x00174020, 0x88C bytes. The 64 projectile records (0x5ADD80, 0xC0 each) against the units
+/* 0x00174020, 0x88C bytes, matching. The 64 projectile records (0x5ADD80, 0xC0 each) against the units
  * around them (the unit grid, 200 beyond their radius +0x78): a player of the other side guards
  * one with a weapon (kinds with flag 0x40000: func_001AE230 turns it back for the player, with a
  * sound and sparks); else a unit it touches (func_0016B850, once per model: the mask +0xB0) is

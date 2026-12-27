@@ -690,7 +690,7 @@ void func_00244D20(u8 *u, u8 *hit)
 
         func_00166160(u);
         kind = unit_kind_byte(o);
-        func_001656E0(u, S32(o, 0x118), kind, S8(o, 0x158), b156, b154, b14f, 0);
+        func_001656E0(u, S32(o, 0x118), kind, U8(o, 0x158), b156, b154, b14f, 0);
         func_00164DA0(u, 1);
         if (keep) {
             BITS(u, 0x19C)->f7 = 1;

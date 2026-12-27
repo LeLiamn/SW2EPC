@@ -175,19 +175,3 @@ int func_00172280(Unit *h, Unit *v, u8 *hit)
     return 0;
 }
 
-static inline float times(float x, float k)
-{
-    return x * k;
-}
-
-/* 0x00172450, 0x64 bytes, matching. A horse's reach at angle `a`: an ellipse 45 wide and 140 long. */
-float func_00172450(float a)
-{
-    float s, c, r;
-
-    f_sincos(a, &s, &c);
-    s = times(s, 45.0f);
-    r = s * s;
-    c = times(c, 140.0f);
-    return v_sqrt(r + c * c);
-}

@@ -821,11 +821,35 @@ void func_00105F70(u8 *packet)
     func_00105020(packet, 0x70);
 }
 
+#ifdef SW2E_PC
+static u32 closed_used;                  /* bytes the frame just closed takes in its buffer */
+
+/* The frame's packets are read when the chain is sent, at the flip, but the original already takes
+ * memory from the start of the same buffer once 0x00105F90 has closed the frame: what the callback of
+ * 0x00102380 (the duel's drawing) builds then lies over the frame's first packets. On the PC the
+ * callback takes its memory after them: `on` 1 before it, 0 after it. */
+void sw2e_packets_after_frame(int on)
+{
+    static u32 start;
+
+    if (on) {
+        start = g_00560810.used;
+        if (closed_used > start)
+            g_00560810.used = closed_used;
+    } else {
+        g_00560810.used = start;
+    }
+}
+#endif
+
 /* Starts the chain again: one sentinel per layer, each layer empty. */
 static inline void layers_reset(void)
 {
     int i;
 
+#ifdef SW2E_PC
+    closed_used = g_00560810.used;
+#endif
     g_00560810.used = 0;
     g_00560810.layers = PS2_ADDR(scratch_take(0x50));
     LAYERS[0].before = 0;

@@ -491,50 +491,6 @@ void func_0017E600(int *u_, u8 *o, int hits, int down, int count)
 
 /* MISSING ['0x73dc64', '0x73dc70', '0x73dc74', '0x73dc80', '0x73dc84', '0x73def4', '0x73df00', '0x73df04', '0x73df10', '0x73df14'] */
 
-extern const u8 g_00425E90[16], g_00425EA0[16];   /* the corners' u and v picks, per turn */
-extern const u8 g_004260E0[], g_00426150[];      /* the sheets' rows and columns */
-#define UV_CORNER(out, k, u, v) \
-    *(float *)((out) + 0x10 + (k) * 0x30) = (u); \
-    *(float *)((out) + 0x14 + (k) * 0x30) = (v)
-/* 0x001C53F0, 0x250 bytes, matching. The texture corners of sprite `q` for its picture (+0x298) of sheet
- * +0x27C: flag 0x4000000 mirrors it, 0x10000000-0x40000000 turn it. */
-void func_001C53F0(u8 *q, u8 *out, int flags)
-{
-    float uv[4];
-    int cols = g_00426150[*(int *)(q + 0x27C)];
-    int rows = g_004260E0[*(int *)(q + 0x27C)];
-    int x = (int)*(float *)(q + 0x298) % cols;
-    int y = (int)*(float *)(q + 0x298) / cols;
-    int turn;
-    const u8 *u, *v;
-
-    if ((flags & 0x4000000) == 0) {
-        uv[0] = (float)x / (float)cols;
-        uv[1] = (float)y / (float)rows;
-        uv[2] = (float)(x + 1) / (float)cols;
-        uv[3] = (float)(y + 1) / (float)rows;
-    } else {
-        uv[0] = (float)(x + 1) / (float)cols;
-        uv[1] = (float)y / (float)rows;
-        uv[2] = (float)x / (float)cols;
-        uv[3] = (float)(y + 1) / (float)rows;
-    }
-    if ((flags & 0x70000000) == 0)
-        turn = 0;
-    else if (flags & 0x10000000)
-        turn = 4;
-    else if (flags & 0x20000000)
-        turn = 8;
-    else if (flags & 0x40000000)
-        turn = 12;
-    u = &g_00425E90[turn];
-    v = &g_00425EA0[turn];
-    UV_CORNER(out, 0, uv[u[0]], uv[v[0]]);
-    UV_CORNER(out, 1, uv[u[1]], uv[v[1]]);
-    UV_CORNER(out, 2, uv[u[2]], uv[v[2]]);
-    UV_CORNER(out, 3, uv[u[3]], uv[v[3]]);
-}
-
 /* 0x001ED310, 0x26C bytes, matching. */
 static inline int unit_up_(u32 f)
 {

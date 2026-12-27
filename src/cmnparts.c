@@ -129,46 +129,45 @@ void func_001A9030(void)
     func_00102EC0(file);
 }
 
-/* 0x001A9140, 0x204 bytes. Loads the portraits needed by the players' officers (eight each, all
- * four variants) and 0x22-0x32. */
 #ifndef SW2E_PC
 extern u64 g_0068F0F0[];                /* reached from 0x0068F0F0: +0x2E0 the portraits' buffer */
 #endif
 
 #pragma push
 #pragma opt_unroll_loops on
+/* 0x001A9140, 0x204 bytes, matching. Loads the portraits needed by the players' officers (eight each, all
+ * four variants) and 0x22-0x32. */
 void func_001A9140(void)
 {
-    int v;
-    u32 p;
-    int k;
+    int p;
     u32 s;
-    int n;
-    u8 *d;
+    int v;
     int used[0x40];
-    u8 *f[2];
     u8 *file;
+    u32 n;
+    u8 *d;
+    u8 *f[2];
 #ifndef SW2E_PC
     u8 *por = (u8 *)g_0068F0F0;
 #endif
 
-    func_00118850((unsigned char *)(g_0068F10C), 0x2C4);
-    func_00118850((unsigned char *)(used), 0x100);
+    func_00118850((u8 *)g_0068F10C, 0x2C4);
+    func_00118850((u8 *)used, 0x100);
     n = 0;
-    for (p = 0; p < 2; p++) {
+    for (p = 0; (u32)p < 2; p++) {
         for (s = 0; s < 8; s++) {
             int o = func_003620E0(p, s);
 
-            if (o >= 0 && o < 0x19F) {
+            if (o >= 0 && o <= 0x19E) {
                 o = g_005BA6A0[func_002F27D0(o) * 0x2C + 6];
-                *(used + (o)) = 1;
+                used[o] = 1;
                 n += 4;
             }
         }
     }
-    for (k = 0x22; k <= 0x32; k++, n++)
-        used[k] = 1;
-    if (n > 0) {
+    for (p = 0x22; p < 0x33; p++, n++)
+        used[p] = 1;
+    if ((int)n > 0) {
         file = func_001026D0(1, 6, 0, 1, 0, 0, g_00425D40, 0x5AE);
 #ifndef SW2E_PC
         d = *(u8 **)(por + 0x2E0);
@@ -177,14 +176,14 @@ void func_001A9140(void)
 #endif
         f[0] = file;
         f[1] = file + 0x10;
-        for (k = 0; k < 0x39; k++) {
-            if (used[k] == 0)
+        for (p = 0; p < 0x39; p++) {
+            if (used[p] == 0)
                 continue;
-            if (k >= 0x22 && k < 0x33) {
-                d = func_001A8F30(f, d, k, 0);
+            if (p >= 0x22 && p < 0x33) {
+                d = func_001A8F30(f, d, p, 0);
             } else {
                 for (v = 0; v < 4; v++)
-                    d = func_001A8F30(f, d, k, v);
+                    d = func_001A8F30(f, d, p, v);
             }
         }
         func_00102EC0(file);

@@ -17,6 +17,7 @@
 
 #define SW2E_FILE_WEAPON_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
 #include "sw2e_asm.h"
 #define SW2E_OWN_PROTO_func_0016D220
 #ifndef SW2E_PC
@@ -189,9 +190,9 @@ void func_0016D160(u8 *w)
     func_001185E0(w, 0xB0, 0);
 }
 
-/* 0x0016D180, 0x98 bytes. Sets a weapon part's edge from six floats: its base (+0, w 1), its
+/* 0x0016D180, 0x98 bytes, matching. Sets a weapon part's edge from six floats: its base (+0, w 1), its
  * direction (+0x10), the current (+0x20, +0x30) and previous (+0x40, +0x50) ends; +0x64 = 1. */
-void func_0016D180(u8 *e, const float *p)
+static void func_0016D180(u8 *e, const float *p)
 {
     float end[4];
 
@@ -233,7 +234,7 @@ static inline void keep_ends(u8 *w)
  * ends (+0x40, +0x50) kept; the base (+0) and its end (along x: the length +0x10 lengthened by
  * `grow`, times `scale` plus `add`, times `k`) placed into +0x20 / +0x30; `scale` kept at +0x64.
  * The divide by w of the second point is tested with the first point's w, as in the original. */
-void func_0016D220(float grow, float scale, float add, float k, float *e, const float *m)
+static void func_0016D220(float grow, float scale, float add, float k, float *e, const float *m)
 {
     float end[4], x;
     u32 i;
@@ -335,6 +336,42 @@ void func_0016E2E0(u8 *slot)
     func_001185E0(slot, 0x70, 0);
 }
 
+/* A weapon slot (in the unit's slot records). */
+typedef struct {
+    float m[16];             /* the matrix given */
+    u8 pad40[4];
+    ps2ptr actor;            /* +0x44 the actor holding it */
+    u8 kind, node;           /* +0x48 */
+    u8 pad4A[2];
+    Bits8 on;                /* +0x4C bit 5: keep the parts' ends */
+    Bits8 trails;            /* +0x4D bit 0: with trails */
+    u8 pad4E[2];
+    ps2ptr parts[2];         /* +0x50 its two parts */
+    ps2ptr extra[2];         /* +0x58 the extra parts (both hands, chains) */
+    u8 pad60[8];
+    float grow, scale;       /* +0x68 the motion's values */
+} WeaponSlot;
+
+/* A weapon object: an edge of a slot's weapon. */
+typedef struct {
+    float e[24];
+    Bits8 on;                /* +0x60 bit 0 used, bit 1 (?), bit 2 (?) */
+} WeaponPart;
+
+/* The number of extra parts of weapon kind `k`. */
+static inline int extra_parts(u8 k)
+{
+    if ((u32)(k - 0x3C) < 4)
+        return 2;
+    if ((u32)(k - 0x6C) < 4)
+        return 2;
+    if ((u32)(k - 0x64) < 4)
+        return 2;
+    if ((u32)(k - 0x68) < 4)
+        return 1;
+    return 0;
+}
+
 /* A free weapon object (flag 1 of +0x60 clear), taken and reset; 0 when all are in use. */
 static inline u8 *take_weapon(void)
 {
@@ -348,87 +385,85 @@ static inline u8 *take_weapon(void)
     return 0;
 }
 
-/* Marks a weapon object used and not drawn. */
-static inline void weapon_use(u8 *w)
-{
-    BIT(w, 0x60, 0) = 1;
-    BIT(w, 0x60, 1) = 0;
-    BIT(w, 0x60, 2) = 0;
-}
+/* Marks weapon object `w` used and not drawn. */
+#define weapon_use(w)                                   \
+    do {                                                \
+        ((WeaponPart *)PS2_PTR(w))->on.f0 = 1;          \
+        ((WeaponPart *)PS2_PTR(w))->on.f1 = 0;          \
+        ((WeaponPart *)PS2_PTR(w))->on.f2 = 0;          \
+    } while (0)
 
-/* 0x0016E300, 0x55C bytes. Gives a slot weapon `kind` on node `node`: its parts (one or, with
+/* 0x0016E300, 0x55C bytes, matching. Gives a slot weapon `kind` on node `node`: its parts (one or, with
  * `pair`, two edges from the weapon record; extra edges for kinds 0x3C-0x3F, 0x64-0x6F; the
  * shared edge for kinds 0x14-0x1B and 0x30-0x37), unless `no_parts`; its object (a plain one
  * with the kind's model, or with `actor` a model actor); flags +0x4C (1 on, 4 actor, 8 pair,
  * 0x10 no parts). Whether it worked. */
 int func_0016E300(u8 *slot, int kind, u8 node, int actor, int pair, int no_parts)
 {
-    int n = pair == 0 ? 1 : 2, i, k;
-    u8 *o, b;
+    WeaponSlot *s = (WeaponSlot *)slot;
+    int n, i;
 
-    for (i = 0; i < 4; i++)
-        for (k = 0; k < 4; k++)
-            F32(slot, i * 0x10 + k * 4) = i == k ? 1.0f : 0.0f;
-    U8(slot, 0x48) = (u8)kind;
-    U8(slot, 0x49) = node;
+    m4_unit(s->m);
+    s->kind = kind;
+    s->node = node;
+    if (pair)
+        n = 2;
+    else
+        n = 1;
     if (no_parts == 0) {
-        const float *rec = (const float *)func_0016CF40(U8(slot, 0x48));
-        u32 c;
+        const float *rec = (const float *)func_0016CF40(s->kind);
 
-        for (i = 0; i < n; i++, rec += 6) {
-            u8 *w = take_weapon();
-
-            PTR_SET(slot, 0x50 + i * 4, w);
-            weapon_use(w);
-            func_0016D180(PTR(slot, 0x50 + i * 4), rec);
+        for (i = 0; i < n; i++) {
+            s->parts[i] = PS2_ADDR(take_weapon());
+            weapon_use(s->parts[i]);
+            func_0016D180((u8 *)PS2_PTR(s->parts[i]), rec + i * 6);
         }
-        c = U8(slot, 0x48);
-        if ((u32)(c - 0x3C) < 4 || (u32)(c - 0x6C) < 4 || c - 100 < 4 || c - 0x68 < 4) {
-            if (c - 0x3C < 4 || c - 0x6C < 4 || c - 100 < 4)
-                n = 2;
-            else if (c - 0x68 < 4)
-                n = 1;
-            else
-                n = 0;
-            for (i = 0; i < n; i++, rec += 6) {
-                u8 *w = take_weapon();
+        if ((u32)(s->kind - 0x3C) <= 3 || (u32)(s->kind - 0x6C) <= 3 || (u32)(s->kind - 0x64) <= 3
+            || (u32)(s->kind - 0x68) <= 3) {
+            int m = extra_parts(s->kind);
 
-                PTR_SET(slot, 0x58 + i * 4, w);
-                weapon_use(w);
-                func_0016D180(PTR(slot, 0x58 + i * 4), rec);
+            for (i = 0; i < m; i++) {
+                s->extra[i] = PS2_ADDR(take_weapon());
+                weapon_use(s->extra[i]);
+                func_0016D180((u8 *)PS2_PTR(s->extra[i]), rec);
             }
         }
-        if ((u32)(U8(slot, 0x48) - 0x30) < 8 || (u32)(U8(slot, 0x48) - 0x14) < 8) {
-            u8 *w = take_weapon();
-
-            PTR_SET(slot, 0x58, w);
-            weapon_use(w);
-            func_0016D180(PTR(slot, 0x58), g_0056DBE0);
+        if ((u32)(s->kind - 0x30) <= 7 || (u32)(s->kind - 0x14) <= 7) {
+            s->extra[0] = PS2_ADDR(take_weapon());
+            weapon_use(s->extra[0]);
+            func_0016D180((u8 *)PS2_PTR(s->extra[0]), g_0056DBE0);
         }
     }
-    if (actor == 0) {
-        o = func_001BE5E0();
-        PTR_SET(slot, 0x44, o);
+    if (actor) {
+        u8 *o = func_001BE630();
+
+        s->actor = PS2_ADDR(o);
+        if (o == 0) {
+            func_0016E910(slot);
+            return 0;
+        }
+        BIT(o, 0x20C, 0) = 1;
+        func_00149620(PS2_PTR(s->actor), g_006C3590[kind], 0);
+    } else {
+        u8 *o;
+
+        s->actor = PS2_ADDR(func_001BE5E0());
+        o = PS2_PTR(s->actor);
         if (o == 0) {
             func_0016E910(slot);
             return 0;
         }
         BIT(o, 0x168, 0) = 1;
         func_0014FCA0(o, g_006C3590[kind]);
-        U8(o, 0x165) = U8(slot, 0x49);
-    } else {
-        o = func_001BE630();
-        PTR_SET(slot, 0x44, o);
-        if (o == 0) {
-            func_0016E910(slot);
-            return 0;
-        }
-        BIT(o, 0x20C, 0) = 1;
-        func_00149620(PTR(slot, 0x44), g_006C3590[kind], 0);
+        U8(o, 0x165) = s->node;
     }
-    b = U8(slot, 0x4C);
-    U8(slot, 0x4C) = (b & 0x60) | 1 | (actor & 1) << 2 | (pair & 1) << 3 | (no_parts & 1) << 4;
-    BIT(slot, 0x4D, 0) = 0;
+    s->on.f0 = 1;
+    s->on.f1 = 0;
+    s->on.f2 = (signed char)actor;
+    s->on.f3 = (signed char)pair;
+    s->on.f4 = (signed char)no_parts;
+    s->on.f7 = 0;
+    s->trails.f0 = 0;
     return 1;
 }
 
@@ -461,40 +496,40 @@ void func_0016E860(u8 *slot)
 
 void func_00208980(u8 *trail, void *m, int colour);
 
-/* Frees a weapon object (flags 1, 2, 4 of +0x60). */
-static inline void weapon_free(u8 *w)
-{
-    BIT(w, 0x60, 0) = 0;
-    BIT(w, 0x60, 1) = 0;
-    BIT(w, 0x60, 2) = 0;
-}
+/* Frees weapon object `w` (flags 1, 2, 4 of +0x60). */
+#define weapon_free(w)                                  \
+    do {                                                \
+        ((WeaponPart *)PS2_PTR(w))->on.f0 = 0;          \
+        ((WeaponPart *)PS2_PTR(w))->on.f1 = 0;          \
+        ((WeaponPart *)PS2_PTR(w))->on.f2 = 0;          \
+    } while (0)
 
-/* 0x0016E910, 0x198 bytes. Empties a weapon slot: its object released, its trails stopped
+/* 0x0016E910, 0x198 bytes, matching. Empties a weapon slot: its object released, its trails stopped
  * (flag 1 of +0x4D), its parts freed, the slot cleared. */
 void func_0016E910(u8 *slot)
 {
-    u8 *o = PTR(slot, 0x44);
-    u32 i;
+    WeaponSlot *s = (WeaponSlot *)slot;
+    int i;
 
-    if (o != 0) {
-        if (BIT(slot, 0x4C, 2)) {
-            PTR_SET(o, 0x1E8, 0);
-            BIT(PTR(slot, 0x44), 0x20C, 0) = 0;
+    if (s->actor != 0) {
+        if (s->on.f2) {
+            U32(PS2_PTR(s->actor), 0x1E8) = 0;
+            BIT(PS2_PTR(s->actor), 0x20C, 0) = 0;
         } else {
-            PTR_SET(o, 0x160, 0);
-            BIT(PTR(slot, 0x44), 0x168, 0) = 0;
+            U32(PS2_PTR(s->actor), 0x160) = 0;
+            BIT(PS2_PTR(s->actor), 0x168, 0) = 0;
         }
     }
-    PTR_SET(slot, 0x44, 0);
-    if (BIT(slot, 0x4D, 0))
+    s->actor = 0;
+    if (s->trails.f0)
         func_0016E860(slot);
     for (i = 0; i < 2; i++) {
-        if (PTR(slot, 0x50 + i * 4) != 0)
-            weapon_free(PTR(slot, 0x50 + i * 4));
+        if (s->parts[i] != 0)
+            weapon_free(s->parts[i]);
     }
     for (i = 0; i < 2; i++) {
-        if (PTR(slot, 0x58 + i * 4) != 0)
-            weapon_free(PTR(slot, 0x58 + i * 4));
+        if (s->extra[i] != 0)
+            weapon_free(s->extra[i]);
     }
     func_0016E2E0(slot);
 }
@@ -522,7 +557,7 @@ void func_0016EAB0(float grow, float *e)
 }
 
 /* 0x0016EB20, 0x6C bytes, matching. The same without the scale, when the part has a trail. */
-void func_0016EB20(float grow, float *e)
+static void func_0016EB20(float grow, float *e)
 {
     u8 *t = PS2_LOADP(u8 *, &e[0x1A]);
 
@@ -535,7 +570,7 @@ void func_0016EB20(float grow, float *e)
 }
 
 /* 0x0016EB90, 0x20 bytes, matching. Sets a trail's matrix and colour, if there is one. */
-void func_0016EB90(u8 *trail, void *m, int colour)
+static void func_0016EB90(u8 *trail, void *m, int colour)
 {
     if (trail != 0)
         func_00208980(trail, m, colour);
@@ -543,7 +578,7 @@ void func_0016EB90(u8 *trail, void *m, int colour)
 
 /* 0x0016EBB0, 0xDC bytes, matching. Sets the matrix and colour of a slot's trails (+0x58 not for the
  * kinds held between two hands). */
-void func_0016EBB0(u8 *slot, void *m, int colour)
+static void func_0016EBB0(u8 *slot, void *m, int colour)
 {
     u32 i;
     u8 *p;
@@ -568,180 +603,144 @@ typedef unsigned long long u64;
 float sqrtf(float x);
 void *func_0014F810(void *actor, u32 node);   /* (model.c) a node's world matrix */
 
-/* A weapon slot (in the unit's slot records): +0 the matrix given, +0x44 the actor holding it,
- * +0x48 its kind, +0x4C bit 5 keep the parts' ends, +0x4D bit 0 with trails, +0x50 / +0x54 its
- * two parts, +0x58 / +0x5C the extra parts (both hands, chains), +0x68 / +0x6C the motion's
- * values given. */
-#define SLOT_NODE(s, n) ((float *)func_0014F810(PTR(s, 0x44), (n) & 0xFF))
-#define SLOT_PART(s, i) ((float *)PTR(s, 0x50 + (i) * 4))
-#define SLOT_TRAILS(s) BIT(s, 0x4D, 0)
-#define SLOT_KEEP(s) BIT(s, 0x4C, 5)
+#define SLOT_NODE(s, n) ((float *)func_0014F810(PS2_PTR((s)->actor), (u8)(n)))
 #define PART_TRAIL(p) PTR(p, 0x68)
 
-/* A node's world position: its matrix times the point (0, 0, 0, 1), divided by w. */
-static void node_point(float *out, const float *m)
+/* The distance between the world positions of two node matrices (times the point (0, 0, 0, 1),
+ * divided by w), placed into `p` and `q`. */
+static inline float node_dist(float *p, float *q, const float *a, const float *b)
 {
-    const float *o = SCRATCH_W;
-    float q;
-    int c;
-
-    for (c = 0; c < 4; c++)
-        out[c] = m[c] * o[0] + m[4 + c] * o[1] + m[8 + c] * o[2] + m[12 + c] * o[3];
-    q = 1.0f / out[3];
-    for (c = 0; c < 4; c++)
-        out[c] = out[c] * q;
+    place(p, a, SCRATCH_W);
+    place(q, b, SCRATCH_W);
+    return v_dist(q, p);
 }
 
-/* The distance between the world positions of two node matrices. */
-static float node_dist(const float *a, const float *b)
+/* Moves part `e` with node matrix `m`. */
+static inline void part_move(WeaponSlot *s, float *e, float *m, int colour)
 {
-    float p[4], q[4], x, y, z;
-
-    node_point(p, a);
-    node_point(q, b);
-    x = p[0] - q[0];
-    y = p[1] - q[1];
-    z = p[2] - q[2];
-    return sqrtf(x * x + y * y + z * z);
+    func_0016D220(s->grow, s->scale, 0.0f, 1.0f, e, m);
+    if (s->trails.f0)
+        func_0016EB90(PART_TRAIL(e), m, colour);
+    if (s->on.f5)
+        keep_ends((u8 *)e);
 }
 
-/* The previous ends of part `e` kept (+0x40 / +0x50 from +0x20 / +0x30). */
-static void part_keep_ends(float *e)
+/* The same for a chain's part, `len` long. */
+static inline void chain_move(WeaponSlot *s, float *e, float *m, float len, int colour)
 {
-    int i;
 
-    for (i = 0; i < 8; i++)
-        e[0x10 + i] = e[8 + i];
+    func_0016D220(0.0f, len, s->grow, s->scale, e, m);
+    if (s->trails.f0) {
+        func_0016EB20(len, e);
+        func_0016EB90(PART_TRAIL(e), m, colour);
+    }
+    if (s->on.f5)
+        keep_ends((u8 *)e);
 }
 
-/* 0x0016EC90, 0xC44 bytes. Places weapon slot `slot` for the frame: the matrix `node` kept,
+/* Only the trail of a chain's part. */
+static inline void chain_trail(WeaponSlot *s, float *e, float *m, float len, int colour)
+{
+
+    if (s->trails.f0) {
+        func_0016EB20(len, e);
+        func_0016EB90(PART_TRAIL(e), m, colour);
+    }
+}
+
+/* 0x0016EC90, 0xC44 bytes, matching. Places weapon slot `slot` for the frame: the matrix `node` kept,
  * then by kind: 0x3C-0x3F (a weapon in each hand: parts on nodes 1, 2, 3), 0x64-0x6B (parts on
  * nodes 0, 1(, 2)), 0x6C-0x6F (a chain: each part spans from one node to the next, its length
  * the distance), others (the parts on the slot's own matrix). When `moving` and `hit` the parts'
  * edges move (0x0016D220, with `rate` / `f`), else only the trails follow; trails get the node
  * matrix and `colour`. */
-void func_0016EC90(float rate, float f, u8 *slot, u8 *node, u8 colour, int moving, int hit)
+#pragma push
+#pragma inline_depth(8)
+void func_0016EC90(float rate, float f, WeaponSlot *s, u8 *node, int colour, int moving, int hit)
 {
-    u32 kind;
-    float *e, *m, len;
     int i, n;
+    float *e, *m;
 
-    F32(slot, 0x68) = f;
-    F32(slot, 0x6C) = rate;
-    for (i = 0; i < 16; i++)
-        ((float *)slot)[i] = ((float *)node)[i];
-    kind = U8(slot, 0x48);
-    if (kind - 0x3C < 4) {
-        e = SLOT_PART(slot, 0);
-        if (moving == 0 || hit == 0) {
-            if (SLOT_TRAILS(slot)) {
-                func_0016EB90(PART_TRAIL(e), SLOT_NODE(slot, 1), colour);
-                for (i = 0; i < 2; i++)
-                    func_0016EB90(PART_TRAIL(PTR(slot, 0x58 + i * 4)), SLOT_NODE(slot, i + 2), colour);
-            }
-        } else {
-            m = SLOT_NODE(slot, 1);
-            func_0016D220(F32(slot, 0x68), F32(slot, 0x6C), 0.0f, 1.0f, e, m);
-            if (SLOT_TRAILS(slot))
-                func_0016EB90(PART_TRAIL(e), m, colour);
-            if (SLOT_KEEP(slot))
-                part_keep_ends(e);
+    s->grow = f;
+    s->scale = rate;
+    m4_copy(s->m, node);
+    if ((u32)(s->kind - 0x3C) < 4) {
+        e = (float *)PS2_PTR(s->parts[0]);
+        if (moving && hit) {
+            m = SLOT_NODE(s, 1);
+            part_move(s, e, m, colour);
             for (i = 0; i < 2; i++) {
-                e = (float *)PTR(slot, 0x58 + i * 4);
-                m = SLOT_NODE(slot, i + 2);
-                func_0016D220(F32(slot, 0x68), F32(slot, 0x6C), 0.0f, 1.0f, e, m);
-                if (SLOT_TRAILS(slot))
-                    func_0016EB90(PART_TRAIL(e), m, colour);
-                if (SLOT_KEEP(slot))
-                    part_keep_ends(e);
+                e = (float *)PS2_PTR(s->extra[i]);
+                m = SLOT_NODE(s, i + 2);
+                part_move(s, e, m, colour);
+            }
+        } else if (s->trails.f0) {
+            func_0016EB90(PART_TRAIL(e), SLOT_NODE(s, 1), colour);
+            for (i = 0; i < 2; i++) {
+                e = (float *)PS2_PTR(s->extra[i]);
+                m = SLOT_NODE(s, i + 2);
+                func_0016EB90(PART_TRAIL(e), m, colour);
             }
         }
-    } else if (kind - 100 < 4 || kind - 0x68 < 4) {
-        e = SLOT_PART(slot, 0);
-        if (moving == 0 || hit == 0) {
-            if (SLOT_TRAILS(slot)) {
-                func_0016EB90(PART_TRAIL(e), SLOT_NODE(slot, 0), colour);
-                kind = U8(slot, 0x48);
-                n = kind - 0x3C < 4 || kind - 0x6C < 4 || kind - 100 < 4 ? 2 : kind - 0x68 < 4 ? 1 : 0;
-                for (i = 0; i < n; i++)
-                    func_0016EB90(PART_TRAIL(PTR(slot, 0x58 + i * 4)), SLOT_NODE(slot, i + 1), colour);
-            }
-        } else {
-            m = SLOT_NODE(slot, 0);
-            func_0016D220(F32(slot, 0x68), F32(slot, 0x6C), 0.0f, 1.0f, e, m);
-            if (SLOT_TRAILS(slot))
-                func_0016EB90(PART_TRAIL(e), m, colour);
-            if (SLOT_KEEP(slot))
-                part_keep_ends(e);
-            kind = U8(slot, 0x48);
-            n = kind - 0x3C < 4 || kind - 0x6C < 4 || kind - 100 < 4 ? 2 : kind - 0x68 < 4 ? 1 : 0;
+    } else if ((u32)(s->kind - 0x64) <= 3 || (u32)(s->kind - 0x68) <= 3) {
+        e = (float *)PS2_PTR(s->parts[0]);
+        if (moving && hit) {
+            m = SLOT_NODE(s, 0);
+            part_move(s, e, m, colour);
+            n = extra_parts(s->kind);
             for (i = 0; i < n; i++) {
-                e = (float *)PTR(slot, 0x58 + i * 4);
-                m = SLOT_NODE(slot, i + 1);
-                func_0016D220(F32(slot, 0x68), F32(slot, 0x6C), 0.0f, 1.0f, e, m);
-                if (SLOT_TRAILS(slot))
-                    func_0016EB90(PART_TRAIL(e), m, colour);
-                if (SLOT_KEEP(slot))
-                    part_keep_ends(e);
+                float *e = (float *)PS2_PTR(s->extra[i]);
+                float *m = SLOT_NODE(s, i + 1);
+
+                part_move(s, e, m, colour);
             }
-        }
-    } else if (kind - 0x6C < 4) {
-        e = SLOT_PART(slot, 0);
-        if (moving == 0 || hit == 0) {
-            if (SLOT_TRAILS(slot)) {
-                m = SLOT_NODE(slot, 1);
-                len = node_dist(m, SLOT_NODE(slot, 0));
-                if (SLOT_TRAILS(slot)) {
-                    func_0016EB20(len, e);
-                    func_0016EB90(PART_TRAIL(e), m, colour);
-                }
-                for (i = 0; i < 2; i++) {
-                    e = (float *)PTR(slot, 0x58 + i * 4);
-                    m = SLOT_NODE(slot, i + 2);
-                    len = node_dist(m, SLOT_NODE(slot, i + 1));
-                    if (SLOT_TRAILS(slot)) {
-                        func_0016EB20(len, e);
-                        func_0016EB90(PART_TRAIL(e), m, colour);
-                    }
-                }
-            }
-        } else {
-            m = SLOT_NODE(slot, 1);
-            len = node_dist(m, SLOT_NODE(slot, 0));
-            func_0016D220(0.0f, len, F32(slot, 0x68), F32(slot, 0x6C), e, m);
-            if (SLOT_TRAILS(slot)) {
-                func_0016EB20(len, e);
+        } else if (s->trails.f0) {
+            func_0016EB90(PART_TRAIL(e), SLOT_NODE(s, 0), colour);
+            n = extra_parts(s->kind);
+            for (i = 0; i < n; i++) {
+                e = (float *)PS2_PTR(s->extra[i]);
+                m = SLOT_NODE(s, i + 1);
                 func_0016EB90(PART_TRAIL(e), m, colour);
             }
-            if (SLOT_KEEP(slot))
-                part_keep_ends(e);
+        }
+    } else if ((u32)(s->kind - 0x6C) < 4) {
+        e = (float *)PS2_PTR(s->parts[0]);
+        if (moving && hit) {
+            float p[4], q[4];
+
+            m = SLOT_NODE(s, 1);
+            chain_move(s, e, m, node_dist(p, q, m, SLOT_NODE(s, 0)), colour);
             for (i = 0; i < 2; i++) {
-                e = (float *)PTR(slot, 0x58 + i * 4);
-                m = SLOT_NODE(slot, i + 2);
-                len = node_dist(m, SLOT_NODE(slot, i + 1));
-                func_0016D220(0.0f, len, F32(slot, 0x68), F32(slot, 0x6C), e, m);
-                if (SLOT_TRAILS(slot)) {
-                    func_0016EB20(len, e);
-                    func_0016EB90(PART_TRAIL(e), m, colour);
-                }
-                if (SLOT_KEEP(slot))
-                    part_keep_ends(e);
+                e = (float *)PS2_PTR(s->extra[i]);
+                m = SLOT_NODE(s, i + 2);
+                chain_move(s, e, m, node_dist(p, q, m, SLOT_NODE(s, i + 1)), colour);
+            }
+        } else if (s->trails.f0) {
+            float p[4], q[4];
+
+            m = SLOT_NODE(s, 1);
+            chain_trail(s, e, m, node_dist(p, q, m, SLOT_NODE(s, 0)), colour);
+            for (i = 0; i < 2; i++) {
+                e = (float *)PS2_PTR(s->extra[i]);
+                m = SLOT_NODE(s, i + 2);
+                chain_trail(s, e, m, node_dist(p, q, m, SLOT_NODE(s, i + 1)), colour);
             }
         }
     } else {
         for (i = 0; i < 2; i++) {
-            e = SLOT_PART(slot, i);
-            if (e != 0 && moving != 0 && hit != 0) {
-                func_0016D220(F32(slot, 0x68), F32(slot, 0x6C), 0.0f, 1.0f, e, (float *)slot);
-                if (SLOT_KEEP(slot))
-                    part_keep_ends(e);
+            e = (float *)PS2_PTR(s->parts[i]);
+            if (e != 0 && moving && hit) {
+                func_0016D220(s->grow, s->scale, 0.0f, 1.0f, e, s->m);
+                if (s->on.f5)
+                    keep_ends((u8 *)e);
             }
         }
-        if (moving != 0 && SLOT_TRAILS(slot))
-            func_0016EBB0(slot, slot, colour);
+        if (moving && s->trails.f0)
+            func_0016EBB0((u8 *)s, s->m, colour);
     }
-    SLOT_KEEP(slot) = 0;
+    s->on.f5 = 0;
 }
+#pragma pop
 
 extern float g_00406580[0x38];           /* per kind: the reach of a two-handed weapon's end */
 extern float g_004065A0[0x38];           /* the same, on the other side */

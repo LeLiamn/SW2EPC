@@ -249,24 +249,6 @@ void func_002E7BF0(u32 alpha)
     SP_PKT_SET(p + 8);
 }
 
-/* 0x002E7D00, 0x9C bytes. Uploads the two matrices `a` and `b` (16 words each) to VU1 address 0x10
- * (VIF UNPACK V4-32 of 8 quadwords). */
-void func_002E7D00(u32 *a, u32 *b)
-{
-    u32 *p = SP_PKT;
-    int k;
-
-    p[0] = 0x10000008;
-    p[1] = 0;
-    p[2] = 0x13000000;
-    p[3] = 0x6C080010;
-    for (k = 0; k < 16; k++)
-        p[4 + k] = a[k];
-    for (k = 0; k < 16; k++)
-        p[20 + k] = b[k];
-    SP_PKT_SET(p + 36);
-}
-
 void func_002E4C40(void);
 
 /* Opens a DIRECT of `n` quadwords at the scratchpad cursor (inlined): the DMA tag, FLUSHA, DIRECT.

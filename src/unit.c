@@ -21,6 +21,7 @@ int func_001BE930(int);
 #define SW2E_FILE_UNIT_C
 #ifndef SW2E_PC
 #define func_0016C810 func_0016C810_hdr
+#define func_001CF430 func_001CF430_hdr
 #endif
 #include "sw2e_mem.h"
 #define SW2E_ASM_OUT_LAST
@@ -28,6 +29,8 @@ int func_001BE930(int);
 #include "sw2e_protos.h"
 #ifndef SW2E_PC
 #undef func_0016C810
+#undef func_001CF430
+void func_001CF430(unsigned char *, int, float);
 void func_0016C810(float, int, float *, float *, float *, unsigned short, int);
 #endif
 
@@ -85,6 +88,142 @@ typedef struct {             /* a unit's movement state (+0x1E0) */
 #define UNIT_MATRIX PS2_PTR(0x70000000)          /* in the scratchpad */
 #define VEC_ZERO ((float *)PS2_PTR(0x700000C0))  /* (0, 0, 0, 0) */
 
+typedef struct {             /* an action's hit record */
+    u8 pad0[5], start, last; /* +5, +6 the action's first and last frames */
+    s8 guard_push;           /* +7 the push when guarded, on a hit, and the lift */
+    s8 push, lift;
+    s8 air_push, air_lift;   /* +0xA the same in the air */
+    u16 react, air_react;    /* +0xC the reactions */
+    u8 pad10[2];
+    u16 nodes;               /* +0x12 where its effects come from: body nodes, weapons (12-15) */
+    s8 down_lift;            /* +0x14 */
+    u8 slow;                 /* +0x15 the length of the hit stop */
+    u8 fx_from, fx_to;       /* +0x16 the frames of its effects (0xFF: none) */
+    u8 fx;                   /* +0x18 the effect */
+    u8 pad19;
+    u8 say, say_at;          /* +0x1A a voice and its frame (0xFF: none) */
+    u16 w1C;
+    u8 pad1E[2];
+    short turn_end;          /* +0x20 the last frame it may turn (negative: never) */
+    short cancel;            /* +0x22 the first frame another action may start (0: any) */
+    u8 pad24[4];
+    u32 flags, flags2;       /* +0x28 */
+} ActHit;
+typedef struct {             /* an action (0x20 bytes) */
+    u16 id, motion, next;    /* 0xFFFF as next: stay on the last frame */
+    u16 w6, slot1, slot0;    /* +8, +0xA the motions of the extra slots (0xFFFF: none) */
+    u8 text0, text0_at, text1, text1_at;     /* +0xC two messages and their frames (0xFF: none) */
+    float gravity;           /* +0x10 */
+    SW2E_PFIELD(ActHit *) hit;       /* +0x14 */
+    u32 flags18, flags;
+} ActRec;
+typedef struct { u8 pad0[8]; int length; } MotionHead;
+typedef struct { SW2E_PFIELD(MotionHead *) m; u8 pad4[0x10]; float ground; u8 pad18[8]; } MotionRec;
+typedef struct { u8 pad0[8]; u32 acts; } DescCount;
+typedef struct { u32 w0; SW2E_PFIELD(DescCount *) head; SW2E_PFIELD(ActRec *) acts; u8 padC[0x10]; u8 weapon; } UnitDesc;
+typedef struct { SW2E_PFIELD(MotionRec *) all; u8 pad4[0x4C]; SW2E_PFIELD(MotionRec *) more; u8 pad54[0x7C]; } WeaponMotions;
+typedef struct { float left, len; } BlendTime;
+typedef struct { float pos[4], rot[4]; u8 pad20[0x50]; } BlendNode;
+typedef struct { u8 pad0[0x204]; u32 node_count; SW2E_PFIELD(BlendNode *) nodes; u32 w20C; BlendTime blend; } BlendActor;
+typedef struct {             /* an extra motion slot (0x70 bytes) */
+    u8 pad0[0x44];
+    SW2E_PFIELD(BlendActor *) actor;
+    u8 pad48[4];
+    Bits8 on;                /* +0x4C */
+    u8 pad4D[0x13];
+    SW2E_PFIELD(MotionRec *) rec;    /* +0x60 */
+    float frame;
+    u8 pad68[8];
+} AnimSlot;
+typedef struct {             /* a unit's action state (+0x1E0) */
+    float walk[4];           /* its own speed */
+    float push[4], run[4];
+    SW2E_PFIELD(ActRec *) act;       /* +0x30 */
+    SW2E_PFIELD(ActRec *) prev;      /* +0x34 the action before */
+    SW2E_PFIELD(ActRec *) queued;    /* +0x38 */
+    float frame;
+    int loops;               /* +0x40 */
+    float fall, gait;        /* +0x44 its falling and running speeds */
+    float push_speed, turn_rate;     /* +0x4C */
+    float speed;             /* +0x54 */
+    float yaw;               /* +0x58 the direction it turns to */
+    float time;              /* +0x5C */
+    u8 pad60[4];
+    float stop;              /* +0x64 the hit stop */
+    float step, step2;       /* +0x68 this frame's time step */
+    SW2E_PFIELD(ActRec *) extra;     /* +0x70 */
+    float extra_frame;
+    short held_shot;         /* +0x78 the effect kept while the hit lasts (-1: none) */
+    u8 pad7A[6];
+    short shots[6];          /* +0x80 the projectiles stored (-1: none) */
+    u8 pad8C[4];
+    ps2ptr w90, w94;         /* +0x90 the unit held */
+    u16 h98, h9A;
+    Bits8 bits;              /* +0x9C */
+    u8 pad9D[3];
+    ps2ptr other;            /* +0xA0 the unit it struggles with */
+    ps2ptr wA4, link;        /* +0xA8 the unit it is attached to */
+    ps2ptr rider;            /* +0xAC */
+} UnitAct;
+typedef struct {             /* a unit (the fields used by the functions rewritten on it) */
+    u8 pad0[0x40];
+    float pos[4], turn[4];   /* turn[1]: its yaw */
+    u8 pad60[0x10];
+    float dir[4];            /* +0x70 the way it faces */
+    float root[4];           /* +0x80 the motion's root offset */
+    float foot[4];           /* +0x90 */
+    u8 padA0[0x30];
+    u8 cell[0x10];           /* +0xD0 */
+    float ground;            /* +0xE0 the ground's height */
+    u8 padE4[4];
+    FlagBits bE8;
+    u8 padE9[7];
+    float carried[4];        /* +0xF0 */
+    u8 pad100[0x10];
+    SW2E_PFIELD(UnitDesc *) desc;    /* +0x110 */
+    u32 w114;
+    int state;               /* +0x118 */
+    SW2E_PFIELD(BlendActor *) actor;
+    u8 pad120[0x1C];
+    u32 controls;            /* +0x13C */
+    u8 pad140[8];
+    u16 w148, w14A;          /* the hits' flags: in their active frames, and always */
+    u8 pad14C[2];
+    u8 player;               /* +0x14E */
+    u8 pad14F[6];
+    u8 b155, b156, b157;
+    u8 b158, b159;
+    u8 guard_state;          /* +0x15A a bodyguard's: 0-3 */
+    u8 b15B;
+    u16 w15C, w15E;
+    float guard_time;        /* +0x160 the frames it has left */
+    u8 pad164[4];
+    float boost;             /* +0x168 */
+    int w16C;
+    u8 pad170[2];
+    u16 w172;
+    u8 pad174[4];
+    short officer;           /* +0x178 */
+    u8 pad17A[4];
+    u8 b17E, b17F, b180, b181, b182;
+    u8 pad183[4];
+    u8 b187;
+    u8 pad188[2];
+    u8 b18A, b18B;
+    u8 pad18C[4];
+    short w190;
+    u16 w192, w194;
+    u8 b196;                 /* the bodyguards called */
+    u8 pad197;
+    Bits8 b198;
+    u8 pad199[3];
+    Bits8 b19C, b19D, b19E, b19F;
+    u8 pad1A0[0x2C];
+    short w1CC, w1CE;
+    float held[4];           /* +0x1D0 the direction held */
+    UnitAct anim;            /* +0x1E0 */
+} UnitFrame;
+
 typedef struct { u8 pad00[0x28]; u32 flags; } HitRec;
 
 /* A direction flattened and normalised in place. */
@@ -126,11 +265,45 @@ static inline float angle_xz(float x, float z)
 #define angle_xz(x, z) f_angle(x, z)
 #endif
 
+/* v_distxz2 with its first point evaluated first. */
+#ifndef SW2E_PC
+static inline float v_apart2(const void *a, const void *b)
+{
+    float r;
+
+    asm {
+        .set noreorder
+        lqc2 vf1, 0(a)
+        lqc2 vf2, 0(b)
+        vsub.xyzw vf3, vf2, vf1
+        vnop
+        vnop
+        vnop
+        vmulz.x vf6, vf31, vf3z
+        vnop
+        vnop
+        vmulax.x ACC, vf3, vf3x
+        vmaddz.x vf4, vf6, vf3z
+        vnop
+        vnop
+        vnop
+        qmfc2 $9, vf4
+        mtc1 $9, r
+        .set reorder
+    }
+    return r;
+}
+#else
+#define v_apart2(a, b) v_distxz2(a, b)
+#endif
+
 float vu0_angle(float x, float z);
 void vu0_sincos(float a, float *s, float *c);     /* VU0 micro subroutine 0x20 */               /* VU0 micro subroutine 0x30 (atan2?) */
 void vu0_rot_y(float m[4][4], float yaw);        /* VU0 micro subroutine 0x70: rotation about Y */
 
 extern u8 g_005B5078[][0xD0];            /* per weapon kind: motion tables (+0, +0x10, +0x20, +0x50) */
+extern u8 g_00669D60[];                  /* the settings */
+extern u8 g_005B5060[][0xD0];            /* the weapon kinds */
 extern u8 g_005B50C8[][0xD0];            /* g_005B5078 + 0x50 */
 extern u8 g_005B5088[];                  /* g_005B5078 + 0x10 */
 extern u8 g_005B5098[];                  /* g_005B5078 + 0x20 */
@@ -775,7 +948,7 @@ void func_001523C0(Unit *u);
 
 /* 0x00152250, 0x170 bytes, matching. Reacts to a hit by the current action's kind (`act` flags +0x18):
  * in the air, knocked down, lifted, or one of four reactions (not the one under way). */
-void func_00152250(Unit *u, u16 *act, u8 *hit, int other, u16 base)
+void func_00152250(Unit *u, u16 *act, u8 *hit, int other, u32 base)
 {
     u32 f = *(u32 *)(act + 0xC);
     u8 *m = u + 0x1E0;
@@ -1272,49 +1445,20 @@ static inline u16 officer_reaction(Unit *u, u16 a)
     return a;
 }
 
-/* The usual flinch: pushed back, the hit's reaction (+0xC, +1 from behind, some swapped for
- * officers with flag +0xAB, some varied at random), the lift (+9) and the hit stop by damage. */
-static inline void unit_flinch(Unit *u, u8 *hit, float *dir, int back, short damage)
+/* An officer's record (0xC0 bytes, the fields used here). */
+typedef struct {
+    u8 pad0[0x80];
+    short w0, w2, w4, w6, life;
+    u8 pad8A[4];
+    short turn_speed;        /* +0x8E degrees a frame, on a mount */
+    float speed, jump;       /* +0x90 */
+    u8 pad98[0x20];
+    u32 flags, wBC;
+} OfficerRec;
+
+static inline OfficerRec *unit_officer(UnitFrame *u)
 {
-    u16 a, b;
-
-    unit_push(u, hit, dir);
-    a = U16(hit, 0xC);
-    b = a + back;
-    if (g_00669DB8[0] != 4 && U8(OFFICER(u), 0xAB) != 0) {
-        if (b == 0x22)
-            b = 0x13;
-        else if (b == 0x23)
-            b = 0x14;
-    }
-    if (b == a) {
-        if (a == 0x1A) {
-            if (RANDOM() % 100 < 0x32)
-                b = 0x7C;
-        } else if (a == 0x20) {
-            u32 r = RANDOM() % 100;
-
-            if (r < 0x21)
-                b = 0x7E;
-            else if (r < 0x42)
-                b = 0x90;
-        } else if (a == 0x92 && RANDOM() % 100 < 0x32) {
-            b = 0x94;
-        }
-    }
-    func_00156AF0(u, b);
-    if ((s8)hit[9] != 0 && (U32(ACT(u), 0x18) & 0x20)) {
-        F32(u, 0x224) = (float)(s8)hit[9];
-        BIT(u, 0x27C, 1) = 1;
-    }
-    if ((U32(ACT(u), 0x18) & 0x8000420) == 0) {
-        u8 *r = unit_motion(u);
-        int k = damage / 2;
-
-        if (k > 0x19)
-            k = 0x19;
-        F32(u, 0x234) = (float)S32(r, 8) / (float)(S32(r, 8) + (short)k);
-    }
+    return (OfficerRec *)(g_00693970 + u->officer * 0xC0 + 0x100C0);
 }
 
 /* 0x00153990, 0x114 bytes, matching. Whether `v`'s charged attack (+0x17E = 2, level +0x17F) stuns `u`:
@@ -1361,7 +1505,7 @@ void func_00153B30(Unit *u, Unit *v, u8 *hit, float *dir)
 
 /* 0x00153C40, 0x160 bytes, matching. Hit in the air: the hit's air reaction (+0xE, swapped as above),
  * speed +0xA, lift +0xB. */
-void func_00153C40(Unit *u, u8 *hit, float *dir, u16 base)
+void func_00153C40(Unit *u, u8 *hit, float *dir, u32 base)
 {
     UnitMove *m = MOVE(u);
 
@@ -1389,139 +1533,178 @@ int func_00153DA0(Unit *u, Unit *v, u8 *rec)
     return 0.25f >= (float)S16(rec, 0x82) / (float)S16(rec, 0x80);
 }
 
+/* The usual flinch: pushed back, the hit's reaction (+0xC, +1 from behind, some swapped for
+ * officers with flag +0xAB, some varied at random), the lift (+9) and the hit stop by damage. */
+static inline void unit_flinch(UnitFrame *u, ActHit *hit, float *dir, u32 back, short damage)
+{
+    UnitAct *m = &u->anim;
+    u16 a, b;
+    int dmg = damage;
+
+    flat_normalise(dir);
+    v4_scale(m->push, dir, -1.0f);
+    m->push_speed = (float)hit->push;
+    a = hit->react;
+    b = officer_reaction((Unit *)u, a + (back & 0xFF));
+    if (b == a) {
+        if (a == 0x1A) {
+            if ((RANDOM() & 0xFFFF) % 100 < 50)
+                b = 0x7C;
+        } else if (a == 0x20) {
+            u32 r = (RANDOM() & 0xFFFF) % 100;
+
+            if (r < 33)
+                b = 0x7E;
+            else if (r < 66)
+                b = 0x90;
+        } else if (a == 0x92) {
+            if ((RANDOM() & 0xFFFF) % 100 < 50)
+                b = 0x94;
+        }
+    }
+    func_00156AF0((Unit *)u, b);
+    if (hit->lift != 0 && (SW2E_PGET(ActRec *, m->act)->flags18 & 0x20)) {
+        u->anim.fall = (float)hit->lift;
+        u->anim.bits.f1 = 1;
+    }
+    if ((SW2E_PGET(ActRec *, m->act)->flags18 & 0x8000420) == 0) {
+        int len = S32(act_motion((Unit *)u, PS2_PTR(m->act)), 8);
+
+        m->speed = (float)len / (float)(len + (short)NOT_ABOVE((short)dmg / 2, 25));
+    }
+}
+
+/* Lifted: pushed back slowly, action 0x2C (+1 from behind). */
+static inline void unit_lift(UnitFrame *u, float *dir, u32 back)
+{
+    UnitAct *m = &u->anim;
+
+    flat_normalise(dir);
+    v4_scale(m->push, dir, -1.0f);
+    m->push_speed = 3.0f;
+    func_00156AF0((Unit *)u, (back & 0xFF) + 0x2C);
+    u->anim.fall = 10.0f;
+    u->anim.bits.f1 = 1;
+}
+
+/* Shortens the time (to 30 frames) of the first bodyguard called by player `u`. */
+static inline void hurry_guard(UnitFrame *u)
+{
+    int k;
+
+    for (k = 0; k < 3; k++) {
+        UnitFrame *e = (UnitFrame *)g_00574DE0[k + (u->player * 3 + 0x89)];
+
+        if (e != 0 && e->b198.f1 && e->guard_state != 2 && e->guard_state != 3
+            && !(e->guard_time <= 30.0f)) {
+            e->guard_time = 30.0f;
+            break;
+        }
+    }
+}
+
+#pragma push
+#pragma inline_depth(8)
 /* 0x00153E50, 0x12E8 bytes. Takes hit `hit` from `v` along `dir` for `damage`: guard break
  * (the unit's description changes), stun, the reaction by the unit's state (on a mount, in the
  * air, knocked down, special officers...), the hit stop, the players' effect timers, then the
  * damage itself (func_0015EA30). The mount's result when riding. */
-int func_00153E50(Unit *u, Unit *v, u8 *hit, int unused, float *dir, short damage, int quiet)
+int func_00153E50(UnitFrame *u, Unit *v, ActHit *hit, int unused, float *dir, short damage, int quiet)
 {
-    int stunned = 0, ret = 0, broke = 0, back;
-    u8 *act = ACT(u);
-    u8 *rec = OFFICER(u);
-    u32 f;
+    UnitAct *m = &u->anim;
+    int stunned = 0, ret = 0, broke = 0;
+    ActRec *act = SW2E_PGET(ActRec *, m->act);
+    OfficerRec *rec = unit_officer(u);
+    float zero = 0.0f;
+    int back = (u8)!(zero < v_dot(u->dir, dir));
 
-    back = !(F32(u, 0x70) * dir[0] + F32(u, 0x74) * dir[1] + F32(u, 0x78) * dir[2]
-             + F32(u, 0x7C) * dir[3] > 0.0f);
-    if (U32(rec, 0xB8) & 2)
-        S16(u, 0x172) = 0;
-    if (U32(hit, 0x2C) & 0x400)
-        S16(u, 0x172) = 0;
-    if (U16(hit, 0x1C) & 8)
-        func_00245360(PS2_ADDR(u), PS2_ADDR(hit));
-    if (BIT(u, 0x19D, 3))
-        BIT(u, 0x19D, 3) = 0;
-    if (func_00153DA0(u, v, rec) != 0) {
+    if (rec->flags & 2)
+        u->w172 = 0;
+    if (hit->flags2 & 0x400)
+        u->w172 = 0;
+    if (hit->w1C & 8)
+        func_00245360(PS2_ADDR(u), PS2_ADDR((u8 *)hit));
+    if (u->b19D.f3)
+        u->b19D.f3 = 0;
+    if (func_00153DA0((Unit *)u, v, (u8 *)rec) != 0) {
         int k;
 
+        SW2E_PSET(u->desc, (UnitDesc *)g_005B7120);
         broke = 1;
-        PTR_SET(u, 0x110, g_005B7120);
-        BIT(u, 0x19D, 0) = 0;
+        u->b19D.f0 = 0;
         for (k = 0; k < 4; k++) {
-            if (U8(u, 0x2DC + k * 0x70) & 1)
-                func_0016E910(u + 0x290 + k * 0x70);
+            if (BIT((u8 *)u + k * 0x70, 0x2DC, 0))
+                func_0016E910((u8 *)u + k * 0x70 + 0x290);
         }
-        U8(u, 0x158) = 0x6C;
-        func_00164B40(u, 0);
-        if (S32(u, 0x11C) != 0) {
+        u->b158 = 0x6C;
+        func_00164B40((Unit *)u, 0);
+        if (u->actor != 0) {
             float pos[4];
 
-            func_0016A0D0(u, pos, 0x15);
+            func_0016A0D0((Unit *)u, pos, 0x15);
             g_70000D60 = 1;
             func_001C7F30(8, pos, dir, 0);
         }
     }
-    if ((u32)(S32(u, 0x118) - 0x3D) < 3) {
-        func_002A6D20(PLAYER(u), 0x229);
+    if ((u32)(u->state - 0x3D) < 3) {
+        func_002A6D20(u->player, 0x229);
         return 0;
     }
-    if (PTR(u, 0x288) == 0) {
-        if (S16(u, 0x172) != 0) {
-            func_00153AB0(u, hit, dir);
-            f = U32(hit, 0x28);
-            goto tail;
-        }
-        if ((U32(rec, 0xB8) & 2) == 0 && func_00153990(u, v, rec) != 0) {
-            func_00153B30(u, v, hit, dir);
-        } else if ((U32(hit, 0x2C) & 0x400) == 0) {
-            u32 af = U32(act, 0x18), f2 = U32(hit, 0x2C);
-
-            if ((af & 0x60) == 0 && broke) {
-                func_00151D60(u);
-            } else if (BIT(u, 0x19C, 5)) {
-                func_00152250(u, (u16 *)act, hit, U32(rec, 0xB8) & 2, back);
-            } else if ((U32(rec, 0xB8) & 2) == 0) {
-                if (quiet == 0) {
-                    if ((af & 0x20) == 0) {
-                        if ((af & 0x40000) == 0) {
-                            if ((af & 0x40) == 0 || (f2 & 2) == 0) {
-                                unit_flinch(u, hit, dir, back, damage);
-                            } else {
-                                func_00152190(u, act, hit);
-                                S16(u, 0x190) = 10;
-                            }
-                        } else if ((U32(PTR(DESC(u), 8) + U16(hit, 0xC) * 0x20, 0x18) & 0x400)
-                                   == 0) {
-                            int i;
-
-                            flat_normalise(dir);
-                            for (i = 0; i < 4; i++)
-                                F32(u, 0x1F0 + i * 4) = dir[i] * -1.0f;
-                            F32(u, 0x22C) = 3.0f;
-                            func_00156AF0(u, back + 0x2C);
-                            F32(u, 0x224) = 10.0f;
-                            BIT(u, 0x27C, 1) = 1;
-                        } else {
-                            unit_flinch(u, hit, dir, back, damage);
-                        }
-                    } else {
-                        func_00153C40(u, hit, dir, back);
-                    }
-                } else {
-                    F32(u, 0x244) = 5.0f;
-                    stunned = 1;
-                }
-            } else if ((af & 0x20) == 0) {
-                if ((af & 0x40) == 0 || (f2 & 2) == 0)
-                    func_00151EB0(u, hit, back, dir);
-                else
-                    func_00152190(u, act, hit);
-            } else {
-                func_00153C40(u, hit, dir, back);
-            }
-        } else if ((U32(act, 0x18) & 0x20) == 0) {
+    if (u->anim.link != 0) {
+        ret = func_00153610((Unit *)u, (u8 *)hit, back, dir, (u8 *)rec, quiet, &stunned);
+    } else if (u->w172 > 0) {
+        func_00153AB0((Unit *)u, (u8 *)hit, dir);
+    } else if (!(rec->flags & 2) && func_00153990((Unit *)u, v, (u8 *)rec) != 0) {
+        func_00153B30((Unit *)u, v, (u8 *)hit, dir);
+    } else if (hit->flags2 & 0x400) {
+        if (act->flags18 & 0x20)
+            func_00153C40((Unit *)u, (u8 *)hit, dir, back);
+        else
             unit_flinch(u, hit, dir, back, damage);
-        } else {
-            func_00153C40(u, hit, dir, back);
-        }
+    } else if (!(act->flags18 & 0x60) && broke) {
+        func_00151D60((Unit *)u);
+    } else if (u->b19C.f5) {
+        func_00152250((Unit *)u, (u16 *)act, (u8 *)hit, rec->flags & 2, back);
+    } else if (rec->flags & 2) {
+        if (act->flags18 & 0x20)
+            func_00153C40((Unit *)u, (u8 *)hit, dir, back);
+        else if ((act->flags18 & 0x40) && (hit->flags2 & 2))
+            func_00152190((Unit *)u, (u8 *)act, (u8 *)hit);
+        else
+            func_00151EB0((Unit *)u, (u8 *)hit, back, dir);
+    } else if (quiet) {
+        m->stop = 5.0f;
+        stunned = 1;
+    } else if (act->flags18 & 0x20) {
+        func_00153C40((Unit *)u, (u8 *)hit, dir, back);
+    } else if ((act->flags18 & 0x40000) && !(hit->flags2 & 0x400)) {
+        if (U32(PTR(DESC(u), 8) + hit->react * 0x20, 0x18) & 0x400)
+            unit_flinch(u, hit, dir, back, damage);
+        else
+            unit_lift(u, dir, back);
+    } else if ((act->flags18 & 0x40) && (hit->flags2 & 2)) {
+        func_00152190((Unit *)u, (u8 *)act, (u8 *)hit);
+        u->w190 = 10;
     } else {
-        ret = func_00153610(u, hit, back, dir, rec, quiet, &stunned);
+        unit_flinch(u, hit, dir, back, damage);
     }
-    f = U32(hit, 0x28);
-tail:
-    if ((f & 0x10000) && (U32(ACT(u), 0x18) & 0x8000420) == 0 && stunned == 0 && hit[0x15] != 0)
-        F32(u, 0x234) = (float)U32(unit_motion(u), 8) / (float)hit[0x15];
-    if (PLAYER(u) < 2 && stunned == 0) {
-        int k;
+    if ((hit->flags & 0x10000) && !(SW2E_PGET(ActRec *, m->act)->flags18 & 0x8000420) && !stunned
+        && hit->slow != 0)
+        m->speed = (float)U32(act_motion((Unit *)u, PS2_PTR(m->act)), 8) / (float)hit->slow;
+    if (u->player < 2 && !stunned)
+        hurry_guard(u);
+    if (!u->b19C.f7) {
+        int charged = u->b19F.f4;
+        int special = (rec->flags & 2) != 0;
 
-        for (k = 0; k < 3; k++) {
-            u8 *e = g_00574DE0[k + PLAYER(u) * 3 + 0x89];
-
-            if (e != 0 && BIT(e, 0x198, 1) && U8(e, 0x15A) != 2 && U8(e, 0x15A) != 3
-                && 30.0f < F32(e, 0x160)) {
-                F32(e, 0x160) = 30.0f;
-                break;
-            }
-        }
-    }
-    if ((s8)U8(u, 0x19C) >= 0) {
-        int charged = (U8(u, 0x19F) & 0x10) != 0;
-
-        func_0015EA30(u, v, hit, damage, charged ? -1 : 0, (U32(rec, 0xB8) & 2) != 0 && !charged,
-                      quiet);
-        BIT(u, 0x19F, 4) = 0;
+        if (special)
+            special = !(charged != 0);
+        func_0015EA30((Unit *)u, v, (u8 *)hit, damage, charged, special, quiet);
+        u->b19F.f4 = 0;
     }
     return ret;
 }
+#pragma pop
 
 #ifdef SW2E_PC
 extern ps2ptr g_0045D2FC_a;                   /* (small data) the effects' resources */
@@ -1534,7 +1717,6 @@ extern u8 *g_0045D2FC;
 #endif
 
 void func_001D0970(Unit *u);
-
 
 /* 0x00155140, 0x118 bytes, matching. Grabs `v` with hit `hit`: the follow-up action, facing `target`
  * (+0x1D0), and the hold (+0x280 / +0x284, the hit's two bytes for the held one). */
@@ -1585,7 +1767,7 @@ void func_00155260(Unit *u, u8 *hit, const u32 *v)
 }
 
 /* 0x00155310, 0x48 bytes, matching. Moves forward (+0x70) at `speed` for `dt`. */
-int func_00155310(float dt, float speed, Unit *u)
+static int func_00155310(Unit *u, float dt, float speed)
 {
     float d[4];
 
@@ -1645,7 +1827,7 @@ typedef struct { u8 pad000[0x16C]; SW2E_PFIELD(u8 *) trail; } Dust;        /* th
 /* 0x00155360, 0x614 bytes, matching. Gravity for `dt` (`g`): starts a jump in the jumping actions, falls
  * (at most 30), and lands on the ground (+0xE0): the landing reaction, its dust and the mount's
  * effect. Whether it landed. */
-int func_00155360(float dt, float g, Unit *u)
+static int func_00155360(Unit *u, float dt, float g)
 {
     float ground = 0.0f, saved, below[4];
     UnitMove *m = MOVE(u);
@@ -1734,7 +1916,7 @@ int func_00155360(float dt, float g, Unit *u)
 
 /* 0x00155980, 0x100 bytes, matching. Moves for `dt`: along +0x200 at the speed +0x228, plus the
  * velocity +0x1E0. */
-int func_00155980(float dt, Unit *u)
+static int func_00155980(Unit *u, float dt)
 {
     UnitMove *m = MOVE(u);
     float v[4], d[4];
@@ -1757,7 +1939,7 @@ int func_00155980(float dt, Unit *u)
 
 /* 0x00155A80, 0x98 bytes, matching. The push (+0x1F0 at +0x22C) for `dt`, halved each frame on the
  * ground. */
-int func_00155A80(float dt, Unit *u)
+static int func_00155A80(Unit *u, float dt)
 {
     UnitMove *m = MOVE(u);
     float d[4];
@@ -1797,7 +1979,7 @@ static inline float half_turn(float a)
 
 /* 0x00155B20, 0x284 bytes, matching. Held 120 units from the one holding it (+0x280; or held by +0x284,
  * from its hand +0xA0 when +0x188 is set), facing it. */
-int func_00155B20(Unit *u)
+static int func_00155B20(float dt, Unit *u)
 {
     UnitMove *m = MOVE(u);
     float d[4];
@@ -1958,7 +2140,7 @@ static inline void slot_transition(ExtraSlot *slot, Transition *of)
 
 void func_00156070(Unit *u);
 
-/* 0x00156070, 0x6B0 bytes. Starts a transition to the new action: the length from the motion
+/* 0x00156070, 0x6B0 bytes, matching. Starts a transition to the new action: the length from the motion
  * pair, the pose saved (the root at its height only), and the same for the two extra motion
  * slots (+0x290 + 0x44 / +0x300 + 0x44) when the action uses them. */
 void func_00156070(Unit *u)
@@ -1966,6 +2148,7 @@ void func_00156070(Unit *u)
     UnitMove *m;
     float *first;
     ActorUnit *w;
+    u8 *q;
     u8 *a;
     u32 i;
     u8 count;
@@ -1995,10 +2178,16 @@ void func_00156070(Unit *u)
     first[5] = n[1];
     first[6] = 0.0f;
     first[7] = 1.0f;
-    if (U16(PS2_PTR(m->act), 0xA) != 0xFFFF && BIT(u, 0x2DC, 2))
-        slot_transition((ExtraSlot *)(u + 0x290), t);
-    if (U16(PS2_PTR(m->act), 8) != 0xFFFF && BIT(u, 0x34C, 2))
-        slot_transition((ExtraSlot *)(u + 0x300), t);
+    if (U16(PS2_PTR(m->act), 0xA) != 0xFFFF) {
+        q = u + 0x290;
+        if (BIT(q, 0x4C, 2))
+            slot_transition((ExtraSlot *)q, t);
+    }
+    if (U16(PS2_PTR(m->act), 8) != 0xFFFF) {
+        q = u + 0x300;
+        if (BIT(q, 0x4C, 2))
+            slot_transition((ExtraSlot *)q, t);
+    }
 }
 
 /* 0x00156720, 0x3D0 bytes, matching. After an action change: the lift kept or dropped by the hits'
@@ -2116,212 +2305,272 @@ void func_00156720(Unit *u)
     func_0029F3C0(u);
 }
 #pragma pop
-/* 0x00156AF0, 0xD60 bytes. Starts action `id` (an index into the unit's description: ignored
+/* The value a global has now (read again each time). */
+#define NOW(g) (*(volatile u32 *)(g))
+
+/* The bits 0x1C of an action's hit (0 without a hit). */
+static inline u32 hit_bits_1C(ActRec *act)
+{
+    ActHit *hit = SW2E_PGET(ActHit *, act->hit);
+
+    return hit != 0 ? hit->flags & 0x1C : 0;
+}
+
+/* Whether the unit is in its special state with a plain hit. */
+static inline int special_plain(UnitFrame *u)
+{
+    if (!u->b19C.f1 || (SW2E_PGET(ActRec *, u->anim.act)->flags18 & 0x8000000))
+        return 0;
+    if (hit_bits_1C(SW2E_PGET(ActRec *, u->anim.act)))
+        return 0;
+    return 1;
+}
+
+/* An officer's life and more (record +0x80). */
+static inline u8 *officer_life(u8 *rec)
+{
+    return rec + 0x80;
+}
+
+typedef struct { u8 pad00[0xCA]; u8 vibration; } PadSettings;
+#define VIBRATION(p) (((PadSettings *)(g_00669D60 + (p) * 0x48))->vibration)
+
+/* The motion of the current action (a record of the weapon kind's tables, or a shared one). */
+static inline MotionRec *motion_rec(UnitFrame *u, ActRec *act)
+{
+    u8 *d = (u8 *)SW2E_PGET(UnitDesc *, u->desc);
+    u8 *a = PTR(d, 8) + act->id * 0x20;
+    u8 *r;
+
+    if ((U32(a, 0x1C) & 0x40000000) != 0) {
+        int n = U16(a, 2);
+
+        r = g_005BA688 + n * 0x20;
+    } else if ((U32(a, 0x1C) & 0x80000000) != 0) {
+        int n = U16(a, 2);
+
+        r = PS2_LOADP(u8 *, g_005B50C8[U8(d, 0x1C)]) + n * 0x20;
+    } else {
+        int n = U16(a, 2);
+
+        r = PS2_LOADP(u8 *, g_005B5078[U8(d, 0x1C)]) + n * 0x20;
+    }
+    return (MotionRec *)r;
+}
+
+/* Starts moving upwards at `v`. */
+static inline void unit_rise(UnitFrame *u, float v)
+{
+    u->anim.fall = v;
+    u->anim.bits.f1 = 1;
+}
+
+/* An angle turned by `a`, in (-pi, pi]. */
+static inline float turned(float r, float a)
+{
+    r = r + a;
+    return PI < r ? r - TWO_PI : -PI >= r ? TWO_PI + r : r;
+}
+
+/* Turns the unit by `turn` at once; `on`: flag 0 of +0x27C. */
+static inline void unit_turn(UnitFrame *u, UnitAct *a, float turn, s8 on)
+{
+    float y = turned(u->turn[1], turn);
+
+    a->yaw = y;
+    u->turn[1] = y;
+    a->turn_rate = 0.0f;
+    a->bits.f0 = on;
+}
+
+/* Ends a transition; whether there was one. */
+static inline int end_blend(BlendTime *b)
+{
+    if (!(b->len <= 0.0f)) {
+        b->left = 0.0f;
+        b->len = 0.0f;
+        return 1;
+    }
+    return 0;
+}
+
+/* The frame an action starts at. */
+static inline int first_frame(UnitFrame *u)
+{
+    ActHit *hit = SW2E_PGET(ActHit *, SW2E_PGET(ActRec *, u->anim.act)->hit);
+
+    if (hit != 0 && (hit->flags & 0x800000))
+        return hit->start;
+    return 0;
+}
+
+typedef enum { SLOT_0, SLOTS = 4 } SlotIndex;
+
+/* 0x00156AF0, 0xD60 bytes, matching. Starts action `id` (an index into the unit's description: ignored
  * when out of range, without motion, or a mounted action the weapon kind lacks): the root
  * movement settled, the previous action kept (+0x214), the speeds by the action's kind, getting
  * off or throwing, the turn the action makes (by the direction held or its flags), the model's
  * extra motion slots and the transition, and the action's state reset. */
-void func_00156AF0(Unit *u, u16 id_arg)
+void func_00156AF0(Unit *unit, u16 id)
 {
-    u8 tmp[16];
-    u8 *d = DESC(u);
-    u8 *act, *prev, *hit, *oldrec, *newrec;
-    float turn = 0.0f;
-    int keep = 0, i;
-    short aid;
-    u16 id = id_arg;
+    UnitFrame *u = (UnitFrame *)unit;
+    UnitAct *a = &u->anim;
+    float moved[4] = {0.0f};
+    int keep = 0;
+    UnitDesc *d = SW2E_PGET(UnitDesc *, u->desc);
+    ActRec *act, *prev;
+    ActHit *hit;
+    MotionRec *was, *now;
+    float turn;
 
-    for (i = 0; i < 16; i++)
-        tmp[i] = 0;
-    if (U32(PTR(d, 4), 8) <= id)
+    if (SW2E_PGET(DescCount *, d->head)->acts <= id
+        || (act = &SW2E_PGET(ActRec *, d->acts)[id], act->motion == 0xFFFF))
         return;
-    act = PTR(d, 8) + id * 0x20;
-    if (S16(act, 2) == -1)
-        return;
-    if ((U32(act, 0x1C) & 0x80000000) && BIT(g_005B5078[U8(d, 0x1C)], 0x54, 0) == 0)
+    if ((act->flags & 0x80000000) && !BIT(g_005B5060[d->weapon], 0x6C, 0))
         return;
     if (id != 0x55 && id != 0x56)
-        func_00155F70(u, (float *)tmp);
-    PTR_SET(u, 0x214, PTR(u, 0x210));
-    oldrec = unit_motion(u);
-    PTR_SET(u, 0x210, act);
-    prev = PTR(u, 0x214);
-    if (prev != 0 && (U32(prev, 0x18) & 0x800) && (U32(prev, 0x18) & 0x40) == 0 && id != 0x45)
-        F32(u, 0x228) = F32(u, 0x22C);
-    act = ACT(u);
-    aid = S16(act, 0);
-    hit = PTR(act, 0x14);
-    if (aid == 0x34 || aid == 0x35) {
-        F32(u, 0x224) = 5.0f;
-        BIT(u, 0x27C, 1) = 1;
-        F32(u, 0x228) = F32(u, 0x228) * 0.5f;
-        F32(u, 0x22C) = F32(u, 0x22C) * 0.5f;
-        if (PLAYER(u) < 2)
-            func_0016CB60(u, g_00669E2A[PLAYER(u)][0], 1, 0xFF, 0xF);
-    } else if (aid == 0x36 || aid == 0x37) {
-        F32(u, 0x224) = 7.0f;
-        BIT(u, 0x27C, 1) = 1;
-        F32(u, 0x228) = F32(u, 0x228) * 0.75f;
-        F32(u, 0x22C) = F32(u, 0x22C) * 0.75f;
-        if (PLAYER(u) < 2)
-            func_0016CB60(u, g_00669E2A[PLAYER(u)][0], 1, 0xFF, 0xF);
+        func_00155F70((Unit *)u, moved);
+    a->prev = a->act;
+    was = motion_rec(u, SW2E_PGET(ActRec *, a->act));
+    SW2E_PSET(a->act, act);
+    prev = SW2E_PGET(ActRec *, a->prev);
+    if (prev != 0 && (!(prev->flags18 & 0x20) || (prev->flags18 & 0x800))
+        && (prev->flags18 & 0x800) && !(prev->flags18 & 0x40) && id != 0x45)
+        a->gait = a->push_speed;
+    act = SW2E_PGET(ActRec *, a->act);
+    hit = SW2E_PGET(ActHit *, act->hit);
+    if (act->id == 0x34 || act->id == 0x35) {
+        a->fall = 5.0f;
+        a->bits.f1 = 1;
+        a->gait *= 0.5f;
+        a->push_speed *= 0.5f;
+        if (u->player < 2)
+            func_0016CB60((u8 *)u, VIBRATION(u->player), 1, 0xFF, 0xF);
+    } else if (act->id == 0x36 || act->id == 0x37) {
+        a->fall = 7.0f;
+        a->bits.f1 = 1;
+        a->gait *= 0.75f;
+        a->push_speed *= 0.75f;
+        if (u->player < 2)
+            func_0016CB60((u8 *)u, VIBRATION(u->player), 1, 0xFF, 0xF);
     }
-    prev = PTR(u, 0x214);
-    if (prev != 0 && (U32(act, 0x18) & 0x8000000) == 0 && (U32(prev, 0x18) & 0x8000000))
-        func_00155E50(u);
-    if (hit != 0 && (U32(hit, 0x2C) & 0x800) && PTR(u, 0x280) != 0)
-        func_00155DB0(u, hit);
-    if ((U32(act, 0x18) & 0x800) == 0)
-        U32(u, 0x16C) = 0;
-    newrec = unit_motion(u);
-    if (((U32(PTR(u, 0x214), 0x18) & 0x40000000) && (U32(ACT(u), 0x18) & 0x20))
-        || ((U32(PTR(u, 0x214), 0x18) & 0x40000) && (U32(ACT(u), 0x18) & 0x800)
-            && (U32(ACT(u), 0x18) & 0x20))) {
-        float y = F32(u, 0x94) - F32(newrec, 0x14);
+    prev = SW2E_PGET(ActRec *, a->prev);
+    if (prev != 0 && !(act->flags18 & 0x8000000) && (prev->flags18 & 0x8000000))
+        func_00155E50((Unit *)u);
+    if (hit != 0 && (hit->flags2 & 0x800) && a->other != 0)
+        func_00155DB0((Unit *)u, (u8 *)hit);
+    if (!(act->flags18 & 0x800))
+        u->w16C = 0;
+    now = motion_rec(u, SW2E_PGET(ActRec *, a->act));
+    if (((SW2E_PGET(ActRec *, a->prev)->flags18 & 0x40000000) && (SW2E_PGET(ActRec *, a->act)->flags18 & 0x20))
+        || ((SW2E_PGET(ActRec *, a->prev)->flags18 & 0x40000) && (SW2E_PGET(ActRec *, a->act)->flags18 & 0x800)
+            && (SW2E_PGET(ActRec *, a->act)->flags18 & 0x20))) {
+        float y = u->foot[1] - now->ground;
 
-        BIT(u, 0x27C, 1) = 1;
-        for (i = 0; i < 4; i++)
-            U32(u, 0x200 + i * 4) = U32(u, 0x1D0 + i * 4);
+        unit_rise(u, a->fall);
+        v4_copy(a->run, u->held);
         if (g_00669DB8[0] != 4)
-            F32(u, 0x44) = F32(u, 0xE0) < y ? F32(u, 0xE0) : y;
+            if (!(y <= u->ground))
+                u->pos[1] = u->ground;
+            else
+                u->pos[1] = y;
     }
+    turn = 0.0f;
     if (g_00669DB8[0] != 4) {
-        short a = S16(ACT(u), 0);
-        int turned = 0;
-
-        if (a == 1 || a == 2 || a == 3 || a == 4) {
-            float x = F32(u, 0x1D0), z = F32(u, 0x1D8);
-
-            if (0.0001f < x * x + z * z && U8(u, 0x155) == 0) {
-                turn = wrap_angle(vu0_angle(x, z) - F32(u, 0x54));
-                turned = 1;
-            }
-        }
-        if (!turned) {
-            u32 f = U32(ACT(u), 0x18);
-
-            if (f & 0x4000) {
-                turn = PI;
-                keep = U8(u, 0x155) == 1;
-            } else if (f & 0x8000) {
-                turn = -1.5707964f;
-                keep = U8(u, 0x155) == 1;
-            } else if (f & 0x10000) {
-                turn = 1.5707964f;
-                keep = U8(u, 0x155) == 1;
-            } else {
-                turn = 0.0f;
-            }
+        if ((SW2E_PGET(ActRec *, a->act)->id == 1 || SW2E_PGET(ActRec *, a->act)->id == 2
+             || SW2E_PGET(ActRec *, a->act)->id == 3 || SW2E_PGET(ActRec *, a->act)->id == 4)
+            && 0.0001f < v_distxz2(u->held, VEC_ZERO) && u->b155 == 0) {
+            turn = wrap_angle(angle_xz(u->held[0], u->held[2]) - u->turn[1]);
+        } else if (SW2E_PGET(ActRec *, a->act)->flags18 & 0x4000) {
+            turn = PI;
+            keep = u->b155 == 1;
+        } else if (SW2E_PGET(ActRec *, a->act)->flags18 & 0x8000) {
+            turn = -1.5707964f;
+            keep = u->b155 == 1;
+        } else if (SW2E_PGET(ActRec *, a->act)->flags18 & 0x10000) {
+            turn = 1.5707964f;
+            keep = u->b155 == 1;
+        } else {
+            turn = 0.0f;
         }
     }
-    {
-        float y = F32(u, 0x54) + turn;
+    if (u->state == 0x3C)
+        unit_turn(u, a, turn, 0);
+    else
+        unit_turn(u, a, turn, 1);
+    if (SW2E_PGET(BlendActor *, u->actor) != 0 && u->b155 == 0) {
+        BlendNode *n;
 
-        if (PI < y)
-            y -= TWO_PI;
-        else if (y <= -PI)
-            y += TWO_PI;
-        F32(u, 0x238) = y;
-        F32(u, 0x54) = y;
-        F32(u, 0x230) = 0.0f;
-        if (S32(u, 0x118) == 0x3C)
-            BIT(u, 0x27C, 0) = 0;
-        else
-            BIT(u, 0x27C, 0) = 1;
+        n = &SW2E_PGET(BlendNode *, SW2E_PGET(BlendActor *, u->actor)->nodes)[1];
+        n->rot[0] = turned(n->rot[0], -turn);
+        n = &SW2E_PGET(BlendNode *, SW2E_PGET(BlendActor *, u->actor)->nodes)[8];
+        n->rot[0] = turned(n->rot[0], turn);
     }
-    if (PTR(u, 0x11C) != 0 && U8(u, 0x155) == 0) {
-        u8 *nodes = PTR(PTR(u, 0x11C), 0x208);
-        float r = F32(nodes, 0x80) - turn;
+    if (SW2E_PGET(BlendActor *, u->actor) != 0) {
+        SlotIndex i;
 
-        if (PI < r)
-            r -= TWO_PI;
-        else if (r <= -PI)
-            r += TWO_PI;
-        F32(nodes, 0x80) = r;
-        nodes = PTR(PTR(u, 0x11C), 0x208);
-        r = F32(nodes, 0x390) + turn;
-        if (PI < r)
-            r -= TWO_PI;
-        else if (r <= -PI)
-            r += TWO_PI;
-        F32(nodes, 0x390) = r;
-    }
-    if (PTR(u, 0x11C) != 0) {
-        if ((U32(ACT(u), 0x1C) & 0x2000000) == 0) {
-            if (BIT(u, 0x19D, 0)) {
-                for (i = 0; i < 4; i++) {
-                    if (U8(u, 0x2DC + i * 0x70) & 1)
-                        func_0016E910(u + 0x290 + i * 0x70);
+        if (SW2E_PGET(ActRec *, a->act)->flags & 0x2000000) {
+            if (!u->b19D.f0) {
+                for (i = 0; i < SLOTS; i++) {
+                    if (BIT((u8 *)u + i * 0x70, 0x2DC, 0))
+                        func_0016E910((u8 *)u + i * 0x70 + 0x290);
                 }
-                func_00164B40(u, 0);
-                BIT(u, 0x19D, 0) = 0;
+                func_00164B40((Unit *)u, 1);
+                u->b19D.f0 = 1;
             }
-        } else if (BIT(u, 0x19D, 0) == 0) {
-            for (i = 0; i < 4; i++) {
-                if (U8(u, 0x2DC + i * 0x70) & 1)
-                    func_0016E910(u + 0x290 + i * 0x70);
+        } else if (u->b19D.f0) {
+            for (i = 0; i < SLOTS; i++) {
+                if (BIT((u8 *)u + i * 0x70, 0x2DC, 0))
+                    func_0016E910((u8 *)u + i * 0x70 + 0x290);
             }
-            func_00164B40(u, 1);
-            BIT(u, 0x19D, 0) = 1;
+            func_00164B40((Unit *)u, 0);
+            u->b19D.f0 = 0;
         }
-        if (PTR(u, 0x214) != 0 && (U32(PTR(u, 0x214), 0x1C) & 0x10) && PTR(u, 0x11C) != 0)
-            func_00148B60(PTR(u, 0x11C), 0xE, 0x15);
+        prev = SW2E_PGET(ActRec *, a->prev);
+        if (prev != 0 && (prev->flags & 0x10) && SW2E_PGET(BlendActor *, u->actor) != 0)
+            func_00148B60(SW2E_PGET(u8 *, u->actor), 0xE, 0x15);
     }
-    if (PTR(u, 0x11C) != 0) {
-        u8 *a = PTR(u, 0x11C);
+    if (SW2E_PGET(BlendActor *, u->actor) != 0) {
+        AnimSlot *s;
 
-        if (0.0f < F32(a, 0x214)) {
-            F32(a, 0x210) = 0.0f;
-            F32(a, 0x214) = 0.0f;
-            BIT(u, 0x27C, 5) = 0;
+        if (end_blend(&SW2E_PGET(BlendActor *, u->actor)->blend))
+            a->bits.f5 = 0;
+        if (SW2E_PGET(ActRec *, a->act)->slot0 != 0xFFFF) {
+            s = (AnimSlot *)((u8 *)u + 0x290);
+            if (s->on.f2)
+                end_blend(&SW2E_PGET(BlendActor *, s->actor)->blend);
         }
-        if (S16(ACT(u), 0xA) != -1 && BIT(u, 0x2DC, 2)) {
-            u8 *b = PTR(u, 0x2D4);
-
-            if (0.0f < F32(b, 0x214)) {
-                F32(b, 0x210) = 0.0f;
-                F32(b, 0x214) = 0.0f;
-            }
-        }
-        if (S16(ACT(u), 8) != -1 && BIT(u, 0x34C, 2)) {
-            u8 *b = PTR(u, 0x344);
-
-            if (0.0f < F32(b, 0x214)) {
-                F32(b, 0x210) = 0.0f;
-                F32(b, 0x214) = 0.0f;
-            }
+        if (SW2E_PGET(ActRec *, a->act)->slot1 != 0xFFFF) {
+            s = (AnimSlot *)((u8 *)u + 0x300);
+            if (s->on.f2)
+                end_blend(&SW2E_PGET(BlendActor *, s->actor)->blend);
         }
         if (!keep) {
-            int blend = 0 < S16(ACT(u), 6);
+            int blend = (short)SW2E_PGET(ActRec *, a->act)->w6 > 0;
 
-            if (S16(PTR(u, 0x214), 4) == S16(ACT(u), 0) && (U32(PTR(u, 0x214), 0x18) & 0x80000))
+            if (SW2E_PGET(ActRec *, a->prev)->next == SW2E_PGET(ActRec *, a->act)->id
+                && (SW2E_PGET(ActRec *, a->prev)->flags18 & 0x80000))
                 blend = 0;
-            if (blend && oldrec != newrec)
-                func_00156070(u);
+            if (blend && was != now)
+                func_00156070((Unit *)u);
         }
     }
-    hit = PTR(ACT(u), 0x14);
-    F32(u, 0x21C) = (float)(hit == 0 || (U32(hit, 0x28) & 0x800000) == 0 ? 0 : hit[5]);
-    F32(u, 0x23C) = 0.0f;
-    F32(u, 0x220) = 0.0f;
-    F32(u, 0x234) = 1.0f;
-    F32(u, 0x218) = 0.0f;
-    {
-        u8 b = U8(u, 0x27C);
-        u8 was = (b >> 3 & 1) << 4;
-
-        U8(u, 0x27C) = (b & 0xEF) | was;
-        U8(u, 0x27C) = (b & 0xE7) | was;
-    }
-    S16(u, 0x278) = -1;
-    BIT(u, 0x27C, 6) = 1;
-    if ((U32(ACT(u), 0x18) & 0x800) == 0)
-        BIT(u, 0x19F, 0) = 0;
-    if ((U32(ACT(u), 0x18) & 0x8000000) == 0)
-        BIT(u, 0x19F, 6) = 0;
-    func_00150930(u);
-    func_0016A1C0(u);
-    func_00156720(u);
+    a->frame = (float)first_frame(u);
+    a->time = 0.0f;
+    a->loops = 0;
+    a->speed = 1.0f;
+    SW2E_PSET(a->queued, (ActRec *)0);
+    a->bits.f4 = a->bits.f3;
+    a->bits.f3 = 0;
+    a->h98 = 0xFFFF;
+    a->bits.f6 = 1;
+    if (!(SW2E_PGET(ActRec *, a->act)->flags18 & 0x800))
+        u->b19F.f0 = 0;
+    if (!(SW2E_PGET(ActRec *, a->act)->flags18 & 0x8000000))
+        u->b19F.f6 = 0;
+    func_00150930((Unit *)u);
+    func_0016A1C0((Unit *)u);
+    func_00156720((Unit *)u);
 }
 
 extern u8 g_00732644[][0x14];            /* per player: the struggle display */
@@ -2367,63 +2616,6 @@ static int func_00157850(Unit *u)
     return v[0] > 0.0f;
 }
 
-typedef struct {             /* an action's hit record */
-    u8 pad0[5], start, last; /* +5, +6 the action's first and last frames */
-    u8 pad7[0x13];
-    u8 say, say_at;          /* +0x1A a voice and its frame (0xFF: none) */
-    u16 w1C;
-    u8 pad1E[4];
-    short cancel;            /* +0x22 the first frame another action may start (0: any) */
-    u8 pad24[4];
-    u32 flags, flags2;       /* +0x28 */
-} ActHit;
-typedef struct {             /* an action (0x20 bytes) */
-    u16 id, motion, next;    /* 0xFFFF as next: stay on the last frame */
-    u16 w6, slot1, slot0;    /* +8, +0xA the motions of the extra slots (0xFFFF: none) */
-    u8 text0, text0_at, text1, text1_at;     /* +0xC two messages and their frames (0xFF: none) */
-    u8 pad10[4];
-    SW2E_PFIELD(ActHit *) hit;       /* +0x14 */
-    u32 flags18, flags;
-} ActRec;
-typedef struct { u8 pad0[8]; int length; } MotionHead;
-typedef struct { SW2E_PFIELD(MotionHead *) m; u8 pad4[0x1C]; } MotionRec;
-typedef struct { u8 pad0[8]; SW2E_PFIELD(ActRec *) acts; u8 padC[0x10]; u8 weapon; } UnitDesc;
-typedef struct { SW2E_PFIELD(MotionRec *) all; u8 pad4[0x4C]; SW2E_PFIELD(MotionRec *) more; u8 pad54[0x7C]; } WeaponMotions;
-typedef struct { float left, len; } BlendTime;
-typedef struct { u8 pad0[0x210]; BlendTime blend; } BlendActor;
-typedef struct {             /* an extra motion slot (0x70 bytes) */
-    u8 pad0[0x44];
-    SW2E_PFIELD(BlendActor *) actor;
-    u8 pad48[4];
-    Bits8 on;                /* +0x4C */
-    u8 pad4D[0x13];
-    SW2E_PFIELD(MotionRec *) rec;    /* +0x60 */
-    float frame;
-    u8 pad68[8];
-} AnimSlot;
-typedef struct {             /* a unit's action state (+0x1E0) */
-    float walk[4];           /* its own speed */
-    u8 pad10[0x20];
-    SW2E_PFIELD(ActRec *) act;       /* +0x30 */
-    u32 w34;
-    SW2E_PFIELD(ActRec *) queued;    /* +0x38 */
-    float frame;
-    int loops;               /* +0x40 */
-    u8 pad44[0x10];
-    float speed;             /* +0x54 */
-    u32 w58;
-    float time;              /* +0x5C */
-    u8 pad60[8];
-    float step, step2;       /* +0x68 this frame's time step */
-    SW2E_PFIELD(ActRec *) extra;     /* +0x70 */
-    float extra_frame;
-    u8 pad78[0x18];
-    ps2ptr w90, w94, w98;    /* +0x90 the unit held */
-    Bits8 bits;              /* +0x9C */
-    u8 pad9D[3];
-    ps2ptr other;            /* +0xA0 the unit it struggles with */
-    u8 padA4[0xC];
-} UnitAct;
 typedef struct {
     u8 pad0[0x110];
     SW2E_PFIELD(UnitDesc *) desc;
@@ -2647,7 +2839,7 @@ float func_00157EE0(Unit *u, float *turn)
  * oldest is dropped. */
 #pragma push
 #pragma opt_unroll_loops on
-void func_001580D0(Unit *u, short id, u8 *hit)
+void func_001580D0(Unit *u, u16 id, u8 *hit)
 {
     u8 *m;
     int n;
@@ -2883,9 +3075,7 @@ void func_001589B0(Unit *u, u8 kind, u8 slot)
     }
 }
 
-extern u8 g_00669D60[];                  /* the settings */
 extern u32 g_00669DE8[][0x12];           /* per player (0x48 bytes): +0 a level */
-
 
 /* A player's bodyguard `slot` (units 0x89 + player * 3 + slot), or 0. */
 #define BODYGUARD(p, slot) g_00574DE0[(slot) + (p) * 3 + 0x89]
@@ -3087,7 +3277,7 @@ void func_001595B0(Unit *u)
 
 /* 0x00159650, 0x94 bytes, matching. Collects the hit's flags (+0x12) while within its active frames (+5 to
  * +6) into +0x148, and always into +0x14A (low six bits cleared). */
-void func_00159650(float t, Unit *u, u8 *hit)
+static void func_00159650(Unit *u, u8 *hit, float t)
 {
     if (BIT(u, 0x19C, 5) == 0) {
         if ((hit[5] != 0 || hit[6] != 0) && !(t < (float)(int)hit[5]) && t <= (float)(int)hit[6])
@@ -3097,188 +3287,252 @@ void func_00159650(float t, Unit *u, u8 *hit)
     }
 }
 
-extern u32 g_00406470[12][4];            /* the body nodes the hits come from (+0) */
+/* Whether the action passes frame `k` in this step. */
+static inline int at_frame(UnitAct *a, int k, float dt)
+{
+    float f = (float)k;
+
+    if (!(f < a->frame) && !(a->frame + dt <= f))
+        return 1;
+    return 0;
+}
+/* The same for a time already read. */
+static inline int at_frame_f(float t, float k, float dt)
+{
+    if (!(k < t) && !(t + dt <= k))
+        return 1;
+    return 0;
+}
+
+/* Whether the actor is in a transition. */
+static inline int is_blending(UnitFrame *u)
+{
+    BlendActor *actor = SW2E_PGET(BlendActor *, u->actor);
+
+    if (actor != 0 && actor->blend.len > 0.0f)
+        return 1;
+    return 0;
+}
+
+extern u8 g_00406470[12][4];             /* the body nodes the hits come from (+0) */
 
 float (*func_0014F810(u8 *actor, u32 node))[4];
 
-/* Emits attack effect `eff` from node matrix `m` (its offset along the axis the effect names,
- * +0x30 / +0x44), facing along that axis (or the unit's facing), with its spreads, storing and
- * musou gain. */
-static inline void attack_effect(Unit *u, u8 *hit, u8 *eff, float (*m)[4])
+typedef struct {             /* an effect in use (0xC0 bytes) */
+    u8 pad0[0x30];
+    float pos[4];
+    u8 pad40[0x44];
+    float f84;
+    u8 pad88[4];
+    Bits8 b8C;
+    u8 pad8D[7];
+    u16 id;                  /* +0x94 */
+    u8 pad96[0x2A];
+} EffectUse;
+typedef struct {             /* an attack effect's record (0x48 bytes) */
+    u8 pad0[0x30];
+    u32 flags;
+    u8 pad34[0x10];
+    u8 reach;                /* +0x44 how far along its axis it starts */
+    u8 pad45[3];
+} HitEffect;
+
+/* Emits attack effect `eff` from node matrix `m` (its offset along the axis the effect names),
+ * facing along that axis (or the unit's facing), with its spreads, storing and musou gain. */
+static inline void attack_effect(UnitFrame *u, ActHit *hit, HitEffect *eff, const void *m)
 {
-    float off[4], pos[4], dir[4];
-    u32 f = U32(eff, 0x30), e;
-    int i;
+    float dir[4];
+    float pos[4];
+    float off[4];
+    EffectUse *e;
 
-    off[0] = ((float *)PS2_PTR(0x70000030))[0];
-    off[1] = ((float *)PS2_PTR(0x70000030))[1];
-    off[2] = ((float *)PS2_PTR(0x70000030))[2];
-    off[3] = 1.0f;
-    if (f & 0x200000)
-        off[0] = (float)eff[0x44];
-    else if (f & 0x800000)
-        off[1] = (float)eff[0x44];
-    else if (f & 0x1000000)
-        off[2] = (float)eff[0x44];
+    v4_copy(off, PS2_PTR(0x70000030));
+    if (eff->flags & 0x200000)
+        off[0] = (float)(int)eff->reach;
+    else if (eff->flags & 0x800000)
+        off[1] = (float)(int)eff->reach;
+    else if (eff->flags & 0x1000000)
+        off[2] = (float)(int)eff->reach;
     else
-        off[0] = (float)eff[0x44];
-    mat_vec(pos, m, off);
-    for (i = 0; i < 4; i++)
-        pos[i] = pos[i] / pos[3];
-    if (f & 0x200000) {
-        float v[4] = { 1.0f, off[1], off[2], 0.0f };
-
-        mat_vec(dir, m, v);
-    } else if (f & 0x800000) {
-        float v[4] = { off[0], 1.0f, off[2], 0.0f };
-
-        mat_vec(dir, m, v);
-    } else if (f & 0x1000000) {
-        float v[4] = { off[0], off[1], 1.0f, 0.0f };
-
-        mat_vec(dir, m, v);
+        off[0] = (float)(int)eff->reach;
+    off[3] = 1.0f;
+    m4_apply(pos, m, off);
+    v4_div(pos, pos, pos[3]);
+    if (eff->flags & 0x200000) {
+        off[0] = 1.0f;
+        off[3] = 0.0f;
+        m4_apply(dir, m, off);
+    } else if (eff->flags & 0x800000) {
+        off[1] = 1.0f;
+        off[3] = 0.0f;
+        m4_apply(dir, m, off);
+    } else if (eff->flags & 0x1000000) {
+        off[2] = 1.0f;
+        off[3] = 0.0f;
+        m4_apply(dir, m, off);
     } else {
-        for (i = 0; i < 4; i++)
-            dir[i] = F32(u, 0x70 + i * 4);
+        v4_copy(dir, u->dir);
     }
-    e = PS2_ADDR(func_00177ED0());
-    func_001AC980((unsigned char *)PS2_PTR(e), eff, (float *)((u8 *)pos), dir, u);
-    if ((s8)U8(u, 0x19C) >= 0)
-        func_001AE1D0((unsigned char *)PS2_PTR(e), eff);
-    if (U32(eff, 0x30) & 0x20000)
-        func_00158420(u, eff, (u8 *)pos, dir);
-    else if (U32(eff, 0x30) & 0x800)
-        func_00158540(u, eff, (u8 *)pos, dir);
-    if ((U32(eff, 0x30) & 8) == 0) {
-        if (U32(hit, 0x28) & 0x40000) {
-            if (S16(u, 0x258) != -1) {
-                func_001AE090(g_005ADD80[S16(u, 0x258)]);
-                S16(u, 0x258) = -1;
-            }
-            S16(u, 0x258) = S16(e, 0x94);
-            U32(e, 0x84) = 0;
-            BIT(e, 0x8C, 1) = 1;
+    e = (EffectUse *)func_00177ED0();
+    func_001AC980((u8 *)e, (u8 *)eff, pos, dir, (Unit *)u);
+    if (!u->b19C.f7)
+        func_001AE1D0((u8 *)e, (u8 *)eff);
+    if (eff->flags & 0x20000)
+        func_00158420((Unit *)u, (u8 *)eff, (u8 *)pos, dir);
+    else if (eff->flags & 0x800)
+        func_00158540((Unit *)u, (u8 *)eff, (u8 *)pos, dir);
+    if (eff->flags & 8) {
+        func_001580D0((Unit *)u, e->id, (u8 *)hit);
+    } else if (hit->flags & 0x40000) {
+        if (u->anim.held_shot != -1) {
+            func_001AE090(g_005ADD80[u->anim.held_shot]);
+            u->anim.held_shot = -1;
         }
-    } else {
-        func_001580D0(u, S16(e, 0x94), hit);
+        u->anim.held_shot = e->id;
+        e->f84 = 0.0f;
+        e->b8C.f1 = 1;
     }
-    if (PLAYER(u) < 2 && (U32(eff, 0x30) & 0x2000))
-        func_001595B0(u);
+    if (u->player < 2 && (eff->flags & 0x2000))
+        func_001595B0((Unit *)u);
 }
 
 /* The attack effects of hit `hit` at frame `t` (+`dt`): once at its frame +0x16 (or each frame
  * of +0x16 to +0x17), from each body node (bits 0-11 of +0x12) and weapon (bits 12-15) it names,
- * or the stored projectiles. Without a frame (or in mode 4), as `force` says. */
-static inline void attack_effects(Unit *u, u8 *hit, float t, float dt, int force)
+ * or the stored projectiles. */
+/* Whether the step enters a new whole frame. */
+static inline int new_frame(float t, float dt)
+{
+    int old = (int)(t - dt);
+
+    return old != (int)t;
+}
+
+static inline void attack_effects(UnitFrame *u, ActHit *hit, float t, float dt, int force)
 {
     int fire = force;
 
-    func_00159650(t, u, hit);
-    if (g_00669DB8[0] != 4 && (hit[0x16] != 0xFF || hit[0x17] != 0xFF)) {
-        float a = (float)hit[0x16];
-
-        if (hit[0x16] == hit[0x17])
-            fire = !(a < t || t + dt <= a);
-        else
-            fire = (int)(t - dt) != (int)t && a <= t && !((float)hit[0x17] < t);
+    func_00159650((Unit *)u, (u8 *)hit, t);
+    if (g_00669DB8[0] == 4) {
+        fire = force;           /* as in the original: a branch each */
+    } else if (hit->fx_from == 0xFF && hit->fx_to == 0xFF) {
+        fire = force;
+    } else if (hit->fx_from == hit->fx_to) {
+        fire = at_frame_f(t, (float)(int)hit->fx_from, dt);
+    } else if (new_frame(t, dt)) {
+        fire = 1;
+        if (t < (float)(int)hit->fx_from)
+            fire = 0;
+        if (fire)
+            fire = t <= (float)(int)hit->fx_to;
     }
     if (fire) {
-        u8 *eff = g_0045D2FC + 0x10 + hit[0x18] * 0x48;
+        HitEffect *eff = (HitEffect *)shot_of(hit->fx);
 
-        if ((U32(hit, 0x2C) & 0x100) == 0) {
-            u32 k;
+        if (hit->flags2 & 0x100) {
+            func_00158270((Unit *)u, (u8 *)eff, (u8 *)hit);
+        } else {
+            int k;
 
-            for (k = 0; (int)k < 0x10; k++) {
-                if ((U16(hit, 0x12) & (1 << k)) == 0)
-                    continue;
-                if ((int)k < 0xC) {
-                    attack_effect(u, hit, eff,
-                                  (float (*)[4])func_0016A170(u, g_00406470[k][0]));
-                } else {
-                    int s;
+            for (k = 0; k < 0x10; k++) {
+                if (hit->nodes & (1 << k)) {
+                    if (k < 0xC) {
+                        attack_effect(u, hit, eff, func_0016A170((Unit *)u, g_00406470[k][0]));
+                    } else {
+                        int n = k - 0xC;
+                        int s;
+                        AnimSlot *slot = (AnimSlot *)((u8 *)u + 0x290);
 
-                    for (s = 0; s < 4; s++) {
-                        u8 *slot = u + 0x290 + s * 0x70;
-
-                        if (BIT(slot, 0x4C, 0) && BIT(slot, 0x4C, 2))
-                            attack_effect(u, hit, eff,
-                                          func_0014F810(PTR(slot, 0x44), (k - 0xC) & 0xFF));
+                        for (s = 0; s < 4; s++, slot++) {
+                            if (slot->on.f0 && slot->on.f2)
+                                attack_effect(u, hit, eff, func_0014F810(PS2_PTR(slot->actor), (u8)n));
+                        }
                     }
                 }
             }
-        } else {
-            func_00158270(u, eff, hit);
         }
     }
 }
 
-/* 0x001596F0, 0x14DC bytes. The attack effects of the unit's actions this frame (the main action
- * and the extra one at +0x250), unless the model is in a transition; the two shots of actions
- * 0x4E / 0x4F at frame 1; the held effect dropped when the hit ends; stored projectiles more
- * than 10000 units away dropped. */
-void func_001596F0(Unit *u, float dt)
+/* Drops the stored projectiles more than 10000 units away. */
+static inline void drop_far_shots(UnitFrame *u)
 {
-    int force = 0;
-    u8 *hit = PTR(ACT(u), 0x14);
-    u8 *a = PTR(u, 0x11C);
-    short *slot = &S16(u, 0x260);
-    int any = 0, i, j;
+    UnitAct *a = &u->anim;
+    int any = 0;
+    int i, j;
 
-    U16(u, 0x148) = 0;
-    U16(u, 0x14A) = 0;
-    if (a != 0 && U32(a, 0x204) > 1 && !(F32(a, 0x214) > 0.0f)) {
-        if (hit != 0)
-            attack_effects(u, hit, F32(u, 0x21C), dt, force);
-        if (PTR(u, 0x250) != 0)
-            attack_effects(u, PTR(PTR(u, 0x250), 0x14), F32(u, 0x254), dt, force);
-    }
-    if (PTR(u, 0x11C) == 0 || F32(PTR(u, 0x11C), 0x214) <= 0.0f) {
-        float t = F32(u, 0x21C);
-
-        if (S16(ACT(u), 0) == 0x4E) {
-            if (!(1.0f < t || t + dt <= 1.0f))
-                func_00158660(u, 0);
-        } else if (S16(ACT(u), 0) == 0x4F) {
-            if (!(1.0f < t || t + dt <= 1.0f))
-                func_00158660(u, 7);
-        }
-    }
-    if (S16(u, 0x258) != -1 && (hit == 0 || (U32(hit, 0x28) & 0x40000) == 0)) {
-        func_001AE090(g_005ADD80[S16(u, 0x258)]);
-        S16(u, 0x258) = -1;
-    }
     for (i = 0; i < 6; i++) {
-        if (slot[i] != -1) {
-            float x = F32(g_005ADD80[slot[i]], 0x30) - F32(u, 0x40);
-            float z = F32(g_005ADD80[slot[i]], 0x38) - F32(u, 0x48);
+        if (a->shots[i] != -1) {
+            u8 *e = g_005ADD80[a->shots[i]];
 
-            if (1e+08f < x * x + z * z) {
-                func_001AE090(g_005ADD80[slot[i]]);
+            if (100000000.0f < v_apart2(u->pos, ((EffectUse *)e)->pos)) {
+                func_001AE090(e);
                 any = 1;
-                slot[i] = -1;
+                a->shots[i] = -1;
             }
         }
     }
+    j = 0;
     if (any) {
-        for (i = 0, j = 0; i < 6; i++) {
-            if (slot[i] != -1) {
-                if (j == i) {
-                    j++;
+        for (i = 0; i < 6; i++) {
+            if (a->shots[i] != -1) {
+                if (j != i) {
+                    a->shots[j++] = a->shots[i];
+                    a->shots[i] = -1;
                 } else {
-                    slot[j++] = slot[i];
-                    slot[i] = -1;
+                    j++;
                 }
             }
         }
     }
 }
 
-extern u32 g_00669FA4;                   /* the battle's phase? */
+#pragma push
+#pragma inline_depth(8)
+/* 0x001596F0, 0x14DC bytes, matching. The attack effects of the unit's actions this frame (the main action
+ * and the extra one at +0x250), unless the model is in a transition; the two shots of actions
+ * 0x4E / 0x4F at frame 1; the held effect dropped when the hit ends; stored projectiles more
+ * than 10000 units away dropped. */
+void func_001596F0(Unit *unit, float dt)
+{
+    UnitFrame *u = (UnitFrame *)unit;
+    UnitAct *a = &u->anim;
+    ActHit *hit = SW2E_PGET(ActHit *, SW2E_PGET(ActRec *, a->act)->hit);
+
+    u->w148 = 0;
+    u->w14A = 0;
+    if (u->actor != 0 && SW2E_PGET(BlendActor *, u->actor)->node_count >= 2 && !is_blending(u)) {
+        if (hit != 0)
+            attack_effects(u, hit, a->frame, dt, 0);
+        if (a->extra != 0)
+            attack_effects(u, SW2E_PGET(ActHit *, SW2E_PGET(ActRec *, a->extra)->hit), a->extra_frame, dt, 0);
+    }
+    if (!is_blending(u)) {
+        if (SW2E_PGET(ActRec *, a->act)->id == 0x4E) {
+            if (at_frame_f(a->frame, 1.0f, dt))
+                func_00158660((Unit *)u, 0);
+        } else if (SW2E_PGET(ActRec *, a->act)->id == 0x4F) {
+            if (at_frame_f(a->frame, 1.0f, dt))
+                func_00158660((Unit *)u, 7);
+        }
+    }
+    if (a->held_shot != -1 && (hit == 0 || !(hit->flags & 0x40000))) {
+        func_001AE090(g_005ADD80[a->held_shot]);
+        a->held_shot = -1;
+    }
+    drop_far_shots(u);
+}
+#pragma pop
+
+extern u32 g_00669FA4[];                  /* the battle's phase? */
 extern int g_0045D37C;                   /* (small data) */
-extern u8 g_0074B870[][0x70];            /* per player: the hints shown (+0) */
+extern u8 g_0074B868[][0x70];            /* per player: the hints shown (+8) */
 extern s8 g_00406430[0x1A][2];           /* per weapon kind: two frames of action 0xB4 */
 
-void func_001CF430(float dt, Unit *u, int a);
+#ifdef SW2E_PC
+#define swing_sounds(u, side, dt) func_001CF430(dt, (Unit *)(u), side)
+#else
+#define swing_sounds(u, side, dt) func_001CF430((Unit *)(u), side, dt)
+#endif
 void func_001D0C20(Unit *u, int a);
 void func_002409B0(Unit *u);
 void func_002444A0(Unit *u, u8 *hit);
@@ -3288,317 +3542,335 @@ void func_002454E0(Unit *u, u8 *hit);
 void func_001D1B50(Unit *u);
 void func_00244540(Unit *u);
 
-/* Whether frame `x` falls within this frame (t to t + dt). */
-#define AT_FRAME(x, t, dt) (!((float)(x) < (t) || (t) + (dt) <= (float)(x)))
+/* Whether an action still allows turning at frame `t` (its hit's +0x20; never when negative). */
+static inline int turns_at(ActRec *act, float t)
+{
+    ActHit *hit = SW2E_PGET(ActHit *, act->hit);
+    short s;
+
+    if (hit == 0)
+        return 1;
+    s = hit->turn_end;
+    if (s < 0)
+        return 0;
+    if (s >= 0 && s < (short)(int)t)
+        return 0;
+    return 1;
+}
 
 /* Calls 1, 2 or 3 bodyguards of `kind` (by the hit's +0x2C bits 0x10 / 0x20). */
-static inline void call_bodyguards(Unit *u, u8 *hit, u8 kind)
+static inline void call_guards(UnitFrame *u, ActHit *hit, u8 kind)
 {
-    func_00158CD0(u, 4);
-    if ((U32(hit, 0x2C) & 0x20) == 0) {
-        if ((U32(hit, 0x2C) & 0x10) == 0) {
-            func_001589B0(u, kind, 0);
-            U8(u, 0x196) = 1;
-        } else {
-            func_001589B0(u, kind, 0);
-            func_001589B0(u, kind, 1);
-            U8(u, 0x196) = 2;
-        }
+    func_00158CD0((Unit *)u, 4);
+    if (hit->flags2 & 0x20) {
+        func_001589B0((Unit *)u, kind, 0);
+        func_001589B0((Unit *)u, kind, 1);
+        func_001589B0((Unit *)u, kind, 2);
+        u->b196 = 3;
+    } else if (hit->flags2 & 0x10) {
+        func_001589B0((Unit *)u, kind, 0);
+        func_001589B0((Unit *)u, kind, 1);
+        u->b196 = 2;
     } else {
-        func_001589B0(u, kind, 0);
-        func_001589B0(u, kind, 1);
-        func_001589B0(u, kind, 2);
-        U8(u, 0x196) = 3;
+        func_001589B0((Unit *)u, kind, 0);
+        u->b196 = 1;
     }
 }
 
-/* 0x0015ABD0, 0x12D0 bytes. A unit's action each frame (`dt`): a queued action (+0x278); the
+/* Whether a player's hints are shown or have to be. */
+static inline int has_hints(u8 p, u32 flags)
+{
+    int ok = flags != 0;
+
+    if (!ok)
+        ok = *(u32 *)(g_0074B868[p] + 8) != 0;
+    return ok;
+}
+
+/* The weapon kind (0x6A without a description). */
+static inline u8 unit_weapon(UnitFrame *u)
+{
+    if (SW2E_PGET(UnitDesc *, u->desc) != 0)
+        return SW2E_PGET(UnitDesc *, u->desc)->weapon;
+    return 0x6A;
+}
+
+/* 0x0015ABD0, 0x12D0 bytes, matching. A unit's action each frame (`dt`): a queued action (+0x278); the
  * mounted states (+0x155); struggles; the locked target's turning; the model's foot / ground
  * contacts; the hints shown to the players by what the hit allows; the hit's special moves at
  * its first frame (bodyguards, musou...); sounds at fixed frames. 0 while the hit stop (+0x244)
  * runs. */
-int func_0015ABD0(Unit *u, float dt)
+int func_0015ABD0(Unit *unit, float dt)
 {
-    u8 *act = ACT(u), *d = DESC(u), *hit = PTR(act, 0x14);
-    u32 flags = 0, p;
-    float t;
-    u16 id;
-    u8 kind;
-    char c;
+    UnitFrame *u = (UnitFrame *)unit;
+    UnitAct *a = &u->anim;
+    ActRec *act = SW2E_PGET(ActRec *, a->act);
+    UnitDesc *d = SW2E_PGET(UnitDesc *, u->desc);
+    ActHit *hit = SW2E_PGET(ActHit *, act->hit);
 
     if (g_00669DB8[0] == 4 || g_00669DB8[0] == 2)
         return 1;
-    if (S16(u, 0x278) != -1) {
-        int i;
+    if (a->h98 != 0xFFFF) {
+        u8 *other;
 
-        F32(u, 0x224) = -1.0f;
-        BIT(u, 0x27C, 1) = 1;
-        F32(u, 0x228) = 0.0f;
-        for (i = 0; i < 4; i++)
-            F32(u, 0x200 + i * 4) = VEC_ZERO[i];
-        func_00156AF0(u, U16(u, 0x278));
-        U8(u, 0x27C) = (U8(u, 0x27C) & 0x7F) | 0x80;
-        if (PTR(u, 0x280) != 0) {
-            Unit *v = PTR(u, 0x280);
-
-            func_0016BD30(u);
-            func_00150A10(v);
+        a->fall = -1.0f;
+        a->bits.f1 = 1;
+        a->gait = 0.0f;
+        v4_copy(a->run, VEC_ZERO);
+        func_00156AF0((Unit *)u, a->h98);
+        a->bits.f7 = 1;
+        other = PS2_PTR(a->other);
+        if (other != 0) {
+            func_0016BD30((Unit *)u);
+            func_00150A10(other);
         }
     }
-    c = U8(u, 0x155);
-    if (c == 2)
-        goto end;
-    if (c == 1) {
-        if (U8(u, 0x181) == 0 && PTR(u, 0x11C) != 0 && (s8)U8(u, 0x19C) >= 0) {
-            id = U16(act, 0);
-            if (id == 0xD || id == 0xC || id == 0xB || id == 10)
-                func_001CF430(dt, u, 1);
-            else if (id == 0x1C || id == 0x9A || id == 0x99 || id == 0x14 || id == 0x13 || id == 7
-                     || id == 6 || id == 5 || id == 4 || id == 3)
-                func_001CF430(dt, u, 0);
+    switch (u->b155) {
+    case 0: {
+        float t;
+        u32 flags;
+
+        if (func_00240C00((Unit *)u) != 0)
+            a->stop = 0.0f;
+        if (u->anim.bits.f2) {
+            int x, y;
+
+            if (a->other != 0 && func_001578D0((Unit *)u, &x, &y) != 0)
+                func_00157B60((Unit *)u, x, y);
+            a->stop = 0.0f;
         }
-        goto end;
-    }
-    if (c != 0)
-        goto end;
-    if (func_00240C00(u) != 0)
-        F32(u, 0x244) = 0.0f;
-    if (BIT(u, 0x27C, 2)) {
-        int a, b;
+        if (u->player < 2) {
+            if (a->bits.f4) {
+                float speed, turn;
 
-        if (PTR(u, 0x280) != 0 && func_001578D0(u, &a, &b) != 0)
-            func_00157B60(u, a, b);
-        F32(u, 0x244) = 0.0f;
-    }
-    if (PLAYER(u) < 2) {
-        float speed, turn;
-
-        if (BIT(u, 0x27C, 4) && (turn = func_00157EE0(u, &speed), PTR(u, 0x270) != 0)) {
-            int ok;
-
-            if (hit == 0) {
-                ok = 1;
-            } else {
-                short s = S16(hit, 0x20);
-
-                ok = s >= 0 && (short)(int)F32(u, 0x21C) <= s;
-            }
-            if (ok) {
-                F32(u, 0x238) = wrap_angle(F32(u, 0x54) + turn);
-                F32(u, 0x230) = speed;
-                BIT(u, 0x27C, 0) = 0;
-            }
-        }
-    } else {
-        PTR_SET(u, 0x270, 0);
-        BIT(u, 0x27C, 4) = 0;
-    }
-    if (U8(u, 0x181) == 0 && PTR(u, 0x11C) != 0 && (s8)U8(u, 0x19C) >= 0) {
-        if (U16(act, 0) != 5) {
-            u32 f = U32(act, 0x18);
-
-            if ((f & 0x100) == 0) {
-                if ((f & 0x10000000) && (f & 0x80))
-                    func_001CF430(dt, u, 2);
-            } else {
-                func_001CF430(dt, u, 1);
-            }
-        } else {
-            func_001CF430(dt, u, 0);
-        }
-    }
-    id = U16(act, 0);
-    if ((u16)(id - 0x6D) < 2 && (int)F32(u, 0x23C) > 0x19)
-        func_001D0C20(u, 1);
-    else if (g_0076E700[PLAYER(u)] & 1)
-        func_001D0C20(u, 0);
-    t = F32(u, 0x21C);
-    if (PLAYER(u) < 2 && PTR(u, 0x11C) != 0) {
-        if ((U32(act, 0x18) & 1) && g_00669FA4 - 2 < 2 && func_00190610(u + 0x40, 0x100) == 0)
-            func_00253D20(u);
-    } else if (U8(u, 0x181) == 0 && PTR(u, 0x11C) != 0 && g_0045D37C == 0 && (U32(act, 0x18) & 1)
-               && g_00669FA4 - 2 < 2 && func_00190610(u + 0x40, 0x100) == 0) {
-        func_00253D20(u);
-    }
-    kind = U8(d, 0x1C);
-    if (hit == 0) {
-        if (PLAYER(u) < 2) {
-            if (0.0001f < F32(u, 0x168)) {
-                if (kind == 2)
-                    flags = 0x20;
-                if (kind == 0x15)
-                    flags |= 0x100;
-            }
-            if (BIT(u, 0x19E, 1))
-                flags |= 0x400;
-            else if (S16(u, 0x192) != 0)
-                flags |= 0x1000;
-            if (BIT(u, 0x19E, 0))
-                flags |= 0x4000;
-            else if (BIT(u, 0x19E, 3))
-                flags |= 0x40000;
-        }
-    } else {
-        if ((float)hit[5] <= t || (float)hit[0x16] <= t) {
-            if (U16(hit, 0x1C) & 0x100) {
-                if (kind == 2) {
-                    if (t < (float)hit[6])
-                        flags = 0x10000;
-                } else if (kind != 8 && kind != 0xF) {
-                    flags = 0x20000;
+                turn = func_00157EE0((Unit *)u, &speed);
+                if (a->w90 != 0 && turns_at(act, a->frame)) {
+                    a->yaw = turned(u->turn[1], turn);
+                    a->turn_rate = speed;
+                    a->bits.f0 = 0;
                 }
             }
         } else {
-            u32 f28 = U32(hit, 0x28);
-
-            flags = (f28 & 1) != 0;
-            if (U32(hit, 0x2C) & 0x8000000)
-                flags |= 2;
-            if (f28 & 0x4000000)
-                flags |= 8;
-            if (f28 & 0x8000000)
-                flags |= 4;
-            if (U16(hit, 0x1C) & 0x40)
-                flags |= 0x10;
-            if (U8(u, 0x17F) > 1 && U8(u, 0x17E) != 0)
-                flags |= 0x100000 << (U8(u, 0x17E) - 1);
-            if ((U16(hit, 0x1C) & 0x20) && AT_FRAME(1, t, dt) && PLAYER(u) >= 2)
-                func_00253300(0xC, u);
+            a->w90 = 0;
+            a->bits.f4 = 0;
         }
-        kind = U8(d, 0x1C);
-        if (kind == 8 && (U16(hit, 0x1C) & 0x100) == 0 && t < (float)hit[6])
-            flags |= 0x80;
-        if (PLAYER(u) < 2) {
-            if ((U32(hit, 0x2C) & 0x80000) == 0) {
-                if (0.0001f < F32(u, 0x168)) {
-                    if (kind == 2)
+        if (u->b181 == 0 && SW2E_PGET(BlendActor *, u->actor) != 0 && !u->b19C.f7) {
+            if (act->id == 5)
+                swing_sounds(u, 0, dt);
+            else if (act->flags18 & 0x100)
+                swing_sounds(u, 1, dt);
+            else if ((act->flags18 & 0x10000000) && (act->flags18 & 0x80))
+                swing_sounds(u, 2, dt);
+        }
+        if ((u32)(act->id - 0x6D) < 2 && (int)a->time > 0x19)
+            func_001D0C20((Unit *)u, 1);
+        else if (g_0076E700[u->player] & 1)
+            func_001D0C20((Unit *)u, 0);
+        t = a->frame;
+        flags = 0;
+        if (u->player < 2 && SW2E_PGET(BlendActor *, u->actor) != 0) {
+            if ((act->flags18 & 1) && g_00669FA4[0] - 2 < 2 && func_00190610((u8 *)u + 0x40, 0x100) == 0)
+                func_00253D20((Unit *)u);
+        } else if (u->b181 == 0 && SW2E_PGET(BlendActor *, u->actor) != 0 && g_0045D37C == 0
+                   && (act->flags18 & 1) && g_00669FA4[0] - 2 < 2
+                   && func_00190610((u8 *)u + 0x40, 0x100) == 0) {
+            func_00253D20((Unit *)u);
+        }
+        if (hit != 0) {
+            if (t < (float)(int)hit->start && t < (float)(int)hit->fx_from) {
+                if (hit->flags & 1)
+                    flags |= 1;
+                if (hit->flags2 & 0x8000000)
+                    flags |= 2;
+                if (hit->flags & 0x4000000)
+                    flags |= 8;
+                if (hit->flags & 0x8000000)
+                    flags |= 4;
+                if (hit->w1C & 0x40)
+                    flags |= 0x10;
+                if (u->b17F > 1 && u->b17E > 0)
+                    flags |= 0x100000 << (u->b17E - 1);
+                if ((hit->w1C & 0x20) && at_frame_f(t, 1.0f, dt) && u->player >= 2)
+                    func_00253300(0xC, (Unit *)u);
+            } else if (hit->w1C & 0x100) {
+                if (d->weapon == 2) {
+                    if (t < (float)(int)hit->last)
+                        flags |= 0x10000;
+                } else if (d->weapon != 8 && d->weapon != 0xF) {
+                    flags |= 0x20000;
+                }
+            }
+            if (d->weapon == 8 && !(hit->w1C & 0x100) && t < (float)(int)hit->last)
+                flags |= 0x80;
+            if (u->player < 2) {
+                if (hit->flags2 & 0x80000) {
+                    if (!(t < (float)(int)hit->start)) {
+                        if (d->weapon == 2)
+                            flags |= 0x60;
+                        if (d->weapon == 0x15)
+                            flags |= 0x300;
+                    }
+                } else if (!(u->boost <= 0.0001f)) {
+                    if (d->weapon == 2)
                         flags |= 0x20;
-                    if (kind == 0x15)
+                    if (d->weapon == 0x15)
                         flags |= 0x100;
                 }
-            } else if ((float)hit[5] <= t) {
-                if (kind == 2)
-                    flags |= 0x60;
-                if (kind == 0x15)
-                    flags |= 0x300;
-            }
-            if ((U32(hit, 0x28) & 0x20000) == 0) {
-                if (BIT(u, 0x19E, 1))
+                if (hit->flags & 0x20000) {
+                    if (!(t < (float)(int)hit->start))
+                        flags |= 0xC00;
+                } else if (u->b19E.f1) {
                     flags |= 0x400;
-                else if ((U16(hit, 0x1C) & 0x80) == 0) {
-                    if (S16(u, 0x192) != 0)
-                        flags |= 0x1000;
-                } else if ((float)hit[5] <= t) {
-                    flags |= 0x3000;
+                } else if (hit->w1C & 0x80) {
+                    if (!(t < (float)(int)hit->start))
+                        flags |= 0x3000;
+                } else if (u->w192 != 0) {
+                    flags |= 0x1000;
                 }
-            } else if ((float)hit[5] <= t) {
-                flags |= 0xC00;
-            }
-            if ((U32(hit, 0x2C) & 0x80) == 0) {
-                if (BIT(u, 0x19E, 0))
+                if (hit->flags2 & 0x80) {
+                    if (!(t < (float)(int)hit->start))
+                        flags |= 0xC000;
+                } else if (u->b19E.f0) {
                     flags |= 0x4000;
-                else if ((U16(hit, 0x1C) & 0x10) == 0) {
-                    if (BIT(u, 0x19E, 3))
-                        flags |= 0x40000;
-                } else if ((float)hit[5] <= t) {
-                    flags |= 0xC0000;
+                } else if (hit->w1C & 0x10) {
+                    if (!(t < (float)(int)hit->start))
+                        flags |= 0xC0000;
+                } else if (u->b19E.f3) {
+                    flags |= 0x40000;
                 }
-            } else if ((float)hit[5] <= t) {
-                flags |= 0xC000;
+                if (d->weapon == 0xF && (hit->w1C & 0x100))
+                    flags &= 0xFE0FFFFF;
             }
-            if (kind == 0xF && (U16(hit, 0x1C) & 0x100))
-                flags &= 0xFE0FFFFF;
-        }
-    }
-    p = PLAYER(u);
-    if ((flags != 0 || *(u32 *)g_0074B870[p] != 0) && (s8)U8(u, 0x19C) >= 0)
-        func_00240790(p, flags);
-    if (U8(d, 0x1C) == 0x15)
-        func_002409B0(u);
-    if (BIT(u, 0x19E, 5)) {
-        if (U8(u, 0x17E) != 0 && U8(u, 0x17F) != 0)
-            flags |= 0x100000 << (U8(u, 0x17E) - 1);
-        func_00240A60(u, flags);
-    }
-    if (PLAYER(u) < 2 && hit != 0 && AT_FRAME(hit[5], F32(u, 0x21C), dt)) {
-        u32 f2C = U32(hit, 0x2C);
-        u16 f1C = U16(hit, 0x1C);
-
-        if (f2C & 0x400000)
-            call_bodyguards(u, hit, 0);
-        else if (f2C & 0x800000)
-            call_bodyguards(u, hit, 1);
-        else if (U32(hit, 0x28) & 0x10000000)
-            func_001D1610(u, PLAYER(u));
-        else if (f2C & 0x10000000) {
-            func_001589B0(u, 3, 0);
-            U8(u, 0x196) = 1;
-        } else if ((f1C & 2) || (f2C & 1))
-            func_00243DF0(u, hit);
-        else if (f2C & 0x200)
-            func_002445A0(u, hit);
-        else if (f2C & 0x80)
-            func_00244540(u);
-        else if (U32(hit, 0x28) & 0x20000)
-            func_00244570(PS2_ADDR(u), PS2_ADDR(hit));
-        else if (f1C & 4)
-            func_00244D20(u, hit);
-        else if (f2C & 0x4000000)
-            func_001D1B50(u);
-        else if (f1C & 0x10)
-            func_002454E0(u, hit);
-        else if (f2C & 0x40)
-            func_002453C0(PS2_ADDR(u), PS2_ADDR(hit));
-        else if (f1C & 0x80)
-            func_00245510(u, hit);
-        else if (f1C & 0x1000)
-            func_00244490(u, hit);
-        else if (f1C & 0x2000)
-            func_002444A0(u, hit);
-    }
-    if (hit != 0) {
-        if (U32(hit, 0x28) & 0x200000) {
-            if (AT_FRAME(hit[5], F32(u, 0x21C), dt)) {
-                BIT(u, 0x19D, 3) = 1;
-                g_70000D60 = 0;
-                func_001C7F30(0x65, &F32(u, 0x40), 0, 0);
-                func_00253300(0x17, u);
+        } else if (u->player < 2) {
+            if (!(u->boost <= 0.0001f)) {
+                if (d->weapon == 2)
+                    flags |= 0x20;
+                if (d->weapon == 0x15)
+                    flags |= 0x100;
             }
-        } else if (U32(hit, 0x28) & 0x400000) {
-            if (AT_FRAME(hit[5], F32(u, 0x21C), dt))
-                BIT(u, 0x19D, 3) = 0;
+            if (u->b19E.f1)
+                flags |= 0x400;
+            else if (u->w192 != 0)
+                flags |= 0x1000;
+            if (u->b19E.f0)
+                flags |= 0x4000;
+            else if (u->b19E.f3)
+                flags |= 0x40000;
         }
-    }
-    if (PLAYER(u) < 2) {
-        id = U16(act, 0);
-        t = F32(u, 0x21C);
-        if (id == 0xE || id == 0xF || id == 0xB1) {
-            if (AT_FRAME(2, t, dt))
-                func_001CF3E0(u, 0);
-            else if (AT_FRAME(6, t, dt))
-                func_001CF3E0(u, 1);
-        } else if (id == 0x79) {
-            if (AT_FRAME(20, t, dt))
-                func_001CF3E0(u, 0);
-            else if (AT_FRAME(23, t, dt))
-                func_001CF3E0(u, 1);
-        } else if (id == 0xB4) {
-            u32 k = DESC(u) == 0 ? 0x6A : U8(DESC(u), 0x1C);
+        {
+            int p = u->player;
 
-            if (k < 0x1A) {
-                if (g_00406430[k][0] >= 0 && AT_FRAME(g_00406430[k][0], t, dt))
-                    func_001CF3E0(u, 1);
-                if (g_00406430[k][1] >= 0 && AT_FRAME(g_00406430[k][1], t, dt))
-                    func_001CF3E0(u, 0);
+            if (has_hints(p, flags) && !u->b19C.f7)
+                func_00240790(p, flags);
+        }
+        if (d->weapon == 0x15)
+            func_002409B0((Unit *)u);
+        if (u->b19E.f5) {
+            if (u->b17E > 0 && u->b17F > 0)
+                flags |= 0x100000 << (u->b17E - 1);
+            func_00240A60((Unit *)u, flags);
+        }
+        if (u->player < 2 && hit != 0 && at_frame(a, hit->start, dt)) {
+            if (hit->flags2 & 0x400000) {
+                call_guards(u, hit, 0);
+            } else if (hit->flags2 & 0x800000) {
+                call_guards(u, hit, 1);
+            } else if (hit->flags & 0x10000000) {
+                func_001D1610((Unit *)u, u->player);
+            } else if (hit->flags2 & 0x10000000) {
+                func_001589B0((Unit *)u, 3, 0);
+                u->b196 = 1;
+            } else if ((hit->w1C & 2) || (hit->flags2 & 1)) {
+                func_00243DF0((Unit *)u, (u8 *)hit);
+            } else if (hit->flags2 & 0x200) {
+                func_002445A0((Unit *)u, (u8 *)hit);
+            } else if (hit->flags2 & 0x80) {
+                func_00244540((Unit *)u);
+            } else if (hit->flags & 0x20000) {
+                func_00244570(PS2_ADDR(u), PS2_ADDR(hit));
+            } else if (hit->w1C & 4) {
+                func_00244D20((Unit *)u, (u8 *)hit);
+            } else if (hit->flags2 & 0x4000000) {
+                func_001D1B50((Unit *)u);
+            } else if (hit->w1C & 0x10) {
+                func_002454E0((Unit *)u, (u8 *)hit);
+            } else if (hit->flags2 & 0x40) {
+                func_002453C0(PS2_ADDR(u), PS2_ADDR(hit));
+            } else if (hit->w1C & 0x80) {
+                func_00245510((Unit *)u, (u8 *)hit);
+            } else if (hit->w1C & 0x1000) {
+                func_00244490((Unit *)u, (u8 *)hit);
+            } else if (hit->w1C & 0x2000) {
+                func_002444A0((Unit *)u, (u8 *)hit);
             }
         }
-    }
-end:
-    if (0.0001f < F32(u, 0x244)) {
-        float v = F32(u, 0x244) - dt;
+        if (hit != 0) {
+            if (hit->flags & 0x200000) {
+                if (at_frame(a, hit->start, dt)) {
+                    u->b19D.f3 = 1;
+                    g_70000D60 = 0;
+                    func_001C7F30(0x65, u->pos, 0, 0);
+                    func_00253300(0x17, (Unit *)u);
+                }
+            } else if (hit->flags & 0x400000) {
+                if (at_frame(a, hit->start, dt))
+                    u->b19D.f3 = 0;
+            }
+        }
+        if (u->player < 2) {
+            if (act->id == 0xE || act->id == 0xF || act->id == 0xB1) {
+                if (at_frame(a, 2, dt))
+                    func_001CF3E0((Unit *)u, 0);
+                else if (at_frame(a, 6, dt))
+                    func_001CF3E0((Unit *)u, 1);
+            } else if (act->id == 0x79) {
+                if (at_frame(a, 20, dt))
+                    func_001CF3E0((Unit *)u, 0);
+                else if (at_frame(a, 23, dt))
+                    func_001CF3E0((Unit *)u, 1);
+            } else if (act->id == 0xB4) {
+                u8 k = unit_weapon(u);
 
-        F32(u, 0x244) = v;
-        F32(u, 0x244) = v < 0.0f ? 0.0f : v;
+                if (k < 0x1A && k >= 0) {
+                    if (g_00406430[k][0] >= 0 && at_frame(a, g_00406430[k][0], dt))
+                        func_001CF3E0((Unit *)u, 1);
+                    if (g_00406430[k][1] >= 0 && at_frame(a, g_00406430[k][1], dt))
+                        func_001CF3E0((Unit *)u, 0);
+                }
+            }
+        }
+        break;
+    }
+    case 1:
+        if (u->b181 == 0 && SW2E_PGET(BlendActor *, u->actor) != 0 && !u->b19C.f7) {
+            switch (act->id) {
+            case 3:
+            case 4:
+            case 5:
+            case 6:
+            case 7:
+            case 0x13:
+            case 0x14:
+            case 0x99:
+            case 0x9A:
+            case 0x1C:
+                swing_sounds(u, 0, dt);
+                break;
+            case 0xA:
+            case 0xB:
+            case 0xC:
+            case 0xD:
+                swing_sounds(u, 1, dt);
+                break;
+            }
+        }
+        break;
+    case 2:
+        break;
+    }
+    if (!(a->stop <= 0.0001f)) {
+        a->stop -= dt;
+        a->stop = 0.0f > a->stop ? 0.0f : a->stop;
         return 0;
     }
     return 1;
@@ -3693,288 +3965,406 @@ void func_0015BEA0(Unit *unit, float dt)
 
 extern float g_00406380[0x3E];           /* speed multipliers by weapon kind / item */
 
-
-/* The flat length (squared) of +0x1D0, the direction held. */
-#define HELD_LEN2(u) (F32(u, 0x1D0) * F32(u, 0x1D0) + F32(u, 0x1D8) * F32(u, 0x1D8))
-
-/* Whether the hit still allows turning (until its frame +0x20; never when negative). */
-static inline int can_turn(Unit *u)
+/* Whether the action's hit has bit 0x100. */
+static inline u32 hit_bit_100(ActRec *act)
 {
-    u8 *hit = PTR(ACT(u), 0x14);
-    short s;
+    ActHit *hit = SW2E_PGET(ActHit *, act->hit);
 
-    if (hit == 0)
+    return hit != 0 ? hit->flags & 0x100 : 0;
+}
+
+/* Whether the unit turns while it moves: its action does, or on a mount the actions 3 to 6. */
+static inline int turns_freely(UnitFrame *u)
+{
+    if (SW2E_PGET(ActRec *, u->anim.act)->flags18 & 0x10000000)
+        return 0;
+    if (hit_bit_100(SW2E_PGET(ActRec *, u->anim.act)))
+        return 0;
+    if (SW2E_PGET(ActRec *, u->anim.act)->flags18 & 0x80)
         return 1;
-    s = S16(hit, 0x20);
-    return s >= 0 && (short)(int)F32(u, 0x21C) <= s;
-}
-
-/* Aims at the direction held (at `rate` a frame), when it is allowed. */
-static inline void aim_held(Unit *u, float rate)
-{
-    if (can_turn(u) && 0.0001f < HELD_LEN2(u)) {
-        F32(u, 0x238) = vu0_angle(F32(u, 0x1D0), F32(u, 0x1D8));
-        F32(u, 0x230) = rate;
-    } else {
-        F32(u, 0x238) = F32(u, 0x54);
-        F32(u, 0x230) = 0.0f;
-    }
-    BIT(u, 0x27C, 0) = 0;
-}
-
-/* Turns towards the aim (+0x238) at its rate (+0x230) for `dt` (at once when flag 1 is set),
- * turning the motion's root offset with the unit. */
-static inline void turn_to_aim(Unit *u, float dt)
-{
-    float d = wrap_angle(F32(u, 0x238) - F32(u, 0x54)), a;
-
-    if (fabsf(d) < 0.008726646f) {
-        F32(u, 0x54) = F32(u, 0x238);
-        return;
-    }
-    if (BIT(u, 0x27C, 0)) {
-        BIT(u, 0x27C, 0) = 0;
-        a = d;
-    } else {
-        float r = F32(u, 0x230), s = -r;
-
-        if (s <= d) {
-            if (r < d) {
-                s = r;
-            } else {
-                F32(u, 0x230) = 0.0f;
-                s = d;
-            }
-        }
-        a = s * dt;
-        if ((U32(ACT(u), 0x18) & 0x800000) == 0) {
-            float off[4], m[4][4], r2[4];
-            int i;
-
-            off[0] = F32(u, 0x80);
-            off[1] = 0.0f;
-            off[2] = F32(u, 0x88);
-            off[3] = F32(u, 0x8C);
-            scratch_unit(m);
-            vu0_rot_y(m, a);
-            mat_vec(r2, m, off);
-            for (i = 0; i < 4; i++)
-                F32(u, 0x40 + i * 4) += off[i] - r2[i];
-        }
-    }
-    a = F32(u, 0x54) + a;
-    if (PI < a)
-        a -= TWO_PI;
-    else if (a <= -PI)
-        a += TWO_PI;
-    F32(u, 0x54) = a;
-}
-
-/* The running speed: the officer's (+0x90) + 1.5 in its special state, else func_003B00A0. */
-static inline float run_speed(Unit *u)
-{
-    u8 *hit = PTR(ACT(u), 0x14);
-
-    if (BIT(u, 0x19C, 1) && (U32(ACT(u), 0x18) & 0x8000000) == 0
-        && (hit == 0 || (U32(hit, 0x28) & 0x1C) == 0))
-        return F32(OFFICER(u), 0x90) + 1.5f;
-    return func_003B00A0((u8 *)OFFICER(u));
-}
-
-/* The speed index of an item (0x633-0x665 and 0x433-0x485, 0x4A7, 0x4A9). */
-static inline u32 item_speed_index(short id)
-{
-    if (id >= 0x633 && id <= 0x665 && (id & 1))
-        return (id - 0x633) / 2;
-    if (id >= 0x433 && id <= 0x485 && (id & 1))
-        return (id - 0x433) / 2 + 0x3E;
-    if (id == 0x4A7)
-        return 0x68;
-    if (id == 0x4A9)
-        return 0x69;
+    if (u->state == 0x3C && (SW2E_PGET(ActRec *, u->anim.act)->id == 3
+                             || SW2E_PGET(ActRec *, u->anim.act)->id == 4
+                             || SW2E_PGET(ActRec *, u->anim.act)->id == 5
+                             || SW2E_PGET(ActRec *, u->anim.act)->id == 6))
+        return 1;
     return 0;
 }
 
-/* Moves at `speed` for `dt` along `dir`. */
-static inline void move_along(Unit *u, float speed, float dt, float *dir)
+/* Keeps the direction the unit has. */
+static inline void stop_turning(UnitFrame *u, UnitAct *a)
 {
-    int i;
-
-    F32(u, 0x228) = speed * dt;
-    for (i = 0; i < 4; i++)
-        F32(u, 0x40 + i * 4) += dir[i] * (speed * dt);
+    a->yaw = u->turn[1];
+    a->turn_rate = 0.0f;
+    a->bits.f0 = 0;
 }
 
-/* 0x0015C2A0, 0x1B8C bytes. A unit's movement each frame: aiming at the direction held (10 or
+/* An angle from degrees. */
+/* `d` degrees in radians. */
+static inline float radians(int d)
+{
+    return PI * (float)d / 180.0f;
+}
+
+/* Whether the unit is on foot. */
+/* Whether the unit is on foot. */
+static inline int on_foot(UnitFrame *u)
+{
+    return u->state < 0x3C;
+}
+
+/* How far the unit turns a frame: `foot`, or its officer's rate on a mount. */
+static inline float turn_rate(UnitFrame *u, float foot)
+{
+    return on_foot(u) ? foot : radians(unit_officer(u)->turn_speed);
+}
+
+/* Turns towards the direction held at `rate` a frame, when the action allows it. */
+static inline void aim_held(UnitFrame *u, float rate)
+{
+    UnitAct *a = &u->anim;
+
+    if (!turns_at(SW2E_PGET(ActRec *, u->anim.act), u->anim.frame)) {
+        stop_turning(u, a);
+    } else if (!(v_distxz2(u->held, VEC_ZERO) <= 0.0001f)) {
+        a->yaw = angle_xz(u->held[0], u->held[2]);
+        a->turn_rate = rate;
+        a->bits.f0 = 0;
+    } else {
+        stop_turning(u, a);
+    }
+}
+
+/* The angle left to turn. */
+static inline float angle_left(UnitFrame *u, UnitAct *a)
+{
+    float y = u->turn[1];
+
+    return wrap_angle(a->yaw - y);
+}
+
+/* Turns towards the aim at its rate for `dt` (at once with flag 0), the motion's root offset
+ * turned with the unit. */
+static inline void turn_to_aim(UnitFrame *u, float dt)
+{
+    UnitAct *a = &u->anim;
+    float turn[4];
+    float d;
+
+    if (u->anim.link != 0)
+        return;
+    d = angle_left(u, a);
+
+    if (f_abs(d) < 0.008726646f) {
+        u->turn[1] = a->yaw;
+        return;
+    }
+    v4_copy(turn, u->turn);
+    if (a->bits.f0) {
+        a->bits.f0 = 0;
+    } else {
+        if (d < -a->turn_rate)
+            d = -a->turn_rate;
+        else if (!(d <= a->turn_rate))
+            d = a->turn_rate;
+        else
+            a->turn_rate = 0.0f;
+        d *= dt;
+        if (!(SW2E_PGET(ActRec *, a->act)->flags18 & 0x800000)) {
+            float off[4], at[4], now[4], was[4], m[4][4];
+
+            v4_copy(was, u->pos);
+            v4_copy(off, u->root);
+            off[1] = 0.0f;
+            v4_add(at, u->pos, off);
+            m4_turn_y(m, UNIT_MATRIX, d);
+            m4_apply(off, m, off);
+            v4_add(now, was, off);
+            v4_sub(off, at, now);
+            v4_add(u->pos, was, off);
+        }
+    }
+    turn[1] = turned(turn[1], d);
+    v4_copy(u->turn, turn);
+}
+
+/* The running speed: the officer's + 1.5 in the special state, else by its condition. */
+static inline float run_speed(UnitFrame *u)
+{
+    u8 *rec = (u8 *)unit_officer(u);
+    float *s = (float *)(rec + 0x80);
+
+    if (special_plain(u))
+        return 1.5f + s[4];
+    return func_003B00A0(rec);
+}
+
+/* The jump speed: 14 in mode 4, else the officer's (by its distance when it is carried). */
+static inline float jump_speed(UnitFrame *u)
+{
+    float *s;
+    u8 *c;
+
+    if (g_00669DB8[0] == 4)
+        return 14.0f;
+    s = (float *)((u8 *)unit_officer(u) + 0x80);
+    c = u->cell;
+    if (((FlagBits *)(c + 0x18))->f1 == 1) {
+        if (v_distxz2(c + 0x20, VEC_ZERO) < 100.0f)
+            return 0.75f * s[5];
+        return 0.25f * s[5];
+    }
+    return s[5];
+}
+
+/* The row of a weapon item in the speed table. */
+static inline int weapon_row(u16 item)
+{
+    switch (item) {
+    case 0x633: return 0;
+    case 0x635: return 1;
+    case 0x637: return 2;
+    case 0x639: return 3;
+    case 0x63B: return 4;
+    case 0x63D: return 5;
+    case 0x63F: return 6;
+    case 0x641: return 7;
+    case 0x643: return 8;
+    case 0x645: return 9;
+    case 0x647: return 10;
+    case 0x649: return 11;
+    case 0x64B: return 12;
+    case 0x64D: return 13;
+    case 0x64F: return 14;
+    case 0x651: return 15;
+    case 0x653: return 16;
+    case 0x655: return 17;
+    case 0x657: return 18;
+    case 0x659: return 19;
+    case 0x65B: return 20;
+    case 0x65D: return 21;
+    case 0x65F: return 22;
+    case 0x661: return 23;
+    case 0x663: return 24;
+    case 0x665: return 25;
+    case 0x433: return 62;
+    case 0x435: return 63;
+    case 0x437: return 64;
+    case 0x439: return 65;
+    case 0x43B: return 66;
+    case 0x43D: return 67;
+    case 0x43F: return 68;
+    case 0x441: return 69;
+    case 0x443: return 70;
+    case 0x445: return 71;
+    case 0x447: return 72;
+    case 0x449: return 73;
+    case 0x44B: return 74;
+    case 0x44D: return 75;
+    case 0x44F: return 76;
+    case 0x451: return 77;
+    case 0x453: return 78;
+    case 0x455: return 79;
+    case 0x457: return 80;
+    case 0x459: return 81;
+    case 0x45B: return 82;
+    case 0x45D: return 83;
+    case 0x45F: return 84;
+    case 0x461: return 85;
+    case 0x463: return 86;
+    case 0x465: return 87;
+    case 0x467: return 88;
+    case 0x469: return 89;
+    case 0x46B: return 90;
+    case 0x46D: return 91;
+    case 0x46F: return 92;
+    case 0x471: return 93;
+    case 0x473: return 94;
+    case 0x475: return 95;
+    case 0x477: return 96;
+    case 0x479: return 97;
+    case 0x47B: return 98;
+    case 0x47D: return 99;
+    case 0x47F: return 100;
+    case 0x481: return 101;
+    case 0x483: return 102;
+    case 0x485: return 103;
+    case 0x4A7: return 0x68;
+    case 0x4A9: return 0x69;
+    }
+    return 0;
+}
+
+/* The speed multiplier of a common weapon. */
+static inline float kind_speed(u8 kind)
+{
+    return kind >= 0x1A ? 1.0f : g_00406380[kind];
+}
+
+/* The row of a special weapon. */
+static inline u8 item_row(u8 kind)
+{
+    return weapon_row(func_001BE9B0(kind));
+}
+
+/* The speed multiplier of the unit's weapon. */
+static inline float weapon_speed(UnitFrame *u)
+{
+    int kind = SW2E_PGET(UnitDesc *, u->desc)->weapon;
+
+    if (kind >= 0x1A && u->player < 2) {
+        u8 row;
+
+        if (func_001BE9B0(kind) == 0xFFFF)
+            return 1.0f;
+        row = item_row(kind);
+        if (row >= 0x3E)
+            return g_00406380[0];
+        return g_00406380[row];
+    }
+    return kind_speed(kind);
+}
+
+/* Moves at `speed` along the direction held, or where it faces when `free` and they differ. */
+static inline void move_on(UnitFrame *u, float speed, float dt, int free)
+{
+    UnitAct *a = &u->anim;
+    float d[4];
+    float c = v_dot(u->held, u->dir);
+
+    if (free && f_abs(c) < 0.9999f) {
+        a->gait = speed * dt;
+        v4_scale(d, u->dir, speed * dt);
+        v4_add(u->pos, u->pos, d);
+    } else {
+        a->gait = speed * dt;
+        v4_scale(d, u->held, speed * dt);
+        v4_add(u->pos, u->pos, d);
+    }
+}
+
+/* Turns the unit: the actions 1 to 4 aim at the direction held first. */
+static inline void aim_step(UnitFrame *u, UnitAct *a, int id, float dt)
+{
+    if (!a->bits.f6) {
+        id = (u16)id;
+        if ((id == 1 || id == 2 || id == 3 || id == 4) && u->b155 == 0) {
+            if (!(v_distxz2(u->held, VEC_ZERO) <= 0.0001f)) {
+                a->yaw = angle_xz(u->held[0], u->held[2]);
+                a->turn_rate = 0.05235988f;
+                a->bits.f0 = 0;
+                turn_to_aim(u, dt);
+            }
+        } else {
+            turn_to_aim(u, dt);
+        }
+    }
+}
+
+/* Moves by the action: 0x100 slowly along the direction held, 0x80 a run. */
+static inline void walk(UnitFrame *u, ActRec *act, ActHit *hit, float dt)
+{
+    if (act->flags18 & 0x100) {
+        float k;
+
+        if (u->state == 0x3C) {
+            if (u->anim.rider != 0 && ((UnitFrame *)PS2_PTR(u->anim.rider))->player < 2)
+                k = 0.5f;
+            else
+                k = 0.25f;
+        } else {
+            if (SW2E_PGET(UnitDesc *, u->desc)->weapon <= 0x19
+                || (SW2E_PGET(UnitDesc *, u->desc)->weapon >= 0x3E && SW2E_PGET(UnitDesc *, u->desc)->weapon < 0x68)
+                || SW2E_PGET(UnitDesc *, u->desc)->weapon == 0x68 || SW2E_PGET(UnitDesc *, u->desc)->weapon == 0x69)
+                k = 0.4f;
+            else
+                k = 0.2f;
+        }
+        move_on(u, k * run_speed(u), dt, 0);
+    } else if (act->flags18 & 0x80) {
+        if (hit != 0) {
+            if (g_00669DB8[0] != 4)
+                func_00155310((Unit *)u, dt, 3.0f + run_speed(u));
+        } else if (u->state < 0x3C) {
+            float speed;
+            int free;
+
+            if (act->flags18 & 0x10000000) {
+                float run = run_speed(u);
+
+                speed = run * weapon_speed(u);
+                free = 0;
+            } else {
+                speed = run_speed(u);
+                free = 1;
+            }
+            move_on(u, speed, dt, free);
+        } else {
+            move_on(u, run_speed(u), dt, 1);
+        }
+    }
+}
+
+#pragma push
+#pragma inline_depth(8)
+/* 0x0015C2A0, 0x1B8C bytes, matching. A unit's movement each frame: aiming at the direction held (10 or
  * 5 degrees a frame on foot, the officer's +0x8E on a mount), turning towards the aim, the
  * facing vector, the run (by the weapon's or item's multiplier, along the held direction or the
  * facing), the push of the mount, jumps, gravity and pushes, being held, and the side placement
  * of actions 0x55 / 0x56. */
-void func_0015C2A0(Unit *u, float dt)
+void func_0015C2A0(Unit *unit, float dt)
 {
-    u8 *act = ACT(u), *hit = PTR(act, 0x14);
-    u16 aid = U16(act, 0);
-    u32 f;
-    u8 c;
+    UnitFrame *u = (UnitFrame *)unit;
+    UnitAct *a = &u->anim;
+    ActRec *act = SW2E_PGET(ActRec *, a->act);
+    ActHit *hit = SW2E_PGET(ActHit *, act->hit);
+    int id = act->id;
+    float y;
 
-    if ((U32(act, 0x18) & 0x4000000) == 0) {
-        float rate;
-
-        if (hit == 0 || (U32(hit, 0x28) & 0x100)) {
-            int follow;
-
-            f = U32(ACT(u), 0x18);
-            if ((f & 0x10000000) == 0) {
-                u8 *h = PTR(ACT(u), 0x14);
-
-                if ((h != 0 ? U32(h, 0x28) & 0x100 : 0) == 0)
-                    follow = (f & 0x80) || (S32(u, 0x118) == 0x3C
-                                            && (aid == 3 || aid == 4 || aid == 5 || aid == 6));
-                else
-                    follow = 0;
-            } else {
-                follow = 0;
-            }
-            if (follow) {
-                rate = S32(u, 0x118) < 0x3C
-                           ? 0.17453294f
-                           : (float)S16(OFFICER(u), 0x8E) * PI / 180.0f;
-                aim_held(u, rate);
-            }
-        } else if (0.0001f < HELD_LEN2(u)) {
-            rate = S32(u, 0x118) < 0x3C ? 0.08726647f
-                                        : (float)S16(OFFICER(u), 0x8E) * PI / 180.0f;
-            aim_held(u, rate);
-        } else if (PTR(u, 0x270) == 0) {
-            F32(u, 0x238) = F32(u, 0x54);
-            F32(u, 0x230) = 0.0f;
-            BIT(u, 0x27C, 0) = 0;
+    if (!(act->flags18 & 0x4000000)) {
+        if (hit != 0 && !(hit->flags & 0x100)) {
+            if (!(v_distxz2(u->held, VEC_ZERO) <= 0.0001f))
+                aim_held(u, turn_rate(u, 0.08726647f));
+            else if (a->w90 == 0)
+                stop_turning(u, a);
+        } else if (turns_freely(u)) {
+            aim_held(u, turn_rate(u, 0.17453294f));
         }
     }
-    if (BIT(u, 0x27C, 6) == 0) {
-        if (!(aid == 1 || aid == 2 || aid == 3 || aid == 4) || U8(u, 0x155) != 0) {
-            if (PTR(u, 0x288) == 0)
-                turn_to_aim(u, dt);
-        } else if (0.0001f < HELD_LEN2(u)) {
-            F32(u, 0x238) = vu0_angle(F32(u, 0x1D0), F32(u, 0x1D8));
-            F32(u, 0x230) = 0.05235988f;
-            BIT(u, 0x27C, 0) = 0;
-            if (PTR(u, 0x288) == 0)
-                turn_to_aim(u, dt);
-        }
-    }
+    aim_step(u, a, id, dt);
+    y = u->turn[1];
+    y = PI < y ? y - TWO_PI : -PI >= y ? TWO_PI + y : y;
+    u->turn[1] = y;
     {
-        float y = F32(u, 0x54), s, co;
+        float s, c;
 
-        if (PI < y)
-            y -= TWO_PI;
-        else if (y <= -PI)
-            y += TWO_PI;
-        F32(u, 0x54) = y;
-        vu0_sincos(y, &s, &co);
-        F32(u, 0x70) = s;
-        F32(u, 0x78) = co;
-        F32(u, 0x74) = 0.0f;
+        f_sincos(y, &s, &c);
+        u->dir[0] = s;
+        u->dir[2] = c;
+        u->dir[1] = 0.0f;
     }
-    f = U32(act, 0x18);
-    if ((f & 0x20) == 0 || (f & 0x800))
-        F32(u, 0x228) = 0.0f;
+    if ((act->flags18 & 0x20) && !(act->flags18 & 0x800))
+        func_00155980((Unit *)u, dt);
     else
-        func_00155980(dt, u);
-    if (S32(u, 0x118) == 0x3C && PTR(u, 0x28C) != 0 && (U8(PTR(u, 0x28C), 0x19C) & 2)
-        && (f & 0x20000000) && (U32(PTR(u, 0x28C), 0x13C) & 0x20000)) {
-        func_00155310(dt, 20.0f, u);
-        goto tail;
-    }
-    if (U32(act, 0x1C) & 2) {
-        float s;
-
-        if (g_00669DB8[0] == 4) {
-            s = 14.0f;
-        } else if ((U8(u, 0xE8) & 3) >> 1 == 1) {
-            float x = F32(u, 0xF0), z = F32(u, 0xF8);
-
-            s = x * x + z * z < 100.0f ? F32(OFFICER(u), 0x94) * 0.75f
-                                       : F32(OFFICER(u), 0x94) * 0.25f;
-        } else {
-            s = F32(OFFICER(u), 0x94);
-        }
-        func_00155310(dt, s, u);
-        goto tail;
-    }
-    if ((f & 0x100) == 0) {
-        if (f & 0x80) {
-            if (hit == 0) {
-                float spd = run_speed(u), cosa;
-                int strafe;
-
-                if (S32(u, 0x118) < 0x3C) {
-                    if ((f & 0x10000000) == 0) {
-                        strafe = 1;
-                    } else {
-                        u8 k = U8(DESC(u), 0x1C);
-                        float mult;
-
-                        if (k < 0x1A || PLAYER(u) > 1) {
-                            mult = k < 0x1A ? g_00406380[k] : 1.0f;
-                        } else if (func_001BE9B0(k) != -1) {
-                            u32 idx = item_speed_index(func_001BE9B0(k));
-
-                            mult = idx < 0x3E ? g_00406380[idx] : g_00406380[0];
-                        } else {
-                            mult = 1.0f;
-                        }
-                        spd = spd * mult;
-                        strafe = 0;
-                    }
-                    cosa = F32(u, 0x1D0) * F32(u, 0x70) + F32(u, 0x1D4) * F32(u, 0x74)
-                           + F32(u, 0x1D8) * F32(u, 0x78) + F32(u, 0x1DC) * F32(u, 0x7C);
-                    if (!strafe || 0.9999f <= fabsf(cosa))
-                        move_along(u, spd, dt, &F32(u, 0x1D0));
-                    else
-                        move_along(u, spd, dt, &F32(u, 0x70));
-                } else {
-                    cosa = F32(u, 0x1D0) * F32(u, 0x70) + F32(u, 0x1D4) * F32(u, 0x74)
-                           + F32(u, 0x1D8) * F32(u, 0x78) + F32(u, 0x1DC) * F32(u, 0x7C);
-                    if (fabsf(cosa) < 0.9999f)
-                        move_along(u, spd, dt, &F32(u, 0x70));
-                    else
-                        move_along(u, spd, dt, &F32(u, 0x1D0));
-                }
-            } else if (g_00669DB8[0] != 4) {
-                func_00155310(dt, run_speed(u) + 3.0f, u);
-            }
-        }
+        a->gait = 0.0f;
+    if (u->state == 0x3C && a->rider != 0 && ((UnitFrame *)PS2_PTR(a->rider))->b19C.f1
+        && (act->flags18 & 0x20000000) && (((UnitFrame *)PS2_PTR(a->rider))->controls & 0x20000)) {
+        func_00155310((Unit *)u, dt, 20.0f);
+    } else if (act->flags & 2) {
+        func_00155310((Unit *)u, dt, jump_speed(u));
     } else {
-        float k;
-
-        if (S32(u, 0x118) == 0x3C) {
-            k = (PTR(u, 0x28C) == 0 || PLAYER(PTR(u, 0x28C)) > 1) ? 0.25f : 0.5f;
-        } else {
-            u8 kk = U8(DESC(u), 0x1C);
-
-            k = (kk < 0x1A || (0x3D < kk && kk < 0x68) || kk == 'h' || kk == 'i') ? 0.4f : 0.2f;
-        }
-        k = k * run_speed(u) * dt;
-        F32(u, 0x228) = k;
-        {
-            int i;
-
-            for (i = 0; i < 4; i++)
-                F32(u, 0x40 + i * 4) += F32(u, 0x1D0 + i * 4) * k;
-        }
+        walk(u, act, hit, dt);
     }
-tail:
-    c = U8(u, 0x27C);
-    if (c & 2)
-        func_00155360(dt, F32(act, 0x10), u);
-    if (BIT(u, 0x19D, 1) || ((U32(act, 0x18) & 0x800) && (U32(act, 0x18) & 0x40) == 0))
-        func_00155A80(dt, u);
-    if (S16(ACT(u), 0) == 0x62)
-        func_00155B20(u);
-    if ((S16(ACT(u), 0) == 0x55 || S16(ACT(u), 0) == 0x56) && PTR(u, 0x288) != 0)
-        func_00150FD0(u, PTR(u, 0x288), S16(ACT(u), 0));
+    if (a->bits.f1)
+        func_00155360((Unit *)u, dt, act->gravity);
+    if (u->b19D.f1 || ((act->flags18 & 0x800) && !(act->flags18 & 0x40)))
+        func_00155A80((Unit *)u, dt);
+    if (SW2E_PGET(ActRec *, a->act)->id == 0x62)
+        func_00155B20(dt, (Unit *)u);
+    if ((SW2E_PGET(ActRec *, a->act)->id == 0x55 || SW2E_PGET(ActRec *, a->act)->id == 0x56)
+        && u->anim.link != 0)
+        func_00150FD0((Unit *)u, PS2_PTR(u->anim.link), SW2E_PGET(ActRec *, a->act)->id);
 }
+#pragma pop
 
 extern int g_0045CC68[2];                /* (small data) the two extra motion slots: 0, 1 */
 
@@ -4350,83 +4740,6 @@ int func_0015ED30(Unit *u, int m)
         return 0;
     return 1;
 }
-
-typedef struct {             /* a unit (the fields its frame function uses) */
-    u8 pad0[0x40];
-    float pos[4], turn[4];   /* turn[1]: its yaw */
-    u8 pad60[0x70];
-    u8 cell[0x18];           /* +0xD0 */
-    FlagBits bE8;
-    u8 padE9[7];
-    float carried[4];        /* +0xF0 */
-    u8 pad100[0x18];
-    int state;               /* +0x118 */
-    SW2E_PFIELD(BlendActor *) actor;
-    u8 pad120[0x1C];
-    u32 controls;            /* +0x13C */
-    u8 pad140[0xE];
-    u8 player;               /* +0x14E */
-    u8 pad14F[8];
-    u8 b157;
-    u8 pad158[6];
-    u16 w15E;
-    u8 pad160[8];
-    float boost;             /* +0x168 */
-    u8 pad16C[6];
-    u16 w172;
-    u8 pad174[4];
-    short officer;           /* +0x178 */
-    u8 pad17A[8];
-    u8 b182;
-    u8 pad183[4];
-    u8 b187;
-    u8 pad188[2];
-    u8 b18A, b18B;
-    u8 pad18C[6];
-    u16 w192, w194;
-    u8 pad196[6];
-    Bits8 b19C, b19D, b19E, b19F;
-    u8 pad1A0[0x2C];
-    short w1CC, w1CE;
-    float held[4];           /* +0x1D0 the direction held */
-    UnitAct anim;            /* +0x1E0 */
-} UnitFrame;
-
-/* The value a global has now (read again each time). */
-#define NOW(g) (*(volatile u32 *)(g))
-
-/* The bits 0x1C of an action's hit (0 without a hit). */
-static inline u32 hit_bits_1C(ActRec *act)
-{
-    ActHit *hit = SW2E_PGET(ActHit *, act->hit);
-
-    return hit != 0 ? hit->flags & 0x1C : 0;
-}
-
-/* Whether the unit is in its special state with a plain hit. */
-static inline int special_plain(UnitFrame *u)
-{
-    if (!u->b19C.f1 || (SW2E_PGET(ActRec *, u->anim.act)->flags18 & 0x8000000))
-        return 0;
-    if (hit_bits_1C(SW2E_PGET(ActRec *, u->anim.act)))
-        return 0;
-    return 1;
-}
-
-/* An officer's life and more (record +0x80). */
-static inline u8 *officer_life(u8 *rec)
-{
-    return rec + 0x80;
-}
-
-/* An officer's record (0xC0 bytes, the fields used here). */
-typedef struct { u8 pad0[0x80]; short w0, w2, w4, w6, life; u8 pad8A[0x2E]; u32 flags, wBC; } OfficerRec;
-
-static inline OfficerRec *unit_officer(UnitFrame *u)
-{
-    return (OfficerRec *)(g_00693970 + u->officer * 0xC0 + 0x100C0);
-}
-
 typedef enum { NO, YES } Yes;
 static inline Yes is_slowable(UnitFrame *u)
 {
@@ -4457,21 +4770,67 @@ static inline void set_slowed(UnitFrame *u, s8 on)
     u->b19C.f5 = on;
 }
 
-/* Whether the action passes frame `k` in this step. */
-static inline int at_frame(UnitAct *a, int k, float dt)
-{
-    float f = (float)k;
-
-    if (!(f < a->frame) && !(a->frame + dt <= f))
-        return 1;
-    return 0;
-}
-
 /* a + b, in (-pi, pi]. */
 static inline float wrap_sum(float a, float b)
 {
     a = a + b;
     return PI < a ? a - TWO_PI : -PI >= a ? TWO_PI + a : a;
+}
+
+/* The messages and voices at the action's frames (+0xC-0xF of the action, +0x1A of its hit). */
+static inline void unit_messages(UnitFrame *u, float dt)
+{
+    UnitAct *a = &u->anim;
+    ActRec *act = SW2E_PGET(ActRec *, a->act);
+    ActHit *hit = SW2E_PGET(ActHit *, act->hit);
+    int m;
+
+    if (g_00669DB8[0] == 4)
+        return;
+    if (act->text0_at != 0xFF && at_frame(a, act->text0_at, dt)) {
+        func_0015E890(&m, act->text0);
+        if (func_0015ED30((u8 *)u, m) != 0)
+            func_002A6D20(u->player, m);
+    }
+    if (act->text1_at != 0xFF && at_frame(a, act->text1_at, dt)) {
+        func_0015E890(&m, act->text1);
+        if (func_0015ED30((u8 *)u, m) != 0)
+            func_002A6D20(u->player, m);
+    }
+    if (u->state < 0x3C && !u->b19C.f7 && hit != 0 && hit->say_at != 0xFF
+        && at_frame(a, hit->say_at, dt)) {
+        if (hit->say == 0xE) {
+            if (u->player >= 2)
+                func_002A6A00(u->player, 0x16);
+        } else {
+            int k = func_0015E8F0(hit->say);
+
+            if (k != -1)
+                func_002A6A00(u->player, k);
+        }
+    }
+}
+
+/* The push the unit is given (+0xD0: on, +0xF0 its speed), while it does not walk. */
+static inline void unit_carried(UnitFrame *u, float dt)
+{
+    u8 *cell = u->cell;
+    float d[4];
+
+    if (((FlagBits *)(cell + 0x18))->f1 && !(SW2E_PGET(ActRec *, u->anim.act)->flags18 & 0x20)) {
+        v4_scale(d, cell + 0x20, dt);
+        d[3] = 0.0f;
+        d[1] = 0.0f;
+        v4_add(u->pos, u->pos, d);
+    }
+}
+
+/* A time step, at most 1.44. */
+static inline float cap_speed(float s)
+{
+    if (!(s <= 1.44f))
+        return 1.44f;
+    return s;
 }
 
 /* The unit's timers, and what its hit does to them. */
@@ -4541,61 +4900,35 @@ static inline void unit_timers(UnitFrame *u, float dt)
         func_002450D0((u8 *)u);
 }
 
-/* Whether the actor is in a transition. */
-static inline int is_blending(UnitFrame *u)
-{
-    BlendActor *actor = SW2E_PGET(BlendActor *, u->actor);
-
-    if (actor != 0 && actor->blend.len > 0.0f)
-        return 1;
-    return 0;
-}
-
-/* The messages and voices at the action's frames (+0xC-0xF of the action, +0x1A of its hit). */
-static inline void unit_messages(UnitFrame *u, float dt)
+/* The speed of its own: towards the direction held, up to 5 (8 to its back left in action 0x61). */
+static inline void own_speed(UnitFrame *u, float step)
 {
     UnitAct *a = &u->anim;
     ActRec *act = SW2E_PGET(ActRec *, a->act);
-    ActHit *hit = SW2E_PGET(ActHit *, act->hit);
-    int m;
+    u32 flags = act->flags18;
+    float *v = a->walk;
 
-    if (g_00669DB8[0] == 4)
-        return;
-    if (act->text0_at != 0xFF && at_frame(a, act->text0_at, dt)) {
-        func_0015E890(&m, act->text0);
-        if (func_0015ED30((u8 *)u, m) != 0)
-            func_002A6D20(u->player, m);
-    }
-    if (act->text1_at != 0xFF && at_frame(a, act->text1_at, dt)) {
-        func_0015E890(&m, act->text1);
-        if (func_0015ED30((u8 *)u, m) != 0)
-            func_002A6D20(u->player, m);
-    }
-    if (u->state < 0x3C && !u->b19C.f7 && hit != 0 && hit->say_at != 0xFF
-        && at_frame(a, hit->say_at, dt)) {
-        if (hit->say == 0xE) {
-            if (u->player >= 2)
-                func_002A6A00(u->player, 0x16);
+    if ((flags & 0x20) && !(flags & 0x800)) {
+        if (act->id == 0x61) {
+            float *z = &v[2], y = wrap_sum(-2.3561945f, u->turn[1]);
+
+            f_sincos(y, &v[0], z);
+            v[1] = 0.0f;
+            v4_scale(v, v, 8.0f);
         } else {
-            int k = func_0015E8F0(hit->say);
+            float d[4], len;
 
-            if (k != -1)
-                func_002A6A00(u->player, k);
+            v4_scale(d, u->held, 0.2f * step);
+            v4_add(v, v, d);
+            len = v_distxz(v, VEC_ZERO);
+            if (len > 5.0f) {
+                v4_div(v, v, len);
+                v4_scale(v, v, 5.0f);
+            }
         }
-    }
-}
-
-/* The push the unit is given (+0xD0: on, +0xF0 its speed), while it does not walk. */
-static inline void unit_carried(UnitFrame *u, float dt)
-{
-    u8 *cell = u->cell;
-    float d[4];
-
-    if (((FlagBits *)(cell + 0x18))->f1 && !(SW2E_PGET(ActRec *, u->anim.act)->flags18 & 0x20)) {
-        v4_scale(d, cell + 0x20, dt);
-        d[3] = 0.0f;
-        d[1] = 0.0f;
-        v4_add(u->pos, u->pos, d);
+    } else {
+        v[0] = 0.0f;
+        v[2] = 0.0f;
     }
 }
 
@@ -4604,6 +4937,8 @@ static inline void unit_carried(UnitFrame *u, float dt)
  * cleared when it cannot act, the action control, the timers (+0x15E, +0x168, +0x187...), the
  * velocity +0x1E0, the next action, messages and voices at the action's frames, the animation,
  * effects, movement, bodyguards, and the players' camera and path records. */
+#pragma push
+#pragma inline_depth(8)
 void func_0015EE10(float dt, float dt2, UnitFrame *u)
 {
     UnitAct *a = &u->anim;
@@ -4630,10 +4965,7 @@ void func_0015EE10(float dt, float dt2, UnitFrame *u)
         }
         if (u->w172 > 0)
             speed *= func_0029FB30((u8 *)u);
-        if (!(speed <= 1.44f))
-            step = 1.44f;
-        else
-            step = speed;
+        step = cap_speed(speed);
     }
     a->step2 = step;
     a->step = step;
@@ -4659,35 +4991,7 @@ void func_0015EE10(float dt, float dt2, UnitFrame *u)
         return;
     }
     unit_timers(u, step);
-    /* its own speed: towards the direction held, up to 5 (8 to its back left in action 0x61) */
-    {
-        ActRec *act = SW2E_PGET(ActRec *, u->anim.act);
-        u32 flags = act->flags18;
-        float *v = u->anim.walk;
-
-        if ((flags & 0x20) && !(flags & 0x800)) {
-            if (act->id == 0x61) {
-                float *z = &v[2], y = wrap_sum(-2.3561945f, u->turn[1]);
-
-                f_sincos(y, &v[0], z);
-                v[1] = 0.0f;
-                v4_scale(v, v, 8.0f);
-            } else {
-                float d[4], len;
-
-                v4_scale(d, u->held, 0.2f * step);
-                v4_add(v, v, d);
-                len = v_distxz(v, VEC_ZERO);
-                if (len > 5.0f) {
-                    v4_div(v, v, len);
-                    v4_scale(v, v, 5.0f);
-                }
-            }
-        } else {
-            v[0] = 0.0f;
-            v[2] = 0.0f;
-        }
-    }
+    own_speed(u, step);
     if (g_00669DB8[0] == 4)
         func_003E9380((u8 *)u);
     func_0015BEA0((Unit *)u, step);
@@ -4711,6 +5015,7 @@ void func_0015EE10(float dt, float dt2, UnitFrame *u)
     }
     a->bits.f6 = 0;
 }
+#pragma pop
 
 /* 0x0015FB50, 0x1C bytes, matching. */
 void func_0015FB50(Unit *u, u16 id)

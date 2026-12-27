@@ -887,93 +887,6 @@ void func_00187CE0(u16 *param_1)
   return;
 }
 
-/* 0x001C2740, 0x78 bytes, matching. */
-void func_001C2740(u8 *param_1, u8 *param_2)
-{
-  if (g_70000D68 != 0)
-    *(float *)(param_1 + 0x298) = 0.0f + *(float *)(param_1 + 0x298) + *(float *)(param_2 + 0x24) * g_70000D6C;
-  else
-    *(float *)(param_1 + 0x298) = *(float *)(param_1 + 0x298) + *(float *)(param_2 + 0x24);
-  if (!(*(float *)(param_1 + 0x298) <= (float)(*(int *)(param_2 + 8) * *(int *)(param_2 + 4) - 1)))
-    *(u32 *)(param_1 + 0x298) = 0;
-  return;
-}
-
-/* 0x001C27C0, 0x11C bytes, matching. */
-#define F1(o) (*(float *)(param_1 + (o)))
-#define F2(o) (*(float *)(param_2 + (o)))
-void func_001C27C0(u8 *param_1, u8 *param_2)
-{
-    if (g_70000D68 != 0) {
-        F1(0x288) = F2(0x30) * g_70000D6C + F1(0x288);
-        F1(0x28C) = F2(0x34) * g_70000D6C + F1(0x28C);
-        { float m = F1(0x280) * F1(0x288); F1(0x290) = m * g_70000D6C + F1(0x290); }
-        { float m = F1(0x284) * F1(0x28C); F1(0x294) = m * g_70000D6C + F1(0x294); }
-    } else {
-        F1(0x288) = F1(0x288) + F2(0x30);
-        F1(0x28C) = F1(0x28C) + F2(0x34);
-        F1(0x290) = F1(0x280) * F1(0x288) + F1(0x290);
-        F1(0x294) = F1(0x284) * F1(0x28C) + F1(0x294);
-    }
-    if (F1(0x290) < 0.0f)
-        F1(0x290) = 0.0f;
-    if (F1(0x294) < 0.0f)
-        F1(0x294) = 0.0f;
-}
-#undef F1
-#undef F2
-
-/* 0x001C5C70, 0xCC bytes, matching. */
-void func_001C5C70(float param_1, u8 *param_2, u8 *param_3, int param_4)
-{
-  param_1 = param_1 * *(float *)(param_3 + 0x2fc);
-  if (g_70000D60 == 3) {
-    *(u32 *)(param_2 + 0x20) = 0;
-    *(u32 *)(param_2 + 0x24) = 0;
-    *(u32 *)(param_2 + 0x28) = 0;
-    *(u32 *)(param_2 + 0x2c) = 0xff;
-  }
-  else if ((param_4 & 0x10a) != 0) {
-    *(int *)(param_2 + 0x20) = (int)(*(float *)(param_3 + 0x2f0) * 128.0f);
-    *(int *)(param_2 + 0x24) = (int)(*(float *)(param_3 + 0x2f4) * 128.0f);
-    *(int *)(param_2 + 0x28) = (int)(*(float *)(param_3 + 0x2f8) * 128.0f);
-    *(int *)(param_2 + 0x2c) = (int)(param_1 * 128.0f);
-  } else {
-    *(int *)(param_2 + 0x2c) = (int)(param_1 * 128.0f);
-  }
-  return;
-}
-
-#define T(k) ((float (*)[4])g_00425EB0)[k]
-/* 0x001C5D40, 0xD4 bytes, matching. */
-void func_001C5D40(float param_1, u8 *param_2, int param_3)
-{
-    u32 k;
-
-    for (k = 0; k < 4; k++) {
-        if ((param_3 & 2) != 0) {
-            float *v = (float *)(param_2 + 0x30), t;
-
-            t = T(k)[0];
-            v[0] = v[0] * t;
-            if (g_70000D60 == 6 || g_70000D60 == 0xE) {
-                union { u32 i; float f; } u;
-
-                u.i = 0xFFFE0;
-                v[1] = v[1] * (T(k)[1] * 0.54f);
-                v[2] = u.f;
-            } else {
-                t = T(k)[1];
-                v[1] = v[1] * t;
-            }
-            if ((param_3 & 0x100) != 0)
-                v[1] = v[1] - param_1;
-        }
-        param_2 += 0x30;
-    }
-}
-#undef T
-
 /* 0x001C72F0, 0xB0 bytes, matching. */
 extern u8 g_0072D130[];   /* the draw lists (0x350 bytes each) */
 int func_001C72F0(int param_1, int param_2, int param_3, int param_4)
@@ -1639,42 +1552,6 @@ void func_002695F0(int param_1)
         *(int *)(r + 0x18) = *(int *)(r + 0x10);
         *(int *)(r + 0x10) = v;
         r[0x24] = 0xB;
-    }
-}
-
-/* Four cleared quadwords at +0x30..+0x60 (the low doubleword of each). */
-typedef struct { u8 pad[0x30]; unsigned long long q0, x0, q1, x1, q2, x2, q3; } Clear4_2697C0;
-
-/* 0x002697C0, 0xE0 bytes, matching. Clears the two lists' quadword slots of entry `param_1`
- * (the 0x1380-byte records reached through +0x2E0 / +0x2E4) and resets its 0x2C-byte state. */
-void func_002697C0(int param_1)
-{
-    u8 *r = g_00732220 + param_1 * 0x2C;
-    u8 *b = g_00732220;
-    int j;
-    int k;
-    Clear4_2697C0 *c;
-
-    *(u32 *)(r + 0x3CC) = 0;
-    r[0x3F2] = 5;
-    *(u32 *)(r + 0x3D0) = 1;
-    for (j = 0; j < 2; j++) {
-        c = (Clear4_2697C0 *)((u8 *)PS2_PTR(*(int *)(b + 0x2E0) + param_1 * 0x1380) + 0x1BB20);
-        c->q0 = 0;
-        c->q1 = 0;
-        for (k = 0; k < 5; k++) {
-            c = (Clear4_2697C0 *)((u8 *)PS2_PTR(*(int *)(b + 0x2E0) + param_1 * 0x1380 + k * 0x70) + 0x1BB70);
-            c->q0 = 0;
-            c->q1 = 0;
-            c->q2 = 0;
-            c->q3 = 0;
-            c = (Clear4_2697C0 *)((u8 *)PS2_PTR(*(int *)(b + 0x2E0) + param_1 * 0x1380 + k * 0x70) + 0x1BDC0);
-            c->q0 = 0;
-            c->q1 = 0;
-            c->q2 = 0;
-            c->q3 = 0;
-        }
-        b += 4;
     }
 }
 

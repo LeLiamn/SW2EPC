@@ -10,15 +10,15 @@
 
 #define SW2E_FILE_SWIRL_ROUTES_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 
-float cosf(float x), sinf(float x), sqrtf(float x);
-void vu0_rot_y(float m[4][4], float yaw);        /* VU0 micro subroutine 0x70 */
-void vu0_rot_x(float m[4][4], float a);          /* VU0 micro subroutine 0x60: rotation about X */
+float sqrtf(float x);
 
 #define PI_F 3.1415927f
 
@@ -27,12 +27,11 @@ void vu0_rot_x(float m[4][4], float a);          /* VU0 micro subroutine 0x60: r
 #define F32(p, o) (*(float *)((u8 *)(p) + (o)))
 
 /* The game's LCG random (scratchpad 0x7000015C): the new seed's high half. */
-static u32 sw_rand16(void)
+#define SW_SEED (*(u32 *)PS2_PTR(0x7000015C))
+static inline u32 sw_rand16(void)
 {
-    u32 *seed = (u32 *)PS2_PTR(0x7000015C);
-
-    *seed = *seed * 0x41C64E6D + 0x3039;
-    return (*seed >> 16) & 0xFFFF;
+    SW_SEED = SW_SEED * 0x41C64E6D + 0x3039;
+    return (SW_SEED >> 16) & 0xFFFF;
 }
 
 /* ======================================================================================== */
@@ -53,255 +52,310 @@ static u32 sw_rand16(void)
  *   +0x78 fade start, +0x7C life.
  */
 
-/* Texture atlas columns and rows per texture (bytes at 0x426150 / 0x4260E0). */
-#define TEX_COLS(t) (*(u8 *)PS2_PTR(0x00426150 + (t)))
-#define TEX_ROWS(t) (*(u8 *)PS2_PTR(0x004260E0 + (t)))
+extern const u8 g_004260E0[], g_00426150[];   /* texture atlas rows and columns per texture */
+extern const unsigned long long g_0040C3F0[];   /* TEX0 per texture */
+extern u32 g_0045CDAC;                   /* free effect objects */
+extern ps2ptr g_0045D2C0;                /* the camera */
+#define SP_FRAME (*(int *)PS2_PTR(0x70000150))   /* (scratchpad) the buffer being built */
+#define SP_UNIT PS2_PTR(0x70000000)              /* (scratchpad) the identity matrix */
 
-/* A turn of matrix `m`'s rows about the Z axis (VU0 micro subroutine 0x80, assumed). */
-static void sw_rot_z(float m[4][4], float a)
+typedef struct {
+    float edge[2][4];                    /* the ribbon's two edge points */
+    int colour[4];                       /* +0x20 (the last: the fade amount) */
+    u32 count;                           /* +0x30 */
+    int steps;                           /* +0x34: sub-steps per frame */
+    int tex;                             /* +0x38 */
+    int unknown_3C[2];
+    u32 animated;                        /* +0x44 */
+    u32 frame_on;                        /* +0x48 */
+    float frame_speed;                   /* +0x4C */
+    float tilt_x, tilt_z;                /* +0x50 (degrees) */
+    float rise, rise_accel;              /* +0x58 */
+    float speed, accel;                  /* +0x60 */
+    float turn, turn_accel;              /* +0x68 */
+    float radius;                        /* +0x70 */
+    float start_tilt;                    /* +0x74 */
+    float fade_start;                    /* +0x78 */
+    float life;                          /* +0x7C */
+} SwirlKind;
+
+typedef struct { float stq[4]; int colour[4]; float at[4]; } SwirlVertex;
+typedef struct {
+    u32 unknown_0[4];
+    unsigned long long tag, regs;
+    SwirlVertex v[64];
+} SwirlBuffer;
+
+typedef struct {
+    int unknown_0;
+    int head;                            /* +4: ring head */
+    u32 length;                          /* +8: ring length (points) */
+    int used;
+    int kind;                            /* +0x10 */
+    ps2ptr def;                          /* +0x14: SwirlKind */
+    float life, life_step;               /* +0x18 */
+    float fade_start, fade_step;         /* +0x20 */
+    float speed, rise, turn, radius;     /* +0x28 */
+    float frame, frame_step;             /* +0x38 */
+    float fade;                          /* +0x40 */
+    u32 frames;                          /* +0x44 */
+    ps2ptr unit;                         /* +0x48 */
+    int node;                            /* +0x4C */
+    float m[4][4];                       /* +0x50 */
+    float centre[4];                     /* +0x90 */
+    float edge[2][4];                    /* +0xA0 */
+    float ring[64][4];                   /* +0xC0 */
+    SwirlBuffer buf[2];                  /* +0x4C0 */
+} Swirl;
+#define KIND(o) ((SwirlKind *)PS2_PTR((o)->def))
+#define DEG(a) (PI_F * (a) / 180.0f)
+
+#pragma push
+#pragma always_inline on                 /* the vector helpers are inlined whatever their size */
+#ifndef SW2E_PC
+/* m4_apply and m4_mul with their arguments in the order this file's code needs. */
+static inline void swirl_apply(const void *v, void *out, const void *m)
 {
-    float c = cosf(a), s = sinf(a);
-    int i;
-
-    for (i = 0; i < 4; i++) {
-        float x = m[i][0], y = m[i][1];
-
-        m[i][0] = x * c - y * s;
-        m[i][1] = x * s + y * c;
+    asm {
+        .set noreorder
+        lqc2 vf1, 0(m)
+        lqc2 vf2, 16(m)
+        lqc2 vf3, 32(m)
+        lqc2 vf4, 48(m)
+        lqc2 vf5, 0(v)
+        vmulax.xyzw ACC, vf1, vf5x
+        vmadday.xyzw ACC, vf2, vf5y
+        vmaddaz.xyzw ACC, vf3, vf5z
+        vmaddw.xyzw vf6, vf4, vf5w
+        sqc2 vf6, 0(out)
+        .set reorder
     }
 }
 
-/* VU0 row vector times matrix: out = v.x * m[0] + v.y * m[1] + v.z * m[2] + v.w * m[3]. */
-static void sw_mat_vec(float *out, const float *m, const float *v)
+static inline void swirl_mul(void *out, const void *a, const void *b)
 {
-    float r[4];
-    int i;
+    void *o;
+    const void *q;
 
-    for (i = 0; i < 4; i++)
-        r[i] = m[i] * v[0] + m[4 + i] * v[1] + m[8 + i] * v[2] + m[12 + i] * v[3];
-    for (i = 0; i < 4; i++)
-        out[i] = r[i];
+    o = out;
+    q = b;
+
+    asm {
+        .set noreorder
+        lqc2 vf4, 0(a)
+        lqc2 vf5, 16(a)
+        lqc2 vf6, 32(a)
+        lqc2 vf7, 48(a)
+        addi $7, $0, 4
+    @loop:
+        lqc2 vf8, 0(q)
+        vmulax.xyzw ACC, vf4, vf8x
+        vmadday.xyzw ACC, vf5, vf8y
+        vmaddaz.xyzw ACC, vf6, vf8z
+        vmaddw.xyzw vf9, vf7, vf8w
+        sqc2 vf9, 0(o)
+        addi $7, $7, -1
+        addi q, q, 16
+        addi o, o, 16
+        bne $0, $7, @loop
+        vnop
+        .set reorder
+    }
 }
+#define APPLY(out, m, v) swirl_apply(v, out, m)
+#define MUL(out, a, b) swirl_mul(out, a, b)
+#else
+#define APPLY(out, m, v) m4_apply(out, m, v)
+#define MUL(out, a, b) m4_mul(out, a, b)
+#endif
 
-/* The identity matrix the scratchpad keeps at 0x70000000. */
-static void sw_identity(float m[4][4])
+/* How many frames texture `tex`'s atlas has. */
+static inline int tex_frames(int tex)
 {
-    const float *id = (const float *)PS2_PTR(0x70000000);
-    int i;
+    int rows = g_004260E0[tex];
+    int cols = g_00426150[tex];
 
-    for (i = 0; i < 16; i++)
-        m[i >> 2][i & 3] = id[i];
+    return cols * rows;
 }
 
 /* Puts the effect's two edge points, through its matrix, at the ring head. */
-static void sw_ring_push(u8 *o)
+static inline void ring_push(Swirl *o)
 {
-    sw_mat_vec((float *)(o + S32(o, 4) * 0x10 + 0xC0), (const float *)(o + 0x50),
-               (const float *)(o + 0xA0));
-    sw_mat_vec((float *)(o + (S32(o, 4) + 1) * 0x10 + 0xC0), (const float *)(o + 0x50),
-               (const float *)(o + 0xB0));
+    APPLY(o->ring[o->head], o->m, o->edge[0]);
+    APPLY(o->ring[o->head + 1], o->m, o->edge[1]);
 }
 
 /* 0x00219020, 0x660 bytes. Starts the `count` ribbons of effect kind `kind` (record `def`,
  * 0x40DB50 + kind * 0x80) round centre `pos` (the scratchpad's (0, 0, 0, 1) when null), spread
  * evenly round from a random angle; `unit` / `node` (or 0) is the unit the ribbons follow. Returns
  * 0 when there are fewer free effect objects than ribbons, else 1. */
-int func_00219020(u8 *pos, u8 *unit, int node, u8 *def, int kind)
+int func_00219020(u8 *pos, u8 *unit, int node, u8 *kind_record, int kind)
 {
-    const float *k = (const float *)PS2_PTR(0x0040DF00);
-    float vec[4], m[4][4], step, angle, r;
-    u32 n, i, j, v;
-    int frame;
-    u8 *o;
+#define DEF ((SwirlKind *)kind_record)
+    int ok = 1;
+    float turn[4][4];
+    float dir[4] = { 0.0f, 0.0f, 1.0f, 0.0f };
+    float step;
+    float angle;
+    u32 v, j, i;
+    Swirl *o;
 
-    vec[0] = k[0];
-    vec[1] = k[1];
-    vec[2] = k[2];
-    vec[3] = k[3];
     if (pos == 0)
         pos = (u8 *)PS2_PTR(0x70000030);
-    if (def == 0)
-        return 1;
+    if (DEF != 0) {
+        step = 360.0f / (float)DEF->count;
+        angle = (float)(sw_rand16() % 360);
+        if (g_0045CDAC >= DEF->count) {
+            for (i = 0; i < DEF->count; i++) {
+                o = (Swirl *)PS2_PTR(func_00218F30());
+                if (o == 0)
+                    continue;
+                o->head = 0x3E;
+                o->length = 2;
+                /* the edge points turned by the start tilt and the ribbon's angle */
+                {
+                    float t = DEG(DEF->start_tilt);
 
-    n = U32(def, 0x30);
-    step = 360.0f / (float)n;
-    angle = (float)(sw_rand16() % 360);
-    if (*(u32 *)PS2_PTR(0x0045CDAC) < n)          /* free effect objects */
-        return 0;
+                    m4_turn_z(turn, SP_UNIT, t);
+                    t = DEG(angle);
+                    m4_turn_y(turn, turn, t);
+                }
+                APPLY(o->edge[0], turn, DEF->edge[0]);
+                APPLY(o->edge[1], turn, DEF->edge[1]);
+                /* matrix: centre + turned start vector * radius */
+                v4_copy(o->centre, pos);
+                m4_unit(o->m);
+                m4_turn_y(turn, SP_UNIT, DEG(angle));
+                APPLY(o->m[3], turn, dir);
+                v4_scale(o->m[3], o->m[3], DEF->radius);
+                v4_add(o->m[3], o->m[3], o->centre);
+                o->kind = kind;
+                o->def = PS2_ADDR(DEF);
+                o->speed = DEF->speed;
+                o->rise = DEF->rise;
+                o->turn = DEF->turn;
+                o->radius = DEF->radius;
+                o->life = 0.0f;
+                o->life_step = 0.02f / DEF->life;
+                o->fade_start = DEF->fade_start / DEF->life;
+                o->fade_step = (float)DEF->colour[3] * (o->life_step / (1.0f - o->fade_start));
+                o->fade = 0.0f;
+                o->unit = PS2_ADDR(unit);
+                o->node = (u8)node;
+                o->frames = tex_frames(DEF->tex);
+                if (DEF->animated != 0) {
+                    u32 n = o->frames;
+                    int first = n != 0 ? sw_rand16() % n : 0;
 
-    for (i = 0; i < U32(def, 0x30); i++) {
-        int a = func_00218F30();
-
-        if (a == 0)
-            continue;
-        o = (u8 *)PS2_PTR(a);
-        U32(o, 4) = 0x3E;
-        U32(o, 8) = 2;
-
-        /* the edge points turned by the start tilt and the ribbon's angle */
-        sw_identity(m);
-        sw_rot_z(m, F32(def, 0x74) * PI_F / 180.0f);
-        r = angle * PI_F / 180.0f;
-        vu0_rot_y(m, r);
-        sw_mat_vec((float *)(o + 0xA0), &m[0][0], (const float *)def);
-        sw_mat_vec((float *)(o + 0xB0), &m[0][0], (const float *)(def + 0x10));
-
-        for (j = 0; j < 4; j++)
-            U32(o, 0x90 + j * 4) = U32(pos, j * 4);
-
-        /* matrix: identity, translation = centre + turned start vector * radius */
-        for (j = 0; j < 16; j++)
-            F32(o, 0x50 + j * 4) = (j % 5 == 0) ? 1.0f : 0.0f;
-        sw_identity(m);
-        vu0_rot_y(m, r);
-        sw_mat_vec((float *)(o + 0x80), &m[0][0], vec);
-        for (j = 0; j < 4; j++)
-            F32(o, 0x80 + j * 4) *= F32(def, 0x70);
-        for (j = 0; j < 4; j++)
-            F32(o, 0x80 + j * 4) += F32(o, 0x90 + j * 4);
-
-        U32(o, 0x10) = kind;
-        U32(o, 0x14) = PS2_ADDR(def);
-        F32(o, 0x28) = F32(def, 0x60);
-        F32(o, 0x2C) = F32(def, 0x58);
-        F32(o, 0x30) = F32(def, 0x68);
-        F32(o, 0x34) = F32(def, 0x70);
-        F32(o, 0x18) = 0.0f;
-        F32(o, 0x1C) = 0.02f / F32(def, 0x7C);
-        F32(o, 0x20) = F32(def, 0x78) / F32(def, 0x7C);
-        F32(o, 0x24) = (float)S32(def, 0x2C) * (F32(o, 0x1C) / (1.0f - F32(o, 0x20)));
-        U32(o, 0x40) = 0;
-        U32(o, 0x48) = unit != 0 ? PS2_ADDR(unit) : 0;
-        U32(o, 0x4C) = node & 0xFF;
-        U32(o, 0x44) = TEX_COLS(S32(def, 0x38)) * TEX_ROWS(S32(def, 0x38));
-        if (U32(def, 0x44) == 0) {
-            F32(o, 0x38) = 0.0f;
-        } else {
-            if (U32(o, 0x44) == 0)
-                frame = 0;
-            else
-                frame = (int)(sw_rand16() % U32(o, 0x44));
-            F32(o, 0x38) = (float)frame;
-        }
-        if (U32(def, 0x48) != 0)
-            F32(o, 0x3C) = F32(def, 0x4C) / 50.0f;
-
-        /* per sub-step amounts */
-        F32(o, 0x28) /= (float)S32(def, 0x34);
-        F32(o, 0x2C) /= (float)S32(def, 0x34);
-        F32(o, 0x30) /= (float)S32(def, 0x34);
-        F32(o, 0x3C) /= (float)S32(def, 0x34);
-        F32(o, 0x1C) /= (float)S32(def, 0x34);
-
-        sw_ring_push(o);
-
-        /* the colour of every vertex of both buffers */
-        for (v = 0; v < 0x40; v++) {
-            for (j = 0; j < 4; j++) {
-                U32(o, v * 0x30 + j * 4 + 0x4F0) = U32(def, 0x20 + j * 4);
-                U32(o, v * 0x30 + j * 4 + 0x1110) = U32(def, 0x20 + j * 4);
+                    o->frame = (float)first;
+                } else {
+                    o->frame = 0.0f;
+                }
+                if (DEF->frame_on != 0)
+                    o->frame_step = DEF->frame_speed / 50.0f;
+                /* per sub-step amounts */
+                o->speed /= (float)DEF->steps;
+                o->rise /= (float)DEF->steps;
+                o->turn /= (float)DEF->steps;
+                o->frame_step /= (float)DEF->steps;
+                o->life_step /= (float)DEF->steps;
+                ring_push(o);
+                /* the colour of every vertex of both buffers */
+                for (v = 0; v < 0x40; v++) {
+                    for (j = 0; j < 4; j++) {
+                        o->buf[0].v[v].colour[j] = ((int *)(kind_record + 0x20))[j];
+                        o->buf[1].v[v].colour[j] = ((int *)(kind_record + 0x20))[j];
+                    }
+                }
+                angle += step;
+                if (!(angle < 180.0f))
+                    angle -= 360.0f;
+                if (unit != 0)
+                    func_002405A0(unit[0x14E], (u8 *)o);
             }
+        } else {
+            ok = 0;
         }
-
-        angle += step;
-        if (!(angle < 180.0f))
-            angle -= 360.0f;
-        if (unit != 0)
-            func_002405A0(unit[0x14E], o);
     }
-    return 1;
+    return ok;
+#undef DEF
 }
 
-/* 0x00219680, 0x4A0 bytes. One frame of ribbon effect `o` in sub-steps: speeds and turn grow,
+/* 0x00219680, 0x4A0 bytes, matching. One frame of ribbon effect `o` in sub-steps: speeds and turn grow,
  * the centre turns round its axis and widens, the texture frame advances, the ring takes two new
  * points; then the effect ends past its life (func_00218FB0) or fades its vertices past the fade
  * start (alpha of the buffer being built = the other buffer's minus the faded amount). */
-void func_00219680(u8 *o)
+void func_00219680(u8 *effect)
 {
-    u8 *def;
-    float m[4][4], a, *t, *c;
-    int i, j, d;
-    u32 v, b;
+    Swirl *o = (Swirl *)effect;
+    SwirlKind *def;
+    float turn[4][4];
+    int i;
+    u32 v;
+    int alpha;
 
     if (o == 0)
         return;
-    def = (u8 *)PS2_PTR(U32(o, 0x14));
-    t = (float *)(o + 0x80);                     /* the matrix's translation row */
-    c = (float *)(o + 0x90);                     /* the centre */
-
-    for (i = 0; i < S32(def, 0x34); i++) {
-        F32(o, 0x28) += F32(def, 0x64) / (float)S32(def, 0x34);
-        F32(o, 0x2C) += F32(def, 0x5C) / (float)S32(def, 0x34);
-        a = F32(o, 0x30) + F32(def, 0x6C) / (float)S32(def, 0x34);
-        F32(o, 0x30) = a;
-        if (!(a <= 180.0f))
-            F32(o, 0x30) = a - 360.0f;
-        else if (a < -180.0f)
-            F32(o, 0x30) = a + 360.0f;
-
-        sw_identity(m);
-        vu0_rot_y(m, F32(o, 0x30) * PI_F / 180.0f);
-
+    def = KIND(o);
+    for (i = 0; i < def->steps; i++) {
+        o->speed += def->accel / (float)def->steps;
+        o->rise += def->rise_accel / (float)def->steps;
+        o->turn += def->turn_accel / (float)def->steps;
+        if (o->turn > 180.0f)
+            o->turn -= 360.0f;
+        else if (o->turn < -180.0f)
+            o->turn += 360.0f;
+        m4_turn_y(turn, SP_UNIT, DEG(o->turn));
         /* widen the circle by the speed */
-        for (j = 0; j < 4; j++)
-            t[j] -= c[j];
-        a = (F32(o, 0x34) + F32(o, 0x28)) / F32(o, 0x34);
-        for (j = 0; j < 4; j++)
-            t[j] *= a;
-        F32(o, 0x34) += F32(o, 0x28);
-        for (j = 0; j < 4; j++)
-            t[j] += c[j];
-
+        v4_sub(o->m[3], o->m[3], o->centre);
+        v4_scale(o->m[3], o->m[3], (o->radius + o->speed) / o->radius);
+        o->radius += o->speed;
+        v4_add(o->m[3], o->m[3], o->centre);
         /* turn the matrix round the centre */
-        for (j = 0; j < 4; j++)
-            t[j] -= c[j];
-        for (j = 0; j < 4; j++)
-            sw_mat_vec((float *)(o + 0x50 + j * 0x10), &m[0][0], (const float *)(o + 0x50 + j * 0x10));
-        for (j = 0; j < 4; j++)
-            t[j] += c[j];
-
-        if (U32((u8 *)PS2_PTR(U32(o, 0x14)), 0x48) != 0) {
-            F32(o, 0x38) += F32(o, 0x3C);
-            if ((float)(int)(TEX_COLS(S32(def, 0x38)) * TEX_ROWS(S32(def, 0x38))) < F32(o, 0x38))
-                F32(o, 0x38) = 0.0f;
+        v4_sub(o->m[3], o->m[3], o->centre);
+        MUL(o->m, turn, o->m);
+        v4_add(o->m[3], o->m[3], o->centre);
+        if (KIND(o)->frame_on != 0) {
+            o->frame += o->frame_step;
+            if (o->frame > (float)tex_frames(def->tex))
+                o->frame = 0.0f;
         }
-        F32(o, 0x84) += F32(o, 0x2C);
-        F32(o, 0x18) += F32(o, 0x1C);
-        if (U32(o, 8) < 0x40)
-            U32(o, 8) += 2;
-        if (S32(o, 4) == 0)
-            U32(o, 4) = 0x3E;
+        o->m[3][1] += o->rise;
+        o->life += o->life_step;
+        if (o->length < 0x40)
+            o->length += 2;
+        if (o->head == 0)
+            o->head = 0x3E;
         else
-            U32(o, 4) -= 2;
-        sw_ring_push(o);
+            o->head -= 2;
+        ring_push(o);
     }
-
-    if (1.0f < F32(o, 0x18)) {
+    if (o->life > 1.0f) {
         func_00218FB0(PS2_ADDR(o));
-    } else if (F32(o, 0x20) < F32(o, 0x18)) {
-        F32(o, 0x40) += F32(o, 0x24);
+    } else if (o->life > o->fade_start) {
+        o->fade += o->fade_step;
         for (v = 0; v < 0x40; v++) {
-            b = *(u32 *)PS2_PTR(0x70000150);     /* the buffer being built */
-            if (b == 0)
-                d = S32(o, v * 0x30 + 0x111C) - (int)F32(o, 0x40);
-            else
-                d = S32(o, v * 0x30 + 0x4FC) - (int)F32(o, 0x40);
-            if (d < 0)
-                d = 0;
-            S32(o, v * 0x30 + *(u32 *)PS2_PTR(0x70000150) * 0xC20 + 0x4FC) = d;
+            if (SP_FRAME == 0) {
+                alpha = o->buf[1].v[v].colour[3] - (int)o->fade;
+                alpha = alpha < 0 ? 0 : alpha;
+                o->buf[SP_FRAME].v[v].colour[3] = alpha;
+            } else {
+                alpha = o->buf[0].v[v].colour[3] - (int)o->fade;
+                alpha = alpha < 0 ? 0 : alpha;
+                o->buf[SP_FRAME].v[v].colour[3] = alpha;
+            }
         }
-        F32(o, 0x40) -= (float)(int)F32(o, 0x40);
+        o->fade -= (float)(int)o->fade;
     }
 }
 
-/* 0x00219B20, 0xB8 bytes. Whether point `p` falls outside the view: x, y or z of p through the
+/* 0x00219B20, 0xB8 bytes, matching. Whether point `p` falls outside the view: x, y or z of p through the
  * camera's matrix (camera 0x45D2C0 + 0x180) outside [-w, w]. */
 int func_00219B20(const float *p)
 {
-    u8 *cam = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2C0));
     float v[4];
 
-    sw_mat_vec(v, (const float *)(cam + 0x180), p);
+    APPLY(v, (u8 *)PS2_PTR(g_0045D2C0) + 0x180, p);
     if (v[0] < -v[3] || !(v[0] <= v[3]))
         return 1;
     if (v[1] < -v[3] || !(v[1] <= v[3]))
@@ -311,142 +365,170 @@ int func_00219B20(const float *p)
     return 0;
 }
 
-/* 0x00219BE0, 0x73C bytes. Builds ribbon effect `o`'s draw packet at `p` (at least 3 ring points):
+#define PUT(v) (*p++ = (v))
+#define PUTQ(v) (*(unsigned long long *)p = (v), p += 2)
+#define VERTEX(b, k) ((SwirlVertex *)((u8 *)(b) + 0x20))[k]
+#define COPY_WORD(to, from) (*(int *)&(to) = *(int *)&(from))
+#define CAMERA ((u8 *)PS2_PTR(g_0045D2C0))
+static inline u32 *put_m4(u32 *p, const void *m)
+{
+    u32 *next = p + 16;
+
+    m4_copy(p, m);
+    return next;
+}
+
+static inline u32 *put_v4(u32 *p, const void *v)
+{
+    u32 *next = p + 4;
+
+    v4_copy(p, v);
+    return next;
+}
+
+/* The depth words that follow the matrices. */
+static inline u32 *put_depth(u32 *p, int z)
+{
+    PUT(z);
+    PUT(z | 0x8000);
+    PUT(0);
+    PUT(0x3F800000);                         /* 1.0f */
+    return p;
+}
+
+/* 0x00219BE0, 0x73C bytes, matching. Builds ribbon effect `o`'s draw packet at `p` (at least 3 ring points):
  * the vertex buffer of this frame (ring points as a strip, texture frame cells in u, the frame's
  * rows in v along the strip), a texture set-up, the camera matrices and the effect's own matrix
  * (tilts X/Z, placed between unit nodes 6 and 7 on the ground for node 0x2E, else through the unit
  * node's matrix, or at the centre without a unit), the depth, then a reference to the buffer.
  * Returns the address after the packet. */
-u32 *func_00219BE0(u32 *p, u8 *o)
+u32 *func_00219BE0(u32 *p, u8 *effect)
 {
-    u8 *def = (u8 *)PS2_PTR(U32(o, 0x14));
-    int tex = S32(def, 0x38);
-    int cols = TEX_COLS(tex), rows = TEX_ROWS(tex);
-    int frame = (int)F32(o, 0x38);
-    int col = frame % cols, row = frame / cols;
-    float u0, v0, u1, v1, dv;
+    Swirl *o = (Swirl *)effect;
     float m[4][4];
-    u8 *buf, *cam, *e, *r;
-    u32 n = U32(o, 8), head, k, idx;
-    int half, i, z;
-    float *nm;
+    float half_way[4];
+    float uv[2][2];
+    int z;
+    int col;
+    int cols;
+    int row;
+    u32 k;
+    float dv;
+    u32 n;
+    SwirlBuffer *buf;
+    int rows;
+    int tex;
+    u32 head;
+    int frame;
+    SwirlKind *kind = KIND(o);
 
-    u0 = (float)col / (float)cols;
-    v0 = (float)row / (float)rows;
-    u1 = (float)(col + 1) / (float)cols;
-    v1 = (float)(row + 1) / (float)rows;
-    if (n < 3)
-        return p;
+    cols = g_00426150[kind->tex];
+    rows = g_004260E0[kind->tex];
+    frame = (int)o->frame;
+    col = frame % cols;
+    row = frame / cols;
+    uv[0][0] = (float)col / (float)cols;
+    uv[0][1] = (float)row / (float)rows;
+    uv[1][0] = (float)(col + 1) / (float)cols;
+    uv[1][1] = (float)(row + 1) / (float)rows;
+    n = o->length;
+    if (n > 2) {
+        buf = &o->buf[SP_FRAME];
+        dv = (uv[1][1] - uv[0][1]) / (float)((int)(o->length - 2) / 2);
+        m4_unit(m);
+        if (KIND(o)->tilt_x > 0.0f || KIND(o)->tilt_x < 0.0f) {
+            float a = DEG(KIND(o)->tilt_x);
 
-    idx = *(u32 *)PS2_PTR(0x70000150);
-    buf = o + idx * 0xC20 + 0x4C0;
-    half = (int)(n - 2) / 2;
-    dv = (v1 - v0) / (float)half;
-
-    for (i = 0; i < 16; i++)
-        m[i >> 2][i & 3] = (i % 5 == 0) ? 1.0f : 0.0f;
-    if (0.0f < F32(def, 0x50) || F32(def, 0x50) < 0.0f)
-        vu0_rot_x(m, F32((u8 *)PS2_PTR(U32(o, 0x14)), 0x50) * PI_F / 180.0f);
-    if (0.0f < F32(def, 0x54) || F32(def, 0x54) < 0.0f)
-        sw_rot_z(m, F32((u8 *)PS2_PTR(U32(o, 0x14)), 0x54) * PI_F / 180.0f);
-
-    if (U32(o, 0x48) != 0) {
-        u8 *unit = (u8 *)PS2_PTR(U32(o, 0x48));
-
-        if (*(u8 *)(o + 0x4C) == 0x2E) {
-            /* half way between nodes 6 and 7, on the ground */
-            float *a = func_0016A170(unit, 6) + 12, *b = func_0016A170(unit, 7) + 12, h[4];
-
-            for (i = 0; i < 4; i++)
-                h[i] = (b[i] - a[i]) * 0.5f;
-            a = func_0016A170(unit, 6) + 12;
-            for (i = 0; i < 4; i++)
-                m[3][i] = h[i] + a[i];
-            m[3][1] = func_001F2B70((u8 *)m[3]);
-        } else {
-            nm = func_0016A170(unit, *(u8 *)(o + 0x4C));
-            for (i = 0; i < 4; i++)
-                sw_mat_vec(m[i], nm, m[i]);
+            m4_turn_x(m, m, a);
         }
+        if (KIND(o)->tilt_z > 0.0f || KIND(o)->tilt_z < 0.0f) {
+            float a = DEG(KIND(o)->tilt_z);
+
+            m4_turn_z(m, m, a);
+        }
+        if (o->unit != 0) {
+            if (*(u8 *)&o->node == 0x2E) {
+                /* half way between nodes 6 and 7, on the ground */
+                float *a = func_0016A170(PS2_PTR(o->unit), 6) + 12;
+                float *b = func_0016A170(PS2_PTR(o->unit), 7) + 12;
+
+                v4_sub(half_way, b, a);
+                v4_scale(half_way, half_way, 0.5f);
+                a = func_0016A170(PS2_PTR(o->unit), 6) + 12;
+                v4_add(m[3], half_way, a);
+                m[3][1] = func_001F2B70((u8 *)m[3]);
+            } else {
+                float *a = func_0016A170(PS2_PTR(o->unit), *(u8 *)&o->node);
+
+                MUL(m, a, m);
+            }
+        }
+        /* the strip: ring points, s = column edge, t along the rows */
+        head = o->head;
+        for (k = 0; k < o->length; k++, head++) {
+            float st[2];
+
+            if (head >= 0x40)
+                head = 0;
+            COPY_WORD(VERTEX(buf, k).at[0], o->ring[head][0]);
+            COPY_WORD(VERTEX(buf, k).at[1], o->ring[head][1]);
+            COPY_WORD(VERTEX(buf, k).at[2], o->ring[head][2]);
+            VERTEX(buf, k).at[3] = 1.0f;
+            if ((k & 1) == 0)
+                st[1] = uv[0][0];
+            else
+                st[1] = uv[1][0];
+            st[0] = uv[0][1] + dv * (float)(k >> 1);
+            COPY_WORD(VERTEX(buf, k).stq[0], st[1]);
+            COPY_WORD(VERTEX(buf, k).stq[1], st[0]);
+            VERTEX(buf, k).stq[2] = 1.0f;
+            VERTEX(buf, k).stq[3] = 0.0f;
+        }
+        buf->tag = (unsigned long long)o->length | 0x302E400000008000ULL;
+        buf->regs = 0x412;
+        /* texture set-up */
+        PUT(0x10000002);
+        PUT(0);
+        PUT(0x11000000);
+        PUT(0x50000002);
+        PUTQ(0x1000000000008001ULL);
+        PUTQ(0xE);
+        PUTQ(g_0040C3F0[KIND(o)->tex]);
+        PUTQ(6);
+        PUT(0x1000000D);
+        PUT(0);
+        PUT(0x11000000);
+        PUT(0x6C0D0000);
+        /* camera matrices, the effect's matrix, depth */
+        if (o->unit != 0) {
+            z = func_001CC6C0(0, m[3]);
+            p = put_m4(p, CAMERA + 0x100);
+            p = put_m4(p, CAMERA + 0xC0);
+            p = put_m4(p, m);
+            p = put_depth(p, z);
+        } else {
+            z = func_001CC6C0(0, o->centre);
+            p = put_m4(p, CAMERA + 0x100);
+            p = put_m4(p, CAMERA + 0xC0);
+            p = put_v4(p, m[0]);
+            p = put_v4(p, m[1]);
+            p = put_v4(p, m[2]);
+            p = put_v4(p, PS2_PTR(0x70000030));
+            p = put_depth(p, z);
+        }
+        /* the vertex buffer by reference, then the end */
+        PUT(0x300000C2);
+        PUT(PS2_ADDR(buf));
+        PUT(0);
+        PUT(0);
+        PUT(0x10000000);
+        PUT(0);
+        PUT(0);
+        PUT(0x17000000);
     }
-
-    /* the strip: ring points, s = column edge, t along the rows */
-    head = U32(o, 4);
-    for (k = 0; k < U32(o, 8); k++) {
-        if (head >= 0x40)
-            head = 0;
-        r = o + head * 0x10;
-        e = buf + k * 0x30;
-        U32(e, 0x40) = U32(r, 0xC0);
-        U32(e, 0x44) = U32(r, 0xC4);
-        U32(e, 0x48) = U32(r, 0xC8);
-        F32(e, 0x4C) = 1.0f;
-        F32(e, 0x20) = (k & 1) != 0 ? u1 : u0;
-        F32(e, 0x24) = v0 + dv * (float)(k >> 1);
-        F32(e, 0x28) = 1.0f;
-        U32(e, 0x2C) = 0;
-        head++;
-    }
-    *(unsigned long long *)(buf + 0x10) = (unsigned long long)U32(o, 8) | 0x302E400000008000ULL;
-    *(unsigned long long *)(buf + 0x18) = 0x412;
-
-    /* texture set-up */
-    p[0] = 0x10000002;
-    p[1] = 0;
-    p[2] = 0x11000000;
-    p[3] = 0x50000002;
-    *(unsigned long long *)(p + 4) = 0x1000000000008001ULL;
-    *(unsigned long long *)(p + 6) = 0xE;
-    *(unsigned long long *)(p + 8) =
-        *(unsigned long long *)PS2_PTR(0x0040C3F0 + S32((u8 *)PS2_PTR(U32(o, 0x14)), 0x38) * 8);
-    *(unsigned long long *)(p + 10) = 6;
-    p[12] = 0x1000000D;
-    p[13] = 0;
-    p[14] = 0x11000000;
-    p[15] = 0x6C0D0000;
-    p += 16;
-
-    /* camera matrices, the effect's matrix, depth */
-    if (U32(o, 0x48) != 0) {
-        z = func_001CC6C0(0, m[3]);
-        cam = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2C0));
-        for (i = 0; i < 16; i++)
-            p[i] = U32(cam, 0x100 + i * 4);
-        cam = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2C0));
-        for (i = 0; i < 16; i++)
-            p[16 + i] = U32(cam, 0xC0 + i * 4);
-        for (i = 0; i < 16; i++)
-            p[32 + i] = *(u32 *)&m[i >> 2][i & 3];
-    } else {
-        z = func_001CC6C0(0, (const float *)(o + 0x90));
-        cam = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2C0));
-        for (i = 0; i < 16; i++)
-            p[i] = U32(cam, 0x100 + i * 4);
-        cam = (u8 *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D2C0));
-        for (i = 0; i < 16; i++)
-            p[16 + i] = U32(cam, 0xC0 + i * 4);
-        for (i = 0; i < 12; i++)
-            p[32 + i] = *(u32 *)&m[i >> 2][i & 3];
-        for (i = 0; i < 4; i++)
-            p[44 + i] = *(u32 *)PS2_PTR(0x70000030 + i * 4);
-    }
-    p[48] = z;
-    p[49] = z | 0x8000;
-    p[50] = 0;
-    p[51] = 0x3F800000;                          /* 1.0f */
-    p += 52;
-
-    /* the vertex buffer by reference, then the end */
-    p[0] = 0x300000C2;
-    p[1] = PS2_ADDR(buf);
-    p[2] = 0;
-    p[3] = 0;
-    p[4] = 0x10000000;
-    p[5] = 0;
-    p[6] = 0;
-    p[7] = 0x17000000;
-    return p + 8;
+    return p;
 }
+#pragma pop
 
 /* ======================================================================================== */
 /* ---- unit group placement, screen effect release ---- */
@@ -1109,14 +1191,23 @@ int func_0022C370(u8 *map, u8 *r, float *from, float *to)
     return func_0022B3C0((u8 *)&w, (unsigned long long *)r);
 }
 
-/* 0x0022C950, 0x84 bytes. The distance between points a and b in the (x, z) plane (two floats
+/* 0x0022C950, 0x84 bytes, matching. The distance between points a and b in the (x, z) plane (two floats
  * each). */
+#pragma push
+#pragma always_inline on
 float func_0022C950(const float *a, const float *b)
 {
-    float dx = a[0] - b[0], dz = a[1] - b[1];
+    GridPos from = *(const GridPos *)a;
+    float q[4];
+    float p[4];
 
-    return sqrtf(dx * dx + dz * dz);
+    p[0] = b[0];
+    p[2] = b[1];
+    q[0] = from.x;
+    q[2] = from.z;
+    return v_distxz(p, q);
 }
+#pragma pop
 
 /* 0x0022C9E0, 0x224 bytes, matching. The next point of a route after cell entry `link` (PS2 address, +8 its
  * cell) toward direction byte *dir (low nibble, high nibble): unless the cell is blocked (bit
