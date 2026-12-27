@@ -19,22 +19,23 @@ typedef unsigned int u32;
 
 extern u8 g_006A3A30[][0xC0];            /* battle officers */
 extern u8 g_00669D60[];
+/* The duelling officers (first, second side). */
 #ifdef SW2E_PC
-extern ps2ptr g_006AA59C_a;      /* the duelling officers (first, second side) */
+extern ps2ptr g_006AA59C_a;
+extern ps2ptr g_006AA5A0_a;
 #define g_006AA59C ((u8 *)PS2_PTR(g_006AA59C_a))
-#define g_006AA59C_SET(v) (g_006AA59C_a = PS2_ADDR(v))
-#else
-extern u8 *g_006AA59C;
-#define g_006AA59C_a (*(ps2ptr *)&g_006AA59C)
-#define g_006AA59C_SET(v) (g_006AA59C = (v))
-#endif
-#ifdef SW2E_PC
-extern ps2ptr g_006AA5A0_a;      /* the duelling officers (first, second side) */
 #define g_006AA5A0 ((u8 *)PS2_PTR(g_006AA5A0_a))
+#define g_006AA59C_SET(v) (g_006AA59C_a = PS2_ADDR(v))
 #define g_006AA5A0_SET(v) (g_006AA5A0_a = PS2_ADDR(v))
 #else
-extern u8 *g_006AA5A0;
-#define g_006AA5A0_a (*(ps2ptr *)&g_006AA5A0)
+/* Both slots as one object: the original reloads them after each store. */
+extern struct {
+    u8 *first, *second;
+    u32 more[2];
+} g_006AA59C_s;
+#define g_006AA59C g_006AA59C_s.first
+#define g_006AA5A0 g_006AA59C_s.second
+#define g_006AA59C_SET(v) (g_006AA59C = (v))
 #define g_006AA5A0_SET(v) (g_006AA5A0 = (v))
 #endif
 extern short g_0040C790[][2];
@@ -89,27 +90,24 @@ typedef struct {
 } while (0)
 
 
-/* 0x001CE800, 0x19C bytes. Unit `u` is knocked down. */
+/* 0x001CE800, 0x19C bytes, matching. Unit `u` is knocked down. */
 void func_001CE800(u8 *u)
 {
     u8 *o;
-    u32 v;
+    int v;
     int h;
 
-    if ((signed char)u[0x19C] < 0)
+    if (SBIT(u[0x19C], 7))
         return;
-    o = OFF(u);
+    o = OFF_GS(u);
     SET_STATE(o, 3);
     v = 0x32 - o[0x7B];
-    h = (int)v / 2;
-    if (h != 0)
-        v += (int)RANDOM() % h;
-    SET_TIMER(o, v);
+    h = v / 2;
+    v += h != 0 ? RANDOM() % h : 0;
+    SET_TIMER_S(o, v);
     if ((FL_B8(o) & 2) != 0) {
-        u8 b = u[0x19C];
-
-        u[0x19C] = (b & 0xFB) | 4;
-        u[0x19C] = (b & 0xF3) | 4;
+        ((UsBits8 *)&u[0x19C])->f2 = 1;
+        ((UsBits8 *)&u[0x19C])->f3 = 0;
         *(short *)(u + 0x12C) = 0x20;
         *(short *)(u + 0x12E) = 0x20;
         if (u[0x14E] < 2)
@@ -167,50 +165,65 @@ int func_001CEB30(void)
     return 0x17;
 }
 
-#define LIFE_CLAMP(o, v) (((v) > LIFE_MAX(o) ? LIFE_MAX(o) : (v)) < 1 ? 0 :                \
-                          ((v) > LIFE_MAX(o) ? LIFE_MAX(o) : (v)))
-
 /* Lets a duelling officer go. */
 #define DUEL_RELEASE(o) do {                                            \
     FL_B8(o) &= 0xFFF9FFFF;                                             \
     FL_BC(o) &= 0xFEFFFFFF;                                             \
 } while (0)
 
-/* 0x001CF000, 0x298 bytes. Units `u` and `w` start a duel (`w`'s officer at full life). */
+/* Lets the duelling officer of a side go. */
+static inline u8 duel_on(u8 *o)
+{
+    return o != 0 ? 1 : 0;
+}
+
+#define DUEL_LEAVE(g) do {                                              \
+    if (duel_on(g)) {                                                   \
+        DUEL_RELEASE(g);                                                \
+        g##_SET(0);                                                     \
+    }                                                                   \
+} while (0)
+
+/* The same slots by address (the original stores them after the officer's flags). */
+#define DUEL_SLOT(k) (*(ps2ptr *)PS2_PTR(0x006AA59C + (k) * 4))
+
+#define MIN_LIFE(a, b) ((a) < (b) ? (a) : (b))
+
+/* 0x001CF000, 0x298 bytes, matching. Units `u` and `w` start a duel (`w`'s officer at full life). */
 void func_001CF000(u8 *u, u8 *w)
 {
-    u8 *a = OFF(u), *b = OFF(w);
-    short m = LIFE_MAX(b);
+    u8 *a = OFF_GS(u);
+    u8 *b = OFF_GS(w);
+    short *st;
+    int m;
+    short v;
 
     PS2_STOREP(u8 *, (a + 0xC), b);
     PS2_STOREP(u8 *, (b + 0xC), a);
-    LIFE(b) = m < 1 ? 0 : m;
-    if (LIFE_SHOWN(b) < LIFE(b))
-        LIFE_SHOWN(b) = LIFE(b);
-    LIFE_SHOWN(b) = LIFE_CLAMP(b, m);
+    st = (short *)(b + 0x80);
+    m = st[0];
+    v = m > 0 ? m : 0;
+    st[1] = v;
+    if (st[2] < v)
+        st[2] = v;
+    st[2] = (short)MIN_LIFE(st[0], m) > 0 ? (short)MIN_LIFE(st[0], m) : 0;
     SET_STATE(b, 0);
     if ((FL_B8(a) & 0xC) != 0) {
-        if ((FL_B8(a) & 4) == 0) {
-            if (g_006AA59C == b && g_006AA59C != 0) {
-                DUEL_RELEASE(g_006AA59C);
-                g_006AA59C_SET(0);
-            }
-            if (g_006AA5A0 != 0)
-                DUEL_RELEASE(g_006AA5A0);
-            FL_B8(b) |= 0x40000;
-            g_006AA5A0_SET(b);
-        } else {
-            if (g_006AA5A0 == b && g_006AA5A0 != 0) {
-                DUEL_RELEASE(g_006AA5A0);
-                g_006AA5A0_SET(0);
-            }
-            if (g_006AA59C != 0)
-                DUEL_RELEASE(g_006AA59C);
+        if ((FL_B8(a) & 4) != 0) {
+            if (g_006AA5A0 == b)
+                DUEL_LEAVE(g_006AA5A0);
+            DUEL_LEAVE(g_006AA59C);
             FL_B8(b) |= 0x20000;
-            g_006AA59C_SET(b);
+            DUEL_SLOT(0) = PS2_ADDR(b);
+        } else {
+            if (g_006AA59C == b)
+                DUEL_LEAVE(g_006AA59C);
+            DUEL_LEAVE(g_006AA5A0);
+            FL_B8(b) |= 0x40000;
+            DUEL_SLOT(1) = PS2_ADDR(b);
         }
+        b[0xA6] = a[0xA6];
     }
-    b[0xA6] = a[0xA6];
 }
 
 /* 0x001CF2A0, 0x140 bytes. Ends the duel between units `u` and `w`. */

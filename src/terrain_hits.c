@@ -605,9 +605,18 @@ void func_0020DC80(u8 *r, int k)
 /* 0x0020AEA0, 0x150 bytes. A soft hit on box `b`'s top: the point tested (the start for flag
  * 0x8000, the hit point after a hit, else the end) at or below the top + range and within the box
  * (grown by the radius - 0.2, 0.1 more along x and z): flag 0x100, the top kept at +0x1C. */
-void func_0020AEA0(u8 *r, u8 *box)
+static void func_0020AEA0(u8 *r, u8 *box)
 {
-    float *b = (float *)box, top = b[5] + *(float *)(r + 0x10), k, *p;
+    float lo[4], hi[4];                  /* the box grown by the radius */
+    float *b = (float *)box;
+    float top = b[5] + *(float *)(r + 0x10);
+    float k;
+    float *p;
+    float *l, *h;
+    int c;
+    int in;
+    int in_x;
+    int in_z;
 
     if ((R_FLAGS(r) & 0x8000) != 0)
         p = R_FROM(r);
@@ -618,8 +627,20 @@ void func_0020AEA0(u8 *r, u8 *box)
     if (!(p[1] <= top))
         return;
     k = R_RADIUS(r) - 0.2f;
-    if (p[0] < b[4] + k + 0.1f && p[2] < b[6] + k + 0.1f && b[0] - k - 0.1f < p[0]
-        && b[2] - k - 0.1f < p[2]) {
+    for (c = 0, l = lo, h = hi; c < 4; c++, b++) {
+        *l++ = b[0] - k;
+        *h++ = b[4] + k;
+    }
+    in_z = 0;
+    in_x = 0;
+    in = 0;
+    if (p[0] < hi[0] + 0.1f && p[2] < hi[2] + 0.1f)
+        in = 1;
+    if (in && lo[0] - 0.1f < p[0])
+        in_x = 1;
+    if (in_x && lo[2] - 0.1f < p[2])
+        in_z = 1;
+    if (in_z) {
         R_FLAGS(r) |= 0x100;
         *(float *)(r + 0x1C) = top;
     }
@@ -652,122 +673,162 @@ void func_0020AD40(u8 *r, u8 *box)
     box_walls(r, 1);
 }
 
-/* 0x0020CE90, 0x160 bytes. Soft hits on stage unit `u`'s node tops from `box` (nodes shown, of
+/* Whether unit `u` is active for the tests `bits` (+0x65) and not left out (+0x69 bit 1). */
+static inline int unit_on(u8 *u, int bits)
+{
+    int ok = (u[0x65] & bits) ? 1 : 0;
+
+    if (ok)
+        ok = ((u[0x69] & 2) ? 1 : 0) ^ 1;
+    return ok;
+}
+#define UNIT_BOX(u) ((u8 *)PS2_PTR(*(u32 *)SP(0x1D4) + *(u16 *)((u) + 0x56) * 0x20))
+
+/* 0x0020CE90, 0x160 bytes, matching. Soft hits on stage unit `u`'s node tops from `box` (nodes shown, of
  * kind 1 by 0x001FF2C0 / info byte 2 and kind 2 by 0x001FF290 / info byte 0). */
 void func_0020CE90(u8 *r, u8 *box, u8 *u)
 {
-    u16 k = *(u16 *)(u + 0x54);
-    u8 *e = func_001FF140(k), *n;
-    u32 shown = *(u32 *)(u + 0x5C), i, j;
-    int m0 = func_001FF100(k, 0), m2 = func_001FF100(k, 2);
+    u16 k;
+    u32 shown;
+    int m0;
+    int m2;
+    u8 *n;
+    u32 i;
+    u8 *e;
+    u32 count;
+    u32 j;
 
+    k = *(u16 *)(u + 0x54);
+    e = func_001FF140(k);
+    shown = *(u32 *)(u + 0x5C);
+    m0 = (u8)func_001FF100(k, 0);
+    m2 = (u8)func_001FF100(k, 2);
     n = e + 0x30;
     for (i = 0; i < *(u16 *)(e + 4); i++, n = func_001FF230(n)) {
-        u32 count;
-
-        if ((shown & 1 << i) == 0)
-            continue;
-        count = func_00207D80(*(u16 *)n);
-        if (func_001FF2C0((u16 *)n, m2) != 1 || func_001FF290((u16 *)n, m0) != 2) {
-            box += count * 0x20;
-            continue;
+        if ((shown & 1 << i) != 0) {
+            count = func_00207D80(*(u16 *)n);
+            if (func_001FF2C0((u16 *)n, m2) != 1) {
+                box += count * 0x20;
+            } else if (func_001FF290((u16 *)n, m0) != 2) {
+                box += count * 0x20;
+            } else {
+                for (j = 0; j < count; j++) {
+                    func_0020AEA0(r, box);
+                    box += 0x20;
+                }
+            }
         }
-        for (j = 0; j < count; j++, box += 0x20)
-            func_0020AEA0(r, box);
     }
 }
 
 /* ---- Sight tests: the stage units met by a step, the push out of a cell ---- */
 
-#define SEEN ((u8 *)SP(0x1E0))           /* stage units already tested (bit per unit) */
 #define TESTS (*SP(0x708))               /* bit 1: look for a blocking unit */
 
 void func_0020B110(u8 *r, u8 *box);
 void func_002E1A20(u8 *r);
 
-/* The stage units listed in the crossed cells (each once), as `body` with `u` the unit (the two
- * walks below differ only in their bodies). */
-#define EACH_CELL_UNIT(u, body)                                                             \
-    do {                                                                                    \
-        u32 k_;                                                                             \
-                                                                                            \
-        func_001185B0(SEEN, 0x50);                                                          \
-        for (k_ = 0; k_ < CELL_COUNT; k_++) {                                               \
-            u8 *c_ = g_0079FE10[k_];                                                        \
-            u32 *n_;                                                                        \
-                                                                                            \
-            if ((c_[2] & 0x80) == 0)                                                        \
-                continue;                                                                   \
-            for (n_ = *(u32 *)(c_ + 4) != 0 ? (u32 *)PS2_PTR(*(u32 *)(c_ + 4)) : 0; n_ != 0; \
-                 n_ = n_[1] != 0 ? (u32 *)PS2_PTR(n_[1]) : 0) {                             \
-                u32 id_ = n_[0], b_ = 1u << (id_ & 7);                                      \
-                u8 *u = SUNIT(id_);                                                         \
-                                                                                            \
-                if ((SEEN[id_ >> 3] & b_) != 0)                                             \
-                    continue;                                                               \
-                SEEN[id_ >> 3] |= b_;                                                       \
-                body                                                                        \
-            }                                                                               \
-        }                                                                                   \
-    } while (0)
-
-/* 0x0020CFF0, 0x268 bytes. Record `r` against the stage units (test bit 0) in the crossed
+#pragma push
+#pragma opt_loop_invariants off
+/* 0x0020CFF0, 0x268 bytes, matching. Record `r` against the stage units (test bit 0) in the crossed
  * cells by their shapes (1-3 boxes, 5 nodes); a hit on a unit that blocks the sight of unit
  * r+8 to the hit point (0x0020A550, while TESTS bit 1) sets flag 0x200, and ends that search. */
 void func_0020CFF0(u8 *r)
 {
-    EACH_CELL_UNIT(u, {
-        if (!ACTIVE(u, 1))
+    u8 *c;
+    u32 *n;
+    u8 k;
+    u8 *u;
+    u32 id;
+    u8 *s;
+    u8 m;
+    u32 f;
+    u8 shape;
+
+    func_001185B0(SP(0x1E0), 0x50);
+    for (c = g_0079FE10[0], k = 0; k < CELL_COUNT; k++, c += 0x50) {
+        if ((c[2] & 0x80) == 0)
             continue;
-        switch (u[0x66]) {
-        case 1:
-            func_0020B410(r, (u8 *)SUNIT_BOX(u));
-            break;
-        case 2:
-            func_0020B2B0(r, (u8 *)SUNIT_BOX(u));
-            break;
-        case 3:
-            func_0020AFF0(r, (u8 *)SUNIT_BOX(u));
-            break;
-        case 5:
-            func_0020BD00(r, (u8 *)SUNIT_BOX(u), u);
-            break;
-        default:
-            continue;
-        }
-        if ((R_FLAGS(r) & 0xF0) != 0) {
-            if ((R_FLAGS(r) & 0x200) == 0 && (TESTS & 2) != 0
+        for (n = (u32 *)PS2_PTR(*(u32 *)(c + 4)); n != 0; n = (u32 *)PS2_PTR(n[1])) {
+            id = n[0];
+            s = &((u8 *)PS2_PTR(0x700001E0))[id >> 3];
+            m = 1 << (id & 7);
+            if ((m & *s) != 0)
+                continue;
+            *s |= m;
+            u = (u8 *)PS2_PTR(*(u32 *)SP(0x1D0) + id * 0x70);
+            if (!unit_on(u, 1))
+                continue;
+            shape = u[0x66];
+            if (shape == 1)
+                func_0020B410(r, UNIT_BOX(u));
+            else if (shape == 2)
+                func_0020B2B0(r, UNIT_BOX(u));
+            else if (shape == 3)
+                func_0020AFF0(r, UNIT_BOX(u));
+            else if (shape == 5)
+                func_0020BD00(r, UNIT_BOX(u), u);
+            else
+                continue;
+            f = R_FLAGS(r);
+            if ((f & 0xF0) == 0)
+                continue;
+            if ((f & 0x200) == 0 && (TESTS & 2) != 0
                 && func_0020A550(PS2_ADDR(u), *(int *)(r + 8), PS2_ADDR(r + 0x20)) != 0)
                 R_FLAGS(r) |= 0x200;
-            TESTS &= ~2;
+            TESTS &= 0xFD;
         }
-    });
+    }
 }
 
-/* 0x0020D260, 0x230 bytes. The same for the soft parts (test bits 0 and 2): shape 2 by the
+/* 0x0020D260, 0x230 bytes, matching. The same for the soft parts (test bits 0 and 2): shape 2 by the
  * push out of its box (0x0020B110), 3-4 by its top (0x0020AEA0), 5 by its nodes; a push or a
  * soft hit on a unit blocking the sight to the end sets flag 0x200. */
 void func_0020D260(u8 *r)
 {
-    EACH_CELL_UNIT(u, {
-        u8 shape;
+    u8 *c;
+    u32 *n;
+    u8 k;
+    u8 *u;
+    u32 id;
+    u8 *s;
+    u8 m;
+    u32 f;
+    u8 shape;
 
-        if (!ACTIVE(u, 5))
+    func_001185B0(SP(0x1E0), 0x50);
+    for (c = g_0079FE10[0], k = 0; k < CELL_COUNT; k++, c += 0x50) {
+        if ((c[2] & 0x80) == 0)
             continue;
-        shape = u[0x66];
-        if (shape == 2)
-            func_0020B110(r, (u8 *)SUNIT_BOX(u));
-        else if ((u32)(shape - 3) < 2)
-            func_0020AEA0(r, (u8 *)SUNIT_BOX(u));
-        else if (shape == 5)
-            func_0020CDC0(PS2_ADDR(r), PS2_ADDR(SUNIT_BOX(u)), PS2_ADDR(u));
-        else
-            continue;
-        if ((R_FLAGS(r) & 0x120) != 0 && (R_FLAGS(r) & 0x200) == 0 && (TESTS & 2) != 0
-            && func_0020A550(PS2_ADDR(u), *(int *)(r + 8), *(int *)(r + 4)) != 0)
-            R_FLAGS(r) |= 0x200;
-    });
+        for (n = (u32 *)PS2_PTR(*(u32 *)(c + 4)); n != 0; n = (u32 *)PS2_PTR(n[1])) {
+            id = n[0];
+            s = &((u8 *)PS2_PTR(0x700001E0))[id >> 3];
+            m = 1 << (id & 7);
+            if ((m & *s) != 0)
+                continue;
+            *s |= m;
+            u = (u8 *)PS2_PTR(*(u32 *)SP(0x1D0) + id * 0x70);
+            if (!unit_on(u, 5))
+                continue;
+            shape = u[0x66];
+            if (shape == 2)
+                func_0020B110(r, UNIT_BOX(u));
+            else if (shape == 3 || shape == 4)
+                func_0020AEA0(r, UNIT_BOX(u));
+            else if (shape == 5)
+                func_0020CDC0(PS2_ADDR(r), PS2_ADDR(UNIT_BOX(u)), PS2_ADDR(u));
+            else
+                continue;
+            f = R_FLAGS(r);
+            if ((f & 0x120) == 0)
+                continue;
+            if ((f & 0x200) == 0 && (TESTS & 2) != 0
+                && func_0020A550(PS2_ADDR(u), *(int *)(r + 8), *(int *)(r + 4)) != 0)
+                R_FLAGS(r) |= 0x200;
+        }
+    }
 }
+#pragma pop
 
 /* 0x0020B110, 0x1A0 bytes. A step (radius 0.1 or more, no hit yet) whose start or end is at or
  * above box `b`'s bottom and that ends inside the box grown by the radius (x, z): pushed out
@@ -924,4 +985,27 @@ void func_002E1A20(u8 *r)
     for (i = 0; i < 4; i++)
         R_NORMAL(r)[i] = g_00442CA0[n][i];
     R_FLAGS(r) |= 0x20;
+}
+
+/* 0x0020DD40, 0xB0 bytes, matching. Soft hits on the tops of stage unit `id` (a test by table 0x0040D270). */
+void func_0020DD40(u8 *r, int id)
+{
+    u8 *u = (u8 *)PS2_PTR(*(u32 *)SP(0x1D0) + id * 0x70);
+
+    if (!unit_on(u, 8))
+        return;
+    if (u[0x66] == 5)
+        func_0020CE90(r, UNIT_BOX(u), u);
+    else if (u[0x66] == 3 || u[0x66] == 4)
+        func_0020AEA0(r, UNIT_BOX(u));
+}
+
+/* 0x0020B890, 0x60 bytes, matching. Height checks of part `p`'s boxes. */
+u8 *func_0020B890(u8 *q, u8 *box, u16 *p)
+{
+    u32 n = func_00207D80(*p), k;
+
+    for (k = 0; k < n; k++, box += 0x20)
+        func_0020AEA0(q, box);
+    return box;
 }

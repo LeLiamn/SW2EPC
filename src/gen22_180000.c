@@ -169,7 +169,7 @@ extern u8 g_00417468[0xC];
 extern u8 g_00417480[0x4];
 extern u8 g_00417650[0x4];
 extern u8 g_00417670[0x400];
-extern u8 g_00418AE0[0x84];
+extern u8 g_00418AE0[0xA0];
 extern u8 g_0041C140[0x4];
 extern u8 g_0041C144[0x4];
 extern u8 g_0041C148[0x4];
@@ -641,7 +641,7 @@ extern u8 g_007BA7F8[0xC];
 extern u8 g_007BA8B0[0x78];
 extern u8 g_007BA8BC[0x4];
 extern u8 g_007BAA64[0x4];
-extern u8 g_007BAC08[0x6];
+extern u8 g_007BAC08[0x10];
 extern u8 g_007BAC40[0x10];
 extern u8 g_007BACB4[0x14];
 extern u8 g_007BACB8[0x8];
@@ -2864,196 +2864,120 @@ int func_00372C80(int param_1, int param_2)
 
 /* MISSING ['0x417468', '0x41746c', '0x417470'] */
 
-/* 0x003914C0, 0x23C bytes. */
+/* A row of map marks: 23 of them, set from a list ending with 0x40. */
+typedef struct {
+    int unknown_00[2];
+    int kind;                /* +0x08 */
+    int unknown_0c[0xB];
+    int mark[23];            /* +0x38 (0x40: none) */
+    u8 unknown_94[0xB0];
+    short count;             /* +0x144 */
+    short step;              /* +0x146 */
+} MarkRow;
+#define MARK_LIST(k) ((int *)(g_00418AE0 + (k) * 0x20))
+
+#pragma push
+#pragma opt_unroll_loops on
+
+/* 0x003914C0, 0x23C bytes, matching. */
 void func_003914C0(void)
 {
-    u8 * iVar1;
-    int iVar3;
-    int iVar4;
-    int * piVar5;
-    int sVar2;
+    MarkRow *r = (MarkRow *)func_00391250();
+    short n = 0;
+    int i;
 
-  
-  iVar1 = func_00391250();
-  sVar2 = 0;
-  iVar4 = 0;
-  iVar3 = PS2_ADDR(iVar1);
-  do {
-    *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x38) = 0x40;
-    iVar4 = iVar4 + 7;
-    *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x3c) = 0x40;
-    *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x40) = 0x40;
-    *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x44) = 0x40;
-    *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x48) = 0x40;
-    *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x4c) = 0x40;
-    *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x50) = 0x40;
-    iVar3 = iVar3 + 0x1c;
-  } while (iVar4 < 0x10);
-  iVar3 = PS2_ADDR(iVar4 * 4 + iVar1);
-  *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x38) = 0x40;
-  *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x3c) = 0x40;
-  iVar3 = *(int *)(iVar1 + 8);
-  if (iVar3 == 4) {
-    if ((*(u32 *)(g_00418AE0 + 0x80)) != 0x40) {
-      piVar5 = (int *)((g_00418AE0 + 0x80));
-      iVar3 = PS2_ADDR(iVar1);
-      do {
-        sVar2 = sVar2 + 1;
-        *(int *)((u8 *)PS2_PTR(iVar3) + 0x38) = *piVar5;
-        piVar5 = piVar5 + 1;
-        iVar3 = iVar3 + 4;
-      } while (*piVar5 != 0x40);
+    for (i = 0; i < 23; i++)
+        r->mark[i] = 0x40;
+    switch (r->kind) {
+    case 0:
+        if (MARK_LIST(0)[0] != 0x40) {
+            do {
+                r->mark[n] = MARK_LIST(0)[n];
+                n++;
+            } while (MARK_LIST(0)[n] != 0x40);
+        }
+        break;
+    case 1:
+        if (MARK_LIST(1)[0] != 0x40) {
+            do {
+                r->mark[n] = MARK_LIST(1)[n];
+                n++;
+            } while (MARK_LIST(1)[n] != 0x40);
+        }
+        break;
+    case 2:
+        if (MARK_LIST(2)[0] != 0x40) {
+            do {
+                r->mark[n] = MARK_LIST(2)[n];
+                n++;
+            } while (MARK_LIST(2)[n] != 0x40);
+        }
+        break;
+    case 3:
+        if (MARK_LIST(3)[0] != 0x40) {
+            do {
+                r->mark[n] = MARK_LIST(3)[n];
+                n++;
+            } while (MARK_LIST(3)[n] != 0x40);
+        }
+        break;
+    case 4:
+        if (MARK_LIST(4)[0] != 0x40) {
+            do {
+                r->mark[n] = MARK_LIST(4)[n];
+                n++;
+            } while (MARK_LIST(4)[n] != 0x40);
+        }
+        break;
+    default:
+        return;
     }
-  }
-  else if (iVar3 == 3) {
-    if ((*(u32 *)(g_00418AE0 + 0x60)) != 0x40) {
-      piVar5 = (int *)((g_00418AE0 + 0x60));
-      iVar3 = PS2_ADDR(iVar1);
-      do {
-        sVar2 = sVar2 + 1;
-        *(int *)((u8 *)PS2_PTR(iVar3) + 0x38) = *piVar5;
-        piVar5 = piVar5 + 1;
-        iVar3 = iVar3 + 4;
-      } while (*piVar5 != 0x40);
-    }
-  }
-  else if (iVar3 == 2) {
-    if ((*(u32 *)(g_00418AE0 + 0x40)) != 0x40) {
-      piVar5 = (int *)((g_00418AE0 + 0x40));
-      iVar3 = PS2_ADDR(iVar1);
-      do {
-        sVar2 = sVar2 + 1;
-        *(int *)((u8 *)PS2_PTR(iVar3) + 0x38) = *piVar5;
-        piVar5 = piVar5 + 1;
-        iVar3 = iVar3 + 4;
-      } while (*piVar5 != 0x40);
-    }
-  }
-  else if (iVar3 == 1) {
-    if ((*(u32 *)(g_00418AE0 + 0x20)) != 0x40) {
-      piVar5 = (int *)((g_00418AE0 + 0x20));
-      iVar3 = PS2_ADDR(iVar1);
-      do {
-        sVar2 = sVar2 + 1;
-        *(int *)((u8 *)PS2_PTR(iVar3) + 0x38) = *piVar5;
-        piVar5 = piVar5 + 1;
-        iVar3 = iVar3 + 4;
-      } while (*piVar5 != 0x40);
-    }
-  }
-  else {
-    if (iVar3 != 0) {
-      return;
-    }
-    if ((*(u32 *)(g_00418AE0 + 0x0)) != 0x40) {
-      piVar5 = (int *)((g_00418AE0 + 0x0));
-      iVar3 = PS2_ADDR(iVar1);
-      do {
-        sVar2 = sVar2 + 1;
-        *(int *)((u8 *)PS2_PTR(iVar3) + 0x38) = *piVar5;
-        piVar5 = piVar5 + 1;
-        iVar3 = iVar3 + 4;
-      } while (*piVar5 != 0x40);
-      *(short *)(iVar1 + 0x144) = sVar2;
-      goto LAB_003916e8;
-    }
-  }
-  *(short *)(iVar1 + 0x144) = sVar2;
-LAB_003916e8:
-  *(u16 *)(iVar1 + 0x146) = 9;
-  return;
+    r->count = n;
+    r->step = 9;
 }
+#pragma pop
 
 /* MISSING ['0x7ba7f8'] */
 
-/* 0x0039F340, 0x23C bytes. */
+typedef struct {
+    int list[12][10];        /* the provinces of each clan (100: none) */
+    int count[12];           /* +0x1E0 */
+} ClanLists;
+/* A flag byte (signed one-bit fields). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} MapBits;
+
+#pragma push
+#pragma opt_unroll_loops on
+
+/* 0x0039F340, 0x23C bytes, matching. */
 void func_0039F340(void)
 {
-    int bVar1;
-    int bVar2;
-    int bVar3;
-    u8 * iVar4;
-    int iVar5;
-    int iVar7;
-    int iVar9;
-    long long lVar6;
-    u32 * puVar8;
+    int i;
+    int j;
+    int k;
+    ClanLists *c = (ClanLists *)PS2_PTR(*(int *)((u8 *)func_002FC2C0() + 0x694));
 
-  
-  iVar4 = (u8 *)(func_002FC2C0());
-  iVar4 = (u8 *)PS2_PTR(*(int *)(iVar4 + 0x694));
-  func_0011ED38(iVar4 + 0x1e0,0,0x30);
-  iVar9 = 0;
-  do {
-    if (((iVar9 != 0x13) && (lVar6 = func_003A01A0(iVar9), lVar6 != 0)) &&
-       (lVar6 = func_00313CB0(iVar9), lVar6 < 0xc)) {
-      iVar7 = PS2_ADDR(iVar4 + (int)lVar6 * 4);
-      *(int *)(iVar4 + (int)lVar6 * 0x28 + *(int *)((u8 *)PS2_PTR(iVar7) + 0x1e0) * 4) = iVar9;
-      *(int *)((u8 *)PS2_PTR(iVar7) + 0x1e0) = *(int *)((u8 *)PS2_PTR(iVar7) + 0x1e0) + 1;
+    func_0011ED38(c->count, 0, 0x30);
+    for (i = 0; i < 100; i++) {
+        if (i == 0x13 || func_003A01A0(i) == 0)
+            continue;
+        k = func_00313CB0(i);
+        if (k >= 12)
+            continue;
+        c->list[k][c->count[k]] = i;
+        c->count[k]++;
     }
-    iVar9 = iVar9 + 1;
-  } while (iVar9 < 100);
-  iVar7 = 0;
-  bVar2 = true;
-  iVar9 = PS2_ADDR(iVar4);
-  do {
-    iVar5 = *(int *)(iVar4 + 0x1e0);
-    if (iVar5 < 10) {
-      if (8 < 10 - iVar5) {
-        bVar1 = false;
-        if ((iVar5 < 0xb) && (iVar5 < 0x7fffffff)) {
-          bVar1 = bVar2;
-        }
-        bVar3 = false;
-        if ((bVar1) && (*(int *)(iVar4 + 0x1e0) != -0x80000000)) {
-          bVar3 = bVar2;
-        }
-        bVar1 = false;
-        if (bVar3) {
-          bVar3 = bVar2;
-          if (((-*(int *)(iVar4 + 0x1e0) & 0x80000000U) == 0) &&
-             ((10U - *(int *)(iVar4 + 0x1e0) & 0x80000000) != 0)) {
-            bVar3 = false;
-          }
-          if (bVar3) {
-            bVar1 = bVar2;
-          }
-        }
-        if (bVar1) {
-          puVar8 = (u32 *)PS2_PTR((iVar9 + iVar5 * 4));
-          do {
-            *puVar8 = 100;
-            puVar8[1] = 100;
-            iVar5 = iVar5 + 8;
-            puVar8[2] = 100;
-            puVar8[3] = 100;
-            puVar8[4] = 100;
-            puVar8[5] = 100;
-            puVar8[6] = 100;
-            puVar8[7] = 100;
-            puVar8 = puVar8 + 8;
-          } while (iVar5 < 2);
-        }
-      }
-      if (iVar5 < 10) {
-        puVar8 = (u32 *)PS2_PTR((iVar9 + iVar5 * 4));
-        do {
-          iVar5 = iVar5 + 1;
-          *puVar8 = 100;
-          puVar8 = puVar8 + 1;
-        } while (iVar5 < 10);
-      }
-    }
-    iVar7 = iVar7 + 1;
-    iVar4 = iVar4 + 4;
-    iVar9 = iVar9 + 0x28;
-  } while (iVar7 < 0xc);
-  func_0039EFB0(0);
-  func_0039EF80(0);
-  (*(u32 *)(g_007BAC08 + 0x0)) = 0x3f800000;
-  (*(u8 *)(g_007BAC08 + 0x5)) = (*(u8 *)(g_007BAC08 + 0x5)) & 0xfe;
-  return;
+    for (i = 0; i < 12; i++)
+        for (j = c->count[i]; j < 10; j++)
+            c->list[i][j] = 100;
+    func_0039EFB0(0);
+    func_0039EF80(0);
+    ((MapBits *)(g_007BAC08 + 5))->f0 = 0;
+    *(float *)g_007BAC08 = 1.0f;
 }
+#pragma pop
 
 /* The two players' lists in the scene state (0x00747930). */
 typedef enum { PLAYER_1, PLAYER_2, PLAYER_COUNT } PlayerIndex;

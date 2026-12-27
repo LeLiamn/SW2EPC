@@ -438,38 +438,52 @@ static int func_001E36D0(void *in)
     return 0;
 }
 
-/* 0x001E37E0, 0x210 bytes. Writes the settings of pad `pad` back and applies them. */
+typedef enum { PAD_OFF, PAD_ON } PadSwitch;
+/* A pad's state byte +0x64. */
+typedef struct {
+    u8 ready : 1;
+    u8 unknown_1 : 2;
+    u8 off : 1;                         /* option 2 of page 9 is off */
+    u8 unknown_4 : 4;
+} ReadyBits;
+static inline u8 is_off(u8 option)
+{
+    return option == 0;
+}
+
+/* 0x001E37E0, 0x210 bytes, matching. Writes the settings of pad `pad` back and applies them. */
 static void func_001E37E0(int pad, void *in)
 {
     PadSettings *p = in;
-    int off22;
-    int on21;
     int off20;
-    PadState *state;
-    int vibration;
-    PadFlags *flags;
+    int on21;
+    int off22;
+    PadSwitch vibration;
     int port;                                   /* (unset unless pad is 0 or 1, as in the original) */
+    PadFlags *flags;
+    PadState *state;
+    ReadyBits *bits;
 
-    vibration = 0;
-    if (p->option_20 != 0)
-        vibration = 1;
-    off20 = p->option_20 == 0;
+    if (p->option_20 == 0)
+        vibration = PAD_OFF;
+    else
+        vibration = PAD_ON;
+    off20 = is_off(p->option_20);
     on21 = p->option_21 != 0;
-    off22 = p->option_22 == 0;
+    off22 = is_off(p->option_22);
     if (pad == 0)
         port = 0;
     if (pad == 1)
         port = 1;
-
+    g_00669D8C[pad].flags.off_20 = off20 ? 1 : 0;
     flags = &g_00669D8C[pad].flags;
-    flags->off_20 = off20 != 0;
     func_001036B0(port, vibration);             /* vibration on/off? */
-    flags->on_21 = on21 != 0;
-    flags->off_22 = off22 != 0;
-
+    flags->on_21 = on21 ? 1 : 0;
+    flags->off_22 = off22 ? 1 : 0;
     state = &g_00500700[port];
+    bits = (ReadyBits *)&state->ready;
     if (((state->ready & 1) ? (state->connected & 1) == 1 : 0))
-        state->ready = (state->ready & 0xF7) | ((off22 != 0) << 3);
+        bits->off = off22 ? 1 : 0;
 
     PAD_MAP(pad, 0) = (u8)p->slots[0];
     PAD_MAP(pad, 1) = (u8)p->slots[1];

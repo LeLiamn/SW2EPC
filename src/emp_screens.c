@@ -1685,15 +1685,33 @@ void func_003B8E00(void)
     }
 }
 
-/* 0x003B8A70, 0x25C bytes. The turn's score. */
+/* Whether `k` is a fief in play (written this way round, the original keeps the flag). */
+static inline int fief_ok(int k)
+{
+    int ok = 0;
+
+    if (!(k < 0 || k >= func_0030AB90()))
+        ok = 1;
+    return ok;
+}
+
+/* 0x003B8A70, 0x25C bytes, matching. The turn's score. */
 int func_003B8A70(void)
 {
-    int a = 0, b = 0, c = 0, d = 0, k, n, m, div, base;
+    int k;
+    int a = 0;
+    int b = 0;
+    int c = 0;
+    int d = 0;
     u8 *p = func_003B5E90();
-    int single = *(int *)(p + 0x744) != 2;
+    int two = *(int *)(p + 0x744) == 2;
+    int n;
+    int m;
+    int div;
+    int base;
 
     for (k = 0; k < 0x19; k++) {
-        if (k >= 0 && k < func_0030AB90()) {
+        if (fief_ok(k)) {
             a += func_0030AD80(k);
             b += func_0030AE80(k);
             c += func_0030B090(k);
@@ -1702,24 +1720,28 @@ int func_003B8A70(void)
     }
     n = func_003B8900(func_00327D50(), 7);
     m = func_002FB100(func_00327D50());
-    div = single ? 1 : 2;
+    div = two ? 2 : 1;
     switch (g_00669D60[0x21]) {
-    case 4:
-    case 3:
-        base = single ? 100 : 0x50;
-        break;
-    case 2:
-        base = single ? 0x5A : 0x48;
+    case 0:
+        base = two ? 0x40 : 0x50;
         break;
     case 1:
-    case 0:
-        base = single ? 0x50 : 0x40;
+        base = two ? 0x40 : 0x50;
+        break;
+    case 2:
+        base = two ? 0x48 : 0x5A;
+        break;
+    case 3:
+        base = two ? 0x50 : 100;
+        break;
+    case 4:
+        base = two ? 0x50 : 100;
         break;
     default:
         base = 0x40;
         break;
     }
-    return p[0x765] + base + (m * 10 + n / 2 + a * 100 / b + c * 100 / d) / div;
+    return p[0x765] + (base + (m * 10 + (n / 2 + (a * 100 / b + c * 100 / d))) / div);
 }
 
 #pragma push
@@ -1985,19 +2007,40 @@ void func_00120928(char *to, const char *from);
 u32 func_00120A40(const char *s);
 void func_003BC150(void);
 
-/* 0x003BA8F0, 0x24C bytes. Records event `k` of this turn (kinds 0xD and 4-7 take the next free
+/* 0x003BA8F0, 0x24C bytes, matching. Records event `k` of this turn (kinds 0xD and 4-7 take the next free
  * one; the others only once). */
 void func_003BA8F0(int k, int a, int b, int c, int d)
 {
-    u8 *q = func_00329850(), *r;
+    int i;
+    u8 *q = func_00329850();
     u32 t = func_00327C80();
-    int s = func_00327CC0(), o = func_00327820(), w = func_00328230(), i;
-    u8 f = func_002F5CC0(o), m = func_003BA7F0(k);
+    int s = func_00327CC0();
+    int o = func_00327820();
+    int w = func_00328230() != 0;
+    int f = func_002F5CC0(o);
+    int m = func_003BA7F0(k);
+    u8 *r;
 
-    if (k == 0xE || k == 0xD) {
-        if (func_003BAB40(0xD) != 0)
-            k = 0xE;
-    } else if (k == 7 || k == 6 || k == 5 || k == 4) {
+    switch (k) {
+    case 0:
+    case 1:
+    case 3:
+    case 0x13:
+    case 0x14:
+    case 0x15:
+    case 0x16:
+    case 0x17:
+    case 0x18:
+    case 0x1E:
+    case 0x1F:
+    case 0x21:
+        if (func_003BAB40(k) != 0)
+            return;
+        break;
+    case 4:
+    case 5:
+    case 6:
+    case 7:
         k = 0x2D;
         for (i = 0; i < 4; i++) {
             if (func_003BAB40(i + 4) == 0) {
@@ -2009,10 +2052,12 @@ void func_003BA8F0(int k, int a, int b, int c, int d)
             func_003BA700(7, 6);
             k = 7;
         }
-    } else if ((k == 0x21 || k == 0x1F || k == 0x1E || k == 0x18 || k == 0x17 || k == 0x16
-                || k == 0x15 || k == 0x14 || k == 0x13 || k == 3 || k == 1 || k == 0)
-               && func_003BAB40(k) != 0) {
-        return;
+        break;
+    case 0xD:
+    case 0xE:
+        if (func_003BAB40(0xD) != 0)
+            k = 0xE;
+        break;
     }
     r = q + k * 0x20;
     *(u32 *)r = t;
@@ -2020,7 +2065,7 @@ void func_003BA8F0(int k, int a, int b, int c, int d)
     r[5] = m;
     r[6] = f;
     *(int *)(r + 8) = o;
-    r[7] = w != 0;
+    r[7] = w;
     *(int *)(r + 0x10) = a;
     *(int *)(r + 0x14) = b;
     *(int *)(r + 0x18) = c;

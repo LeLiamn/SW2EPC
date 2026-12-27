@@ -214,7 +214,7 @@ u8 *func_00102DB0(int align, u32 size)
 }
 
 /* 0x00102E70, 0x50 bytes, matching. Merges a block with its next one when that one is free. */
-void func_00102E70(Heap *h, Block *b)
+static void func_00102E70(Heap *h, Block *b)
 {
     Block *n = BLK(b->next);
 
@@ -230,13 +230,13 @@ void func_00102E70(Heap *h, Block *b)
     }
 }
 
-/* 0x00102EC0, 0xF4 bytes. Frees a block by its data (searched back from the last block), merges
+/* 0x00102EC0, 0xF4 bytes, matching. Frees a block by its data (searched back from the last block), merges
  * it with its free neighbours and moves the cursor back to it. */
 void func_00102EC0(u8 *data)
 {
     Heap *h;
     Block *b, *p;
-    int nearer;
+    u32 cur;
 
     if (data == 0)
         return;
@@ -251,11 +251,17 @@ void func_00102EC0(u8 *data)
         return;
     }
     sw2e_heap_freed(PS2_ADDR(data), __builtin_return_address(0));
-#else
-    for (b = BLK(BLK(h->last)->prev); PS2_ADDR(data) != b->data; b = BLK(b->prev))
-        ;
-#endif
     b->data = 0;
+#else
+    b = BLK(BLK(h->last)->prev);
+    for (;;) {
+        if (PS2_ADDR(data) == b->data) {
+            b->data = 0;
+            break;
+        }
+        b = BLK(b->prev);
+    }
+#endif
     if (BLK(h->last)->prev == PS2_ADDR(b))
         h->last = PS2_ADDR(b);
     g_005004A0.free += b->size;
@@ -264,18 +270,15 @@ void func_00102EC0(u8 *data)
         p->size += b->size;
         b = BLK(b->next);
         p->next = PS2_ADDR(b);
-        if (b == 0)
-            h->last = PS2_ADDR(p);
-        else
+        if (b != 0)
             b->prev = PS2_ADDR(p);
+        else
+            h->last = PS2_ADDR(p);
         b = p;
     }
     func_00102E70(h, b);
-    if (g_005004A0.which == 0)
-        nearer = PS2_ADDR(b) < h->cursor;
-    else
-        nearer = h->cursor < PS2_ADDR(b);
-    if (nearer)
+    cur = h->cursor;
+    if (g_005004A0.which == 0 ? PS2_ADDR(b) < cur : cur < PS2_ADDR(b))
         h->cursor = PS2_ADDR(b);
 }
 

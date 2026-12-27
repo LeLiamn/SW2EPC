@@ -2346,177 +2346,131 @@ int func_002054C0(int param_1, u8 *param_2, u8 *param_3, int param_4, int param_
 
 
 
-/* 0x00228580, 0x26C bytes. */
+/* A screen overlay's definition. */
+typedef struct {
+    int colour[4];           /* RGBA */
+    int unknown_10;
+    int depth;               /* +0x14 */
+    int unknown_18[2];
+    int unknown_20[2];
+    float start;             /* +0x28 */
+    float time;              /* +0x2C */
+    int unknown_30;
+} OverlayDef;
 
-int func_00228580(int param_1, int param_2)
+/* A corner of one of its sprites, as the packet holds it. */
+typedef struct {
+    int uv[4];
+    int colour[4];
+    int pos[4];
+} OverlayCorner;
 
+/* The overlay being shown: its state, then two sprites (one per frame). */
+typedef struct {
+    int unknown_00[2];
+    int unknown_08;
+    float step;              /* +0x0C */
+    float ratio;             /* +0x10 */
+    float alpha;             /* +0x14 */
+    int area[4];             /* +0x18 */
+    int unknown_28[2];
+    ps2ptr def;              /* +0x30 */
+    int kind;                /* +0x34 */
+    int unknown_38;
+    int unknown_3c[5];
+    struct {
+        unsigned long long tex0[2];
+        int unknown_10[4];
+        OverlayCorner corner[2]; /* +0x20 */
+        unsigned long long unknown_80[2];
+    } sprite[2];             /* +0x50, 0x90 bytes each */
+} Overlay;
+extern u8 g_0045CDB8[0x4];
+extern u8 g_0045D4A0[0x4];
+extern u8 g_00749D40[][0x160];   /* two records of 0x160 bytes */
+
+/* 0x00228460, 0x80 bytes, matching. The overlay record to use next (0 = none free). */
+static int func_00228460(void)
 {
+    int bVar1;
+    int * piVar2;
+    int * piVar3;
 
-
-    float fVar10;
-
-    float fVar11;
-
-    u8 * iVar1;
-
-    int iVar2;
-    int iVar10;
-
-    int iVar5;
-
-    u8 * iVar8;
-
-    long long lVar4;
-
-    u32 * puVar9;
-
-    u32 uVar3;
-
-    u32 uVar6;
-
-    u32 uVar7;
-
-
-
-  
-
-  lVar4 = func_00228460();
-
-  if (lVar4 == 0) {
-
-    uVar3 = 0;
-
-  }
-
-  else {
-
-    iVar8 = (u8 *)PS2_PTR((int)lVar4);
-
-    *(u32 *)(iVar8 + 0x18) = 0;
-
-    *(u32 *)(iVar8 + 0x1c) = 0;
-
-    *(u32 *)(iVar8 + 0x20) = 0x1ff;
-
-    *(u32 *)(iVar8 + 0x24) = 0x1bf;
-
-    puVar9 = (u32 *)PS2_PTR(param_2);
-
-    *(u32 *)(iVar8 + 0x28) = puVar9[6];
-
-    *(u32 *)(iVar8 + 0x2c) = puVar9[7];
-
-    *(u32 *)(iVar8 + 8) = 0;
-
-    *(float *)(iVar8 + 0xc) = 0.02f / (float)puVar9[0xb];
-
-    fVar11 = (float)puVar9[10];
-
-    fVar10 = (float)puVar9[0xb];
-
-    *(float *)(iVar8 + 0x10) = fVar11 / fVar10;
-
-    fVar10 = (float)(int)puVar9[3] * (*(float *)(iVar8 + 0xc) / (1.0f - fVar11 / fVar10));
-
-    *(float *)(iVar8 + 0x14) = fVar10;
-
-    *(float *)(iVar8 + 0x14) = (float)((int)fVar10 + 1);
-
-    *(u32 *)(iVar8 + 0x34) = param_1;   /* a2 = param_1, kept across 0x228460 */
-
-    *(u32 *)(iVar8 + 0x38) = puVar9[0xc];
-
-    *(ps2ptr *)(iVar8 + 0x30) = PS2_ADDR(puVar9);
-
-    iVar10 = func_00106980(0x100);
-
-    iVar2 = func_00106980(0x80);
-
-    *(unsigned long long *)(iVar8 + 0x50) = (long long)iVar10 << 0x1a | 0x11320U | (long long)iVar2 << 0x1e;
-
-    *(unsigned long long *)(iVar8 + 0x58) = 6;
-
-    iVar10 = func_00106980(0x100);
-
-    iVar2 = func_00106980(0x80);
-
-    uVar7 = 0;
-
-    iVar5 = 0;
-
-    *(unsigned long long *)(iVar8 + 0xe0) = (long long)iVar10 << 0x1a | 0x11320U | (long long)iVar2 << 0x1e;
-
-    *(unsigned long long *)(iVar8 + 0xe8) = 6;
-
-    do {
-
-      uVar6 = 0;
-
-      iVar1 = iVar8 + iVar5;
-
-      do {
-
-        if (uVar7 == 0) {
-
-          *(u32 *)(iVar1 + 0x90) = 0x7000;
-
-          *(int *)(iVar1 + 0x94) = -0xe00 / g_70000154 + 0x8000;
-
-          *(u32 *)(iVar1 + 0x70) = 0;
-
-          *(u32 *)(iVar1 + 0x74) = 0;
-
+    piVar2 = (int *)0;
+    if (*(u32 *)g_0045D4A0 < 2) {
+        bVar1 = *(u32 *)g_0045D4A0 < 2;
+        piVar2 = (int *)g_00749D40[*(u32 *)g_0045D4A0];
+        *piVar2 = 1;
+        if (bVar1) {
+            piVar3 = piVar2;
+            do {
+                if (*piVar3 == 0) {
+                    *(u32 *)(g_0045CDB8) = *(u32 *)(g_0045CDB8) + -1;
+                    return PS2_ADDR(piVar2);
+                }
+                *(u32 *)(g_0045D4A0) = *(u32 *)(g_0045D4A0) + 1;
+                piVar3 = piVar3 + 0x58;
+            } while (*(u32 *)g_0045D4A0 < 2);
         }
-
-        else {
-
-          *(u32 *)(iVar1 + 0x90) = 0x8ff0;
-
-          *(int *)(iVar1 + 0x94) = 0xdf0 / g_70000154 + 0x8000;
-
-          *(u32 *)(iVar1 + 0x70) = 0xff0;
-
-          *(u32 *)(iVar1 + 0x74) = 0x7f0;
-
-        }
-
-        *(u32 *)(iVar1 + 0x78) = 0;
-
-        *(u32 *)(iVar1 + 0x7c) = 0;
-
-        uVar6 = uVar6 + 1;
-
-        *(u32 *)(iVar1 + 0x80) = *puVar9;
-
-        *(u32 *)(iVar1 + 0x84) = puVar9[1];
-
-        *(u32 *)(iVar1 + 0x88) = puVar9[2];
-
-        *(u32 *)(iVar1 + 0x8c) = puVar9[3];
-
-        *(u32 *)(iVar1 + 0x98) = puVar9[5] << 4;
-
-        *(u32 *)(iVar1 + 0x9c) = 0;
-
-        iVar1 = iVar1 + 0x90;
-
-      } while (uVar6 < 2);
-
-      uVar7 = uVar7 + 1;
-
-      iVar5 = iVar5 + 0x30;
-
-    } while (uVar7 < 2);
-
-    uVar3 = 1;
-
-  }
-
-  return uVar3;
-
+    }
+    return PS2_ADDR(piVar2);
 }
 
+/* 0x00228580, 0x26C bytes, matching. */
+int func_00228580(int param_1, int param_2)
+{
+    int ok = 1;
+    Overlay *o = (Overlay *)PS2_PTR(func_00228460());
+    OverlayDef *d = (OverlayDef *)PS2_PTR(param_2);
+    u32 i, j;
 
+    if (o != 0) {
+        o->area[0] = 0;
+        o->area[1] = 0;
+        o->area[2] = 0x1FF;
+        o->area[3] = 0x1BF;
+        o->unknown_28[0] = d->unknown_18[0];
+        o->unknown_28[1] = d->unknown_18[1];
+        o->unknown_08 = 0;
+        o->step = 0.02f / d->time;
+        o->ratio = d->start / d->time;
+        o->alpha = (float)d->colour[3] * (o->step / (1.0f - o->ratio));
+        o->alpha = (float)((int)o->alpha + 1);
+        o->kind = param_1;
+        o->unknown_38 = d->unknown_30;
+        o->def = PS2_ADDR(d);
+        o->sprite[0].tex0[0] = (long long)func_00106980(0x100) << 26 | 0x11320 | (long long)func_00106980(0x80) << 30;
+        o->sprite[0].tex0[1] = 6;
+        o->sprite[1].tex0[0] = (long long)func_00106980(0x100) << 26 | 0x11320 | (long long)func_00106980(0x80) << 30;
+        o->sprite[1].tex0[1] = 6;
+        for (i = 0; i < 2; i++) {
+            for (j = 0; j < 2; j++) {
+                if (i == 0) {
+                    o->sprite[j].corner[i].pos[0] = 0x7000;
+                    o->sprite[j].corner[i].pos[1] = -0xE00 / g_70000154 + 0x8000;
+                    o->sprite[j].corner[i].uv[0] = 0;
+                    o->sprite[j].corner[i].uv[1] = 0;
+                } else {
+                    o->sprite[j].corner[i].pos[0] = 0x8FF0;
+                    o->sprite[j].corner[i].pos[1] = 0xDF0 / g_70000154 + 0x8000;
+                    o->sprite[j].corner[i].uv[0] = 0xFF0;
+                    o->sprite[j].corner[i].uv[1] = 0x7F0;
+                }
+                o->sprite[j].corner[i].uv[2] = 0;
+                o->sprite[j].corner[i].uv[3] = 0;
+                o->sprite[j].corner[i].colour[0] = d->colour[0];
+                o->sprite[j].corner[i].colour[1] = d->colour[1];
+                o->sprite[j].corner[i].colour[2] = d->colour[2];
+                o->sprite[j].corner[i].colour[3] = d->colour[3];
+                o->sprite[j].corner[i].pos[2] = d->depth << 4;
+                o->sprite[j].corner[i].pos[3] = 0;
+            }
+        }
+    } else {
+        ok = 0;
+    }
+    return ok;
+}
 
 /* 0x0022D2E0, 0x26C bytes, matching. Moves route follower `param_1` (+0x28 its position, +0xC / +0x10
  * its route records, +8 its 5000-unit cell) toward `param_2`: whether the step is allowed (a

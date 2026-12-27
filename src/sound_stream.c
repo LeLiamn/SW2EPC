@@ -596,6 +596,54 @@ void func_00115860(int paused)
         func_0010C478(1);
 }
 
+/* A sound's voice settings and values. */
+typedef struct {
+    float volume;
+    float pan;               /* +0x04 -1..1 */
+    float octave;            /* +0x08 the pitch in octaves */
+    int left;                /* +0x0C */
+    int right;               /* +0x10 */
+    int pitch;               /* +0x14 */
+    float gain_l;            /* +0x18 */
+    float gain_r;            /* +0x1C */
+    int base_pitch;          /* +0x20 */
+    int pan_changed;         /* +0x24 */
+    int pitch_changed;       /* +0x28 */
+} VoiceSet;
+
+/* What the 3D sound leaves in its record. */
+typedef struct {
+    u8 unknown_00[0x34];
+    float left;              /* +0x34 */
+    float right;             /* +0x38 */
+    float doppler;           /* +0x3C (0: silent) */
+} Sound3d;
+
+extern float g_004013C0[12];           /* 2^(2^i / 4096) */
+
+/* 2^(x / 4096) by the bits of |x|, times 0x1000. */
+static inline int pitch_of(float octave)
+{
+    int x = (int)(4096.0f * octave);
+    u32 b, i;
+    float f;
+
+    if (x == 0)
+        return 0x1000;
+    if (x >= 0x1000)
+        return 0x2000;
+    if (x <= -0x1000)
+        return 0x800;
+    b = x < 0 ? -x : x;
+    f = 1.0f;
+    for (i = 0; i < 12; i++) {
+        if (b & 1)
+            f *= g_004013C0[i];
+        b >>= 1;
+    }
+    return (int)(x > 0 ? 4096.0f * f : 4096.0f / f);
+}
+
 /* 0x001148D0, 0x244 bytes. A sound's voice values from its settings `s` (floats +0 volume,
  * +4 pan -1..1, +8 pitch in octaves): the pitch (+0x20, when +0x28 says it changed: 0x1000
  * for none, 0x800 / 0x2000 at an octave or more down / up, else 0x1000 scaled by the factors
@@ -605,57 +653,45 @@ void func_00115860(int paused)
  * the pan (gains +0x18 / +0x1C, square roots of (1 -/+ pan) / 2, when +0x24 says it changed). */
 void func_001148D0(float *s, u8 *p)
 {
-    int *w = (int *)s, pitch;
+    VoiceSet *v = (VoiceSet *)s;
+    int pitch;
     float l, r;
 
-    if (w[10] != 0) {
-        int x = (int)(4096.0f * s[2]);
-
-        if (x == 0) {
-            pitch = 0x1000;
-        } else if (x >= 0x1000) {
-            pitch = 0x2000;
-        } else if (x < -0xFFF) {
-            pitch = 0x800;
-        } else {
-            u32 b = x < 0 ? -x : x, i;
-            float f = 1.0f, *t = (float *)PS2_PTR(0x004013C0);
-
-            for (i = 0; i < 0xC; i++, b >>= 1) {
-                if ((b & 1) != 0)
-                    f = f * t[i];
-            }
-            pitch = x > 0 ? (int)(4096.0f * f) : (int)(4096.0f / f);
-        }
-        w[8] = pitch;
-        w[10] = 0;
+    if (v->pitch_changed != 0) {
+        v->base_pitch = pitch_of(v->octave);
+        v->pitch_changed = 0;
     }
-    pitch = w[8];
+    pitch = v->base_pitch;
     if (p != 0) {
-        float d = *(float *)(p + 0x3C);
+        Sound3d *q = (Sound3d *)p;
 
-        if (d == 0.0f) {
-            l = 0.0f;
-            r = 0.0f;
+        if (q->doppler == 0.0f) {
+            l = r = 0.0f;
         } else {
-            pitch = (int)((float)pitch * d);
-            r = *(float *)(p + 0x38);
-            l = *(float *)(p + 0x34);
+            l = q->left;
+            r = q->right;
+            pitch = (int)((float)pitch * q->doppler);
             if (pitch < 0x800)
                 pitch = 0x800;
             else if (pitch > 0x2000)
                 pitch = 0x2000;
         }
+        v->left = (int)(16383.0f * l * v->volume);
+        v->right = (int)(16383.0f * r * v->volume);
+        v->pitch = pitch;
     } else {
-        if (w[9] != 0) {
-            s[6] = sqrtf(0.5f - s[1] / 2.0f);
-            s[7] = sqrtf(0.5f + s[1] / 2.0f);
-            w[9] = 0;
+        if (v->pan_changed != 0) {
+            float half = v->pan / 2.0f;
+
+            v->gain_l = sqrtf(0.5f - half);
+            v->gain_r = sqrtf(0.5f + half);
+            v->pan_changed = 0;
         }
-        l = s[6];
-        r = s[7];
+        l = v->gain_l;
+        r = v->gain_r;
+        v->left = (int)(16383.0f * l * v->volume);
+        v->right = (int)(16383.0f * r * v->volume);
+        v->pitch = pitch;
     }
-    w[3] = (int)(16383.0f * l * s[0]);
-    w[4] = (int)(16383.0f * r * s[0]);
-    w[5] = pitch;
 }
+

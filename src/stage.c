@@ -20,6 +20,9 @@
 #define SW2E_OWN_PROTO_func_001F6CA0
 void func_001F6CA0(unsigned short, float *, unsigned int, float);
 #define PLACE_001F6CA0(a, id, pos, g) func_001F6CA0(id, pos, g, a)
+/* Here the third argument is a pointer (the definition takes its address as an int). */
+#define SW2E_OWN_PROTO_func_00192F50
+unsigned char func_00192F50(int, int, unsigned char *);
 #else
 #define PLACE_001F6CA0(a, id, pos, g) func_001F6CA0(a, id, pos, g)
 #endif
@@ -952,53 +955,72 @@ void func_001956A0(u8 *v, u32 *rows)
     }
 }
 
-/* 0x001930D0, 0x374 bytes. Which height layers view layer `layer` (bank 0 or 1) shows this
+/* The layer bits of view `b` (SP 0xB98). */
+#define SPB(b) (*((u8 *)PS2_PTR(0x70000000) + (b) + 0xB98))
+/* The layers seen from layer `g`. */
+#ifdef SW2E_PC
+#define SEEN_LAYERS(b, g, cell) func_00192F50(b, g, PS2_ADDR(cell))
+#else
+#define SEEN_LAYERS(b, g, cell) func_00192F50(b, g, cell)
+#endif
+
+/* 1 if the view's fog is full (nothing dimmed). */
+static inline int layers_clear(u32 b)
+{
+    return g_0045D468[b] >= 1.0f;
+}
+
+/* 0x001930D0, 0x374 bytes, matching. Which height layers view layer `layer` (bank 0 or 1) shows this
  * frame (SP 0xB98 + bank: a bit per layer, 0x80 while fogged): mode 2 maps the bottom one;
  * without layers 0x41; else the layer under the eye (0x00193620) with its cell grid cleared and
  * the four others filled, plus the layers its cell sees (0x00192F50); all of them when none
  * is under the eye. */
 void func_001930D0(u32 layer, float *m)
 {
-    u8 *v = (u8 *)m;
+    float *eye = m + 0x70;
     u32 b = BANK(layer);
-    u8 *on = SPAD(0xB98) + b, cell[2];
-    int g, i;
+    u8 cell[2];
+    int g;
+    int i;
+    u8 *grid;
 
     if (*(int *)(g_00669D60 + 0x58) == 2) {
-        *on = 1;
-        if (g_0045D468[b] < 1.0f)
-            *on |= 0x80;
+        SPB(b) = 1;
+        if (layers_clear(b) == 0)
+            SPB(b) |= 0x80;
         return;
     }
     if (func_001934D0() == 0) {
-        *on = 0x41;
-        if (g_0045D468[b] < 1.0f)
-            *on |= 0x80;
+        SPB(b) = 0x41;
+        if (layers_clear(b) == 0)
+            SPB(b) |= 0x80;
         return;
     }
-    cell[0] = (u8)(int)(*(float *)(v + 0x1C0) * 0.0019999999f);
-    cell[1] = (u8)(int)(*(float *)(v + 0x1C8) * 0.0019999999f);
-    g = func_00193620((float *)(v + 0x1C0));
+    cell[0] = (u8)(eye[0] * 0.0019999999f);
+    cell[1] = (u8)(eye[2] * 0.0019999999f);
+    g = func_00193620(eye);
     if (g == -1) {
-        func_001185B0((u8 *)g_005BF440 + b * 0x98D0, 0x1E9);
-        for (i = 1; i < 5; i++)
-            func_001185E0((u8 *)g_005BF440 + b * 0x98D0 + i * 0x1E90, 0x1E90, 0xFF);
-        *on = 1;
-        *on |= (u8)func_00192F50(b, -1, PS2_ADDR(cell));
+        grid = (u8 *)g_005BF440 + b * 0x98D0;
+        func_001185B0(grid, 0x1E9);
+        grid += 0x1E90;
+        for (i = 1; i < 5; i++, grid += 0x1E90)
+            func_001185E0(grid, 0x1E90, 0xFF);
+        SPB(b) = 1;
+        SPB(b) |= SEEN_LAYERS(b, -1, cell);
     } else {
-        for (i = 0; i < 5; i++) {
-            u8 *grid = (u8 *)g_005BF440 + b * 0x98D0 + i * 0x1E90;
-
+        i = 0;
+        grid = (u8 *)g_005BF440 + b * 0x98D0;
+        for (; i < 5; i++, grid += 0x1E90) {
             if (g == i)
                 func_001185B0(grid, 0x1E9);
             else
                 func_001185E0(grid, 0x1E90, 0xFF);
         }
-        *on = (u8)(1 << g);
-        *on |= (u8)func_00192F50(b, g, PS2_ADDR(cell));
+        SPB(b) = 1 << g;
+        SPB(b) |= SEEN_LAYERS(b, g, cell);
     }
-    if (1.0f <= g_0045D468[b])
-        *on &= 0x7F;
+    if (layers_clear(b) != 0)
+        SPB(b) &= 0x7F;
 }
 
 /* 0x00195920, 0x2F4 bytes. The ground cells view layer `layer` draws: the rectangle around the

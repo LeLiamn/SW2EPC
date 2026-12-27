@@ -592,7 +592,7 @@ extern float g_00669F94[];                /* (settings) set to func_00183840() o
 extern u8 g_00574DE0[][0x630];           /* the units */
 extern u32 g_00428348[0x14];             /* the experience needed per level */
 extern u8 g_00426620[];                  /* (the level table g_00428348 is at +0x1D28) */
-extern u8 g_00428257, g_004282EF;        /* skill bonuses per level */
+extern u8 g_00428257, g_004282EF[];      /* skill bonuses per level */
 
 int func_002F6E00(u32 id, int k);
 u32 func_002F6EF0(u32 id, int k);
@@ -660,29 +660,40 @@ int func_0019C170(u32 id, u8 level, int learn)
 
 
 
-/* 0x0019CB90, 0x1D4 bytes. Fills player `p`'s four gauges (+0xAC-+0xB8 of its settings, flags
+/* 0x0019CB90, 0x1D4 bytes, matching. Fills player `p`'s four gauges (+0xAC-+0xB8 of its settings, flags
  * 2, 4, 8, 0x10) to at least 250 (more with skill 0x26). */
 void func_0019CB90(int p)
 {
-    u32 id = PSET(p, 0x88), v;
+    u8 *s = g_00669D60 + p * 0x48;
+    u8 *q = s + 0x88;
+    u32 id = *(u32 *)q;
     float f = 1.0f;
+    u32 v;
+    u32 *flags;
+    u32 *t;
 
-    if (func_0036DC80(id, 0x26) != 0)
-        f = (float)func_0036DBA0(id, 0x26) / (float)g_004282EF + 1.0f;
-    f = f * 250.0f;
-    PSET(p, 0xA4) |= 2;
-    v = (u32)f;
-    if (PSET(p, 0xAC) < v)
-        PSET(p, 0xAC) = v;
-    PSET(p, 0xA4) |= 4;
-    if (PSET(p, 0xB0) < v)
-        PSET(p, 0xB0) = v;
-    PSET(p, 0xA4) |= 0x10;
-    if (PSET(p, 0xB8) < v)
-        PSET(p, 0xB8) = v;
-    PSET(p, 0xA4) |= 8;
-    if (PSET(p, 0xB4) < v)
-        PSET(p, 0xB4) = v;
+    if (func_0036DC80(id, 0x26) != 0) {
+        f += (float)func_0036DBA0(id, 0x26) / (float)(u32)g_004282EF[0];
+        func_0036DBA0(id, 0x26);
+    }
+    flags = (u32 *)(s + 0xA4);
+    *flags |= 2;
+    t = (u32 *)(q + 0x24);
+    v = 250.0f * f;
+    if (*t < v)
+        *t = v;
+    *flags |= 4;
+    t = (u32 *)(q + 0x28);
+    if (*t < v)
+        *t = v;
+    *flags |= 0x10;
+    t = (u32 *)(q + 0x30);
+    if (*t < v)
+        *t = v;
+    *flags |= 8;
+    t = (u32 *)(q + 0x2C);
+    if (*t < v)
+        *t = v;
     func_001D1980(PS2_ADDR(g_00574DE0[p]));
 }
 
@@ -1058,7 +1069,7 @@ void func_0019DDC0(u8 *r)
 extern u32 g_00669F84, g_00669F88;       /* (settings) the difficulty and a weapon level */
 extern u8 g_004069F0[8][2];              /* rank chances by difficulty */
 extern u8 g_0045CCA0[5], g_0045CCA8[8], g_0045CCB0[4];   /* kind, rank and attribute chances */
-extern u8 g_004282DF, g_004282B7;
+extern u8 g_004282DF, g_004282B7[];
 extern u32 g_00669DC0[4];                /* (settings) +0: the scenario's stage */
 extern u8 g_00428B78[][0x13];            /* the stages' fixed weapons */
 /* 16 bytes copied as one quadword (no alignment promise on the PC). */
@@ -1336,53 +1347,58 @@ void func_0019E820(void)
     }
 }
 
-/* 0x0019EBA0, 0x1F8 bytes. Player `p` beats `n` more (+0x8C of its settings, up to 9999): every
+#ifdef SW2E_PC
+#define BOOL_NZ(v) ((v) == 0 ? 0 : 1)
+#else
+#define BOOL_NZ(v) ((int)((v) == 0 ? (void *)0 : (void *)1))   /* (set by branches) */
+#endif
+
+/* What skill 0x1F of officer `id` gives back (`k` per level). */
+static inline int heal(u32 id, int k)
+{
+    int n = func_0036DBA0(id, 0x1F);
+
+    n *= k;
+    return n;
+}
+
+/* Life `v` for the officer (`b`: most, now, highest shown), 0 to the most. */
+static inline void set_life(short *b, int v)
+{
+    short n = v;
+
+    b[1] = (b[0] < n ? b[0] : n) > 0 ? (b[0] < n ? b[0] : n) : 0;
+    if (b[2] < b[1])
+        b[2] = b[1];
+}
+
+/* 0x0019EBA0, 0x1F8 bytes, matching. Player `p` beats `n` more (+0x8C of its settings, up to 9999): every
  * 100 skill 0x1F gives back life; then the counters and the 300-mark notice. */
 void func_0019EBA0(int p, u32 n)
 {
     u8 *s = g_00669D60 + p * 0x48;
-    int v;
-    int before;
-    unsigned long long t = (unsigned long long)n + *(u32 *)(s + 0x8C);
+    u32 v;
+    u32 before;
 
-    v = (int)(t > 9999 ? 9999 : t);
+    v = (unsigned long long)n + *(u32 *)(s + 0x8C) > 9999 ? 9999 : (unsigned long long)n + *(u32 *)(s + 0x8C);
     *(u32 *)(s + 0x8C) = v;
     if ((u32)v % 100 == 0) {
         u32 id = *(u32 *)(s + 0x88);
 
         if (func_0036DC80(id, 0x1F) != 0) {
-            int q;
-            u8 k;
-            short *b;
-            short l;
-            short m;
+            short *b = (short *)(g_00693970 + BOOL_NZ(p) * 0xC0 + 0x100C0 + 0x80);
+            int k = g_004282B7[0];
+            int t, m;
 
-#ifdef SW2E_PC
-            q = p != 0;
-#else
-            q = (int)(p == 0 ? (void *)0 : (void *)1);
-#endif
-            k = *(u8 *)PS2_PTR(0x004282B7);
-            b = (short *)(g_00693970 + q * 0xC0 + 0x100C0 + 0x80);
-            {
-                int x = func_0036DBA0(id, 0x1F) * k;
-                int w;
-
-                w = b[0];
-                if ((u32)(b[1] + x) < (u32)w)
-                    w = b[1] + func_0036DBA0(id, 0x1F) * k;
-                l = w;
-            }
+            t = heal(id, k);
             m = b[0];
-            l = (short)(m < l ? m : l) > 0 ? (m < l ? m : l) : 0;
-            b[1] = l;
-            if (b[2] < l)
-                b[2] = l;
+            m = (u32)(b[1] + t) < (u32)m ? b[1] + heal(id, k) : m;
+            set_life(b, m);
         }
     }
     func_002695F0(p);
     before = v - n;
-    if ((u32)before < 300 && (u32)v >= 300)
+    if (before < 300 && (u32)v >= 300)
         func_00361640();
     func_00361FB0(v, before);
     func_003F7C60(v, before);
@@ -1474,11 +1490,6 @@ static inline int box1_open(void)
         open = 1;
     return open;
 }
-#ifdef SW2E_PC
-#define BOOL_NZ(v) ((v) == 0 ? 0 : 1)
-#else
-#define BOOL_NZ(v) ((int)((v) == 0 ? (void *)0 : (void *)1))   /* (set by branches) */
-#endif
 
 /* 0x0019EFD0, 0x378 bytes, matching. Each frame: (in battle, not paused) the players' study timers and
  * their timed boosts (+0xA4 bits 0-4 with times at +0xA8: 1 attack x2, 2 defence x2, 3 musou
@@ -1604,18 +1615,38 @@ void func_001A1D10(void);
 void func_0011EB80(void *d, const void *s, u32 n);
 u8 *func_001A1840(int k);
 
-/* Resets player `p`'s boosts and study. */
+/* A player's record in the settings (from +0x88, 0x48 bytes). */
+typedef struct {
+    u32 officer, beaten, w90, w94, w98, w9c, wa0;
+    u32 boosts;              /* +0xA4 bits 0-4, their times below */
+    u32 time[5];
+    int bc;
+    u16 c0, c2, c4, c6;
+    u8 c8, c9, ca, cb;
+    u8 cc_0 : 1, cc_1 : 7;
+    u8 cd[3];
+} PlayerRec;
+#define PLAYER(p) (((struct { u8 head[0x88]; PlayerRec players[2]; } *)g_00669D60)->players[p])
+
+/* Resets player `p`'s boosts and study. The original's unrolled loop computes every step from the same
+ * flags, so only its last store counts: it leaves bits 1-3 set (and bit 0 in 0x0019F550). */
 static inline void clear_boosts(int p)
 {
     int k;
+#ifdef SW2E_PC
+    u32 left = PLAYER(p).boosts & 0xFFFFFFEF;
+#endif
 
     for (k = 0; k < 5; k++) {
-        PSET(p, 0xA4) &= ~(1u << k);
-        PSET(p, 0xA8 + k * 4) = 0;
+        PLAYER(p).boosts &= ~(1 << k);
+        PLAYER(p).time[k] = 0;
     }
-    PSET(p, 0xBC) = -1;
-    U16(g_00669D60, p * 0x48 + 0xC0) = 0;
-    U16(g_00669D60, p * 0x48 + 0xC2) = 0;
+#ifdef SW2E_PC
+    PLAYER(p).boosts = left;
+#endif
+    PLAYER(p).bc = -1;
+    PLAYER(p).c0 = 0;
+    PLAYER(p).c2 = 0;
 }
 
 /* 0x0019F350, 0xA8 bytes, matching. Clears the settings (0x25310 bytes) for mode 8 with no officers. */
@@ -1644,7 +1675,9 @@ void func_0019F400(void)
 {
 }
 
-/* 0x0019F410, 0x140 bytes. Before a battle: the players' counts, experience to go, boosts,
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0019F410, 0x140 bytes, matching. Before a battle: the players' counts, experience to go, boosts,
  * study and a flag; the weapons and skills found; three counters (not in mode 3: player 2 off). */
 void func_0019F410(void)
 {
@@ -1655,13 +1688,18 @@ void func_0019F410(void)
         SET8(0x48 + 0xCA) = 1;
     }
     for (p = 0; p < 2; p++) {
-        PSET(p, 0x8C) = 0;
-        PSET(p, 0x90) = 0;
-        PSET(p, 0x94) = 0;
+        PLAYER(p).beaten = 0;
+        PLAYER(p).w90 = 0;
+        if (PLAYER(p).w94 < PLAYER(p).w90)
+            PLAYER(p).w94 = PLAYER(p).w90;
+        PLAYER(p).w94 = 0;
         func_0019EF10(p);
         clear_boosts(p);
-        SET8(p * 0x48 + 0xCC) &= 0xFE;
-        U16(g_00669D60, p * 0x48 + 0xC6) = 0;
+#ifdef SW2E_PC
+        PLAYER(p).boosts &= ~1;
+#endif
+        PLAYER(p).cc_0 = 0;
+        PLAYER(p).c6 = 0;
     }
     func_0019DD20();
     func_0019DD70();
@@ -1669,8 +1707,11 @@ void func_0019F410(void)
     SET32(0x23C) = 0;
     SET32(0x240) = 0;
 }
+#pragma pop
 
-/* 0x0019F550, 0x120 bytes. For a new game: both players without officers, their counts and
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0019F550, 0x120 bytes, matching. For a new game: both players without officers, their counts and
  * boosts cleared, the found lists, the battle flags, the mode and the stage reached. */
 void func_0019F550(void)
 {
@@ -1679,14 +1720,16 @@ void func_0019F550(void)
     SET8(0xCA) = 0;
     SET8(0x48 + 0xCA) = 1;
     for (p = 0; p < 2; p++) {
-        PSET(p, 0x88) = 0x19F;
-        PSET(p, 0x8C) = 0;
-        PSET(p, 0x90) = 0;
-        PSET(p, 0x94) = 0;
-        PSET(p, 0x98) = 0;
+        PLAYER(p).officer = 0x19F;
+        PLAYER(p).beaten = 0;
+        PLAYER(p).w90 = 0;
+        if (PLAYER(p).w94 < PLAYER(p).w90)
+            PLAYER(p).w94 = PLAYER(p).w90;
+        PLAYER(p).w94 = 0;
+        PLAYER(p).w98 = 0;
         clear_boosts(p);
-        U16(g_00669D60, p * 0x48 + 0xC6) = 0;
-        SET8(p * 0x48 + 0xCA) = 0;
+        PLAYER(p).c6 = 0;
+        PLAYER(p).ca = 0;
     }
     func_0019DD20();
     func_0019DD70();
@@ -1697,6 +1740,7 @@ void func_0019F550(void)
     SET32(0x23C) = 0;
     SET32(0x240) = 0;
 }
+#pragma pop
 
 /* 0x0019F670, 0xD4 bytes, matching. Saves the game settings to `p`; returns the end (0x148 bytes). */
 u8 *func_0019F670(u8 *p)
@@ -2685,27 +2729,40 @@ void func_001A26C0(int p)
     UBIT(m[0x3D], 3) = 1;
 }
 
-/* 0x001A2760, 0x18C bytes. The default options: both pads, display flags, the volumes (15
+/* The option bits at +0x50 of the settings (b6: the subtitles). */
+typedef struct {
+    u8 b0 : 1, b1 : 3, b4 : 1, b5 : 1, b6 : 2;
+    u8 c0 : 2, c2 : 2, c4 : 1, c5 : 3;
+} Opt50;
+extern Opt50 g_00669DB0[];
+#define OPT (&g_00669DB0[0])
+
+/* 0x001A2760, 0x18C bytes, matching. The default options: both pads, display flags, the volumes (15
  * each, applied) and the screen offset. */
 void func_001A2760(void)
 {
-    int x, y;                            /* func_00100F90 writes two words */
+    int x, y;
 
     func_001A26C0(0);
     func_001A26C0(1);
-    SET8(0x51) = (SET8(0x51) & 0xF0) | 9;
-    SET8(0x50) = 0x50;
+    OPT->b0 = 0;
+    OPT->b1 = 0;
+    OPT->b4 = 1;
+    OPT->b5 = 0;
+    OPT->b6 = 1;
+    OPT->c0 = 1;
+    OPT->c2 = 2;
     func_0023C050(2);
     SET8(0x52) = 0xF;
     func_0017E0C0(0xF, 0);
     SET8(0x53) = 0xF;
-    func_0023B530(0xf);
+    func_0023B530(0xF);
     SET8(0x54) = 0xF;
-    func_0023AB70(0xf);
-    SET8(0x51) &= 0xEF;
+    func_0023AB70(0xF);
+    OPT->c4 = 0;
     func_00100F90(&x, &y);
-    SET8(0x55) = (u8)x;
-    SET8(0x56) = (u8)y;
+    SET8(0x55) = x;
+    SET8(0x56) = y;
 }
 
 /* 0x001A28F0, 0x44 bytes, matching. The default options block (0x50 bytes at +8, its first word

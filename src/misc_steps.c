@@ -123,98 +123,115 @@ void func_003DDFB0(int i, int x, int y, int kind, int alpha)
 
 /* ------------------------------------------------------------------------------------------- */
 
-#define G_0045D378 (*(int *)PS2_PTR(0x0045D378))     /* (small data) split screen layout? */
-#define G_005B5030 (*(u8 *)PS2_PTR(0x005B5030))      /* bit 0: two players? */
-
 /* GS A+D register write at qword `p` (two u64). */
 #define AD(p, v, r) (*(u64 *)(p) = (u64)(v), *(u64 *)((p) + 2) = (u64)(r))
 
-/* DMA cnt tag + VIF NOP / DIRECT header for `n` qwords. */
-static inline u32 *dma_direct(u32 *p, u32 n)
+extern int g_0045D378;             /* (small data) split screen layout? */
+extern u8 g_005B5030[0x10];        /* bit 0: two players? */
+typedef struct { signed char on : 1; } StepBit;
+
+/* The packet is written through a pointer to its last quadword: each helper below writes the next one
+ * (or, for the header, writes at it) and returns its place. */
+
+/* DMA cnt tag + VIF NOP / DIRECT for `n` quadwords. */
+static inline void head_at(u32 *p, u32 n)
 {
     p[0] = 0x10000000 | n;
     p[1] = 0;
     p[2] = 0x11000000;
     p[3] = 0x50000000 | n;
-    return p + 4;
 }
+static inline u32 *head_next(u32 *p, u32 n)
+{
+    u32 *q = p + 4;
 
-/* 0x00229A40, 0x3D4 bytes. Writes a GS packet that copies the texture at TBP 0x1320 (256 x 128)
+    head_at(q, n);
+    return q;
+}
+/* A GIF tag or a GS register (value, register number). */
+static inline u32 *reg_next(u32 *p, u64 value, u64 reg)
+{
+    u64 *q = (u64 *)(p + 4);
+
+    q[0] = value;
+    q[1] = reg;
+    return (u32 *)q;
+}
+/* RGBAQ, UV, XYZ2, UV, XYZ2 of the picture's grey sprite. */
+static inline u32 *sprite_next(u32 *p)
+{
+    u32 *q = p + 4;
+
+    q[0] = 0x80;
+    q[1] = 0x80;
+    q[2] = 0x80;
+    q[3] = 0x80;
+    q[4] = 0;
+    q[5] = 0;
+    q[6] = 0;
+    q[7] = 0;
+    q[8] = 0x7000;
+    q[9] = 0x7900;
+    q[10] = 0;
+    q[11] = 0;
+    q[12] = 0xFF0;
+    q[13] = 0x7F0;
+    q[14] = 0;
+    q[15] = 0;
+    q[16] = 0x8FF0;
+    q[17] = 0x86F8;
+    q[18] = 0;
+    q[19] = 0;
+    return q;
+}
+#define GS_SCISSOR(x0, x1, y0, y1) ((u64)(x0) | (u64)(x1) << 16 | (u64)(y0) << 32 | (u64)(y1) << 48)
+
+/* 0x00229A40, 0x3D4 bytes, matching. Writes a GS packet that copies the texture at TBP 0x1320 (256 x 128)
  * as eight 64-pixel wide strips: per strip a scissor (x = k*64 .. k*64+63, full height), test,
  * alpha and TEX0 set-ups and one textured sprite. It ends with the scissor set back to the whole
  * screen, or to one half of it when bit 0 of 0x5B5030 is set (top half when 0x45D378 is 0,
  * bottom half else). Returns the packet's end. */
 u32 *func_00229A40(u32 *p)
 {
-    u32 k, x0;
-    int w, h, half;
+    u32 k;
+    u32 *q;
 
-    for (k = 0, x0 = 0; k < 8; k++, x0 += 0x40) {
-        p = dma_direct(p, 2);
-        AD(p, 0x1000000000008001ULL, 0xE);
-        h = func_00100FC0();
-        AD(p + 4, (u64)x0 | (u64)((k + 1) * 0x40 - 1) << 16 | (u64)(long long)(h - 1) << 48, 0x40);
-        p += 8;
-
-        p = dma_direct(p, 4);
-        AD(p, 0x1000000000008003ULL, 0xE);
-        AD(p + 4, 0x3C003, 0x47);                     /* TEST_1 */
-        AD(p + 8, 0x8000000000ULL, 0x42);             /* ALPHA_1 */
-        {
-            u64 tw = (u64)(long long)func_00106980(0x100);
-            u64 th = (u64)(long long)func_00106980(0x80);
-
-            AD(p + 12, tw << 26 | 0x11320 | th << 30, 6);   /* TEX0_1 */
-        }
-        p += 16;
-
-        p = dma_direct(p, 6);
-        AD(p, 0x50AF400000008001ULL, 0x43431);        /* sprite: RGBAQ UV XYZ2 UV XYZ2 */
-        p[4] = 0x80;
-        p[5] = 0x80;
-        p[6] = 0x80;
-        p[7] = 0x80;
-        p[8] = 0;
-        p[9] = 0;
-        p[10] = 0;
-        p[11] = 0;
-        p[12] = 0x7000;
-        p[13] = 0x7900;
-        p[14] = 0;
-        p[15] = 0;
-        p[16] = 0xFF0;
-        p[17] = 0x7F0;
-        p[18] = 0;
-        p[19] = 0;
-        p[20] = 0x8FF0;
-        p[21] = 0x86F8;
-        p[22] = 0;
-        p[23] = 0;
-        p += 24;
+    for (k = 0; k < 8; k++) {
+        head_at(p, 2);
+        q = p + 4;
+        AD(q, 0x1000000000008001ULL, 0xE);
+        p = reg_next(q, GS_SCISSOR(k * 0x40, (k + 1) * 0x40 - 1, 0, func_00100FC0() - 1), 0x40);
+        p = head_next(p, 4);
+        p = reg_next(p, 0x1000000000008003ULL, 0xE);
+        p += 4;
+        AD(p, 0x3C003, 0x47);                     /* TEST_1 */
+        p += 4;
+        AD(p, 0x8000000000ULL, 0x42);             /* ALPHA_1 */
+        p += 4;
+        AD(p, (long long)func_00106980(0x100) << 26 | 0x11320 | (long long)func_00106980(0x80) << 30, 6);   /* TEX0_1 */
+        p = head_next(p, 6);
+        p = reg_next(p, 0x50AF400000008001ULL, 0x43431);
+        p = sprite_next(p) + 20;
     }
-
-    p = dma_direct(p, 2);
-    if ((signed char)(G_005B5030 << 7) >> 7 != 0) {
-        if (G_0045D378 == 0) {
-            AD(p, 0x1000000000008001ULL, 0xE);
-            half = func_00100FC0() / 2;
-            w = func_00100FB0();
-            AD(p + 4, (u64)(long long)(w - 1) << 16 | (u64)(long long)(half - 1) << 48, 0x40);
+    head_at(p, 2);
+    if (((StepBit *)g_005B5030)->on) {
+        if (g_0045D378 == 0) {
+            q = p + 4;
+            AD(q, 0x1000000000008001ULL, 0xE);
+            p = reg_next(q, GS_SCISSOR(0, func_00100FB0() - 1, 0, func_00100FC0() / 2 - 1), 0x40);
+            return p + 4;
         } else {
-            AD(p, 0x1000000000008001ULL, 0xE);
-            w = func_00100FB0();
-            half = func_00100FC0() / 2;
-            h = func_00100FC0();
-            AD(p + 4, (u64)(long long)(w - 1) << 16 | (u64)(long long)half << 32
-                          | (u64)(long long)(h - 1) << 48, 0x40);
+            q = p + 4;
+            AD(q, 0x1000000000008001ULL, 0xE);
+            p = reg_next(q, GS_SCISSOR(0, func_00100FB0() - 1, func_00100FC0() / 2, func_00100FC0() - 1), 0x40);
+            return p + 4;
         }
     } else {
-        AD(p, 0x1000000000008001ULL, 0xE);
-        w = func_00100FB0();
-        h = func_00100FC0();
-        AD(p + 4, (u64)(long long)(w - 1) << 16 | (u64)(long long)(h - 1) << 48, 0x40);
+        q = p + 4;
+        AD(q, 0x1000000000008001ULL, 0xE);
+        p = reg_next(q, GS_SCISSOR(0, func_00100FB0() - 1, 0, func_00100FC0() - 1), 0x40);
+        return p + 4;
     }
-    return p + 8;
 }
 
 /* ------------------------------------------------------------------------------------------- */

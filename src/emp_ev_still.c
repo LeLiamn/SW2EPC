@@ -106,7 +106,7 @@ void func_00329D70(int v)
 }
 
 /* 0x00329D80, 0x8 bytes, matching. */
-void func_00329D80(int v)
+static void func_00329D80(int v)
 {
     g_0045D6D8 = v;
 }
@@ -272,6 +272,76 @@ void func_0032A750(int f)
         }
     }
     func_003A80A0(1);
+}
+
+/* 0x00329DA0, 0x2A0 bytes, matching. The system message `v` of the still-event scripts, with its officer, region
+ * or item names (0x45: by the pending decision; without a target there, it only ends the wait). */
+void func_00329DA0(int v)
+{
+    u8 text[256];
+    int o;
+    int target;
+    u8 *fmt;
+    char *name;
+    char *other;
+    int *e;
+
+    o = func_00337A10(func_0032F420(0));
+    func_002F4080(o);
+    e = func_0030E0F0();
+    fmt = func_00390760(v);
+    switch (v) {
+    case 0x45:
+        switch (func_0032F780()) {
+        case 0x36:
+            target = e[2];
+            if (target != -1 && target != 100) {
+                name = func_002F2890(o);
+                other = func_003725F0(target);
+                func_001204B0(text, fmt, name, other);
+            } else {
+                g_0045CFEC = -1;
+                func_00329D80(1);
+                return;
+            }
+            break;
+        case 0x37:
+            name = func_002F2890(o);
+            other = func_00372680(2);
+            func_001204B0(text, fmt, name, other);
+            break;
+        case 0x38:
+            name = func_002F2890(o);
+            other = func_00372680(1);
+            func_001204B0(text, fmt, name, other);
+            break;
+        case 0x39:
+            name = func_002F2890(o);
+            other = func_00372680(0);
+            func_001204B0(text, fmt, name, other);
+            break;
+        }
+        break;
+    case 0x83:
+    case 0x81:
+    case 0x80:
+    case 0x82:
+        func_001204B0(text, fmt, func_002F2890(o));
+        break;
+    case 0x84:
+    case 0x85:
+    case 0x86:
+        name = func_00372660(func_00327CC0());
+        other = func_0030CB80(func_00327C80());
+        func_001204B0(text, fmt, name, other);
+        break;
+    case 0x5E:
+        func_001204B0(text, fmt, func_002F2A30(e[1]));
+        break;
+    default:
+        return;
+    }
+    func_00374EE0(PS2_ADDR(text));
 }
 
 /* 0x0032AD20, 0x9C bytes, matching. Command: a system message. */
@@ -626,7 +696,7 @@ int func_0032BB70(void)
     return 0;
 }
 
-/* 0x0032BBD0, 0x5C bytes. Steps the script once. */
+/* 0x0032BBD0, 0x5C bytes, matching. Steps the script once. */
 void func_0032BBD0(void)
 {
     EvStill *e = func_00329D60();
@@ -1197,4 +1267,145 @@ void func_0032D950(void)
     g_007B5E4A[0] = 0;
     g_007B5E4B[0] = 0;
     func_0028D5D0(0xC);
+}
+
+extern int g_0045D6E0, g_0045D6E8;   /* (small data) */
+extern u8 g_0050074C[0x1A];
+extern u8 g_00669DB2[], g_006935DC[];
+
+/* 0x0032AE60, 0x19C bytes, matching. */
+u16 *func_0032AE60(u16 *param_1)
+{
+    char buf[1040];
+    int mode = func_0032EAA0();
+    u8 *a = func_0032C050();
+    u8 *b = func_0032C9D0();
+    char *m;
+    int o;
+    int ok;
+
+    *(u32 *)(b + 0xC2C4) = 2;
+    *(u32 *)(a + 0x4EC8) = 2;
+    *(u32 *)(a + 0x4ECC) = 2;
+    func_00369880(0);
+    func_0023AA10(0);
+    switch (mode) {
+    case 0:
+        m = (char *)func_00390760(0x5C);
+        break;
+    case 1:
+        m = (char *)func_00390760(0x5D);
+        break;
+    case 2:
+        m = (char *)func_00390760(0x5E);
+        break;
+    case 3:
+        *(u32 *)(a + 0x4ECC) = 2;
+        func_00329D80(1);
+        return param_1 + 0x10;
+    case 4:
+        *(u32 *)(a + 0x4ECC) = 2;
+        func_00329D80(1);
+        return param_1 + 0x10;
+    default:
+        return param_1 + 0x10;
+    }
+    o = func_0032E8E0(0);
+    ok = o >= 0;
+    if (ok)
+        ok = o < 0x19F;
+    if (!ok)
+        return param_1 + 0x10;
+    func_001204B0(buf, m, PS2_ADDR(func_002F2890(func_0032E8E0(0))));
+    func_001AE9F0(1, buf, 1);
+    g_0045D6DC = 2;
+    func_0032A750(func_002F4080(func_0032E8E0(0)));
+    g_0045D6E0 = 0x3C;
+    return param_1 + 0x10;               /* (0x20 bytes) */
+}
+
+/* 0x0032BC30, 0x3B8 bytes, matching. */
+int func_0032BC30(void)
+{
+    int ret;
+    u8 *b;
+    u8 *p;
+    u16 pressed;
+
+    ret = 5;
+    b = func_0032C050();
+    if (g_0045D6E8 == 0) {
+        func_0032BBD0();
+        g_0045D6E8 = 1;
+        func_003A90D0(1);
+        func_0017E0C0((*(u8 *)g_00669DB2 * 0x41) / 100 & 0xFF, 0xF);
+    }
+    if ((*(u8 *)(g_0050074C + 0x18) & 1) ? (*(u8 *)(g_0050074C + 0x19) & 1) == 1 : 0)
+        pressed = (u16)*(u16 *)g_0050074C;
+    else
+        pressed = 0;
+    pressed = (u16)pressed;
+    if ((func_0032CEE0() == 1 || func_0032CEE0() == 3) &&
+        (func_0032C920(1) == 1 || func_0032C920(1) == 3) &&
+        (func_0032C920(0) == 1 || func_0032C920(0) == 3)) {
+        if (g_0045D6DC == 2) {
+            g_0045D6E0 = g_0045D6E0 - 1;
+            if (g_0045D6E0 < 1) {
+                g_0045D6DC = 1;
+            }
+        }
+        else if (g_0045D6DC != 0) {
+            p = (u8 *)func_0030E0F0();
+            if (g_0045D6DC == 1) {
+                func_001AFC50(1);
+                g_0045D6DC = 3;
+            }
+            if (*(u8 *)g_006935DC == 4) {
+                *(u32 *)(p + 0x10) = 1;
+                g_0045D6DC = 0;
+            }
+            else if (*(u8 *)g_006935DC == 5) {
+                *(u32 *)(p + 0x10) = 0;
+                g_0045D6DC = 0;
+            }
+            if (g_0045D6DC == 0) {
+                func_001AFFB0(1);
+                *(u32 *)(b + 0x4ECC) = 2;
+                func_003A7C10();
+                func_00329D80(1);
+            }
+        }
+        else if (g_0045CFEC != -1) {
+            func_00375B00();
+            func_003752D0();
+            if (func_00375B90() == 1) {
+                g_0045CFEC = -1;
+                func_00329D80(1);
+            }
+        }
+        else if (*(int *)((u8 *)func_00329D60() + 0x34) == 2) {
+            if ((pressed & 0x40) != 0) {
+                func_00329D80(1);
+            }
+            if (func_00329D90() != 0) {
+                func_0023AA10(0);
+                func_00369880(0);
+                func_0032C940(*(u32 *)(func_0032C050() + 0x4ED8), 0x37F, 0, 0, 0);
+                func_0032C940(*(u32 *)(func_0032C050() + 0x4EDC), 0x37F, 1, 0, 0);
+                p = func_0032C9D0();
+                func_0032CF30(*(u32 *)(p + 0xC41C), 0x37F, *(u32 *)((u8 *)func_00329D60() + 0x2C), 0);
+                func_003A90D0(0);
+                func_0017E0C0(*(u8 *)g_00669DB2, 0xF);
+            }
+        }
+        else if ((pressed & 0x40) != 0) {
+            func_0032BBD0();
+        }
+    }
+    if (func_0032CEE0() == 3 && func_0032C920(1) == 3 && func_0032C920(0) == 3 &&
+        g_0045D6DC == 0 && g_0045CFEC == -1) {
+        g_0045D6E8 = 0;
+        ret = 0;
+    }
+    return ret;
 }

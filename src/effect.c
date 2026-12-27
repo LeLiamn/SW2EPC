@@ -389,45 +389,41 @@ void func_001C0CE0(u8 *r)
     }
 }
 
-/* 0x001C0D90, 0x138 bytes. At its end: whether runner `r` lives on (it loops when flag 1 of
+/* 0x001C0D90, 0x138 bytes, matching. At its end: whether runner `r` lives on (it loops when flag 1 of
  * +0x34: time back to 0, its parts restarted; otherwise it waits for its parts to end, then
  * ends with state 4). */
 int func_001C0D90(u32 *r)
 {
     u32 s = r[0xE];
+    int on = 1;
 
-    if (s & 4)
-        return 0;
-    if (s & 8) {
+    if (s & 4) {
+        on = 0;
+    } else if (s & 8) {
         r[0xE] = s | 4;
-        return 1;
-    }
-    if ((r[0xD] & 1) == 0) {
-        if (r[4] != 0 || r[2] != 0)
-            return 1;
-        if (r[0] == 0)
-            r[0xE] = s | 4;
-        return 1;
-    }
-    r[10] = 0;
-    r[0x10] = r[0x10] + 1;
-    r[0xE] &= ~4u;
-    if ((r[0xD] & 0x2000000) == 0) {
-        r[0xF] = 0;
-        r[0x13] = 0;
-    } else {
-        u32 *p;
+    } else if (r[0xD] & 1) {
+        r[10] = 0;
+        r[0x10] = r[0x10] + 1;
+        r[0xE] &= ~4u;
+        if (r[0xD] & 0x2000000) {
+            u32 *p;
 
-        for (p = (u32 *)PS2_PTR(r[0]); p != 0; p = (u32 *)PS2_PTR(p[5]))
-            *p = 0;
-        for (p = (u32 *)PS2_PTR(r[2]); p != 0; p = (u32 *)PS2_PTR(p[6]))
-            *p = 0;
+            for (p = (u32 *)PS2_PTR(r[0]); p != 0; p = (u32 *)PS2_PTR(p[5]))
+                *p = 0;
+            for (p = (u32 *)PS2_PTR(r[2]); p != 0; p = (u32 *)PS2_PTR(p[6]))
+                *p = 0;
+        } else {
+            r[0xF] = 0;
+            r[0x13] = 0;
+        }
+        if (r[0xD] & 2) {
+            r[0xD] &= ~1u;
+            r[0xD] &= ~2u;
+        }
+    } else if (r[4] == 0 && r[2] == 0 && r[0] == 0) {
+        r[0xE] = s | 4;
     }
-    if (r[0xD] & 2) {
-        r[0xD] &= ~1u;      /* (two writes in the original) */
-        r[0xD] &= ~3u;
-    }
-    return 1;
+    return on;
 }
 
 /* Sets the effects' time scale. */
@@ -743,34 +739,54 @@ void func_0020F420(void)
 }
 
 /* Whether a float is within 0.001 of 0. */
-#define NEAR0(v) ((v) <= 0.001f && (v) >= -0.001f)
 
-/* 0x001C8CF0, 0x188 bytes. Prepares loaded effect `k` (an EFB file, once: +8 set): its block
+/* Whether the three numbers at `v` are near 0. */
+static inline int near_zero(const float *v)
+{
+    if (v[0] > 0.001f)
+        return 0;
+    if (v[0] < -0.001f)
+        return 0;
+    if (v[1] > 0.001f)
+        return 0;
+    if (v[1] < -0.001f)
+        return 0;
+    if (v[2] > 0.001f)
+        return 0;
+    if (v[2] < -0.001f)
+        return 0;
+    return 1;
+}
+
+/* 0x001C8CF0, 0x188 bytes, matching. Prepares loaded effect `k` (an EFB file, once: +8 set): its block
  * table (+0x14) and the blocks' offsets become addresses; type 1 blocks whose +0x40..+0x48 are
  * not all near 0 get flag 0x2000 (+8). */
 void func_001C8CF0(u32 k)
 {
     u8 *e = g_0072C870[k];
-    u8 *t;
     u32 i;
 
-    if (e == 0 || *(u32 *)(e + 8) != 0 || *(u32 *)e != 0x00424645)    /* "EFB" */
-        return;
+    if (e != 0 && *(u32 *)(e + 8) == 0 && *(u32 *)e == 0x00424645) {    /* "EFB" */
     *(u32 *)(e + 0x14) += PS2_ADDR(e);
     for (i = 0; i < *(u32 *)(e + 4); i++) {
-        t = (u8 *)PS2_PTR(*(u32 *)(e + 0x14)) + i * 8;
-        if (*(u32 *)t == 0) {
-            *(u32 *)(t + 4) += PS2_ADDR(e);
-        } else if (*(u32 *)t == 1) {
-            u8 *b;
+        u8 *t = (u8 *)PS2_PTR(*(u32 *)(e + 0x14) + i * 8);
 
-            *(u32 *)(t + 4) += PS2_ADDR(e);
-            b = (u8 *)PS2_PTR(*(u32 *)(t + 4));
-            if (!(NEAR0(F32(b, 0x40)) && NEAR0(F32(b, 0x44)) && NEAR0(F32(b, 0x48))))
+        if (*(u32 *)t == 0) {
+            {
+            u8 *d = e + *(u32 *)(t + 4);
+
+            *(u32 *)(t + 4) = PS2_ADDR(d);
+        }
+        } else if (*(u32 *)t == 1) {
+            u8 *b = (u8 *)PS2_PTR(PS2_ADDR(e) + *(u32 *)(t + 4));
+
+            *(u32 *)(t + 4) = PS2_ADDR(b);
+            if (!near_zero((const float *)(b + 0x40)))
                 W32(b, 8) |= 0x2000;
         }
     }
     *(u32 *)(e + 8) = 1;
+    }
 }
 
 float sqrtf(float x);

@@ -192,24 +192,30 @@ u8 *func_001B9430(u8 *o, u8 *from)
     return b;
 }
 
-/* A map coordinate in 100ths, kept within 0-0x63F. */
-static inline short map_coord(float v)
+extern struct {                          /* the players' helpers */
+    int timer[2];                        /* +0x6AA5C8 */
+    int record[2];                       /* +0x6AA5D0 (0x1AD none) */
+} s_006AA5C8;
+/* A map coordinate in hundredths, kept within 0-0x63F. */
+static inline short map_unit(float v)
 {
-    short s = (short)(int)v;
+    short n = (int)(v / 100.0f);
 
-    if (s > 0x63F)
-        s = 0x63F;
-    return s < 1 ? 0 : s;
+    return (n > 0x63F ? 0x63F : n) > 0 ? (n > 0x63F ? 0x63F : n) : 0;
 }
 
-/* 0x001B97E0, 0x25C bytes. Player `p`'s helper (a record found by func_0034AD10) joins the battle
+/* 0x001B97E0, 0x25C bytes, matching. Player `p`'s helper (a record found by func_0034AD10) joins the battle
  * next to the player's unit `u`: its record copied with its place, set up, and kept as the
  * player's helper (+0x6AA5D0, with a timer of 1500). Whether one came. */
 int func_001B97E0(int p, u8 *u)
 {
-    u8 *o = func_0034AD10(), cell[2], rec[0x30];
+    u8 rec[0x20];
+    u8 cell[2];
+    float x, z;
     u32 k;
+    u8 *o;
 
+    o = func_0034AD10();
     if (o == 0)
         return 0;
     k = func_003489E0(0, 0);
@@ -218,17 +224,19 @@ int func_001B97E0(int p, u8 *u)
     func_001F0CD0(u, cell);
     if (cell[0] == 0 || cell[1] == 0)
         return 0;
-    func_00118AC0((unsigned int *)(rec), PS2_LOADP(u8 *, (PS2_LOADP(u8 *, (u + 0x10)) + 4)), 0x20);
+    func_00118AC0((u32 *)rec, PS2_LOADP(u8 *, PS2_LOADP(u8 *, u + 0x10) + 4), 0x20);
     rec[0x17] = 1;
     *(u16 *)(rec + 6) = 500;
-    *(short *)(rec + 2) = map_coord(((float)cell[0] * 1000.0f + 500.0f) / 100.0f);
+    x = 0.0f + 500.0f + 1000.0f * (int)cell[0];
+    z = 0.0f + 500.0f + 1000.0f * (int)cell[1];
     rec[0x11] = 0;
-    *(short *)(rec + 4) = map_coord(((float)cell[1] * 1000.0f + 500.0f) / 100.0f);
+    *(short *)(rec + 2) = map_unit(x);
+    *(short *)(rec + 4) = map_unit(z);
     func_00347F20(rec, o, k, 0x200000);
     o[0x7F] = func_0033B970(func_0035DD10(p));
     func_001F1A30(o);
-    g_006AA5D0[p] = (o - g_00693970[0]) / 0x88;
-    g_006AA5C8[p] = 0x5DC;
+    s_006AA5C8.record[p] = (o - g_00693970[0]) / 0x88;
+    s_006AA5C8.timer[p] = 1500;
     func_001BAF20(o);
     return 1;
 }

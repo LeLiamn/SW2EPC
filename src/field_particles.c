@@ -676,7 +676,7 @@ extern int g_0045D4E0;                   /* (small data) slots in use */
 #define W(a) (*(u32 *)PS2_PTR(a))
 
 /* 0x00246680, 0x90 bytes, matching. Ages the five slots: one after 50 frames is free again. */
-void func_00246680(void)
+static void func_00246680(void)
 {
     u32 i;
 
@@ -769,7 +769,7 @@ void func_00247AF0(void)
     func_00245520(g_0074F700);
 }
 
-/* 0x00247250, 0x1B4 bytes. Steps the battle objects (both lists, by the scratchpad frame step),
+/* 0x00247250, 0x1B4 bytes, matching. Steps the battle objects (both lists, by the scratchpad frame step),
  * then ages the slots. */
 void func_00247250(void)
 {

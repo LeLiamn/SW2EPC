@@ -294,37 +294,43 @@ int func_0016D3F0(float r, const float *p, const float *a, const float *b)
     return 1;
 }
 
-/* 0x0016D580, 0x200 bytes. Whether the segment a-b crosses the rectangle (x, y, width,
+#define SEG_MAX(a, b) ((a) > (b) ? (a) : (b))
+#define SEG_MIN(a, b) ((a) > (b) ? (b) : (a))
+#define SEG_IN(v, lo, hi) (!((v) < (lo)) && (v) <= (hi))
+
+/* 0x0016D580, 0x200 bytes, matching. Whether the segment a-b crosses the rectangle (x, y, width,
  * height). */
 int func_0016D580(const float *rc, const float *a, const float *b)
 {
-    float ax = a[0], bx = b[0], ay = a[1], by = b[1];
-    float x0 = rc[0], x1 = rc[0] + rc[2], y0 = rc[1], y1 = rc[1] + rc[3];
+    float ax, bx, ay, y0, x1, y1, x0, by;
+    float dx, dy, s, c, v0, v1;
+    int hit = 0;
 
-    if (!(x0 <= (bx < ax ? ax : bx)))
-        return 0;
-    if (!((bx < ax ? bx : ax) <= x1))
-        return 0;
-    if (!(y0 <= (by < ay ? ay : by)))
-        return 0;
-    if (!((by < ay ? by : ay) <= y1))
-        return 0;
-    if ((x0 <= ax && ax <= x1 && y0 <= ay && ay <= y1)
-        || (x0 <= bx && bx <= x1 && y0 <= by && by <= y1))
-        return 1;
-    if (by - ay == 0.0f)
-        return y0 <= ay && ay <= y1;
-    if (bx - ax == 0.0f)
-        return x0 <= ax && ax <= x1;
-    {
-        float s = (by - ay) / (bx - ax);
-        float c = (ay + 0.0f) - ax * s;
-        float v0 = s * x0 + c + 0.0f, v1 = s * x1 + c + 0.0f;
-
-        if (!(y0 <= (v1 < v0 ? v0 : v1)))
-            return 0;
-        return (v0 <= v1 ? v0 : v1) <= y1;
+    bx = b[0];
+    ax = a[0];
+    if (!(SEG_MAX(ax, bx) < (x0 = rc[0])) && SEG_MIN(ax, bx) <= (x1 = x0 + rc[2])) {
+        by = b[1];
+        ay = a[1];
+        if (!(SEG_MAX(ay, by) < (y0 = rc[1])) && SEG_MIN(ay, by) <= (y1 = y0 + rc[3])) {
+            if ((SEG_IN(ax, x0, x1) && SEG_IN(ay, y0, y1)) || (SEG_IN(bx, x0, x1) && SEG_IN(by, y0, y1))) {
+                hit = 1;
+            } else if ((dy = by - ay) == 0.0f) {
+                if (SEG_IN(ay, y0, y1))
+                    hit = 1;
+            } else if ((dx = bx - ax) == 0.0f) {
+                if (SEG_IN(ax, x0, x1))
+                    hit = 1;
+            } else {
+                s = dy / dx;
+                c = 0.0f + ay - ax * s;
+                v0 = 0.0f + c + s * x0;
+                v1 = 0.0f + c + s * x1;
+                if (!(SEG_MAX(v0, v1) < y0) && SEG_MIN(v0, v1) <= y1)
+                    hit = 1;
+            }
+        }
     }
+    return hit;
 }
 
 extern float g_0056DBE0[6];              /* the edge of kinds 0x14-0x1B and 0x30-0x37 */

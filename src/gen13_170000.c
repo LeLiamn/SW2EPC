@@ -21,9 +21,14 @@ int func_00115430(void);
 void func_00115450(int, int);
 #define SW2E_OWN_PROTO_func_001153F0   /* the original callers here see it this way */
 void func_001153F0(int);
+#define func_00114DB0 func_00114DB0_hdr   /* the original caller here (0x0017D8E0) takes a plain int */
 #endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+#undef func_00114DB0
+int func_00114DB0(void);
+#endif
 
 #define true 1
 #define false 0
@@ -160,11 +165,12 @@ extern volatile int g_0045D1AC;          /* (small data) 1: flip at vblank (syst
 extern int g_0045D1C8;                   /* (small data) the display mode */
 extern int g_0045D2E0;                   /* (small data) the game's frame buffer index, kept */
 extern ps2ptr g_0045D2DC;                /* (small data) u32 *: the movie's packet cursor */
-extern u32 g_0056CCB8;                   /* the text state's style */
-extern ps2ptr g_0056CCA0;                /* the text state's glyph drawer (a code address) */
-extern u32 g_0050046C;                   /* the movies' container: its first sector */
-extern u32 g_00500484, g_00500488;       /* its header and its index (offset, size per entry) */
+extern u32 g_0056CCB8[4];                /* the text state's style */
+extern ps2ptr g_0056CCA0[4];             /* the text state's glyph drawer (a code address) */
+extern u32 g_0050046C[4];                /* the movies' container: its first sector */
+extern u32 g_00500484[4], g_00500488[4]; /* its header and its index (offset, size per entry) */
 #define SP_FRAME (*(int *)PS2_PTR(0x70000150))
+#define SP_CURSOR (*(u32 *)PS2_PTR(0x70000158))          /* u32 *: the packet cursor */
 int func_00116E20(u8 *data, int entry, int *entries, int timed, int (*stop)(void),
                   void (*on_frame)(int frame), int no_audio);
 int func_001265F0(int a, int b);
@@ -292,19 +298,26 @@ int func_0017DDA0(void)
     return func_0017DD80() != 0 || func_0017DD60() != 0;
 }
 
-/* 0x0017D8E0, 0x2D4 bytes. Plays movie `k` (0x47-0x4E) of LINKDATA.CNS: the game's display and
+/* 0x0017D8E0, 0x2D4 bytes, matching. Plays movie `k` (0x47-0x4E) of LINKDATA.CNS: the game's display and
  * streams are stopped, the movie is played with its own text drawer (subtitles) and per-frame
  * callback, then the game's display comes back. 0x48 cannot be skipped (no stop test); the
  * others but 0x4A test the pads. Non-zero when it was played to the end (or may be counted so). */
 int func_0017D8E0(int k)
 {
-    int done = 0, timed, style, e;
-    u32 entry[2];
+    int entry[2];
+    void (*frame)(int);
+    int (*stop)(void);
+    int timed;
+    int done = 0;
+    int style;
 
     if (func_0017D8A0(k) == 0)
         return 0;
     func_0017DF10();
-    g_0045D2CC = k == 0x49 || k == 0x4A || k == 0x4D;
+    if (k == 0x49 || k == 0x4A || k == 0x4A /* (tested twice in the original) */ || k == 0x4D)
+        g_0045D2CC = 1;
+    else
+        g_0045D2CC = 0;
     func_003A5290(k);
     func_001014D0(0);
     g_0045D1AC = 0;
@@ -313,16 +326,27 @@ int func_0017D8E0(int k)
     func_001020E0();
     func_001061C0();
     g_0045D2E0 = SP_FRAME;
-    g_0045D2DC = PS2_ADDR(func_0017D590(func_001014E0(SP_FRAME)));
-    style = g_0056CCB8;
-    g_0056CCA0 = PS2_CODE(func_0017CCE0);
-    g_0056CCB8 = 5;
+    g_0045D2DC = PS2_ADDR(func_001014E0(g_0045D2E0));
+    g_0045D2DC = PS2_ADDR(func_0017D590((u32 *)PS2_PTR(g_0045D2DC)));
+    g_0056CCA0[0] = PS2_CODE(func_0017CCE0);
+    style = g_0056CCB8[0];
+    g_0056CCB8[0] = 5;
     func_001E96F0(k);
     func_00143FB0();
     while (func_0017DDA0() != 0)
         func_00106880();
     func_00116FB0();
+    frame = func_0017D6C0;
+    if (k == 0x48)
+        stop = 0;
+    else
+        stop = func_0017D7B0;
     switch (k) {
+    case 0x48:
+    case 0x4A:
+        timed = 0;
+        done = 1;
+        break;
     case 0x47:
     case 0x4B:
     case 0x4C:
@@ -333,21 +357,16 @@ int func_0017D8E0(int k)
     default:
         timed = func_00114DB0() == 3;
         break;
-    case 0x48:
-    case 0x4A:
-        timed = 0;
-        done = 1;
-        break;
     }
-    e = func_0017D860(k);
-    entry[0] = g_00500484 == 0 ? 0 : ((u32 *)PS2_PTR(g_00500488))[e * 2];
-    entry[1] = func_00102680(2, e);
-    done = func_00116E20((u8 *)PS2_PTR(g_0050046C), 0, (int *)entry, timed,
-                         k == 0x48 ? 0 : (int (*)(void))func_0017D7B0, func_0017D6C0, done);
+    k = func_0017D860(k);                /* (from here on: its entry) */
+    entry[0] = g_00500484[0] != 0 ? ((int *)PS2_PTR(g_00500488[0]))[k * 2] : 0;
+    entry[1] = func_00102680(2, k);
+    done = func_00116E20((u8 *)PS2_PTR(g_0050046C[0]), 0, entry, timed, stop, frame, done);
     func_001265F0(0, 0);
+    g_0056CCB8[0] = style;
     SP_FRAME = g_0045D2E0;
-    g_0056CCB8 = style;
-    PS2_SETP(0x70000158, func_0017D590(func_001014E0(SP_FRAME)));
+    SP_CURSOR = PS2_ADDR(func_001014E0(SP_FRAME));
+    SP_CURSOR = PS2_ADDR(func_0017D590((u32 *)PS2_PTR(SP_CURSOR)));
     func_001061C0();
     func_00101470(g_0045D1C8);
     func_001020E0();

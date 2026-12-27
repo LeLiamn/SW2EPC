@@ -26,6 +26,7 @@ Run the result with the player's own disc image:  build/pc/sw2epc.exe --disc <im
 """
 import argparse
 import collections
+import concurrent.futures
 import glob
 import os
 import re
@@ -125,6 +126,9 @@ def main():
     nm = os.path.join(os.path.dirname(cc), 'nm.exe' if os.name == 'nt' else 'nm')
     if not os.path.exists(nm):
         nm = shutil.which('nm') or 'nm'
+    for c in glob.glob(os.path.join(B, 'src', '*.c')):     # copies of files that left src/
+        if not os.path.exists(os.path.join(ROOT, 'src', os.path.basename(c))):
+            os.remove(c)
     r = run([sys.executable, os.path.join(ROOT, 'tools', 'pc_rewrite.py'), '--out', os.path.join(B, 'src')])
     if r.returncode:
         sys.exit(r.stdout + r.stderr)
@@ -139,10 +143,15 @@ def main():
     objs = []
     srcs = sorted(glob.glob(os.path.join(B, 'src', '*.c')))
     sony = port_prototypes(os.path.join(B, 'src'))
-    for s in srcs:
+
+    def compile_src(s):
         o = os.path.join(obj, os.path.basename(s)[:-2] + '.o')
         extra = ['-Dmain=sw2e_ps2_main'] if os.path.basename(s) == 'main.c' else []
-        r = run([cc] + flags + extra + ['-include', sony, '-I', os.path.join(B, 'src'), '-c', s, '-o', o])
+        return o, run([cc] + flags + extra + ['-include', sony, '-I', os.path.join(B, 'src'), '-c', s, '-o', o])
+
+    with concurrent.futures.ThreadPoolExecutor(5) as pool:      # results in the order of srcs
+        done = list(pool.map(compile_src, srcs))
+    for s, (o, r) in zip(srcs, done):
         if r.returncode:
             failed[os.path.basename(s)] = [l for l in r.stderr.split('\n') if 'rror' in l][:5]
         else:

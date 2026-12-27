@@ -1959,36 +1959,47 @@ void func_0035A850(EvCmd *c)
     }
 }
 
-/* 0x0035A910, 0x200 bytes. Command: base `a`'s guard heals its side's officers at the base by
+/* An officer's life (+0x80): the most, now, and the highest reached. */
+typedef struct Life3 {
+    short most;
+    short now;
+    short high;
+} Life3;
+/* `n` kept between 0 and `most`. */
+static inline short life_clamp(short n, short most)
+{
+    return (most < n ? most : n) > 0 ? (most < n ? most : n) : 0;
+}
+
+/* 0x0035A910, 0x200 bytes, matching. Command: base `a`'s guard heals its side's officers at the base by
  * half their most life (line 5). */
 void func_0035A910(EvCmd *c)
 {
-    u8 *u;
-    u8 *b;
     u32 o;
-    u32 k;
+    u8 *u;
     u8 *r;
+    u32 k;
+    u8 *b;
 
     b = (u8 *)PS2_PTR(func_0034EC80(c->a));
     o = func_0034EDB0(b);
     if (o < 2 && (u = (u8 *)PS2_PTR(func_00352850(b, o))) != 0) {
         func_003574E0(5, UNIT_INDEX(u), 2, 0);
         for (k = 0; k < 0x8F; k++) {
-            u32 f;
-
             r = OFFICER(k);
-            f = *(u32 *)(r + 0xB8);
-            if ((f & 1) != 0 && (f & 2) == 0 && PS2_LOADP(u8 *, (r + 0x10)) != 0
-                && o == (PS2_LOADP(u8 *, (r + 0x10)))[0x79] && func_003B0370(r, PS2_ADDR(b)) != 0) {
-                short *l = (short *)(r + 0x80);
-                int n = l[0] * 0x32 / 100 + l[1];
-                short v;
+            if ((*(u32 *)(r + 0xB8) & 1) != 0 && (*(u32 *)(r + 0xB8) & 2) == 0 && PS2_LOADP(u8 *, r + 0x10) != 0
+                && o == PS2_LOADP(u8 *, r + 0x10)[0x79] && func_003B0370(r, PS2_ADDR(b)) != 0) {
+                Life3 *l = (Life3 *)(r + 0x80);
+                int n;
+                int gain;
 
+                gain = l->most * 50 / 100;
+                n = gain + l->now;
                 n = n > 1 ? n : 1;
-                v = l[0] < n ? l[0] : n;
-                l[1] = (l[0] < v ? l[0] : v) > 0 ? (l[0] < v ? l[0] : v) : 0;
-                if (l[2] < l[1])
-                    l[2] = l[1];
+                n = l->most < n ? l->most : n;
+                l->now = life_clamp(n, l->most);
+                if (l->high < l->now)
+                    l->high = l->now;
             }
         }
     }

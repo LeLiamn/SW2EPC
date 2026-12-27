@@ -60,20 +60,32 @@ extern u8 g_005BC2A0[0x40][4];
 void func_0022F510(void);
 void func_0018AF30(void);
 
-/* 0x00180880, 0x140 bytes. A troop faces like its leader's unit (when the leader is down). */
+/* `a` brought back between -pi and pi. */
+static inline float heading_wrap(float a)
+{
+    return 3.1415927f < a ? a - 6.2831855f : -3.1415927f >= a ? 6.2831855f + a : a;
+}
+
+/* 0x00180880, 0x140 bytes, matching. A troop record follows its leader (officer +0x14): it takes the
+ * leader's place (+0x30); when the leader is down, it also faces like the leader's unit and the
+ * province there is blocked (func_0018EFC0). */
 void func_00180880(u8 *t)
 {
-    u8 *o = g_006A3A30[*(int *)(t + 0x14)];
+    union {
+        u64 all;
+        float v[2];
+    } at;                                /* the leader's place (x, z) */
+    u8 cell[2];
+    u8 *o = g_00693970 + *(int *)(t + 0x14) * 0xC0 + 0x100C0;
 
+    func_00191200(at.v, PS2_PTR(*(u32 *)(o + 0x14) + 0x90));   /* (no model: low memory on the PS2) */
     if ((*(u32 *)(o + 0xB8) & 0xC) != 0) {
-        float f = *(float *)(PS2_LOADP(u8 *, (o + 0x14)) + 0x54);
-
-        if (3.1415927f < f)
-            f -= 6.2831855f;
-        else if (f <= -3.1415927f)
-            f += 6.2831855f;
-        *(float *)(t + 0x20) = f;
+        cell[0] = (int)at.v[0] / 5000;
+        cell[1] = (int)at.v[1] / 5000;
+        func_0018EFC0(cell);
+        *(float *)(t + 0x20) = heading_wrap(*(float *)(PS2_LOADP(u8 *, o + 0x14) + 0x54));
     }
+    *(u64 *)(t + 0x30) = at.all;
 }
 
 /* 0x00180E90, 0x2C bytes, matching. Troop `t` loses its leader. */
@@ -177,7 +189,7 @@ static void func_00182FF0(u8 *d, u8 *s)
 }
 
 /* 0x00183010, 0x38 bytes, matching. Queues script event `s` (queue `k`). */
-void func_00183010(u8 *s, int k)
+static void func_00183010(u8 *s, int k)
 {
     func_00182FF0(k != 0 ? g_005BC3A4 : g_005BC3A0, s);
 }
@@ -201,6 +213,101 @@ void func_00183050(int param_1)
         else if (c[0] & 0x40)
             func_002D6D70();
         r[0] |= 2;
+    }
+}
+
+#ifdef SW2E_PC
+#define OBJ_183130(a) ((u8 *)PS2_PTR(0x##a))
+#else
+typedef struct { u8 b[0x100]; } Obj183130;
+extern Obj183130 g_005BC3A4_obj, g_005BC2A0_obj;
+#define OBJ_183130(a) ((u8 *)(void *)&g_##a##_obj)
+#endif
+/* 0x00183130, 0x110 bytes, matching. */
+void func_00183130(void)
+{
+    u32 uVar2;
+    u8 *m;
+    u8 *pbVar1;
+
+    if ((*(u8 *)g_005BC3A0 & 0x20) != 0)
+        return;
+    m = OBJ_183130(005BC3A4);
+    for (;;) {
+        if ((*m & 8) != 0)
+            return;
+        if ((*m & 1) != 0) {
+            func_00182F00(m);
+        } else {
+            pbVar1 = OBJ_183130(005BC2A0);
+            for (uVar2 = 0; uVar2 < 0x40; uVar2++) {
+                if (pbVar1[3] == 1)
+                    break;
+                pbVar1 += 4;
+            }
+            if (uVar2 >= 0x40)
+                return;
+            if ((*pbVar1 & 1) == 0)
+                return;
+            func_00183010(pbVar1, 1);
+            for (; uVar2 < 0x3F; uVar2++) {
+                func_00118AC0((u32 *)(pbVar1), pbVar1 + 4, 4);
+                pbVar1 += 4;
+            }
+            *pbVar1 = 0;
+            pbVar1[3] = 0;
+        }
+    }
+}
+
+extern u8 g_00669F60[];
+
+/* 0x00183240, 0x180 bytes, matching. Runs the message window 0x5BC3A0 and its queue (0x5BC2A0, 64
+ * entries of 4 bytes: flags, ..., busy byte +3) until one of them has to wait. */
+void func_00183240(void)
+{
+    u32 f, k;
+    u8 *win = g_005BC3A0;
+    u8 *q;
+    u8 b;
+
+    for (;;) {
+        f = *(u32 *)g_00669F60;
+        if ((f & 0x8000000) != 0)
+            return;
+        b = *win;
+        if (b & 0x38)
+            return;
+        if (b & 1) {
+            if (b & 2) {
+                if (func_0035D510(win) == 0)
+                    return;
+            }
+            else
+                func_00182F50(win);
+            continue;
+        }
+        if (b & 0x40) {
+            if ((f & 8) == 0)
+                func_002D6D70();
+            return;
+        }
+        for (k = 0, q = (u8 *)g_005BC2A0; k < 0x40; k++, q += 4) {
+            if (q[3] != 1)
+                break;
+        }
+        if (0x3F < k)
+            return;
+        if ((*q & 1) == 0)
+            return;
+        if (*q & 2)
+            func_00183010(q, 0);
+        else
+            func_00183050(PS2_ADDR(q));
+        for (; k < 0x3F; k++, q += 4)
+            func_00118AC0((u32 *)q, q + 4, 4);
+        q[0] = 0;
+        q[3] = 0;
     }
 }
 
@@ -326,7 +433,7 @@ static inline int side_share(u32 k)
  * 0x1180) grow by 1 (1000 at most); then the sides' shares (settings +0x218, per thousand of all
  * the counted groups' strength) are counted again: fixed 100 / 450 / 450 with battle flag 4,
  * 200 / 800 with flag 8. */
-void func_00183A40(int unused)
+static void func_00183A40(int unused)
 {
     u32 f;
     u8 *l2;
@@ -659,5 +766,157 @@ void func_00184300(int how)
         k++;
     } while (k < 2);
     func_002798B0(GAME_FLAGS & 2);
+}
+#pragma pop
+
+typedef enum { MODE_NONE = -1, MODE_0 } BattleMode;
+typedef struct {
+    u8 b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1;
+} Bits1854;
+typedef struct {
+    u8 pad_00[0x10];
+    u8 events[0x10];           /* +0x10 (0x00669D70) */
+    u8 pad_20[0x38];
+    int mode;                  /* +0x58 */
+    u8 pad_5C[0x1EC];
+    u8 out[6];                 /* +0x248: player slot not in use */
+    u8 officer[8];             /* +0x24E */
+} Settings1854;
+extern Settings1854 s_00669D60;
+#define SET1854 s_00669D60
+#define ITEM_BITS g_00669D7F[0]
+extern int g_00669DB8_n[], g_00669DC0_n[], g_00669F74_n[], g_00669F98_n[];
+extern u8 g_00669FB1_n[], g_00669FB2_n[], g_00669FB3_n[];
+extern int g_005BA694_n[], g_005BD728_n[], g_005BD72C_n[], g_005BD734_n[], g_005BD738_n[], g_005BD73C_n[];
+extern u32 g_005BD724_n[];
+extern u8 g_005BD740_n[], g_005BD741_n[], g_005BD742_n[], g_005BD743_n[], g_005BD744_n[], g_005BD745_n[];
+extern u8 g_00669D7F[];
+extern Bits1854 g_0073DCA3_n[], g_0073DF33_n[];
+static inline void clear_event(u8 *p, int n)
+{
+    p[n >> 3] &= (u8)~(u8)(1 << n % 8);
+}
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x001854C0, 0x7D8 bytes, matching. Starts a battle: picks its scenario entry (modes 2 and 3 have their
+ * own), copies the entry's player list to the settings, clears the counters and, for the first
+ * battle, the settings' event bits; in mode 2, every fifth battle takes the unlocked items; then
+ * sets every battle module up. */
+void func_001854C0(void)
+{
+    int id;
+    int round;
+    u32 k;
+    int entry;
+    u32 n;
+    BattleMode mode;
+    u8 *e;
+    u32 i;
+
+    if (*(volatile int *)g_00669DB8_n == 2)
+        id = g_00669DC0_n[g_00669F98_n[0] % 5];
+    else
+        id = g_00669DC0_n[0];
+    mode = g_00669DB8_n[0];
+    entry = id;
+    round = mode == 2 ? g_00669F98_n[0] % 5 : 0;
+
+    func_00354500();
+    func_003E5970();
+    func_003E5D80();
+    if (g_00669DB8_n[0] == 2)
+        entry = 0x54;
+    else if (g_00669DB8_n[0] == 3)
+        entry = 0x55;
+    e = (u8 *)PS2_PTR(g_005BA694_n[0] + entry * 100);
+    g_005BD724_n[0] = PS2_ADDR(e);
+    n = e[7];
+    g_00669F74_n[0] = n;
+    for (k = 0; k < n; k++) {
+        SET1854.out[k] = 0;
+        SET1854.officer[k] = e[8 + k];
+    }
+    for (; k < 3; k++)
+        SET1854.out[k] = 1;
+    g_005BD734_n[0] = 300;
+    func_003E6C10();
+    func_003E68D0();
+    func_003E6C60();
+    func_003E6CA0();
+    g_005BD72C_n[0] = 0;
+    g_005BD728_n[0] = 0;
+    g_005BD740_n[0] = 0;
+    g_005BD741_n[0] = 0;
+    g_005BD742_n[0] = 0;
+    g_005BD743_n[0] = 0;
+    g_005BD744_n[0] = 0;
+    g_005BD745_n[0] = 0;
+    g_00669FB1_n[0] = 0;
+    g_00669FB2_n[0] = 0;
+    g_00669FB3_n[0] = 0;
+    k = 0;
+    g_0073DCA3_n[0].b2 = k;
+    g_0073DF33_n[0].b2 = k;
+    if (round == 0) {
+        for (i = 0; i < 0x81; i++)
+            clear_event(SET1854.events, i);
+    }
+    if (mode == 2 && round % 5 == 0) {
+        ITEM_BITS |= 0x1;
+        if (func_0019EDA0() != 0)
+            ITEM_BITS |= 0x2;
+        else
+            ITEM_BITS &= 0xFD;
+        if (func_0019EDC0() != 0)
+            ITEM_BITS |= 0x4;
+        else
+            ITEM_BITS &= 0xFB;
+        if (func_0019EDE0() != 0)
+            ITEM_BITS |= 0x8;
+        else
+            ITEM_BITS &= 0xF7;
+        if (func_0019EE00() != 0)
+            ITEM_BITS |= 0x10;
+        else
+            ITEM_BITS &= 0xEF;
+        if (func_0019EE20() != 0)
+            ITEM_BITS |= 0x20;
+        else
+            ITEM_BITS &= 0xDF;
+        if (func_0019EE70() != 0)
+            ITEM_BITS |= 0x40;
+        else
+            ITEM_BITS &= 0xBF;
+        if (func_0019EEC0() != 0)
+            ITEM_BITS |= 0x80;
+        else
+            ITEM_BITS &= 0x7F;
+    }
+    func_0018BF20();
+    func_0018C090();
+    func_0018B8A0();
+    func_0022FF10();
+    func_0023ED20();
+    func_00355FE0();
+    func_00357770();
+    func_002C4C00();
+    func_0018BDA0();
+    func_003E5E00();
+    g_005BD73C_n[0] = func_00184AE0(e, mode, id);
+    func_001BC2C0();
+    func_001849F0();
+    func_00347AC0();
+    func_003E5690();
+    func_00355490();
+    func_00186190();
+    func_003E5570();
+    func_003E55F0();
+    g_005BD738_n[0] = 1;
+    func_00183A40(1);
+    if (round == 0) {
+        if (mode != 3)
+            func_00184300(mode);
+        func_002D7080(mode, id);
+    }
 }
 #pragma pop

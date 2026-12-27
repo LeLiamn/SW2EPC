@@ -234,84 +234,6 @@ extern u32 g_00669DB8[];                   /* the game mode */
 typedef u8 Actor;
 typedef u8 Model;
 
-/* 0x00164B40, 0x258 bytes. Starts the motions of the four slots for set `set` of the unit's
- * kind (+0x158): per slot a motion and a node (-1: none); the set's two modes (+0x13, +0x15)
- * decide the three flags passed for each slot. A slot's object follows the unit's actor. Whether
- * all of them started. In the original, a mode outside its cases keeps the flags of the slot
- * before (undefined for the first). The kind byte is unsigned (0xFF = none). */
-int func_00164B40(Unit *u, int set)
-{
-    u8 *r = func_0016CF30(U8(u, 0x158));
-    u8 *p = r + set * 8 + 3;
-    u8 *s = u;
-    u32 k = 0;
-    int a = 0, b = 0, c = 0;
-
-    for (;;) {
-        if (p[0] != 0xFF) {
-            switch (r[set + 0x13]) {
-            case 0:
-                a = 1;
-                b = 0;
-                break;
-            case 1:
-                a = k != 0;
-                b = 0;
-                break;
-            case 2:
-                a = k != 1;
-                b = 0;
-                break;
-            case 3:
-                a = !(k == 0 || k == 1);
-                b = 0;
-                break;
-            case 4:
-                a = k != 0;
-                b = k == 0;
-                break;
-            case 5:
-                a = k != 1;
-                b = k == 1;
-                break;
-            case 6:
-                a = !(k == 0 || k == 1);
-                b = k == 0 || k == 1;
-                break;
-            }
-            switch ((char)r[set + 0x15]) {
-            case 3:
-                c = k == 0 || k == 1;
-                break;
-            case 2:
-                c = k == 1;
-                break;
-            case 1:
-                c = k == 0;
-                break;
-            case 0:
-                c = 0;
-                break;
-            }
-            if (func_0016E300(s + 0x290, p[0], p[1], c, b, a) == 0)
-                return 0;
-            if (BIT(s, 0x2DC, 2)) {
-                u8 *o = PTR(s, 0x2D4);
-
-                PTR_SET(o, 0x1FC, PTR(u, 0x11C));
-                U8(o, 0x201) = p[1];
-            }
-        }
-        k++;
-        p += 2;
-        s += 0x70;
-        if ((int)k > 3) {
-            func_00150930(u);
-            return 1;
-        }
-    }
-}
-
 /* An actor (the fields used here). */
 typedef struct {
     u8 unknown_00[0x1F4];
@@ -324,7 +246,16 @@ typedef struct {
 } UnitActor;
 
 typedef struct {
-    u8 unknown_00[0x4C];
+    u8 unknown_00[0x1FC];
+    ps2ptr actor;                    /* +0x1FC the actor it follows */
+    u8 unknown_200;
+    u8 node;                         /* +0x201 */
+} TrailObject;
+
+typedef struct {
+    u8 unknown_00[0x44];
+    SW2E_PFIELD(TrailObject *) object; /* +0x44 */
+    u8 unknown_48[4];
     Bits8 flags;                     /* +0x4C */
     u8 unknown_4D[0x23];
 } UnitTrail;
@@ -373,6 +304,84 @@ typedef struct {
     u8 unknown_214[0x7C];
     UnitTrail trails[4];             /* +0x290 */
 } UnitModel;
+
+/* 0x00164B40, 0x258 bytes, matching. Starts the motions of the four slots for set `set` of the unit's
+ * kind (+0x158): per slot a motion and a node (-1: none); the set's two modes (+0x13, +0x15)
+ * decide the three flags passed for each slot. A slot's object follows the unit's actor. Whether
+ * all of them started. In the original, a mode outside its cases keeps the flags of the slot
+ * before (undefined for the first). The kind byte is unsigned (0xFF = none). */
+int func_00164B40(Unit *u, int set)
+{
+    int k;
+    int c;
+    int a;
+    int b;
+    u8 *r = func_0016CF30(U8(u, 0x158));
+    u8 *p = r + set * 8 + 3;
+    UnitModel *m = (UnitModel *)u;
+
+#ifdef SW2E_PC
+    a = b = c = 0;                  /* the original leaves them unset for a mode outside its cases */
+#endif
+    for (k = 0; k < 4; k++) {
+        if (p[k * 2] == 0xFF)
+            continue;
+        switch (r[set + 0x13]) {
+        case 0:
+            a = 1;
+            b = 0;
+            break;
+        case 1:
+            a = k != 0;
+            b = 0;
+            break;
+        case 2:
+            a = k != 1;
+            b = 0;
+            break;
+        case 3:
+            a = !(k == 0 || k == 1);
+            b = 0;
+            break;
+        case 4:
+            a = k != 0;
+            b = k == 0;
+            break;
+        case 5:
+            a = k != 1;
+            b = k == 1;
+            break;
+        case 6:
+            a = !(k == 0 || k == 1);
+            b = k == 0 || k == 1;
+            break;
+        }
+        switch (r[set + 0x15]) {
+        case 0:
+            c = 0;
+            break;
+        case 1:
+            c = k == 0;
+            break;
+        case 2:
+            c = k == 1;
+            break;
+        case 3:
+            c = k == 0 || k == 1;
+            break;
+        }
+        if (func_0016E300((u8 *)&m->trails[k], p[k * 2], p[k * 2 + 1], c, b, a) == 0)
+            return 0;
+        if (m->trails[k].flags.f2) {
+            TrailObject *o = SW2E_PGET(TrailObject *, m->trails[k].object);
+
+            o->actor = PS2_ADDR(SW2E_PGET(UnitActor *, m->actor));
+            o->node = p[k * 2 + 1];
+        }
+    }
+    func_00150930(u);
+    return 1;
+}
 
 /* The state records (0x150 bytes each). */
 typedef struct {

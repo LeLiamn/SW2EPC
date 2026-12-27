@@ -856,6 +856,39 @@ Branches and values:
 - `if / else if / else` can match where a nested `?:` does not; an enum local gives a two-way choice its padding `nop`.
 - `(1 << n % 8) & b` in an inline helper that takes the byte gives the operand order `and v0,v0,a0`.
 
+### Rules found in the 2026-12-27 pass (66.07 % -> 67.40 %)
+
+Callees and helpers:
+
+- A callee of the same file that is not `static` changes the registers at its call sites (v0/v1 choices, parameters kept
+  in a-registers). A function in the wrong file cannot be made `static`: move it next to its callers first.
+- A test helper returning `u8` / `u32` keeps the 0/1 value, one returning `int` folds into the branch, one returning an
+  enum keeps the branches. `return f & bits ? 1 : 0;` used as `!helper()` gives `sltu; xori 1; beq`.
+- `if (!A(p) || !B(f)) return;` with inline helpers gives `bne; nop; b` to the epilogue + 4.
+- `ok = a; if (!ok) ok = b;` in an inline helper keeps `xori; sltiu`.
+- DMA / GIF packet writers: each inline helper takes the last quadword and returns the next one.
+- A pointer argument passed as an integer address changes the scheduling: use a PS2-only prototype with the pointer type.
+
+Values and branches:
+
+- Bitfield writes `x ? 1 : 0` and `x != 0` differ. Clearing bits of two bytes: all the fields of byte 0 first, then byte 1.
+- An angle wrap is `PI < a ? a - 2PI : -PI >= a ? 2PI + a : a`. `!(a <= b)` and `b < a` choose different float compares.
+- `n > 1 ? n : 1` gives `slti at; bne`; `n >= 2 ? n : 1` gives `slti v0`.
+- `int on = 1; if (..) on = 0; else if ..; return on;` puts `li v0,1` in the first delay slot.
+- `if (tab[0] != END) do { } while (tab[n] != END);` for tables with an end mark.
+- `int n = f(); n *= k;` and `f() * k` swap the operands of the `mult`.
+
+Memory and loops:
+
+- Two stores kept in order belong to one struct object. Places and cells copied both as words and as floats are unions.
+- An 8-byte struct made of two one-word structs is copied with `lwc1/swc1`, a plain two-word struct with `ld/sd`.
+- A division by a record size is a difference of struct pointers.
+- `o->a[j].b[i]` written out at each access gives the double strength reduction; a local pointer does not.
+- Two loops that use different registers have their own counter and flag variables.
+- `#pragma opt_loop_invariants off` around 0x0020CFF0 and 0x0020D260; `#pragma opt_propagation off` keeps a constant
+  argument in an s-register across a call.
+- 4-byte extern arrays go through `$gp`; an address inside a bigger table gives `lui/addiu`.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

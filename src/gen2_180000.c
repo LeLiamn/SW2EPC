@@ -103,55 +103,6 @@ int func_00136DE8();
 int func_001904E0();
 int func_002F7D90();
 
-/* 0x00183240, 0x180 bytes. Runs the message window 0x5BC3A0 and its queue (0x5BC2A0, 64
- * entries of 4 bytes: flags, ..., busy byte +3) until one of them has to wait. */
-void func_00183240(void)
-{
-    u32 f, k;
-    u8 *win = g_005BC3A0;
-    u8 *q;
-    u8 b;
-
-    for (;;) {
-        f = *(u32 *)g_00669F60;
-        if ((f & 0x8000000) != 0)
-            return;
-        b = *win;
-        if (b & 0x38)
-            return;
-        if (b & 1) {
-            if (b & 2) {
-                if (func_0035D510(win) == 0)
-                    return;
-            }
-            else
-                func_00182F50(win);
-            continue;
-        }
-        if (b & 0x40) {
-            if ((f & 8) == 0)
-                func_002D6D70();
-            return;
-        }
-        for (k = 0, q = g_005BC2A0; k < 0x40; k++, q += 4) {
-            if (q[3] != 1)
-                break;
-        }
-        if (0x3F < k)
-            return;
-        if ((*q & 1) == 0)
-            return;
-        if (*q & 2)
-            func_00183010(q, 0);
-        else
-            func_00183050(PS2_ADDR(q));
-        for (; k < 0x3F; k++, q += 4)
-            func_00118AC0((u32 *)q, q + 4, 4);
-        q[0] = 0;
-        q[3] = 0;
-    }
-}
-
 /* 0x001EB860, 0x58 bytes, matching. Turns the unit's facing +0x48 from its cell +0x40 towards the next one
  * +0x42 (none when they are the same). */
 typedef struct { u8 x, y; } CellXY;
@@ -834,74 +785,93 @@ void func_002D8240(u32 *param_1)
     func_002DAE60(p, 1);
 }
 
-/* 0x002DAC30, 0x220 bytes. */
+/* 0x00799A70: the save screen's state. */
+typedef struct SaveScreen {
+    int unknown_00[4];
+    int step;                            /* +0x10 */
+    int unknown_14[5];
+    int answer;                          /* +0x28 */
+    int unknown_2c;
+    int failed;                          /* +0x30 */
+    int unknown_34[3];
+    int wait;                            /* +0x40 */
+    int unknown_44[10];
+    int step_6c;                         /* +0x6C */
+    int unknown_70[2];
+    int box;                             /* +0x78 the message box shown, 5 none */
+} SaveScreen;
+extern SaveScreen s_00799A70;
+extern struct {
+    u8 pad[0x40D3];
+    u8 state;
+    u8 answer;
+} s_0068F3E0;
+#define BOX(b) (((u8 *)&s_0068F3E0) + (b) * 0x128)
+static inline int box_answered(int b)
+{
+    return b == 5 ? 0 : BOX(b)[0x40D4];
+}
+static inline int state_1_8(u8 state)
+{
+    if (state == 1 || state == 8)
+        return 1;
+    return 0;
+}
+static inline int box_set(int b)
+{
+    u8 state = BOX(b)[0x40D3];
+
+    return state != 0 || state_1_8(state) != 0;
+}
+static inline int box_busy(int b, int r)
+{
+    if (b != 5) {
+        int ok = r != 0;
+        if (ok)
+            ok = box_set(b) != 0;
+        return ok;
+    }
+    return 0;
+}
+
+/* 0x002DAC30, 0x220 bytes, matching. One step of the save screen: the box's answer kept (+0x28), then the wait
+ * (func_002D8EE0) or the current step's handler. Returns 1 or 2 when the screen is over. */
 int func_002DAC30(void)
 {
-    int bVar1;
-    int lVar2;
-    int lVar3;
+    SaveScreen *s = &s_00799A70;
+    int r = 0;
+    int k;
 
-    lVar3 = 0;
-    if (*(u32 *)(g_00799A80 + 0x68) == 5) {
-        *(u32 *)(g_00799A80 + 0x18) = 0;
-    }
-    else {
-        *(u32 *)(g_00799A80 + 0x18) = (u32)*(u8 *)PS2_PTR((*(u32 *)(g_00799A80 + 0x68) * 0x128 + 0x6934B4));
-    }
-    if (*(u32 *)(g_00799A80 + 0x30) == 0) {
-        if (*(u32 *)g_00799A80 == 0x14) {
-            if (*(u32 *)(g_00799A80 + 0x68) == 1) {
-                func_002D8950(g_00799A70);
-            }
-            else if (*(u32 *)(g_00799A80 + 0x68) == 0) {
-                lVar3 = func_002D8C30(PS2_ADDR(g_00799A70), 0);
-            }
-            else if (*(u32 *)(g_00799A80 + 0x5C) == 0) {
-                func_002D83E0(g_00799A70, 2);
-            }
-            else {
-                lVar2 = func_0022DCD0();
-                if (lVar2 != 0) {
-                    func_002D8480(g_00799A70);
-                }
-            }
-        }
-        else if (*(u32 *)g_00799A80 == 0x16) {
-            if (*(u32 *)(g_00799A80 + 0x20) == 0) {
-                lVar3 = 2;
-            }
-            else {
-                lVar3 = 1;
-            }
-        }
-        else {
-            lVar2 = func_0022DD60();
-            if ((lVar2 == -1) || (lVar2 == 2)) {
-                func_002DA8C0(g_00799A70);
-            }
-            lVar2 = func_0022DCD0();
-            if (lVar2 != 0) {
-                func_002DA2D0(g_00799A70);
-            }
+    s->answer = box_answered(s->box);
+    if (s->wait != 0) {
+        func_002D8EE0(PS2_ADDR(s));
+    } else {
+        if (s->step == 0x14) {
+            if (s->box == 1)
+                func_002D8950((u8 *)s);
+            else if (s->box == 0)
+                r = func_002D8C30(PS2_ADDR(s), 0);
+            else if (s->step_6c == 0)
+                func_002D83E0((u8 *)s, 2);
+            else if (func_0022DCD0() != 0)
+                func_002D8480((u8 *)s);
+        } else if (s->step != 0x16) {
+            k = func_0022DD60();
+            if (k == -1 || k == 2)
+                func_002DA8C0((u8 *)s);
+            if (func_0022DCD0() != 0)
+                func_002DA2D0((u8 *)s);
+        } else if (s->failed) {
+            r = 1;
+        } else {
+            r = 2;
         }
     }
-    else {
-        func_002D8EE0(PS2_ADDR(g_00799A70));
+    if (box_busy(s->box, r)) {
+        r = 0;
+        s->step = 0x16;
     }
-    if (*(u32 *)(g_00799A80 + 0x68) == 5) {
-        bVar1 = false;
-    }
-    else {
-        bVar1 = false;
-        if (lVar3 != 0) {
-            bVar1 = *(char *)PS2_PTR((*(u32 *)(g_00799A80 + 0x68) * 0x128 + 0x6934B3)) != 0;
-        }
-    }
-    if (bVar1) {
-        lVar3 = 0;
-        *(u32 *)(g_00799A80) = 0x16;
-    }
-    return lVar3;
+    return r;
 }
 
 /* 0x002DB4F0, 0x60 bytes, matching. */

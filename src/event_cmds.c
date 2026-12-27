@@ -14,6 +14,9 @@
 int func_0032F420(unsigned short);
 #endif
 #define SW2E_FILE_EVENT_CMDS_C
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001B8800
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
 
@@ -865,7 +868,14 @@ extern char *g_0043CB80[];
 extern char g_00428F50[], g_00428F60[], g_00428F70[], g_00428F78[];
 extern u8 g_00669D60[];
 extern u8 g_00730DE0[2][0x38];
-extern float g_0056CCC0, g_0056CCC4;
+extern float g_0056CCC0[], g_0056CCC4[];   /* the text's size */
+#ifdef SW2E_PC
+#define SUBTITLE_TEXT(x, y, z) func_001B8800((const char *)buf, (x), (y), (z), h)
+#else
+/* The original sets no fifth argument (the register holds the height at the first text only). */
+void func_001B8800(const char *, int, int, int);
+#define SUBTITLE_TEXT(x, y, z) func_001B8800((const char *)buf, (x), (y), (z))
+#endif
 
 int func_001204B0(void *buf, const char *fmt, ...);
 
@@ -892,33 +902,48 @@ void func_001DB2D0(u32 *e)
 #undef ARMY
 }
 
-/* 0x001DB6B0, 0x1F0 bytes. Draws the subtitles (when switched on in the settings). */
+/* The place that centres a text of width `w`. */
+static inline int centre_x(int w)
+{
+    return (0x200 - w) >> 1;
+}
+
+/* Line `y` of the text screen on the picture. */
+static inline int scale_y(int y)
+{
+    return y * 0x200 / 0x280 * 0x1E0 / 0x1C0;
+}
+
+/* The settings byte +0x50: the subtitles in its two high bits. */
+typedef struct {
+    u8 low : 6, on : 2;
+} SubBits;
+
+/* 0x001DB6B0, 0x1F0 bytes, matching. Draws the subtitles (when switched on in the settings). */
 void func_001DB6B0(u32 *ev)
 {
     u8 *e = (u8 *)ev;
     u8 buf[264];
     int w, h;
-    u8 *s;
+    int both = 0;
 
-    if (g_00669D60[0x50] >> 6 == 0)
+    if ((((SubBits *)(g_00669D60 + 0x50))->on) == 0)
         return;
-    g_0056CCC0 = g_0056CCC4 = 20.0f;
-    s = PS2_LOADP(u8 *, (e + 0x24));
-    if (s != 0) {
-        func_00147160(s, buf, 0x200, 0, 0);
-        func_001B8920((const char *)(buf), &w, &h);
-        func_001B8800((const char *)(buf), (0x200 - w) >> 1,
-                      ((((0x330 - (0x1C0 - ((0x330 - h) >> 1))) - h) >> 1 << 9) / 0x280 * 0x1E0)
-                          / 0x1C0, 0, h);
+    g_0056CCC0[0] = 20.0f;
+    g_0056CCC4[0] = 20.0f;
+    if (*(u32 *)(e + 0x24) != 0) {
+        func_00147160((u8 *)PS2_PTR(*(u32 *)(e + 0x24)), buf, 0x200, 0, 0);
+        func_001B8920((const char *)buf, &w, &h);
+        SUBTITLE_TEXT(centre_x(w), scale_y(0x330 - (0x1C0 - (0x330 - h >> 1)) - h >> 1), 0);
+        both = 1;
     }
-    if (PS2_LOADP(u8 *, (e + 0x20)) != 0) {
-        func_00147160(PS2_LOADP(u8 *, (e + 0x20)), buf, 0x200, 0, 0);
-        func_001B8920((const char *)(buf), &w, &h);
-        func_001B8800((const char *)(buf), (0x200 - w) >> 1,
-                      (s == 0 ? 0 : 4) + (((0x330 - h) >> 1 << 9) / 0x280 * 0x1E0) / 0x1C0, 0,
-                      h);   /* not set again by the original: what the first text left */
+    if (*(u32 *)(e + 0x20) != 0) {
+        func_00147160((u8 *)PS2_PTR(*(u32 *)(e + 0x20)), buf, 0x200, 0, 0);
+        func_001B8920((const char *)buf, &w, &h);
+        SUBTITLE_TEXT(centre_x(w), (both ? 4 : 0) + scale_y(0x330 - h >> 1), 0);
     }
-    g_0056CCC0 = g_0056CCC4 = 16.0f;
+    g_0056CCC0[0] = 16.0f;
+    g_0056CCC4[0] = 16.0f;
 }
 
 /* 0x001DC9A0, 0x264 bytes, matching. Allocates the player's particle buffers (the original reads the

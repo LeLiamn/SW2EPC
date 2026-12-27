@@ -686,57 +686,6 @@ void func_00328820(void)
     }
 }
 
-/* 0x0032AE60, 0x19C bytes, matching. */
-u16 *func_0032AE60(u16 *param_1)
-{
-    char buf[1040];
-    int mode = func_0032EAA0();
-    u8 *a = func_0032C050();
-    u8 *b = func_0032C9D0();
-    char *m;
-    int o;
-    int ok;
-
-    *(u32 *)(b + 0xC2C4) = 2;
-    *(u32 *)(a + 0x4EC8) = 2;
-    *(u32 *)(a + 0x4ECC) = 2;
-    func_00369880(0);
-    func_0023AA10(0);
-    switch (mode) {
-    case 0:
-        m = (char *)func_00390760(0x5C);
-        break;
-    case 1:
-        m = (char *)func_00390760(0x5D);
-        break;
-    case 2:
-        m = (char *)func_00390760(0x5E);
-        break;
-    case 3:
-        *(u32 *)(a + 0x4ECC) = 2;
-        func_00329D80(1);
-        return param_1 + 0x10;
-    case 4:
-        *(u32 *)(a + 0x4ECC) = 2;
-        func_00329D80(1);
-        return param_1 + 0x10;
-    default:
-        return param_1 + 0x10;
-    }
-    o = func_0032E8E0(0);
-    ok = o >= 0;
-    if (ok)
-        ok = o < 0x19F;
-    if (!ok)
-        return param_1 + 0x10;
-    func_001204B0(buf, m, PS2_ADDR(func_002F2890(func_0032E8E0(0))));
-    func_001AE9F0(1, buf, 1);
-    g_0045D6DC = 2;
-    func_0032A750(func_002F4080(func_0032E8E0(0)));
-    g_0045D6E0 = 0x3C;
-    return param_1 + 0x10;               /* (0x20 bytes) */
-}
-
 /* 0x00396530, 0x14C bytes, matching. The next set entry after the current one (wrapping). */
 void func_00396530(u8 *param_1)
 {

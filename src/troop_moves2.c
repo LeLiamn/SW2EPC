@@ -532,96 +532,114 @@ void func_002392D0(u8 *s, int second)
     }
 }
 
-/* 0x0023F730, 0x310 bytes. Actor `a`'s weapon-kind effects for bits `bits` (0x20-0x200) in effect slots
+/* The effects of weapon `wp` of actor `a`; 0 when its kind has none. */
+static inline int weapon_fx(u8 *a, u8 *wp, int *id1, u32 *f1, int *layer2, u32 *f3, u32 *on_bit, int *two_step, u32 *burst, int *id3, u32 *f2, int *id2, int *layer1)
+{
+    int found;
+
+    if (wp[0x1C] == 2) {
+        *on_bit = 0x20;
+        *burst = 0x40;
+        if (a[0x18B] > 0) {
+            *id1 = 0x3E;
+            *id2 = 0x3F;
+            *id3 = 0x40;
+        } else {
+            *id1 = 0x3B;
+            *id2 = 0x3C;
+            *id3 = 0x3D;
+        }
+        found = 1;
+        *layer1 = 0;
+        *layer2 = 0;
+        *f1 |= 0x100;
+        *f2 |= 0x10100;
+        *f3 |= 0x10110;
+        *two_step = 1;
+    } else if (wp[0x1C] == 8) {
+        *on_bit = 0x80;
+        *burst = 0;
+        *id1 = 0x1E;
+        *id2 = 0x1F;
+        *id3 = 0x18B;
+        *layer1 = 3;
+        *layer2 = 0;
+        found = 1;
+        *f2 |= 0x10000;
+        *two_step = 0;
+    } else if (wp[0x1C] == 0x15) {
+        *on_bit = 0x100;
+        *burst = 0x200;
+        *id1 = 0x41;
+        *id2 = 0x42;
+        *id3 = 0x18B;
+        found = 1;
+        *layer1 = 0;
+        *layer2 = 0;
+        *f2 |= 0x10000;
+        *two_step = 1;
+    } else {
+        found = 0;
+    }
+    return found;
+}
+
+/* 0x0023F730, 0x310 bytes, matching. Actor `a`'s weapon-kind effects for bits `bits` (0x20-0x200) in effect slots
  * `slots`: by weapon kind (+0x110 -> +0x1C: 2, 8 or 0x15) starts parts 5/6 when their bit comes on
  * (with a burst effect and sound for kinds 2 and 0x15) and stops them when it goes off. */
 void func_0023F730(u8 *a, void *slots, u32 bits)
 {
-    u8 *s = (u8 *)slots;
     u8 *wp = (u8 *)PS2_PTR(*(u32 *)(a + 0x110));
-    u32 base_f;
-    u32 f1, f2, f3;
-    u32 on_bit = 0, burst_bit = 0;
-    int id1 = 0, id2 = 0, id3 = 0;
-    int layer1 = 0, layer2 = 0;
-    int two_step = 0;
-    int burst;
+    int two_step;
+    u32 on_bit;
+    u32 burst;
+    u32 f1;
     u32 on;
+    u32 f3;
+    int id2;
+    int id1;
+    int layer2;
+    u32 f2;
+    int id3;
+    int layer1;
 
-    base_f = func_0016C040(a) != 0 ? 0x200 : 0;
-    f1 = base_f;
-    f2 = base_f;
-    f3 = base_f;
-    switch (wp[0x1C]) {
-    case 2:
-        on_bit = 0x20;
-        burst_bit = 0x40;
-        if (a[0x18B] != 0) {
-            id1 = 0x3E;
-            id2 = 0x3F;
-            id3 = 0x40;
-        } else {
-            id1 = 0x3B;
-            id2 = 0x3C;
-            id3 = 0x3D;
-        }
-        layer2 = 0;
-        layer1 = 0;
-        f1 |= 0x100;
-        two_step = 1;
-        f2 |= 0x10100;
-        f3 |= 0x10110;
-        break;
-    case 8:
-        on_bit = 0x80;
-        id1 = 0x1E;
-        burst_bit = 0;
-        layer1 = 3;
-        id2 = 0x1F;
-        id3 = 0x18B;
-        layer2 = 0;
-        two_step = 0;
-        f2 |= 0x10000;
-        break;
-    case 0x15:
-        id1 = 0x41;
-        on_bit = 0x100;
-        burst_bit = 0x200;
-        id2 = 0x42;
-        id3 = 0x18B;
-        layer1 = 0;
-        layer2 = 0;
-        two_step = 1;
-        f2 |= 0x10000;
-        break;
-    default:
-        return;
+    if (func_0016C040(a) != 0) {
+        f1 = 0x200;
+        f2 = 0x200;
+        f3 = 0x200;
+    } else {
+        f1 = 0;
+        f2 = 0;
+        f3 = 0;
     }
-
-    if ((bits & burst_bit) != 0 && (*(u32 *)(s + 8) & burst_bit) == 0) {
+    if (weapon_fx(a, wp, &id1, &f1, &layer2, &f3, &on_bit, &two_step, &burst, &id3, &f2, &id2, &layer1) == 0)
+        return;
+    if ((bits & burst) != 0 && (*(u32 *)((u8 *)slots + 8) & burst) == 0) {
         func_002401C0(a, slots, 5);
         burst = 1;
     } else {
         burst = 0;
     }
     on = bits & on_bit;
-    if ((on != 0 && (*(u32 *)(s + 8) & on_bit) == 0) || burst) {
+    if ((on != 0 && (*(u32 *)((u8 *)slots + 8) & on_bit) == 0) || burst != 0) {
         TM_LAYER = layer1;
-        *(u32 *)(s + 0x30) = func_001C87B0(id1, PS2_ADDR(a), 0x14, f1 | 0x10001);
-        if (!two_step) {
-            TM_LAYER = layer2;
-            *(u32 *)(s + 0x34) = func_001C87B0(id2, PS2_ADDR(a), 0x14, f2 | 1);
-        } else if (burst) {
+        *(u32 *)((u8 *)slots + 0x30) = func_001C87B0(id1, PS2_ADDR(a), 0x14, f1 | 0x10001);
+        if (two_step != 0) {
+            if (burst != 0) {
             TM_LAYER = layer2;
             func_001C8780(id2, PS2_ADDR(a), 0x14, f2);
             if ((TM_SETTINGS_FLAGS & 2) == 0) {
-                if (id3 == 0x18B)
-                    func_0021A400(5, PS2_ADDR(a), 0x14);
-                else
+                if (id3 != 0x18B)
                     func_001C8780(id3, PS2_ADDR(a), 0x14, f3);
+                else
+                    func_0021A400(5, PS2_ADDR(a), 0x14);
             }
+            }
+        } else {
+            TM_LAYER = layer2;
+            *(u32 *)((u8 *)slots + 0x34) = func_001C87B0(id2, PS2_ADDR(a), 0x14, f2 | 1);
         }
-    } else if (on == 0 && (*(u32 *)(s + 8) & on_bit) != 0) {
+    } else if (on == 0 && (*(u32 *)((u8 *)slots + 8) & on_bit) != 0) {
         func_002401C0(a, slots, 5);
         func_002401C0(a, slots, 6);
     }

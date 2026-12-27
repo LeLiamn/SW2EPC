@@ -1317,19 +1317,18 @@ int func_002F5890(u32 i)
     return func_002F57A0((u8)func_0016CC80(r[9]));
 }
 
-/* 0x002F5B30, 0xB0 bytes. Sets record `p`'s second force (+0x53; a force or 0x19). */
+/* `f` is a fief, or 0x19 (none) */
+static inline int fief_or_none(int f)
+{
+    return (f >= 0 && f < func_0030AB90()) || f == 0x19;
+}
+
+/* 0x002F5B30, 0xB0 bytes, matching. Sets record `p`'s second force (+0x53; a force or 0x19). */
 void func_002F5B30(u8 *p, int f)
 {
-    if (ofc_ok(OFC_NUM(p))) {
-        int ok = f >= 0;
-
-        if (ok)
-            ok = f < func_0030AB90();
-        if (!ok)
-            ok = f == 0x19;
-        if (ok)
-            p[0x53] = (u8)f;
-    }
+    if (!ofc_ok(OFC_NUM(p)) || !fief_or_none(f))
+        return;
+    p[0x53] = (u8)f;
 }
 
 /* 0x002F5C50, 0x70 bytes, matching. Record `p`'s second force (0x19 for none). */

@@ -255,31 +255,20 @@ void func_002BFD30(u8 *o)
     HID_COUNT++;
 }
 
-/* 0x002C1080, 0x19C bytes. Map object kind handler (table 0x00440120 slot 3): for an object of
+typedef struct {
+    u8 b[0xC60];
+} HiddenRec;
+extern HiddenRec g_00796040[];
+extern int g_0045D5D4;                  /* ($gp) the first free record */
+
+/* 0x002C1080, 0x19C bytes, matching. Map object kind handler (table 0x00440120 slot 3): for an object of
  * kind 0x8F, events 1 / 3 hide an item in it (when it has none and a record is free), events 0 / 2
  * take it out again (freeing its picture). 1 when handled. */
 int func_002C1080(u8 *o, u8 ev)
 {
-    u8 *it;
-
-    if (ev == 1 || ev == 3) {
-        if (o[0x6B] != 0x8F || func_0027E660(o) != 0 || HID_FREE == 0)
-            return 0;
-        o[0x69] |= 7;
-        func_001F52D0();
-        it = (u8 *)func_0027E990(0xF, o, ev);
-        if (it == 0)
-            return 0;
-        {
-            int r = HID_FREE;
-
-            HID_FREE = *(int *)PS2_PTR(r);
-            it[10] = (u8)((r - 0x00796040) / 0xC60);
-        }
-        func_002BFD30(it);
-        return 1;
-    }
-    if (ev == 2 || ev == 0) {
+    switch (ev) {
+    case 0:
+    case 2:
         if (o[0x6B] == 0x8F) {
             o[0x69] |= 7;
         } else {
@@ -288,7 +277,7 @@ int func_002C1080(u8 *o, u8 ev)
             o[0x69] &= 0xF8;
             func_001F5420(0);
             if (h != 0) {
-                u8 *rec = HID_REC(h[10]);
+                u8 *rec = &g_00796040[h[10]].b[0];
 
                 if (*(int *)(rec + 8) != 0) {
                     func_001AE090((u8 *)PS2_PTR(*(int *)(rec + 8)));
@@ -298,6 +287,23 @@ int func_002C1080(u8 *o, u8 ev)
             }
         }
         return 1;
+    case 3:
+    case 1:
+        if (o[0x6B] == 0x8F && func_0027E660(o) == 0 && g_0045D5D4 != 0) {
+            u8 *it;
+            int r;
+
+            o[0x69] |= 7;
+            func_001F52D0();
+            it = (u8 *)func_0027E990(0xF, o, ev);
+            if (it == 0)
+                return 0;
+            r = g_0045D5D4;
+            g_0045D5D4 = *(int *)PS2_PTR(r);
+            it[10] = (u8)((HiddenRec *)PS2_PTR(r) - g_00796040);
+            func_002BFD30(it);
+            return 1;
+        }
     }
     return 0;
 }

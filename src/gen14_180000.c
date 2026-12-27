@@ -680,78 +680,61 @@ void func_00263180(int param_1)
     }
 }
 
-/* 0x00271610, 0x254 bytes. */
+extern struct { u32 common; u32 more[3]; } g_005BA688_s;
+extern u8 g_005B50C8_t[];
+extern u8 g_005B5078_t[];
+extern u32 g_00669DB8_w[];
+
+/* The action table row a unit's current motion points at. */
+static inline u8 *motion_row(u8 *unit, u32 id)
+{
+    u8 *set = (u8 *)PS2_PTR(*(ps2ptr *)(unit + 0x110));
+    u8 *entry = (u8 *)PS2_PTR(*(ps2ptr *)(set + 8)) + id * 0x20;
+
+    if (*(u32 *)(entry + 0x1C) & 0x40000000)
+        return (u8 *)PS2_PTR(g_005BA688_s.common) + *(u16 *)(entry + 2) * 0x20;
+    if (*(u32 *)(entry + 0x1C) & 0x80000000)
+        return (u8 *)PS2_PTR(*(ps2ptr *)(g_005B50C8_t + set[0x1C] * 0xD0)) + *(u16 *)(entry + 2) * 0x20;
+    return (u8 *)PS2_PTR(*(ps2ptr *)(g_005B5078_t + set[0x1C] * 0xD0)) + *(u16 *)(entry + 2) * 0x20;
+}
+
+/* 0x00271610, 0x254 bytes, matching. */
 int func_00271610(float param_1, u8 *param_2)
 {
-    int bVar4;
-    float fVar9;
-    int iVar2;
-    u8 * iVar3;
-    int iVar7;
-    int iVar8;
-    int * piVar6;
-    u16 * puVar1;
-    u32 uVar5;
+    u16 *act = (u16 *)PS2_PTR(*(ps2ptr *)(param_2 + 0x210));
+    u8 *rec = (u8 *)PS2_PTR(*(ps2ptr *)(act + 10));
+    u8 *officer = g_00693970 + *(short *)(param_2 + 0x178) * 0xC0 + 0x100C0;
+    float t = *(float *)(param_2 + 0x21C);
 
-    puVar1 = ((u16 *)PS2_PTR(*(ps2ptr *)(param_2 + 0x210)));
-    fVar9 = *(float *)(param_2 + 0x21C);
-    iVar2 = *(int *)(puVar1 + 10);
-    iVar7 = *(short *)(param_2 + 0x178) * 0xC0;
-    if ((((*(u32 *)(puVar1 + 0xC) & 0x400000) != 0) || (*puVar1 - 0xD4 < 2)) &&
-          (*(short *)(g_006A3AB8 + iVar7) < 1)) {
-        if (*puVar1 - 0xD4 < 2) {
+    if (((*(u32 *)(act + 12) & 0x400000) || (u32)(*act - 0xD4) < 2) && *(short *)(officer + 0x88) <= 0) {
+        if ((u32)(*act - 0xD4) < 2) {
 #ifdef SW2E_PC
             /* PC guard: no target record (0); the PS2 reads low RAM at 0x22 here. */
-            if (iVar2 != 0 &&
-                  (fVar9 <= (float)(int)*(short *)((u8 *)PS2_PTR(iVar2) + 0x22)) &&
-#else
-            if ((fVar9 <= (float)(int)*(short *)((u8 *)PS2_PTR(iVar2) + 0x22)) &&
+            if (rec != 0)
 #endif
-                  ((float)(int)*(short *)((u8 *)PS2_PTR(iVar2) + 0x22) < fVar9 + param_1)) {
-                return true;
-            }
-        }
-        else {
-            if (iVar2 == 0) {
-                return *(u32 *)g_00669DB8 != 4;
-            }
-            if ((iVar2 == 0) || ((*(u32 *)((u8 *)PS2_PTR(iVar2) + 0x28) & 0x800000) == 0)) {
-                iVar3 = (u8 *)PS2_PTR(*(int *)(param_2 + 0x110));
-                iVar8 = *(int *)(iVar3 + 8) + (u32)*puVar1 * 0x20;
-                if ((*(u32 *)((u8 *)PS2_PTR(iVar8) + 0x1C) & 0x40000000) == 0) {
-                    if ((*(u32 *)((u8 *)PS2_PTR(iVar8) + 0x1C) & 0x80000000) == 0) {
-                        piVar6 = (int *)PS2_PTR((*(int *)PS2_PTR((((u32)*(u8 *)(iVar3 + 0x1C) * 0xC +
-                                                                            (u32)*(u8 *)(iVar3 + 0x1C)) * 0x10 + 0x5B5078)) +
-                                                        (u32)*(u16 *)((u8 *)PS2_PTR(iVar8) + 2)) * 0x20);
-                    }
-                    else {
-                        piVar6 = (int *)PS2_PTR((*(int *)PS2_PTR((((u32)*(u8 *)(iVar3 + 0x1C) * 0xC +
-                                                                            (u32)*(u8 *)(iVar3 + 0x1C)) * 0x10 + 0x5B50C8)) +
-                                                        (u32)*(u16 *)((u8 *)PS2_PTR(iVar8) + 2)) * 0x20);
-                    }
-                }
-                else {
-                    piVar6 = (int *)PS2_PTR((*(u32 *)g_005BA688 + (u32)*(u16 *)((u8 *)PS2_PTR(iVar8) + 2) * 0x20));
-                }
-                uVar5 = *(int *)PS2_PTR((*piVar6 + 8)) - 1;
-            }
-            else {
-                uVar5 = (u32)*(u8 *)((u8 *)PS2_PTR(iVar2) + 6);
-            }
-            if ((float)(int)uVar5 - 1.0f <= fVar9) {
-                return true;
-            }
+            if ((float)*(short *)(rec + 0x22) >= t && !(t + param_1 <= (float)*(short *)(rec + 0x22)))
+                return 1;
+        } else if (rec != 0) {
+            int n;
+
+            if (rec != 0 && (*(u32 *)(rec + 0x28) & 0x800000))
+                n = rec[6];
+            else
+                n = *(int *)((u8 *)PS2_PTR(*(ps2ptr *)motion_row(param_2, *act)) + 8) - 1;
+            if ((float)n - 1.0f <= t)
+                return 1;
+        } else {
+            return g_00669DB8_w[0] != 4;
         }
     }
-    if ((((*puVar1 != 0xD5) || ((float)(int)*(short *)((u8 *)PS2_PTR(iVar2) + 0x22) < fVar9)) ||
-            (fVar9 + param_1 <= (float)(int)*(short *)((u8 *)PS2_PTR(iVar2) + 0x22))) ||
-          ((0 < *(short *)(g_006A3AB8 + iVar7) && ((*(u32 *)(param_2 + 0x13C) & 0x20000) != 0)))) {
-        bVar4 = false;
-    }
-    else {
-        bVar4 = true;
-    }
-    return bVar4;
+    if (*act == 0xD5
+#ifdef SW2E_PC
+        && rec != 0
+#endif
+        && (float)*(short *)(rec + 0x22) >= t && !(t + param_1 <= (float)*(short *)(rec + 0x22))
+        && (*(short *)(officer + 0x88) <= 0 || (*(u32 *)(param_2 + 0x13C) & 0x20000) == 0))
+        return 1;
+    return 0;
 }
 
 /* Unit flag bytes as the original tests them (signed one-bit fields, LSB first). */

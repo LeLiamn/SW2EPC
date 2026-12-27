@@ -601,55 +601,43 @@ void func_003BD940(int x, int y, int z, int layer, int alpha)
 
 /* MISSING ['0x41c410', '0x41c414', '0x41c418', '0x41c41c', '0x41c420', '0x41c424', '0x41c428', '0x41c42c', '0x41c430', '0x41c434', '0x41c438', '0x41c43c', '0x41c440', '0x41c444', '0x41c448', '0x41c44c'] */
 
-/* 0x003EF980, 0x208 bytes. */
+/* The next smaller power of ten, at least 1. */
+static inline int price_unit(int n)
+{
+    return n > 1 ? n : 1;
+}
+
+/* 0x003EF980, 0x208 bytes, matching. */
 void func_003EF980(int param_1, int param_2, int param_3, int param_4, int param_5, int param_6, int param_7)
 {
-    int bVar1;
-    int iVar3;
-    int iVar4;
-    int uVar2;
+    int unit, i, x, on;
+    int x2, unit2, i2, on2;
 
-    uVar2 = 10000;
-    iVar4 = 0;
-    bVar1 = false;
-    iVar3 = param_4;
-    do {
-        if (((int)uVar2 <= param_2) || (bVar1)) {
-            func_003EF930(param_1, param_2 / (int)uVar2, iVar3, param_5, param_6, param_7);
-            bVar1 = true;
+    unit = 10000;
+    on = 0;
+    for (i = 0, x = param_4; i < 5; i++, x += 8) {
+        if (param_2 >= unit || on) {
+            func_003EF930(param_1, param_2 / unit, x, param_5, param_6, param_7);
+            on = 1;
         }
-        param_2 = param_2 % (int)uVar2;
-        uVar2 = (int)uVar2 / 10 + ((int)uVar2 >> 0x1F);
-        if (uVar2 < 2) {
-            uVar2 = 1;
-        }
-        if ((iVar4 == 3) && (param_2 == 0)) {
-            bVar1 = true;
-        }
-        iVar4 = iVar4 + 1;
-        iVar3 = iVar3 + 8;
-    } while (iVar4 < 5);
+        param_2 %= unit;
+        unit = price_unit(unit / 10);
+        if (i == 3 && param_2 == 0)
+            on = 1;
+    }
     func_003EF930(param_1, 10, param_4 + 0x28, param_5, param_6, param_7);
-    uVar2 = 10000;
-    bVar1 = false;
-    iVar3 = 0;
-    param_4 = param_4 + 0x30;
-    do {
-        if (((int)uVar2 <= param_3) || (bVar1)) {
-            func_003EF930(param_1, param_3 / (int)uVar2, param_4, param_5, param_6, param_7);
-            bVar1 = true;
+    unit2 = 10000;
+    on2 = 0;
+    for (i2 = 0, x2 = param_4 + 0x30; i2 < 5; i2++, x2 += 8) {
+        if (param_3 >= unit2 || on2) {
+            func_003EF930(param_1, param_3 / unit2, x2, param_5, param_6, param_7);
+            on2 = 1;
         }
-        param_3 = param_3 % (int)uVar2;
-        uVar2 = (int)uVar2 / 10 + ((int)uVar2 >> 0x1F);
-        if (uVar2 < 2) {
-            uVar2 = 1;
-        }
-        if ((iVar3 == 3) && (param_2 == 0)) {
-            bVar1 = true;
-        }
-        iVar3 = iVar3 + 1;
-        param_4 = param_4 + 8;
-    } while (iVar3 < 5);
+        param_3 %= unit2;
+        unit2 = price_unit(unit2 / 10);
+        if (i2 == 3 && param_2 == 0)
+            on2 = 1;
+    }
 }
 
 /* 0x003EFB90, 0x11C bytes, matching. */

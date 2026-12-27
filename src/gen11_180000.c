@@ -78,10 +78,8 @@ extern u8 g_00458BA0[0x400];
 extern u8 g_004593A8[0x400];
 extern u8 g_0045A830[0x10B];
 extern u8 g_0045C998[];
-extern u8 g_0045CDB8[0x4];
 extern u8 g_0045D1C8[0x4];
 extern u8 g_0045D488[0x4];
-extern u8 g_0045D4A0[0x4];
 extern u8 g_0045D610[0x4];
 extern u8 g_0045D7FC[0x4];
 extern u8 g_0050074C[0x1A];
@@ -574,70 +572,70 @@ int func_001C7060(int param_1, int param_2, int param_3, int param_4, int param_
     return lVar23;
 }
 
-/* 0x001CCD60, 0x240 bytes. */
+/* An officer's life counts (+0x80 of the officer record). */
+typedef struct {
+    short full, now, shown;
+} LifeCounts;
+#define OFFICER_AT(i) (g_00693970 + (i) * 0xC0 + 0x100C0)
+/* An address passed as an int in the port and as a pointer here. */
+#ifdef SW2E_PC
+#define HIT_ADDR(p) PS2_ADDR(p)
+#else
+#define HIT_ADDR(p) (p)
+#endif
+static inline int life_clamp(int max, int n)
+{
+    return (short)(max < n ? max : n) > 0 ? (short)(max < n ? max : n) : 0;
+}
+static inline short life_low(short n)
+{
+    if (n <= 0)
+        n = 1;
+    return n;
+}
+
+/* 0x001CCD60, 0x240 bytes, matching. */
 int func_001CCD60(u8 *param_1, int param_2, u8 *param_3, u8 *param_4)
 {
-    int iVar5;
-    int iVar7;
-    u8 * iVar8;
-    int sVar1;
-    int sVar3;
-    int sVar4;
-    u32 uStack_4;
-    int uVar2;
-    unsigned long long uVar6;
+#ifndef SW2E_PC
+    int func_002054C0(int, u8 *, u8 *, int, int, int, int, u32 *);
+    void func_001C8130(int, float *, int, int, u8);          /* seen here with a byte unit number */
+#endif
+    u32 extra = 0;
+    int r;
+    u8 *b;
+    u8 *a;
+    LifeCounts *life;
 
-    uStack_4 = 0;
-    iVar5 = *(short *)(param_1 + 0x178) * 0xC0;
-    iVar8 = (u8 *)PS2_PTR((int)param_2);
-    if (param_2 == 0) {
-        iVar7 = 0;
-    }
-    else {
-        iVar7 = *(short *)(iVar8 + 0x178) * 0xC0 + 0x6A3A30;
-    }
-    if (iVar7 == 0) {
-        uVar6 = 5;
-    }
-    else {
-        uVar6 = 0;
-    }
-    uVar2 = func_002054C0(iVar7, (unsigned char *)PS2_PTR(iVar5 + 0x6A3A30), param_3, uVar6, 0, 0, 0, PS2_ADDR(&uStack_4));
-    if ((*(u32 *)(param_3 + 0x2C) & 0x20000000) == 0) {
-        *(u32 *)(g_006A3AEC + iVar5) = *(u32 *)(g_006A3AEC + iVar5) & 0xFFF7FFFF;
-    }
-    else {
-        *(u32 *)(g_006A3AEC + iVar5) = *(u32 *)(g_006A3AEC + iVar5) | 0x80000;
-    }
-    if ((*(u32 *)g_00669F60 & 0x14280000) == 0) {
-        if (((param_2 != 0) && (*(char *)(iVar8 + 0x17E) == 4)) &&
-              ((*(u32 *)((u8 *)PS2_PTR(iVar7) + 0xB8) & 2) == 0)) {
-            sVar3 = *(short *)(g_006A3AB2 + iVar5) + (u16)*(u8 *)(iVar8 + 0x17F) * -2;
-            if (sVar3 < 1) {
-                sVar3 = 1;
-            }
-            sVar1 = *(short *)(g_006A3AB0 + iVar5);
-            sVar4 = sVar3;
-            if (sVar1 < sVar3) {
-                sVar4 = sVar1;
-            }
-            if (sVar4 < 1) {
-                sVar3 = 0;
-            }
-            else if (sVar1 < sVar3) {
-                sVar3 = sVar1;
-            }
-            *(short *)(g_006A3AB2 + iVar5) = sVar3;
-            if (*(short *)(g_006A3AB4 + iVar5) < sVar3) {
-                *(short *)(g_006A3AB4 + iVar5) = sVar3;
-            }
-        }
-    }
-    else {
+    a = OFFICER_AT(*(short *)(param_1 + 0x178));
+    life = (LifeCounts *)(a + 0x80);
+    if (param_2 != 0)
+        b = OFFICER_AT(*(short *)((u8 *)PS2_PTR(param_2) + 0x178));
+    else
+        b = 0;
+    r = (short)func_002054C0(PS2_ADDR(b), a, param_3, b == 0 ? 5 : 0, 0, 0, 0, HIT_ADDR(&extra));
+    if ((*(u32 *)(param_3 + 0x2C) & 0x20000000) != 0)
+        *(u32 *)(a + 0xBC) |= 0x80000;
+    else
+        *(u32 *)(a + 0xBC) &= 0xFFF7FFFF;
+    if ((*(u32 *)g_00669F60 & 0x14280000) != 0) {
         g_70000D60 = 1;
-        func_001C8130(5, PS2_ADDR((float *)(param_1 + 0x90)), 0, 8, *(u8 *)(param_1 + 0x14E));
+        func_001C8130(5, HIT_ADDR((float *)(param_1 + 0x90)), 0, 8, *(u8 *)(param_1 + 0x14E));
+        return r;
     }
-    return uVar2;
+    if (param_2 != 0 && *(u8 *)((u8 *)PS2_PTR(param_2) + 0x17E) == 4 && (*(u32 *)(b + 0xB8) & 2) == 0) {
+        short h = *(u8 *)((u8 *)PS2_PTR(param_2) + 0x17F);
+        short n;
+
+        h <<= 1;
+        n = life->now;
+        n = life_low(n - (short)h);
+        n = life_clamp(life->full, n);
+        life->now = n;
+        if (life->shown < n)
+            life->shown = n;
+    }
+    return r;
 }
 
 typedef struct {
@@ -1627,36 +1625,6 @@ int func_00218F30(void)
     }
     return PS2_ADDR(p);
 }
-
-extern u8 g_00749D40[][0x160];   /* two records of 0x160 bytes */
-
-/* 0x00228460, 0x80 bytes, matching. */
-int func_00228460(void)
-{
-    int bVar1;
-    int * piVar2;
-    int * piVar3;
-
-    piVar2 = (int *)0;
-    if (*(u32 *)g_0045D4A0 < 2) {
-        bVar1 = *(u32 *)g_0045D4A0 < 2;
-        piVar2 = (int *)g_00749D40[*(u32 *)g_0045D4A0];
-        *piVar2 = 1;
-        if (bVar1) {
-            piVar3 = piVar2;
-            do {
-                if (*piVar3 == 0) {
-                    *(u32 *)(g_0045CDB8) = *(u32 *)(g_0045CDB8) + -1;
-                    return PS2_ADDR(piVar2);
-                }
-                *(u32 *)(g_0045D4A0) = *(u32 *)(g_0045D4A0) + 1;
-                piVar3 = piVar3 + 0x58;
-            } while (*(u32 *)g_0045D4A0 < 2);
-        }
-    }
-    return PS2_ADDR(piVar2);
-}
-/* MISSING ['0x45cdb8', '0x45d4a0'] */
 
 /* 0x0022B3C0, 0x440 bytes, matching. The next step of the route search `pf` into `step`: the first usable
  * link of the open list (func_0022A480), at most 5 nodes and 0x81 links tried, a tried node being
@@ -4283,91 +4251,79 @@ void func_003E3A50(int param_1, int param_2, int param_3, int param_4, int param
 
 /* MISSING ['0x7bfb38'] */
 
-/* 0x003EE840, 0x29C bytes. */
+/* The item list screen's state (emp_item_list.c). */
+typedef struct {
+    int open;
+    int mode;                /* +0x04 0 the tabs, 1 the pick window */
+    int row;                 /* +0x08 the picked row, -1 none */
+    int pad_c[4];
+    short kind;              /* +0x1C the current kind, -1 none */
+    short first;             /* +0x1E the first kind shown in the tab column */
+} ItemListState;
+
+typedef struct { signed char on : 1; } ItemListMark;
+
+/* Pad 1 is plugged in and ready. */
+#define ITEM_LIST_PAD() ((g_0050074C[0x18] & 1) != 0 ? (g_0050074C[0x19] & 1) == 1 : 0)
+
+/* 0x003EE840, 0x29C bytes, matching. Pad control of the kind tabs: cross opens the pick window, triangle closes
+ * the list (returns 1), up / down move the current kind (30 of them, 10 shown) with the repeat
+ * word, and wrap around only when just pressed. */
 int func_003EE840(void)
 {
-    u8 * iVar5;
-    u32 * puVar1;
-    int sVar4;
-    int uVar2;
-    int uVar3;
-    u32 uVar6;
+    ItemListState *l = (ItemListState *)PS2_PTR(func_002FC2C0()[0x1AB]);
+    int done = 0;
+    int pressed, repeat;
 
-    iVar5 = (u8 *)(func_002FC2C0());
-    puVar1 = (u32 *)PS2_PTR(*(ps2ptr *)(iVar5 + 0x6AC));
-    uVar6 = 0;
-    if ((long long)(*(char *)g_007BFDCD) << 0x3F < 0) {
-        if ((*(u8 *)(g_0050074C + 0x18) & 1) == 0 || (*(u8 *)(g_0050074C + 0x19) & 1) != 1) {
-            uVar2 = 0;
-        }
-        else {
-            uVar2 = *(u16 *)g_0050074C;
-        }
-        if ((*(u8 *)(g_0050074C + 0x18) & 1) == 0 || (*(u8 *)(g_0050074C + 0x19) & 1) != 1) {
-            uVar3 = 0;
-        }
-        else {
-            uVar3 = *(u16 *)(g_0050074C + 0x2);
-        }
-        if ((uVar2 & 0x40) == 0) {
-            if ((uVar2 & 0x10) == 0) {
-                if ((uVar3 & 0x1000) == 0) {
-                    if ((uVar3 & 0x4000) != 0) {
-                        if ((long long)*(short *)(puVar1 + 7) == 0x1D) {
-                            if ((uVar2 & 0x4000) != 0) {
-                                *(u16 *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x1E)) = 0;
-                                *(u16 *)(puVar1 + 7) = 0;
-                                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                            }
-                        }
-                        else {
-                            if (((long long)*(short *)(puVar1 + 7) == (long long)(*(short *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x1E)) + 9)) &&
-                                  (sVar4 = *(short *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x1E)) + 1, *(short *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x1E)) = sVar4
-                                  , 0x14 < sVar4)) {
-                                *(u16 *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x1E)) = 0x14;
-                            }
-                            *(short *)(puVar1 + 7) = *(short *)(puVar1 + 7) + 1;
-                            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        }
-                    }
-                }
-                else if (*(short *)(puVar1 + 7) == 0) {
-                    if ((uVar2 & 0x1000) != 0) {
-                        *(u16 *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x1E)) = 0x14;
-                        *(u16 *)(puVar1 + 7) = 0x1D;
-                        func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                        return 0;
-                    }
-                }
-                else {
-                    if ((*(short *)(puVar1 + 7) == *(short *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x1E))) &&
-                          (sVar4 = *(short *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x1E)) + -1, *(short *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x1E)) = sVar4,
-                          sVar4 < 0)) {
-                        *(u16 *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x1E)) = 0;
-                    }
-                    *(short *)(puVar1 + 7) = *(short *)(puVar1 + 7) + -1;
-                    func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
-                }
+    if (!((ItemListMark *)g_007BFDCD)->on)
+        return 0;
+    pressed = (u16)(ITEM_LIST_PAD() ? *(u16 *)g_0050074C : 0);
+    repeat = (u16)(ITEM_LIST_PAD() ? *(u16 *)(g_0050074C + 2) : 0);
+    if ((pressed & 0x40) != 0) {
+        func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
+        l->row = 0;
+        l->mode = 1;
+    } else if ((pressed & 0x10) != 0) {
+        func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
+        l->row = -1;
+        done = 1;
+        l->first = -1;
+        l->kind = -1;
+        l->open = 0;
+    } else if ((repeat & 0x1000) != 0) {
+        if (l->kind == 0) {
+            if ((pressed & 0x1000) != 0) {
+                l->first = 20;
+                l->kind = 29;
+                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
             }
-            else {
-                func_0023AD10(2, 0, 0x2CDC, 0x2CDC, 0x1000);
-                uVar6 = 1;
-                puVar1[2] = 0xFFFFFFFF;
-                *(u16 *)PS2_PTR(((int)PS2_ADDR(puVar1) + 0x1E)) = 0xFFFF;
-                *(u16 *)(puVar1 + 7) = 0xFFFF;
-                *puVar1 = 0;
+        } else {
+            if (l->kind == l->first) {
+                l->first = l->first - 1;
+                if (l->first < 0)
+                    l->first = 0;
             }
+            l->kind = l->kind - 1;
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
         }
-        else {
-            func_0023AD10(1, 0, 0x2CDC, 0x2CDC, 0x1000);
-            puVar1[2] = 0;
-            puVar1[1] = 1;
+    } else if ((repeat & 0x4000) != 0) {
+        if (l->kind == 29) {
+            if ((pressed & 0x4000) != 0) {
+                l->first = 0;
+                l->kind = 0;
+                func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
+            }
+        } else {
+            if (l->kind == l->first + 9) {
+                l->first = l->first + 1;
+                if (l->first > 20)
+                    l->first = 20;
+            }
+            l->kind = l->kind + 1;
+            func_0023AD10(0, 0, 0x2CDC, 0x2CDC, 0x1000);
         }
     }
-    else {
-        uVar6 = 0;
-    }
-    return uVar6;
+    return done;
 }
 
 typedef struct { int v[24][3]; } Ints003F0FC0;

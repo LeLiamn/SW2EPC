@@ -261,13 +261,18 @@ u32 *func_002A83C0(float a, u32 *p, u8 *m, u32 k)
     return p;
 }
 
-/* 0x002A85F0, 0xA4 bytes. Draws the money mark (image 7 of the common pack, 0x80 x 0x18 from (0, 0xD8),
+#pragma push
+#pragma opt_propagation off
+/* 0x002A85F0, 0xA4 bytes, matching. Draws the money mark (image 7 of the common pack, 0x80 x 0x18 from (0, 0xD8),
  * drawn 0x80 x 0x18) at (x, y - 4). The first argument is not used. */
 void func_002A85F0(int unused, int x, int y, int z, int layer, int alpha)
 {
-    func_001ABEA0((u8 *)func_0030D7D0(), 7, x, y - 4, z, 0x80, 0x18, 0, 0xD8, 0x80, 0x18,
+    int image = 7;
+
+    func_001ABEA0((u8 *)func_0030D7D0(), image, x, y - 4, z, 0x80, 0x18, 0, 0xD8, 0x80, 0x18,
                   alpha & 0xFF, layer, 0);
 }
+#pragma pop
 
 /* 0x002AA8D0, 0x374 bytes, matching. Draws one goods row of the shop: the row box (`selected` = 1 draws
  * the selected one), a "not enough money" / kind 3 overlay, the item icon, its price with the

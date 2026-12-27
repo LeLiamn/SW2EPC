@@ -39,7 +39,7 @@ typedef struct {
 } DiscFile;
 
 /* The reader (0x00561000). */
-extern struct {
+typedef struct {
     u8 stack[0x800];         /* the thread's stack */
     int thread;              /* 0x00561800 */
     int done_sema;           /* 0x00561804 signalled when a list is over */
@@ -53,7 +53,9 @@ extern struct {
     int host;                /* 0x00561824 */
     ReadRequest list[256];   /* 0x00561828 */
     u8 mode[4];              /* 0x00562828 the read mode (sceCdRMode) */
-} g_00561000;
+} DiscReader;
+
+extern DiscReader g_00561000;
 
 /* A thread's parameters (ee_thread_t). */
 typedef struct {
@@ -452,67 +454,81 @@ int func_00116200(void)
     return 1;
 }
 
-/* 0x00116300, 0x220 bytes. The reader thread: sleeps until a list comes, reads it request by
+/* 0x00116300, 0x220 bytes, matching. The reader thread: sleeps until a list comes, reads it request by
  * request (files found by their path once each), then resumes the music and signals the end. */
 void func_00116300(void *arg)
 {
+    u32 last;
+    ReadRequest *q;
+    int i;
+    u32 lsn;
+    int offset;
+    u32 left;
+    u32 dest;
+#ifdef SW2E_PC
+    DiscReader *r = &g_00561000;
+#else
+    DiscReader *r = (DiscReader *)arg;
+#endif
+    u32 n;
+    u8 *path;
+    u32 source;
+    int ret;
+    DiscFile file;
+
     for (;;) {
-        u32 last = 0, lsn = 0;
-        int i;
-
         SleepThread();
-        for (i = 0; i < g_00561000.count; i++) {
-            ReadRequest *q = &g_00561000.list[i];
-            u32 source = q->source;
-            u32 left = q->count;
-            u32 dest = q->dest;
-            int offset = q->offset;
-            int r;
-
+        last = 0;
+        lsn = 0;
+        for (i = 0; i < r->count; i++) {
+            q = &r->list[i];
+            source = q->source;
+            offset = q->offset;
+            left = q->count;
+            dest = q->dest;
             if ((source & 0x80000000) == 0) {
                 lsn = source;
             } else if (source != last) {
-                const char *path = (const char *)PS2_PTR(source & 0x7FFFFFFF);
-                DiscFile file;
-
+                last = source;
+                path = (u8 *)PS2_PTR(source & 0x7FFFFFFF);
                 while (*path++ != ':')
                     ;
-                while (func_001159A0(&file, path, 0) == 0)
+                while (!func_001159A0(&file, (const char *)path, 0))
                     ;
                 lsn = file.lsn;
-                last = source;
             }
             do {
                 if (func_00116200() == 0) {
-                    r = -2;
+                    ret = -2;
                     break;
                 }
                 if (dest & 0x80000000) {
-                    r = func_00116090(lsn, offset, left, dest);
-                } else if ((dest & 2) == 0 || (dest & 1) != 0) {
-                    u32 n = left > 0x400 ? 0x400 : left;
-
-                    r = func_00116030(-1, lsn, offset, n, dest);
-                    if (r == 1) {
+                    ret = func_00116090(lsn, offset, left, dest);
+                } else if ((dest & 2) && !(dest & 1)) {
+                    ret = func_00116180(lsn, offset, left, dest);
+                } else {
+                    n = left;
+                    if (n > 0x400)
+                        n = 0x400;
+                    ret = func_00116030(-1, lsn, offset, n, dest);
+                    if (ret == 1) {
                         left -= n;
                         offset += n;
                         dest += n * 0x800;
                         if (left != 0)
-                            r = -1;
+                            ret = -1;
                     }
-                } else {
-                    r = func_00116180(lsn, offset, left, dest);
                 }
-            } while (r == -1);
-            if (r == -2)
+            } while (ret == -1);
+            if (ret == -2)
                 break;
             func_00131EA0();
-            g_00561000.done++;
+            r->done++;
             func_00131EF0();
         }
         if ((func_0010C4D0(1) & 0x41) == 0x41)
             func_0010C478(1);
-        SignalSema(g_00561000.done_sema);
+        SignalSema(r->done_sema);
     }
 }
 

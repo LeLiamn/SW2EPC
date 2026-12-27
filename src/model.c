@@ -1719,18 +1719,67 @@ void func_0014F0C0(Actor *a)
     func_0014F0E0(a, 0x80);
 }
 
-/* 0x0014F0E0, 0x268 bytes. Draws an object with alpha `alpha`: its packet and matrices, the
+/* The same as dma_put, every word written through the cursor (`b` evaluated between them). */
+#ifndef SW2E_PC
+#define DMA_CUR (*(u32 **)0x70000158)
+#define DMA_PUT_EACH(a, b, c, d) \
+    (*DMA_CUR++ = (a), *DMA_CUR++ = (b), *DMA_CUR++ = (c), *DMA_CUR++ = (d))
+#else
+#define DMA_PUT_EACH(a, b, c, d) dma_put(a, b, c, d)
+#endif
+
+/* The model in use: the second one when `second`. */
+static inline Model *actor_model(Actor *a, char second)
+{
+    return second ? SW2E_PGET(Model *, a->model2) : SW2E_PGET(Model *, a->model);
+}
+
+/* The same as actor_begin, the cursor's last words written one at a time. */
+static inline void actor_begin_w(Actor *a, u32 alpha, char second)
+{
+    u32 *packet = a->packets[g_70000150];
+    Model *m = actor_model(a, second);
+    u32 n;
+    u32 qwc;
+    u32 *buf;
+    u32 at = 0x14;
+
+    packet[0xCC / 4] = alpha;
+    *(u64 *)(packet + 8) = m->tex0;
+    packet[0xC8 / 4] = m->a;
+    buf = (u32 *)SW2E_PGET(u8 *, a->matrices[g_70000150]);
+    *buf++ = 0;
+    *buf++ = 0;
+    *buf++ = 0;
+    n = m->a * 4;
+    qwc = n + 1;
+    if (n > 0x100) {
+        at += 0x100;
+        qwc++;
+        *buf = 0x6C000014;
+        buf += 0x401;
+        *buf++ = 0;
+        *buf++ = 0;
+        *buf++ = 0;
+    }
+    *buf = at | (n & 0xFF) << 16 | 0x6C000000;
+    dma_put_w(0x3000000D, (u32)PS2_ADDR(packet), 0, 0);
+    dma_put_w(qwc | 0x30000000, (u32)PS2_ADDR(SW2E_PGET(u8 *, a->matrices[g_70000150])), 0, 0);
+}
+
+/* 0x0014F0E0, 0x268 bytes, matching. Draws an object with alpha `alpha`: its packet and matrices, the
  * texture's base and alpha for the models that use them (+0x2E), then the model's parts. */
 void func_0014F0E0(Actor *a, u32 alpha)
 {
-    Model *m = ACTOR_MODEL(a);
+    char second = a->flags.b.f1;
+    Model *m = actor_model(a, second);
 
-    actor_begin(a, ACTOR_MODEL(a), alpha & 0xFF);
-    if (m->flag2e == 0) {
-        dma_put(0x10000000, 0, 0, 0x14000000);
+    actor_begin_w(a, alpha & 0xFF, second);
+    if (m->flag2e != 0) {
+        dma_put_w(0x10000001, 0, 0, 0x6C010013);
+        DMA_PUT_EACH(0, (u32)(m->tex0 >> 32 & 0x7FFE0), 0, alpha & 0xFF);
     } else {
-        dma_put(0x10000001, 0, 0, 0x6C010013);
-        dma_put(0, (u32)(m->tex0 >> 32) & 0x7FFE0, 0, alpha & 0xFF);
+        dma_put_w(0x10000000, 0, 0, 0x14000000);
     }
     func_00148460(m);
 }

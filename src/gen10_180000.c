@@ -4905,69 +4905,84 @@ void func_002ADA00(void)
     }
 }
 
-/* 0x002ADDE0, 0x2A8 bytes. Sets four mist strips up (0x140 bytes from 0x00793870, 250 apart in
+/* A corner as the packet holds it: floats kept as their bits. */
+typedef struct {
+    u32 s, t, q, z;
+    int r, g, b, a;
+    u32 x, y, zz, w;
+} StripBits;
+/* One mist strip packet: DMA / VIF words, GIF tag, six corners. */
+typedef struct {
+    u32 dma[2];
+    u32 flush, unpack;
+    u64 tag, regs;
+    StripBits v[6];
+} Strip6;
+extern u8 g_00793870[0x500];
+#define STRIP_ST(k, ss, tt) s->v[k].s = ss; s->v[k].t = tt
+#define STRIP_AT(k, xx, yy, z_) s->v[k].x = xx; s->v[k].y = yy; s->v[k].zz = z_
+typedef union {
+    float f;
+    u32 i;
+} FloatBits;
+
+/* 0x002ADDE0, 0x2A8 bytes, matching. Sets four mist strips up (0x140 bytes from 0x00793870, 250 apart in
  * x from -460): header, six vertices of blue-grey (0x40, 0x4C, 0x60) with a faint random alpha
  * (stronger on 1 and 3), ST and corner positions. */
 void func_002ADDE0(void)
 {
-    float a = -460.0f, b = -270.0f;
-    u32 i, k;
+    u32 k, i;
+    Strip6 *s;
+    float c;
+    FloatBits a, b, y, z;
 
+    a.f = -460.0f;
+    b.f = -270.0f;
+    y.f = -310.0f;
+    z.f = -450.0f;
     for (i = 0; i < 4; i++) {
-        u32 *s = (u32 *)PS2_PTR(0x00793870 + i * 0x140);
-
-        s[0] = 0;
-        s[1] = 0;
-        s[2] = 0x11000000;
-        s[3] = 0x6C130018;
-        *(u64 *)(s + 4) = 0x303E400000008006ULL;
-        *(u64 *)(s + 6) = 0x412;
+        s = (Strip6 *)g_00793870 + i;
+        s->dma[0] = 0;
+        s->dma[1] = 0;
+        s->flush = 0x11000000;
+        s->unpack = 0x6C130018;
+        s->tag = 0x303E400000008006ULL;
+        s->regs = 0x412;
         for (k = 0; k < 6; k++) {
-            u32 *v = s + k * 0xC;
-
-            v[0xC] = 0x40;
-            v[0xD] = 0x4C;
-            v[0xE] = 0x60;
-            if (k == 5 || k == 4 || k == 2 || k == 0)
-                v[0xF] = (u32)(int)(((0.025f - (float)(NEXT_RANDOM() % 5) / 100.0f) + 0.05f) * 128.0f);
-            else
-                v[0xF] = (u32)(int)(((0.025f - (float)(NEXT_RANDOM() % 5) / 100.0f) + 0.1f) * 128.0f);
-            v[10] = 0x3F800000;
-            v[0xB] = 0;
-            v[0x13] = 0x3F800000;
+            s->v[k].r = 0x40;
+            s->v[k].g = 0x4C;
+            s->v[k].b = 0x60;
+            switch (k) {
+            case 0:
+            case 2:
+            case 4:
+            case 5:
+                c = 0.025f - (float)(int)(STRIP_RANDOM() % 5) / 100.0f;
+                s->v[k].a = (int)(128.0f * (0.05f + c));
+                break;
+            default:
+                c = 0.025f - (float)(int)(STRIP_RANDOM() % 5) / 100.0f;
+                s->v[k].a = (int)(128.0f * (0.1f + c));
+                break;
+            }
+            s->v[k].q = 0x3F800000;
+            s->v[k].z = 0;
+            s->v[k].w = 0x3F800000;
         }
-        s[8] = 0;
-        s[9] = 0;
-        s[0x14] = 0;
-        s[0x15] = 0x3F800000;
-        s[0x20] = 0x3F800000;
-        s[0x21] = 0x3F800000;
-        s[0x2C] = 0;
-        s[0x2D] = 0;
-        s[0x38] = 0x3F800000;
-        s[0x39] = 0;
-        s[0x44] = 0;
-        s[0x45] = 0x3F800000;
-        *(float *)(s + 0x10) = a;
-        s[0x11] = 0;
-        s[0x12] = 0;
-        *(float *)(s + 0x1C) = a;
-        s[0x1D] = 0xC39B0000;
-        s[0x1E] = 0;
-        *(float *)(s + 0x28) = a;
-        s[0x29] = 0;
-        s[0x2A] = 0xC3E10000;
-        *(float *)(s + 0x34) = b;
-        s[0x35] = 0xC39B0000;
-        s[0x36] = 0;
-        *(float *)(s + 0x40) = b;
-        s[0x41] = 0;
-        s[0x42] = 0xC3E10000;
-        *(float *)(s + 0x4C) = b;
-        s[0x4D] = 0;
-        s[0x4E] = 0;
-        b = b + 250.0f;
-        a = a + 250.0f;
+        STRIP_ST(0, 0, 0);
+        STRIP_ST(1, 0, 0x3F800000);
+        STRIP_ST(2, 0x3F800000, 0x3F800000);
+        STRIP_ST(3, 0, 0);
+        STRIP_ST(4, 0x3F800000, 0);
+        STRIP_ST(5, 0, 0x3F800000);
+        STRIP_AT(0, a.i, 0, 0);
+        STRIP_AT(1, a.i, y.i, 0);
+        STRIP_AT(2, a.i, 0, z.i);
+        STRIP_AT(3, b.i, y.i, 0);
+        STRIP_AT(4, b.i, 0, z.i);
+        STRIP_AT(5, b.i, 0, 0);
+        a.f += 250.0f;
+        b.f += 250.0f;
     }
 }
 

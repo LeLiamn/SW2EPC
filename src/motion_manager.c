@@ -51,8 +51,14 @@ typedef struct {
 
 extern MotionPack g_005BA680;            /* the shared motions */
 extern const char g_00424D10[];          /* "MotionManager.c" */
-extern int g_004067E0[0x58];             /* motion indexes of the kinds 0x3E-0x67, two each */
-extern int g_0045CC88, g_0045CC8C, g_0045CC90, g_0045CC94;  /* (small data) kinds 0x68, 0x69 */
+typedef struct {
+    int m[0x2C][2];
+} MotionPairs;
+typedef struct {
+    struct { int v[1]; } a, b;
+} MotionPair;
+extern MotionPairs g_004067E0[];         /* motion indexes of the kinds 0x3E-0x67, two each */
+extern MotionPair g_0045CC88, g_0045CC90;  /* (small data) kinds 0x68, 0x69 */
 
 unsigned short func_001BE9B0(int k);
 int func_0017C6D0(int k, int mounted, int now);
@@ -199,32 +205,28 @@ int func_0017CA20(int k)
     return func_001BE9B0(k) != 0xFFFF;
 }
 
-/* 0x0017CA50, 0x174 bytes. Motion `i` (0 or 1) of kind `k`: 2k + i for kinds 0-0x19, from the
+/* 0x0017CA50, 0x174 bytes, matching. Motion `i` (0 or 1) of kind `k`: 2k + i for kinds 0-0x19, from the
  * table for kinds 0x3E-0x5C and 0x5D-0x67, two small-data pairs for 0x68 / 0x69, else 0. */
 int func_0017CA50(int k, int i)
 {
-    int t[0x58], x[4], n;
+    MotionPairs t = g_004067E0[0];
+    MotionPair k68 = g_0045CC88;
+    MotionPair k69 = g_0045CC90;
 
-    for (n = 0; n < 0x58; n++)
-        t[n] = g_004067E0[n];
-    x[2] = g_0045CC88;
-    x[0] = g_0045CC90;
-    x[3] = g_0045CC8C;
-    x[1] = g_0045CC94;
     if (k >= 0 && k < 0x1A)
         return i + k * 2;
     if (k >= 0x3E && k < 0x49)
-        return t[(k - 0x3E) * 2 + i];
+        return t.m[k - 0x3E][i];
     if (k >= 0x49 && k < 0x54)
-        return t[(k - 0x3E) * 2 + i];
+        return t.m[k - 0x3E][i];
     if (k >= 0x54 && k < 0x5D)
-        return t[(k - 0x3E) * 2 + i];
+        return t.m[k - 0x3E][i];
     if (k >= 0x5D && k < 0x68)
-        return t[(k - 0x3C) * 2 + i];
+        return t.m[k - 0x3C][i];
     if (k == 0x68)
-        return x[i + 2];
+        return ((int *)&k68)[i];
     if (k == 0x69)
-        return x[i];
+        return ((int *)&k69)[i];
     return 0;
 }
 

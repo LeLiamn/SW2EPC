@@ -1157,108 +1157,62 @@ void func_002AA1C0(void)
 
 
 
-/* 0x0036E740, 0x17C bytes. */
-
-void func_0036E740(int param_1)
-
+/* Whether officer flags `f` have one of `bits`. */
+static inline int has_flag(u32 f, u32 bits)
 {
+    return f & bits ? 1 : 0;
+}
 
-    int bVar1;
+static inline int no_flag(u32 f, u32 bits)
+{
+    return !has_flag(f, bits);
+}
 
-    int bVar2;
+static inline int living_36e(u32 f)
+{
+    int ok = 0;
 
-    long long lVar3;
+    if ((f & 1) && no_flag(f, 0x8C40002))
+        ok = 1;
+    return ok;
+}
 
-    unsigned long long uVar4;
+static inline int active_36e(u8 **t)
+{
+    int ok = 0;
+    u32 f = *(u32 *)(PS2_LOADP(u8 *, t) + 0x80);
 
-    unsigned long long uVar5;
+    if (living_36e(f) && no_flag(f, 4))
+        ok = 1;
+    return ok;
+}
 
-    unsigned long long uVar6;
+/* 0x0036E740, 0x17C bytes, matching. */
+void func_0036E740(int g)
+{
+    u32 k, i;
+    u8 *b;
+    u8 **a = func_0036E680(g);
 
-    unsigned long long uVar7;
+    if (a == 0)
+        return;
+    b = func_0033B730(a);
+    for (i = 0; i < 2; i++) {
+        u8 **t = (u8 **)func_0033F070(g, i);
 
-    u32 uVar8;
-
-    u32 uVar9;
-
-
-
-  
-
-  lVar3 = PS2_ADDR(func_0036E680(param_1));
-
-  if (lVar3 != 0) {
-
-    uVar4 = PS2_ADDR(func_0033B730(PS2_PTR(lVar3)));
-
-    uVar8 = 0;
-
-    do {
-
-      uVar5 = PS2_ADDR(func_0033F070(param_1,uVar8));
-
-      lVar3 = func_0033B1E0((unsigned char **)PS2_PTR(uVar5));
-
-      if (lVar3 == 0) {
-
-        func_0033DDC0((unsigned char **)PS2_PTR(uVar5),(unsigned char *)PS2_PTR(uVar4));
-
-      }
-
-      else {
-
-        bVar2 = false;
-
-        uVar9 = *(u32 *)PS2_PTR((*(int *)uVar5 + 0x80));
-
-        bVar1 = false;
-
-        if (((uVar9 & 1) != 0) && ((uVar9 & 0x8c40002) == 0)) {
-
-          bVar1 = true;
-
+        if (func_0033B1E0(t) != 0) {
+            if (active_36e(t) == 0)
+                func_0033DCA0(t, b);
+        } else {
+            func_0033DDC0(t, b);
         }
+        for (k = 0; k < 5; k++) {
+            u8 *o = (u8 *)func_0034AB10(g, i, k);
 
-        if ((bVar1) && ((uVar9 & 4) == 0)) {
-
-          bVar2 = true;
-
+            if ((*(u32 *)(o + 0x80) & 1) == 0)
+                func_00349DF0((u8 *)t, o, func_00348C90((u8 *)PS2_PTR(g)), PS2_ADDR(b));
         }
-
-        if (!bVar2) {
-
-          func_0033DCA0((unsigned char **)PS2_PTR(uVar5),(unsigned char *)PS2_PTR(uVar4));
-
-        }
-
-      }
-
-      uVar9 = 0;
-
-      do {
-
-        uVar6 = PS2_ADDR(func_0034AB10(param_1,uVar8,uVar9));
-
-        if ((*(u32 *)PS2_PTR(((int)uVar6 + 0x80)) & 1) == 0) {
-
-          uVar7 = func_00348C90((unsigned char *)PS2_PTR(param_1));
-
-          func_00349DF0((unsigned char *)PS2_PTR(uVar5),(unsigned char *)PS2_PTR(uVar6),uVar7,uVar4);
-
-        }
-
-        uVar9 = uVar9 + 1;
-
-      } while (uVar9 < 5);
-
-      uVar8 = uVar8 + 1;
-
-    } while (uVar8 < 2);
-
-  }
-
-  return;
-
+    }
 }
 
 

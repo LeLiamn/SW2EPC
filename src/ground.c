@@ -20,16 +20,18 @@ extern u8 g_00669D60[];                  /* the settings */
 float sqrtf(float x);
 #define H(c) ((float)*(short *)((c) + 4))  /* a grid corner's height */
 
-/* 0x002E38D0, 0x27C bytes. The ground height under `pos` (x, y, z): the height area of
+/* 0x002E38D0, 0x27C bytes, matching. The ground height under `pos` (x, y, z): the height area of
  * 0x00193620 when the stage has some (0x001934D0; game mode 2: area 0), else the terrain grid
  * (500 units a cell; 0 outside): its cell is flat (corner flag 2) or two triangles, split along
  * one diagonal or the other (corner flag 1). */
 float func_002E38D0(float *pos)
 {
-    float fx = pos[0] * 0.002f, fz = pos[2] * 0.002f;
+    float fx = pos[0] * 0.0019999999f, fz = pos[2] * 0.0019999999f;
     int x = (int)fx, z = (int)fz;
     u8 *c[4];
     u8 f;
+    float dx, dz;
+    float h0, h1, h2, h3;
 
     if (func_001934D0() != 0) {
         int a = func_00193620(pos);
@@ -45,19 +47,26 @@ float func_002E38D0(float *pos)
     f = c[0][0xD] & 3;
     if ((f & 2) != 0)
         return H(c[0]);
-    fx -= (float)x;
-    fz -= (float)z;
+    dx = fx - (float)x;
+    dz = fz - (float)z;
     if ((f & 1) != 0) {
-        if (fx < fz)
-            return (1.0f - fz) * H(c[0]) + fz * H(c[2]) + fx * H(c[3]) + (1.0f - fx) * H(c[2])
-                   - H(c[2]);
-        return (1.0f - fz) * H(c[1]) + fz * H(c[3]) + fx * H(c[1]) + (1.0f - fx) * H(c[0])
-               - H(c[1]);
+        h3 = H(c[3]);
+        h0 = H(c[0]);
+        if (dx < dz) {
+            h2 = H(c[2]);
+            return dz * h2 + (1.0f - dz) * h0 + dx * h3 + (1.0f - dx) * h2 - h2;
+        }
+        h1 = H(c[1]);
+        return dz * h3 + (1.0f - dz) * h1 + dx * h1 + (1.0f - dx) * h0 - h1;
     }
-    if (fx + fz < 1.0f)
-        return (1.0f - fz) * H(c[0]) + fz * H(c[2]) + fx * H(c[1]) + (1.0f - fx) * H(c[0])
-               - H(c[0]);
-    return (1.0f - fz) * H(c[1]) + fz * H(c[3]) + fx * H(c[3]) + (1.0f - fx) * H(c[2]) - H(c[3]);
+    h2 = H(c[2]);
+    h1 = H(c[1]);
+    if (1.0f > dx + dz) {
+        h0 = H(c[0]);
+        return dz * h2 + (1.0f - dz) * h0 + dx * h1 + (1.0f - dx) * h0 - h0;
+    }
+    h3 = H(c[3]);
+    return dz * h3 + (1.0f - dz) * h1 + dx * h3 + (1.0f - dx) * h2 - h3;
 }
 
 extern float g_00442D70[8][4];           /* the eight slope directions */

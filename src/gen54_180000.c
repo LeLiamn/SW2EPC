@@ -1311,88 +1311,54 @@ void func_001887A0(u16 *param_1)
 
 
 
-/* 0x001EBFC0, 0x1B4 bytes. */
-
-void func_001EBFC0(u8 *param_1, int param_2)
-
+/* A place on the map (x, z), copied whole. */
+typedef union MapPlace {
+    unsigned long long all;
+    float v[2];
+} MapPlace;
+static inline MapPlace *record_place(u8 *r)
 {
+    return (MapPlace *)((*(u32 *)(r + 0x80) & 0x20000) ? r + 0x30 : r + 0x28);
+}
+static inline u8 leader_given(u8 *r)
+{
+    return *(int *)(r + 0x18) != 0;
+}
+static inline u32 goal_given(u8 *r)
+{
+    return *(float *)(r + 0x38) != 0.0f ? 1 : 0;
+}
 
-    int zb_4[4];
+/* 0x001EBFC0, 0x1B4 bytes, matching. A record on its own: back to state 1 when func_001EBB40 says so; else its
+ * leader (+0x18) is given up, and without a goal (+0x38) it heads for the centre of the 1000-unit
+ * cell that func_00215480 finds from its province, then func_001EBA60. */
+void func_001EBFC0(u8 *r, int b)
+{
+    MapPlace at;
+    u8 cell[2];
+    u8 *e;
 
-    u8 * iVar3;
-
-    long long lVar2;
-
-    unsigned long long * puVar1;
-
-    float uStack_10[2];
-
-
-
-  
-
-  iVar3 = param_1;
-
-  if (((*(u32 *)(iVar3 + 0x84) & 1) == 0) && (lVar2 = func_001EBB40(PS2_ADDR(param_1),1), lVar2 != 0)) {
-
-    *(u8 *)(iVar3 + 0x7a) = 1;
-
-  }
-
-  else {
-
-    if (*(int *)(iVar3 + 0x18) != 0) {
-
-      func_001ED160(PS2_ADDR(param_1),*(int *)(iVar3 + 0x18),0);
-
-      *(u32 *)(iVar3 + 0x18) = 0;
-
-      *(u32 *)(iVar3 + 0x84) = *(u32 *)(iVar3 + 0x84) | 0x10;
-
+    if ((*(u32 *)(r + 0x84) & 1) == 0 && func_001EBB40(PS2_ADDR(r), 1) != 0) {
+        r[0x7A] = 1;
+        return;
     }
-
-    if (*(float *)(iVar3 + 0x38) == 0.0f) {
-
-      if ((*(u32 *)(iVar3 + 0x80) & 0x20000) == 0) {
-
-        puVar1 = (unsigned long long *)(iVar3 + 0x28);
-
-      }
-
-      else {
-
-        puVar1 = (unsigned long long *)(iVar3 + 0x30);
-
-      }
-
-      *(unsigned long long *)uStack_10 = *puVar1;
-
-      (*(u8 *)((u8 *)zb_4 + 0)) = (u8)((int)uStack_10[0] / 5000);
-
-      (*(u8 *)((u8 *)zb_4 + 1)) = (u8)((int)uStack_10[1] / 5000);
-
-      lVar2 = func_00190590((unsigned char *)(((void *)((u8 *)zb_4 + 0))),2);
-
-      if ((lVar2 != 0) && (lVar2 = func_00215480(PS2_ADDR(((void *)((u8 *)zb_4 + 0)))), lVar2 != 0)) {
-
-        uStack_10[1] = (float)*(u8 *)PS2_PTR((int)lVar2 + 3) * 1000.0f + 500.0f;
-
-        uStack_10[0] = (float)*(u8 *)PS2_PTR((int)lVar2 + 2) * 1000.0f + 500.0f;
-
-        *(unsigned long long *)(iVar3 + 0x38) = *(unsigned long long *)uStack_10;
-
-        *(u32 *)(iVar3 + 0x84) = *(u32 *)(iVar3 + 0x84) | 0x10;
-
-      }
-
+    if (leader_given(r)) {
+        func_001ED160(PS2_ADDR(r), *(int *)(r + 0x18), 0);
+        *(int *)(r + 0x18) = 0;
+        *(u32 *)(r + 0x84) |= 0x10;
     }
-
-    func_001EBA60(PS2_ADDR(param_1),param_2);
-
-  }
-
-  return;
-
+    if (!goal_given(r)) {
+        at.all = record_place(r)->all;
+        cell[0] = (int)at.v[0] / 5000;
+        cell[1] = (int)at.v[1] / 5000;
+        if (func_00190590(cell, 2) != 0 && (e = (u8 *)PS2_PTR(func_00215480(PS2_ADDR(cell)))) != 0) {
+            at.v[0] = 0.0f + 500.0f + 1000.0f * (int)e[2];
+            at.v[1] = 0.0f + 500.0f + 1000.0f * (int)e[3];
+            *(unsigned long long *)(r + 0x38) = at.all;
+            *(u32 *)(r + 0x84) |= 0x10;
+        }
+    }
+    func_001EBA60(PS2_ADDR(r), b);
 }
 
 

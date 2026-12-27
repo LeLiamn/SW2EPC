@@ -1783,18 +1783,18 @@ u8 *func_0034E910(u8 *st)
     return func_0034DE70(st);
 }
 
-/* 0x0034E930, 0x270 bytes. Every 30 counts, a side with three groups or more may change one of
+/* 0x0034E930, 0x270 bytes, matching. Every 30 counts, a side with three groups or more may change one of
  * its six formation slots for a better one against the enemy's (20%, less when already ahead). */
 void func_0034E930(u8 *st)
 {
     int side = func_0034B160((int)PS2_ADDR(st));
-    int e;
-    u8 *g;
-    int m;
     u32 k;
-    u32 x;
-    u32 best;
+    u32 e;
     int v;
+    int m;
+    u32 best;
+    u8* g;
+    u32 x;
 
     if (func_0036D300() == 0 && side == 0)
         return;

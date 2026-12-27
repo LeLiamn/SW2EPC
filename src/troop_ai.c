@@ -108,16 +108,47 @@ void func_0027B6B0(u8 *s)
         func_0027B730(s);
 }
 
-/* 0x0027B730, 0x238 bytes. Soldier `s` with a target: charges by chance (more when its side's
+/* The weapon kind a troop's action uses ('j' without one). */
+static inline u8 weapon_of(u8 *a)
+{
+    u8 *m = PS2_LOADP(u8 *, a + 0x110);
+
+    return m != 0 ? m[0x1C] : 'j';
+}
+
+/* Is the weapon kind `x` or `y`? */
+static inline int is_kind(u8 *a, int x, int y)
+{
+    u8 w = weapon_of(a);
+    int ok = w == x;
+
+    if (!ok)
+        ok = w == y;
+    return ok;
+}
+
+/* The commander's life left, under a half: 0 at a half to 1 at none. */
+static inline float life_lost(short *life)
+{
+    if (life[1] <= life[0] / 2) {
+        float p, q;
+
+        p = 100.0f * ((float)life[1] / (float)life[0]);
+        p = 50.0f - p;
+        return p / 50.0f;
+    }
+    return 0.0f;
+}
+
+/* 0x0027B730, 0x238 bytes, matching. Soldier `s` with a target: charges by chance (more when its side's
  * commander is hurt; half for some weapon kinds). */
 void func_0027B730(u8 *s)
 {
-    u8 *t = func_001F14E0(s), *a, *m;
-    short *life;
+    u8 *t = func_001F14E0(s), *a;
     u32 f;
     float k, hurt;
     int c;
-    char w;
+    u32 r;
 
     if (func_00236F30(s) == 0)
         return;
@@ -126,21 +157,16 @@ void func_0027B730(u8 *s)
     if ((f & 0x800) != 0 || (f & 0x2000) != 0)
         return;
     a = PS2_LOADP(u8 *, (s + 0x14));
-    m = PS2_LOADP(u8 *, (a + 0x110));
-    w = m == 0 ? 'j' : m[0x1C];
-    if (w == ',' || w == 0x1F) {
+    if (is_kind(a, ',', 0x1F))
         k = 1.0f;
-    } else {
-        w = m == 0 ? 'j' : m[0x1C];
-        k = (w == '-' || w == 0x1E) ? 0.5f : 1.0f;
-    }
-    life = (short *)(a[0x14E] == 3 ? g_006A3A30[1] + 0x80 : g_006A3A30[0] + 0x80);
-    if (life[0] / 2 < life[1])
-        hurt = 0.0f;
+    else if (is_kind(a, '-', 0x1E))
+        k = 0.5f;
     else
-        hurt = (50.0f - (float)life[1] / (float)life[0] * 100.0f) / 50.0f;
-    c = (int)((float)t[8] * k);
-    if (RANDOM() % 100 < (u32)(c + (int)((float)c * hurt)))
+        k = 1.0f;
+    hurt = life_lost((short *)(a[0x14E] == 3 ? g_006A3A30[1] + 0x80 : g_006A3A30[0] + 0x80));
+    c = (int)((float)(int)t[8] * k);
+    c += (int)((float)c * hurt);
+    if (RANDOM() % 100 < (u32)c)
         func_0027B610(s);
     else
         func_00206080(s);

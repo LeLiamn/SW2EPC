@@ -760,13 +760,19 @@ void func_001ABEA0(u8 *f, int i, int x, int y, int z, int w, int h, int u, int v
     func_001ABA00(PACK_IMAGE(f, i), x, y, z, w, h, u, v, uw, vh, alpha, layer, centred);
 }
 
-/* 0x001ABF20, 0x174 bytes. Image `i` of pack `f` with the palette of image `j`, scaled. */
+typedef struct {
+    int offset, size;        /* in units of the pack's word 2 */
+} PackEntry;
+
+/* 0x001ABF20, 0x174 bytes, matching. Image `i` of pack `f` with the palette of image `j`, scaled. */
 void func_001ABF20(float sx, float sy, u8 *f, int i, int j, float *pos, int alpha, int layer,
                    int centred)
 {
-    u8 *img = PACK_IMAGE(f, i), *info = func_00106F10(img);
+    PackEntry *t = (PackEntry *)(f + 0x10);
+    u8 *img = f + t[i].offset * *(int *)(f + 8), *pal = f + t[j].offset * *(int *)(f + 8);
+    u8 *info = func_00106F10(img);
 
-    func_001AB9A0(img, PACK_IMAGE(f, j), (int)pos[0], (int)pos[1], (int)pos[2],
+    func_001AB9A0(img, pal, (int)pos[0], (int)pos[1], (int)pos[2],
                   (int)((float)*(u16 *)(info + 0x14) * sx), (int)((float)*(u16 *)(info + 0x16) * sy),
                   0, 0, -1, -1, alpha, layer, centred);
 }

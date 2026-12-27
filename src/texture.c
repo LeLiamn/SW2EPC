@@ -242,49 +242,62 @@ u32 func_00106F40(u8 *file)
     return *(u16 *)(func_00106F10(file) + 0x16);
 }
 
-/* 0x00106F60, 0x1DC bytes. Loads all the CLUTs of a picture (header `picture`, CLUT data at
+/* 0x00106F60, 0x1DC bytes, matching. Loads all the CLUTs of a picture (header `picture`, CLUT data at
  * `data`) from GS buffer `cbp` on, at once (8-bit: 16 x 16, 4 buffers apart; 4-bit: 8 x 2, 1
  * apart; 32-bit or 16-bit colours). The next buffer in *next; the CLUT part of TEX0 (0 when the
  * picture has no CLUT this code reads). */
 u64 func_00106F60(u8 *data, u8 *picture, int cbp, int *next)
 {
-    int w, h, step, psm, cpsm, qwords, i, at;
-    u32 entries, count;
+    int i;
+    int psm;
+    int cpsm;
+    int size;
+    int count;
+    int w;
+    int h;
+    u32 at;
+    u8 *p;
+    int step;
 
-    if (picture[0x13] == 5) {
-        h = 16;
-        psm = 0x13;
-        step = 4;
-        w = 16;
-    } else if (picture[0x13] == 4) {
-        step = 1;
+    switch (picture[0x13]) {
+    case 4:
         psm = 0x14;
-        h = 2;
+        step = 1;
         w = 8;
-    } else {
+        h = 2;
+        break;
+    case 5:
+        psm = 0x13;
+        w = 16;
+        step = 4;
+        h = 16;
+        break;
+    default:
         return 0;
     }
-    entries = w * h;
-    count = *(u16 *)(picture + 0xE) / entries;
-    if ((picture[0x12] & 0x3F) == 3) {
-        cpsm = 0;
-        qwords = (int)entries >> 2;
-    } else if ((picture[0x12] & 0x3F) == 1) {
+    count = *(u16 *)(picture + 0xE) / (w * h);
+    switch (picture[0x12] & 0x3F) {
+    case 1:
         cpsm = 2;
-        qwords = (int)entries >> 3;
-    } else {
+        size = w * h / 8;
+        break;
+    case 3:
+        cpsm = 0;
+        size = w * h / 4;
+        break;
+    default:
         return 0;
     }
+    p = data;
     at = cbp;
-    for (i = 0; i < (int)count; i++) {
-        func_001068F0(data, at, 1, cpsm, 0, 0, w, h);
-        data += qwords * 16;
+    for (i = 0; i < count; i++) {
+        func_001068F0(p, at, 1, cpsm, 0, 0, w, h);
+        p += size * 16;
         at += step;
     }
     if (next != 0)
         *next = at;
-    return (u64)(long long)cpsm << 51 | (u64)(long long)psm << 20 | (u64)(long long)cbp << 37
-           | 0x2000000000000000;
+    return (u64)psm << 20 | (u64)cbp << 37 | (u64)cpsm << 51 | (u64)1 << 61;
 }
 
 /* 0x00107140, 0x154 bytes, matching. Loads a picture's pixels (`data`, header `picture`) into GS buffer

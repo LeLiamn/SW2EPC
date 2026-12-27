@@ -900,25 +900,25 @@ void func_0023E620(u8 *box, u8 *w, char *text, u16 *a)
     show_line(box, w, o, 1, 0, p[0x79]);
 }
 
-/* 0x0023E1D0, 0x450 bytes. Request 2: an officer's comment. Picks, among the 0x47
+/* 0x0023E1D0, 0x450 bytes, matching. Request 2: an officer's comment. Picks, among the 0x47
  * battle bases, an active allied unit of the speaker's side (a[0] -> 0x35DCD0) holding a base other
  * than the last one commented (0x5BA7BC), by rolls; chooses the line (0x23C300, else 5/6/7),
  * points the camera? at the unit (0x183670) and shows the line. */
 void func_0023E1D0(u8 *box, u8 *w, char *text, u16 *a)
 {
+    u32 i;
+    int side;
+    u32 f;
     u8 *me;
-    u8 *po;
+    int ok;
+    u8 *xo;
+    u8 **g;
+    u32 k;
     u8 *u;
     u8 *o;
-    u8 **g;
-    u8 *x;
-    u8 *xo;
-    u32 side;
-    u32 f;
-    u32 k;
     int line;
     int picked;
-    u32 i;
+    u8 *po;
 
     if ((SETTINGS_FLAGS & 0x4000000) != 0)
         return;
@@ -930,31 +930,36 @@ void func_0023E1D0(u8 *box, u8 *w, char *text, u16 *a)
     for (g = (u8 **)g_006A1D58, i = 0; i < 0x47; i++, g = (u8 **)((u8 *)g + 0x68)) {
         if ((((u32 *)g)[0x19] & 1) == 0)
             continue;
-        x = PS2_LOADP(u8 *, g);
-        f = UNIT_FLAGS(x);
+        me = PS2_LOADP(u8 *, g);
+        f = UNIT_FLAGS(me);
         if ((f & 0x30) != 0)
             continue;
         if ((f & 0x180) != 0)
             continue;
-        if (!((f & 1) != 0 && ((f & 0x8C40002) != 0) ^ 1))
+        ok = (f & 1) != 0;
+        if (ok)
+            ok = ((f & 0x8C40002) != 0) ^ 1;
+        if (!ok)
             continue;
-        if (side != x[0x79])
+        if (side != me[0x79])
             continue;
         if ((f & 0x400) == 0)
             continue;
-        xo = PS2_LOADP(u8 *, (x + 8));
+        xo = PS2_LOADP(u8 *, (me + 8));
         if (g_005BA7BC[0] == xo[6])
             continue;
         o = xo;
-        u = x;
+        u = me;
         line = 0xF;
         if (func_0023C300(&line, xo, po) != 0 && RANDOM() % 100 < 40) {
             picked = 1;
             break;
         }
-        if ((UNIT_FLAGS(x) & 0x200) != 0 && RANDOM() % 100 < 40)
-            break;
-        if ((u32)((PS2_LOADP(u8 *, (x + 8)) - g_005BA6A0) / 0x2C) < 40 && RANDOM() % 100 < 40)
+        if ((UNIT_FLAGS(me) & 0x200) != 0) {
+            if (RANDOM() % 100 < 40)
+                break;
+        }
+        if ((u32)((PS2_LOADP(u8 *, (me + 8)) - g_005BA6A0) / 0x2C) < 40 && RANDOM() % 100 < 40)
             break;
         if (RANDOM() % 100 < 20)
             break;

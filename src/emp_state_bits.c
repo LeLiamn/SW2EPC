@@ -95,23 +95,23 @@ void func_00329030(void)
 }
 #pragma pop
 
-/* 0x00329090, 0xC8 bytes. Sets pair `k`. */
+/* `f` is a fief, or 0x19 (none) */
+static inline int fief_or_none(int f)
+{
+    return (f >= 0 && f < func_0030AB90()) || f == 0x19;
+}
+
+/* 0x00329090, 0xC8 bytes, matching. Sets pair `k`. */
 void func_00329090(int k, int a, int b)
 {
-    int ok;
+    u8 *r;
 
-    if (k >= 0xC)
+    if (k >= 0xC || !fief_or_none(a) || !fief_or_none(b))
         return;
-    ok = PROVINCE_OK(a) || a == 0x19;
-    if (ok == 0)
-        return;
-    ok = PROVINCE_OK(b) || b == 0x19;
-    if (ok) {
-        int *r = g_0068DDE0[k];
-
-        r[0] = a;
-        r[1] = b;
-    }
+    r = (u8 *)g_0068DDE0;
+    r += k * 8;
+    ((int *)r)[0] = a;
+    ((int *)r)[1] = b;
 }
 
 /* 0x00329160, 0xB8 bytes, matching. Gets it; whether both are provinces. */

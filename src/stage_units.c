@@ -435,16 +435,6 @@ u8 *func_0020B7A0(u8 *q, u8 *box, u8 *u, u16 *p)
     return box;
 }
 
-/* 0x0020B890, 0x60 bytes. Height checks of part `p`'s boxes. */
-u8 *func_0020B890(u8 *q, u8 *box, u16 *p)
-{
-    u32 n = func_00207D80(*p), k;
-
-    for (k = 0; k < n; k++, box += 0x20)
-        func_0020AEA0(q, box);
-    return box;
-}
-
 /* 0x0020B8F0, 0x70 bytes, matching. */
 u8 *func_0020B8F0(u8 *q, u8 *box, u16 *p)
 {

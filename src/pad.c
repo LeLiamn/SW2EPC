@@ -82,11 +82,11 @@ int func_001708A8(int a);
 void func_00171E18(int a);
 int func_00170B38(void);
 
-void func_00103510(Pad *p);
+static void func_00103510(Pad *p);
 
 /* 0x00103090, 0xF0 bytes, matching. The vibration: sends the motors' levels when they changed (0 when
  * refused), then counts their frames down. */
-int func_00103090(int port)
+static int func_00103090(int port)
 {
     Pad *p = &g_00500700[port];
     int i;
@@ -178,7 +178,7 @@ static void func_001032A0(Pad *p)
 }
 
 /* 0x00103430, 0x4C bytes, matching. Takes a frame's data. */
-void func_00103430(Pad *p)
+static void func_00103430(Pad *p)
 {
     p->prev = p->now;
     p->now = (p->raw[2] ^ 0xFF) << 8 | (p->raw[3] ^ 0xFF);
@@ -218,7 +218,7 @@ static void func_00103480(Pad *p)
 /* 0x00103510, 0x120 bytes, matching. Resets a pad's state (its set-up starts again). */
 #pragma push
 #pragma opt_unroll_loops on
-void func_00103510(Pad *p)
+static void func_00103510(Pad *p)
 {
     int i;
 
@@ -311,7 +311,7 @@ int func_001037F0(int allowed)
 }
 
 /* 0x00103800, 0xC8 bytes, matching. Start + Select held 10 frames on a pad asks for a soft reset. */
-void func_00103800(void)
+static void func_00103800(void)
 {
     g_0045D20C = 0;
     if (g_0045D214 != 0) {
@@ -340,19 +340,34 @@ void func_00103800(void)
 /* The pad's mode: digital (0x41), analog (0x73) or with pressure (0x79). */
 #define PAD_MODE(p) (((p)->flags & 1) ? (p)->raw[1] : 0)
 
-/* 0x001038D0, 0x4B8 bytes. Each frame, for each open pad: libpad's state, the set-up steps
+/* The pad answers in an analog mode (0x73, or 0x79 with pressure). */
+static inline int pad_analog(Pad *q)
+{
+    u8 mode;
+
+    if (PAD_BITS(q)->f0 == 0)
+        return 0;
+    mode = PAD_BITS(q)->f0 ? q->raw[1] : 0;
+    if (mode == 0x73 || mode == 0x73 || mode == 0x79)
+        return 1;
+    return 0;
+}
+
+/* 0x001038D0, 0x4B8 bytes, matching. Each frame, for each open pad: libpad's state, the set-up steps
  * (the analog mode locked, the pressure mode, the actuators), then the data read. */
 void func_001038D0(void)
 {
     int port;
-    Pad *p = g_00500700;
+    int step;
+    int state;
+    Pad *q = g_00500700;
+    Pad *p;
 
-    for (port = 0; port < 2; port++, p++) {
-        int state, step = 0;
-
-        if ((p->flags & 1) == 0)
+    for (port = 0; port < 2; q++, port++) {
+        p = &g_00500700[port];
+        if (PAD_BITS(q)->f0 == 0)
             continue;
-        p->connected &= 0xFE;
+        ((UBits8 *)&q->connected)->f0 = 0;
         state = func_001711C8(port, 0);
         p->state = state;
         if (state == 1 || state == 5)
@@ -361,9 +376,12 @@ void func_001038D0(void)
             func_00103510(p);
             continue;
         }
-        if (p->phase != 4 && (step = func_00171330(port, 0)) == 2)
-            continue;
-        if ((p->flags & 3) >> 1 != 1) {               /* the analog mode, locked */
+        if (p->phase != 4) {
+            step = func_00171330(port, 0);
+            if (step == 2)
+                continue;
+        }
+        if (PAD_BITS(q)->f1 != 1) {               /* the analog mode, locked */
             if (p->phase == 4) {
                 if (func_00171728(port, 0, 1, 3) == 1)
                     p->phase = 0;
@@ -375,11 +393,11 @@ void func_001038D0(void)
                         p->phase = 0;
                     continue;
                 }
-                p->flags = (p->flags & 0xFD) | 2;
+                PAD_BITS(q)->f1 = 1;
                 p->phase = 4;
             }
         }
-        if ((p->flags & 0x7F) >> 6 != 1) {           /* the pressure mode */
+        if (PAD_BITS(q)->f6 != 1) {           /* the pressure mode */
             if (func_00171AE0(port, 0) == 1) {
                 if (p->phase == 4) {
                     if (func_00171B60(port, 0) == 1)
@@ -392,58 +410,46 @@ void func_001038D0(void)
                             p->phase = 2;
                         continue;
                     }
-                    if (PAD_READY(p))
-                        p->flags = (p->flags & 0xDF) | 0x20;
+                    if (PAD_READY(q))
+                        PAD_BITS(q)->f5 = 1;
                     p->phase = 4;
                 }
-            } else if (PAD_READY(p)) {
-                p->flags &= 0xDF;
+            } else if (PAD_READY(q)) {
+                PAD_BITS(q)->f5 = 0;
             }
-            p->flags = (p->flags & 0xBF) | 0x40;
+            PAD_BITS(q)->f6 = 1;
         }
-        {
-            u8 f = p->flags;
-
-            if ((f & 7) >> 2 == 1 && (char)f >= 0) {   /* the actuators */
-                if (p->phase == 4) {
+        if (PAD_BITS(q)->f2 == 1 && PAD_BITS(q)->f7 != 1) {   /* the actuators */
+            if (p->phase == 4) {
+                if (func_001718A8(port, 0, p->act_align) == 1)
+                    p->phase = 1;
+                continue;
+            }
+            if (p->phase == 1) {
+                if (step == 1) {
                     if (func_001718A8(port, 0, p->act_align) == 1)
                         p->phase = 1;
                     continue;
                 }
-                if (p->phase == 1) {
-                    if (step == 1) {
-                        if (func_001718A8(port, 0, p->act_align) == 1)
-                            p->phase = 1;
-                        continue;
-                    }
-                    p->flags = (f & 0x7F) | 0x80;
-                    p->phase = 4;
-                }
+                PAD_BITS(q)->f7 = 1;
+                p->phase = 4;
             }
         }
         func_0011EB80(p->previous, p->raw, 0x20);
-        if (func_00171150(port, 0, p->raw) == 0x20) {
-            int ok;
-
-            if ((p->flags & 1) == 0) {
-                ok = 0;
-            } else {
-                u8 mode = PAD_MODE(p);
-
-                ok = mode == 0x73 || mode == 0x73 || mode == 0x79;
-            }
-            if (ok) {
-                func_00103430(p);
-                if (func_00103090(port) == 0)
-                    func_00103510(p);
-                else
-                    p->connected = (p->connected & 0xFE) | 1;
-            } else {
-                func_00103510(p);
-            }
-        } else {
+        if (func_00171150(port, 0, p->raw) != 0x20) {
             func_00103510(p);
+            continue;
         }
+        if (!pad_analog(q)) {
+            func_00103510(p);
+            continue;
+        }
+        func_00103430(p);
+        if (func_00103090(port) == 0) {
+            func_00103510(p);
+            continue;
+        }
+        ((UBits8 *)&q->connected)->f0 = 1;
     }
     func_00103800();
 }

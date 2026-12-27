@@ -2351,18 +2351,24 @@ void func_001EE570(int r);
 float func_0018C3F0(float *a, float *b);
 void func_00180880(unsigned char *r);
 unsigned char *func_0035DCD0(int p);
-#define DIR_ANGLES ((float *)PS2_PTR(0x00424EC0))      /* the eight directions' angles */
-
-static float wrap_pi(float a)
+/* A place on the map (x, z) and a cell of it, compared and copied whole. */
+typedef union PlaceXZ {
+    u64 all;
+    float v[2];
+} PlaceXZ;
+typedef union CellXZ {
+    u16 all;
+    u8 v[2];
+} CellXZ;
+#define PLACE(r, o) (*(PlaceXZ *)((r) + (o)))
+#define CELL(r, o) (*(CellXZ *)((r) + (o)))
+static inline float wrapped(float a)
 {
-    if (3.1415927f < a)
-        return a - 6.2831855f;
-    if (a <= -3.1415927f)
-        return a + 6.2831855f;
-    return a;
+    return 3.1415927f < a ? a - 6.2831855f : -3.1415927f >= a ? 6.2831855f + a : a;
 }
+extern float g_00424EC0[];        /* the eight directions' angles */
 
-/* 0x001809C0, 0x224 bytes. An officer record's place on the map (records of 0x88 bytes at
+/* 0x001809C0, 0x224 bytes, matching. An officer record's place on the map (records of 0x88 bytes at
  * 0x693970), unless flag 0x10000000 of the settings: from its unit when it is on the field
  * (flag 0x20000 of +0x80, func_00180880), else when it moved (flag 0x40 of +0x84, not 0x80);
  * on a cell that may be stood on (func_0018C160): +0x28 takes the new place (+0x30), facing its
@@ -2371,81 +2377,112 @@ static float wrap_pi(float a)
  * func_001F1A30). */
 void func_001809C0(u8 *r)
 {
+    PlaceXZ at;
+    CellXZ c1;
+    CellXZ c5;
+    int x, z;
     u32 moved, held;
-    float x, z;
-    u8 c1[2], c5[2];
 
     if ((SETTING_FLAGS & 0x10000000) != 0)
         return;
-    if ((U32(r, 0x80) & 0x20000) == 0) {
-        u32 f = U32(r, 0x84);
-
-        moved = f & 0x40;
-        U32(r, 0x84) = f & 0xFFFFFFBF;
-        held = f & 0x80;
-    } else {
+    if ((U32(r, 0x80) & 0x20000) != 0) {
         func_00180880(r);
         moved = 1;
         held = 0;
+    } else {
+        u32 f = U32(r, 0x84);
+
+        moved = f & 0x40;
+        U32(r, 0x84) = f & ~0x40;
+        held = f & 0x80;
     }
-    x = F32(r, 0x30);
-    z = F32(r, 0x34);
-    c1[0] = (u8)((int)x / 1000);
-    c1[1] = (u8)((int)z / 1000);
-    if (moved == 0 || held != 0 || func_0018C160(c1) == 0)
-        return;
-    U32(r, 0x28) = U32(r, 0x30);
-    U32(r, 0x2C) = U32(r, 0x34);
-    if (U32(r, 0x30) == U32(r, 0x38) && U32(r, 0x34) == U32(r, 0x3C) && (u32)(U8(r, 0x7B) - 3) < 2
-        && PTR(r, 4) != 0)
-        F32(r, 0x20) = wrap_pi(DIR_ANGLES[U8(PTR(r, 4), 0xE)]);
-    if (U8(r, 0x46) != c1[0] || U8(r, 0x47) != c1[1]) {
-        U8(r, 0x46) = c1[0];
-        U8(r, 0x47) = c1[1];
-        c5[0] = (u8)((int)x / 5000);
-        c5[1] = (u8)((int)z / 5000);
-        if (U8(r, 0x40) != c5[0] || U8(r, 0x41) != c5[1]) {
-            func_001F1910(r);
-            U8(r, 0x40) = c5[0];
-            U8(r, 0x41) = c5[1];
-            func_001F1A30(r);
+    at.all = PLACE(r, 0x30).all;
+    x = (int)at.v[0];
+    z = (int)at.v[1];
+    c1.v[0] = x / 1000;
+    c1.v[1] = z / 1000;
+    if (moved != 0 && held == 0 && func_0018C160(c1.v) != 0) {
+        PLACE(r, 0x28).all = at.all;
+        if (at.all == PLACE(r, 0x38).all && (U8(r, 0x7B) == 3 || U8(r, 0x7B) == 4) && PTR(r, 4) != 0)
+            F32(r, 0x20) = wrapped(g_00424EC0[U8(PTR(r, 4), 0xE)]);
+        if (c1.all != CELL(r, 0x46).all) {
+            CELL(r, 0x46).all = c1.all;
+            c5.v[0] = x / 5000;
+            c5.v[1] = z / 5000;
+            if (c5.all != CELL(r, 0x40).all) {
+                func_001F1910(r);
+                CELL(r, 0x40).all = c5.all;
+                func_001F1A30(r);
+            }
         }
     }
 }
 
-/* 0x001806C0, 0x1C0 bytes. An officer record's counters: frames in state 2 (+0x64), frames
+extern u8 g_00693970[];
+extern int g_006AA5C8[], g_006AA5D0[];     /* per player: a joining record's timer, the officer called (0x1AD none) */
+/* An officer record's fields read here. */
+typedef struct MapRec {
+    u8 pad00[0x28];
+    float place[2];                      /* +0x28 its place on the map */
+    float field[2];                      /* +0x30 its unit's, on the field */
+    u8 pad38[0x64 - 0x38];
+    int waited;                          /* +0x64 frames in state 2 */
+    int frames;                          /* +0x68 frames alive */
+    u8 pad6c[0x7A - 0x6C];
+    u8 state;                            /* +0x7A */
+    u8 pad7b[0x80 - 0x7B];
+    u32 flags;                           /* +0x80 */
+    u32 moves;                           /* +0x84 */
+} MapRec;
+/* Counts the timer down; whether it is at 0. */
+static inline u8 timer_run_out(int *t)
+{
+    if (*t != 0)
+        *t = *t - 1;
+    return *t == 0;
+}
+/* The place of record `r`: +0x30 when it is on the field, else +0x28. */
+static inline float *record_place(MapRec *r)
+{
+    return (r->flags & 0x20000) ? r->field : r->place;
+}
+/* The player who called record `r`. */
+typedef enum { P_1ST, P_2ND } PlayerNo;
+static inline PlayerNo called_by(MapRec *r)
+{
+    if (g_006AA5D0[0] == ((u8 *)r - g_00693970) / 0x88)
+        return P_1ST;
+    return P_2ND;
+}
+
+/* 0x001806C0, 0x1C0 bytes, matching. An officer record's counters: frames in state 2 (+0x64), frames
  * alive (+0x68); a record waiting to join a player (flag 0x200000 of +0x80) counts down that
  * player's timer (0x6AA5C8, the second player's unless it is the first one's officer at
  * 0x6AA5D0) and joins at 0 (func_001EE570); one heading for the player (flag 0x100 of +0x84)
  * stops heading when within 300 units. */
-void func_001806C0(u8 *r)
+void func_001806C0(u8 *p)
 {
-    int other;
-    int *timer;
+    MapRec *r = (MapRec *)p;
+    PlayerNo other;
+    float *a;
 
-    if (U8(r, 0x7A) == 2)
-        S32(r, 0x64) = S32(r, 0x64) + 1;
+    if (r->state == 2)
+        r->waited++;
     else
-        S32(r, 0x64) = 0;
-    S32(r, 0x68) = S32(r, 0x68) + 1;
-    if ((U32(r, 0x80) & 0x200000) == 0)
+        r->waited = 0;
+    r->frames++;
+    if ((r->flags & 0x200000) == 0)
         return;
-    other = *(int *)PS2_PTR(0x006AA5D0) != (int)((PS2_ADDR(r) - 0x693970) / 0x88);
-    timer = (int *)PS2_PTR(0x006AA5C8 + other * 4);
-    if (*timer != 0)
-        *timer = *timer - 1;
-    if (*timer == 0 && (SETTING_FLAGS & 4) == 0) {
+    other = called_by(r);
+    if (timer_run_out(&g_006AA5C8[other]) && (SETTING_FLAGS & 4) == 0) {
         func_001EE570(PS2_ADDR(r));
-        U32(r, 0x80) = U32(r, 0x80) & 0xFFDFFFFF;
-        *(int *)PS2_PTR(0x006AA5D0 + other * 4) = 0x1AD;
+        r->flags &= ~0x200000;
+        g_006AA5D0[other] = 0x1AD;
     }
-    if ((U32(r, 0x84) & 0x100) != 0) {
-        u8 *o = func_0035DCD0(other);
-        float *a = (float *)(r + ((U32(r, 0x80) & 0x20000) == 0 ? 0x28 : 0x30));
-        float *b = (float *)(o + ((U32(o, 0x80) & 0x20000) == 0 ? 0x28 : 0x30));
-
-        if (func_0018C3F0(a, b) <= 90000.0f)
-            U32(r, 0x84) = U32(r, 0x84) & 0xFFFFFEFE;
+    if ((r->moves & 0x100) != 0) {
+        a = record_place(r);
+        if (func_0018C3F0(a, record_place((MapRec *)func_0035DCD0(other))) <= 90000.0f)
+            r->moves &= ~0x101;
     }
 }
 
