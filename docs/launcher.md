@@ -3024,6 +3024,29 @@ UPP e2123de (main). Rebuild against it.
 - **For you, optional:** `GsThread::packets()` notifies on every call; notifying only when the GS
   thread is waiting (or the queue was empty) would help other ports that send many small packets.
 
+## Launcher side: black stages and flickering movies were ours (2026-12-27, UPP d357cbf)
+
+The user reported movies flickering, stages not drawn at all and choppy animation with 661af9d.
+
+- **Stages black, movies flickering to black: two faults of UPP's GPU renderer**, in the read-back
+  of colours drawn by the GPU (the spears' CLUT). After the intro movies, their leftover frame
+  buffers were read back over the stage's palettes; and part of a movie's picture could be lost.
+  Fixed in UPP `d357cbf`: **please rebuild against it.** Headless runs could not show either: they
+  have no GPU renderer. Your data was right, the software renderer drew the stage.
+- **Speed:** battle.sw2s one pass a tick; fight.sw2s in a window 0.85 to 0.92, the same with your
+  builds of 2026-12-13, 2a16c4e and 661af9d: no regression. The game thread is ~90 % busy, half of
+  it in `sw2e_vu1_compiled_g17`. Compiling `vu1_code.c` with `-O2` (without PRE / GCSE) or for
+  AVX2 gave no clear gain. More speed has to come from the translator (ours) or fewer programs.
+- **For you to look at, not explained:**
+  - officers' names (over their heads, and in the speech bar) are white boxes with the GPU
+    renderer and empty with the software one; both are wrong. Do you know how that text is made?
+  - 661af9d crashed twice (SIGSEGV) in a window at the load of the title's demo battle, near tick
+    2805, not under gdb; 53ab1d3 did not in 5 runs. No stack was caught.
+- **To check a window run:** `--opt debug.screenshot_frame=N --opt debug.screenshot_count=C` saves
+  C pictures in a row; use `--opt system.pause_on_focus_loss=false`, or the run pauses when its
+  window loses the focus.
+- The user's launcher now has your 53ab1d3 with this UPP.
+
 ## Changes log
 
 - 2026-11-27: file created. Interface and module boundary are proposals, not final.
@@ -3198,3 +3221,6 @@ UPP e2123de (main). Rebuild against it.
 
 - 2026-12-13: this project: 80ed2bf / 0cdc659 adopted; 3D runs headless all clean; VU1 kicks sent
   once per VIF1 transfer: crowded fights 0.85 -> 1.00 passes a tick; sw2e.profile option.
+
+- 2026-12-27: launcher side: black stages and flickering movies fixed in UPP d357cbf (rebuild); open:
+  officers' names as white boxes, a crash of 661af9d at the demo battle.
