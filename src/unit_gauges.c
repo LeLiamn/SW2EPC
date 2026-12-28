@@ -742,19 +742,6 @@ int func_00273A20(u8 *u)
     return PW(u) == 0x34;
 }
 
-/* 0x00273AB0, 0x58 bytes, matching. */
-void func_00273AB0(void)
-{
-    u8 *o = g_0076F3D0;
-    u32 r;
-
-    if (g_0076F62F[0] != 0)
-        r = ((*(u32 *)PS2_PTR(0x7000015C) = *(u32 *)PS2_PTR(0x7000015C) * 0x41C64E6D + 0x3039) >> 0x10 & 0xFFFF) % g_0076F62F[0];
-    else
-        r = 0;
-    o[0x260] = r;                              /* g_0076F630 */
-}
-
 /* 0x002743E0, 0x1C bytes, matching. */
 void func_002743E0(void)
 {

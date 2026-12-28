@@ -19,7 +19,9 @@
 #define SW2E_ASM_OUT_LAST
 #include "sw2e_mem.h"
 #include "sw2e_asm.h"
+#define func_001C5040 func_001C5040_int   /* (defined below, with pointers) */
 #include "sw2e_protos.h"
+#undef func_001C5040
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -141,7 +143,7 @@ extern u8 g_00425EB0[];                  /* factors of the four corners */
 static void func_001C53F0(u8 *q, u8 *out, int flags);
 static void func_001C5C70(float param_1, u8 *param_2, u8 *param_3, int param_4);
 static void func_001C5D40(u8 *param_2, int param_3, float param_1);
-void func_001C5040(int runner, int body);
+void func_001C5040(u8 *runner, u8 *body);
 void func_001C5230(u8 *q);
 void func_001C5E20(u8 *o, u8 *q);
 static void func_001C43A0(u8 *q, u32 flags);
@@ -188,17 +190,24 @@ static void func_001C2AF0(u8 *part, u8 *def, int mode);
 
 #define CLAMP01(v) f_max(0.0f, f_min(1.0f, v))
 
-/* Scatters the first `n` values of `v` by +- half of `range`'s. */
-#define SCATTER(v, range, n)                                                    \
-    {                                                                           \
-        u32 i;                                                                  \
-                                                                                \
-        for (i = 0; i < n; i++) {                                               \
-            float half = 0.5f * (range)[i];                                     \
-                                                                                \
-            (v)[i] = (v)[i] + half                                              \
-                     - (range)[i] / 65535.0f * (float)(int)(RANDOM() % 0xFFFF); \
-        }                                                                       \
+/* `mid`, at random up to half of `range` away. */
+static inline float random_near(float mid, float range)
+{
+    float half = 0.5f * range;
+    int n = RANDOM() % 0xFFFF;
+    float t = range / 65535.0f * (float)n;
+
+    return mid + half - t;
+}
+
+/* Scatters the first `n` values of `v` by +- half of `range`'s. (All in the loop's step: with a
+ * loop body the compiler aligns the test that ends it, the original does not.) */
+#define SCATTER(v, range, n)                                                               \
+    {                                                                                      \
+        u32 i;                                                                             \
+                                                                                           \
+        for (i = 0; i < n; (v)[i] = random_near((v)[i], (range)[i]), i++)                  \
+            ;                                                                              \
     }
 
 typedef struct {                         /* a sprite part's body (see effect_parts.c) */
@@ -301,7 +310,7 @@ static inline float clamp01(float v)
     return 0.0f > (1.0f > v ? v : 1.0f) ? 0.0f : 1.0f > v ? v : 1.0f;
 }
 
-/* 0x001C1900, 0x824 bytes. Gives a new effect part its start motion. `how` bits 0xF000: a
+/* 0x001C1900, 0x824 bytes, matching. Gives a new effect part its start motion. `how` bits 0xF000: a
  * random push (+-250 on two or three axes; 0x2000 x/z, 0x4000 x/y, 0x8000 x/y around y -250)
  * normalised to the speed src +0x20 and added to the position; else bits 0x30000: a push of
  * src +0x20 along -y (0x10000: along z) turned about Z (0x10000: about Y) by an angle picked
@@ -819,7 +828,7 @@ void func_001C3490(u8 *r, u8 *d, u32 k, u8 *shared)
     b->index = k;
     b->shared = PS2_ADDR(s);
     func_001C3800((u8 *)p, d);
-    func_001C5040(PS2_ADDR(r), PS2_ADDR(&p->body));
+    func_001C5040(r, (u8 *)&p->body);
     if (o->flags & 0x10) {
         float *m = o->turn[g_70000150].m;
 
@@ -888,7 +897,7 @@ void func_001C3890(float *p, int *list)
         func_002A8090(snd, (const float *)list);
 }
 
-/* 0x001C3AB0, 0x598 bytes. Starts model part `k` of runner `r` from description `d` (emission
+/* 0x001C3AB0, 0x598 bytes, matching. Starts model part `k` of runner `r` from description `d` (emission
  * `x`; values from the shared effect's tables, a PS2 address, when it has them): a new part at
  * the end of the model list, its texture, a random swing speed (+0x24, runner flags 0x800000 /
  * 0x400000), its motion and step (+0xC, random around +0x14 with flag 0x80 of +0x2A0); with
@@ -899,9 +908,10 @@ void func_001C3AB0(u8 *r, u8 *d, int x, int k, u32 shared_a)
     FxRunner *o = (FxRunner *)r;
     FxShared *s = (FxShared *)PS2_PTR(shared_a);
     u8 *e = d + 0x50, *e2 = d + 0x190;
-    u32 rflags = o->flags, a = W32(d, 4), flags, m;
+    u32 rflags = o->flags, a = W32(d, 4), flags;
     FxBody *b;
     FxModel *p;
+    u32 look;
 
     SET_VALUE(flags, s, hows, k, W32(d, 8));
     p = (FxModel *)func_001CB660();
@@ -930,7 +940,7 @@ void func_001C3AB0(u8 *r, u8 *d, int x, int k, u32 shared_a)
 
         p->end = hi - t;
     }
-    SET_VALUE(b->look, s, looks, k, W32(d, 0));
+    SET_VALUE(look = b->look, s, looks, k, W32(d, 0));
     b->how = flags;
     b->trail = a;
     b->bits.b0 = 0;
@@ -938,19 +948,18 @@ void func_001C3AB0(u8 *r, u8 *d, int x, int k, u32 shared_a)
     p->def = PS2_ADDR(d);
     b->index = k;
     b->shared = PS2_ADDR(s);
-    func_001C15E0((u8 *)b, e, b->look);
+    func_001C15E0((u8 *)b, e, look);
     func_001C1810((u8 *)b, e);
     func_001C1900((u8 *)b, e, d, a, flags, x);
-    m = b->look;      /* (the original tests v0, untouched by the three calls: this field) */
+
     p->time = 0.0f;
     p->a = F32(e, 0x14);
     p->b = 0.0f;
-    if (m & 0x80) {
-        p->step = F32(d, 0x14) + 0.5f * F32(d, 0x18)
-                  - F32(d, 0x18) / 65535.0f * (float)(int)(RANDOM() % 0xFFFF);
+    if (look & 0x80) {
+        p->step = random_near(F32(d, 0x14), F32(d, 0x18));
     } else {
         p->step = F32(d, 0x14);
-        if (p->a < 1.0f && (m & 0x1C00))
+        if (p->a < 1.0f && (look & 0x1C00))
             b->alpha = 0.0f;
     }
     if (flags & 0x1000)
@@ -974,7 +983,7 @@ void func_001C3AB0(u8 *r, u8 *d, int x, int k, u32 shared_a)
     } else {
         b->bits.b1 = 0;
     }
-    func_001C5040(PS2_ADDR(r), PS2_ADDR(&p->body));
+    func_001C5040(r, (u8 *)&p->body);
     func_001C5230((u8 *)b);
     b->sound = 0x30;
 }
@@ -1177,10 +1186,10 @@ typedef struct { u8 pad0[0x18]; ps2ptr first, last; u8 pad20[0x14]; u32 flags; }
 /* 0x001C5040, 0x158 bytes, matching. Puts body `b` into runner `r`'s drawing list (+0x18 / +0x1C): with
  * runner flag 0x100 before the first body whose look bit 0x40000 is set; else beside the bodies
  * of the same look bit 0x10, then of the same texture, then of the same look bits 0x3FF0000. */
-void func_001C5040(int runner, int body)
+void func_001C5040(u8 *runner, u8 *body)
 {
-    FxList *r = (FxList *)PS2_PTR(runner);
-    FxLink *b = (FxLink *)PS2_PTR(body), *at, *first;
+    FxList *r = (FxList *)runner;
+    FxLink *b = (FxLink *)body, *at, *first;
 
     b->prev = 0;
     b->next = 0;

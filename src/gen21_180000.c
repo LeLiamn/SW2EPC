@@ -3011,18 +3011,6 @@ void func_002DB700(void)
   }
 }
 
-/* 0x002DBAF0, 0x80 bytes, matching. */
-float func_002DBAF0(float param_1, float param_2)
-{
-  g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-  {
-    float r = (float)(g_7000015C >> 0x10 & 0xFFFF);
-    float d = param_2 - param_1;
-
-    return param_1 + (d * r) / 65535.0f;
-  }
-}
-
 /* MISSING ['0x45d610'] */
 
 /* MISSING ['0x45d610'] */

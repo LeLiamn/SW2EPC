@@ -185,16 +185,23 @@ static inline void ring_push(Swirl *o)
     APPLY(o->ring[o->head + 1], o->m, o->edge[1]);
 }
 
-/* 0x00219020, 0x660 bytes. Starts the `count` ribbons of effect kind `kind` (record `def`,
+/* 0x00219020, 0x660 bytes, matching. Starts the `count` ribbons of effect kind `kind` (record `def`,
  * 0x40DB50 + kind * 0x80) round centre `pos` (the scratchpad's (0, 0, 0, 1) when null), spread
  * evenly round from a random angle; `unit` / `node` (or 0) is the unit the ribbons follow. Returns
  * 0 when there are fewer free effect objects than ribbons, else 1. */
+/* The game's vector: its constant initialiser is copied once per member kind. */
+typedef union {
+    float f[4];
+    __int128 q;
+    struct { float x, y, z, w; } s;
+    struct { float r, g, b, a; } c;
+} Vec4;
 int func_00219020(u8 *pos, u8 *unit, int node, u8 *kind_record, int kind)
 {
 #define DEF ((SwirlKind *)kind_record)
-    int ok = 1;
     float turn[4][4];
-    float dir[4] = { 0.0f, 0.0f, 1.0f, 0.0f };
+    Vec4 dir = { { 0.0f, 0.0f, 1.0f, 0.0f } };
+    int ok = 1;
     float step;
     float angle;
     u32 v, j, i;
@@ -226,7 +233,7 @@ int func_00219020(u8 *pos, u8 *unit, int node, u8 *kind_record, int kind)
                 v4_copy(o->centre, pos);
                 m4_unit(o->m);
                 m4_turn_y(turn, SP_UNIT, DEG(angle));
-                APPLY(o->m[3], turn, dir);
+                APPLY(o->m[3], turn, dir.f);
                 v4_scale(o->m[3], o->m[3], DEF->radius);
                 v4_add(o->m[3], o->m[3], o->centre);
                 o->kind = kind;

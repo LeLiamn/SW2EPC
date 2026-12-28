@@ -48,7 +48,7 @@ extern u32 g_00669F60[];
 extern int g_00669DB8[], g_00669FA4[];
 extern u8 g_005BD744[];
 extern u8 g_00574DE0[][0x630];                    /* the units */
-extern u8 g_00429A80[][2];                        /* the node pair of each trail kind */
+extern const u8 g_00429A80[][2];                        /* the node pair of each trail kind */
 #define CAMERA ((u8 *)PS2_PTR(g_0045D2C0))
 
 /* ---------------------------------------------------------------------------------------- */
@@ -234,7 +234,7 @@ static inline u8 *player_unit(u8 p)
     return g_00574DE0[p];
 }
 
-/* 0x00209190, 0x17C bytes. The two points a weapon trail follows for player `player`'s unit
+/* 0x00209190, 0x17C bytes, matching. The two points a weapon trail follows for player `player`'s unit
  * and trail kind `c` (node pairs at 0x429A80): `a` = the first node's position; `b` = the
  * second node's position, or 10 units along its x axis for nodes 6, 7, 0x12 and 0x13. */
 void func_00209190(float *a, float *b, u8 player, int c)

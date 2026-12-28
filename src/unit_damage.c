@@ -1,6 +1,6 @@
 /*
- * unit_damage.c - a unit taking a hit (life loss, mount, kill events, hit effects), and two
- * pieces of HUD drawing: the name plate of a target gauge and four blinking icons.
+ * unit_damage.c - a unit taking a hit (life loss, mount, kill events, hit effects), and a piece of
+ * HUD drawing: a panel with four blinking icons.
  *
  * Decompiled by reading the original machine code (Ghidra + R5900 extension, checked against the
  * disassembly). Unknown functions and globals keep neutral names (func_/g_ + address); comments
@@ -10,6 +10,7 @@
 #define SW2E_FILE_UNIT_DAMAGE_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#include "sw2e_asm.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -33,10 +34,8 @@ typedef unsigned long long u64;
 #define SPR_SEED (*(u32 *)PS2_PTR(0x7000015C))           /* (scratchpad) the random seed */
 
 /* Callees not defined in src/ yet. */
-int func_00247B90(float height, int screen, float *out, u8 *unit);
 void func_0029EE20(u8 *msg, u8 *killer, u8 *victim);
 void func_0027A080(float radius, u8 *pos, int a, int b);
-float vu0_sin(float a);                  /* stand-in for VU0 micro 0x00 */
 
 /* Whether the unit's description says it is a guarding object (+0x1C ':')? */
 static int unit_is_guard(u8 *u)
@@ -345,163 +344,109 @@ int func_001CD060(u8 *u, u8 *other, u8 *hit, float *dir, u8 *pos, u32 kind, int 
     return dealt;
 }
 
-/* The GS XYZ2 value of a point given as floats (fixed point 12.4 for x and y, integer z). */
-static u64 gauge_xyz(float x, float y, float z)
-{
-    int ix = (int)(x * 16.0f), iy = (int)(y * 16.0f), iz = (int)(z * 16.0f);
-
-    return ((u64)(long long)ix | ((u64)(long long)iy << 16)) | ((u64)(u32)(iz >> 4) << 32);
-}
-
-/* The widths of the name plate's characters (6-byte records at 0x004106E0, width at +4). */
-#define CHAR_W(c) ((float)U16(PS2_PTR(0x004106E0 + (c) * 6), 4))
-
-/* 0x002486A0, 0x668 bytes. Places the name plate of target gauge `k` (state `g`, 0x00732508)
- * above `unit` in screen `screen`'s packet `buf`: two title sprites, five name sprites and four
- * rank sprites (character codes from the tables at 0x004107B0 and 0x00410880), fading in with the
- * gauge's step (+0x0C). Returns 0 when the unit is not on the screen. */
-int func_002486A0(int screen, int k, u8 *unit, u8 *g, u8 *buf)
-{
-    u8 kind = U8(g, 0x34 + k), rank = U8(g, 0x3E + k), c;
-    int step = S32(g, 0x0C + k * 4), j;
-    float pos[4], h, x, y, y2, cx, dy, w, scale;
-    u64 rgbaq;
-    u8 *q, *codes;
-
-    h = F32(PTR(unit, 0x114), 0x84) * 0.3f;
-    if (step < 40)
-        h = (h - 100.0f) + ((float)step * 100.0f) / 40.0f;
-    if (func_00247B90(h, screen, pos, unit) == 0)
-        return 0;
-
-    /* the title: two sprites */
-    if (kind >= 0x10 && kind <= 0x16)
-        cx = -60.0f;
-    else if (kind >= 0x17 && kind <= 0x1A)
-        cx = -50.0f;
-    else
-        cx = -40.0f;
-    dy = -30.0f;
-    rgbaq = ((u64)(long long)func_00248120(step, 5) << 24) | 0x3F80000000808080ULL;
-    codes = (u8 *)PS2_PTR(0x004107B0 + kind * 7);
-    for (j = 0; j < 2; j++) {
-        c = codes[j];
-        scale = c == 0x19 ? 1.4f : 1.0f;
-        if (c < 0x1C) {
-            q = buf + k * 0x390 + j * 0x50;
-            x = pos[0] + cx;
-            y = pos[1] + 1.1666666f * (0.5f * dy);
-            *(u64 *)(q + 0x162E0) = gauge_xyz(x, y, pos[2]);
-            y2 = y + 11.666666f * scale;
-            w = CHAR_W(c) * scale;
-            cx += w;
-            *(u64 *)(q + 0x162F0) = gauge_xyz(x + w, y2, pos[2]);
-            *(u64 *)(q + 0x162D0) = rgbaq;
-        }
-    }
-
-    /* the name: five sprites */
-    cx = 10.0f;
-    if (kind >= 0x10 && kind <= 0x16)
-        ;
-    else if (kind >= 0x17 && kind <= 0x1A)
-        cx = 0.0f;
-    else
-        dy = -12.0f;
-    rgbaq = ((u64)(long long)func_00248120(step, 0xF) << 24) | 0x3F80000000808080ULL;
-    for (j = 0; j < 5; j++) {
-        c = codes[2 + j];
-        if (c < 0x1C) {
-            q = buf + k * 0x390 + j * 0x50;
-            x = pos[0] + cx;
-            y = pos[1] + 1.1666666f * (0.5f * dy);
-            *(u64 *)(q + 0x16380) = gauge_xyz(x, y, pos[2]);
-            w = CHAR_W(c);
-            cx += w;
-            *(u64 *)(q + 0x16390) = gauge_xyz(x + w, y + 11.666666f, pos[2]);
-            *(u64 *)(q + 0x16370) = rgbaq;
-        }
-    }
-
-    /* the rank: four sprites */
-    if (rank < 6) {
-        codes = (u8 *)PS2_PTR(0x00410880 + rank * 4);
-        for (j = 0; j < 4; j++) {
-            c = codes[j];
-            if (c < 0x1C) {
-                q = buf + k * 0x390 + j * 0x50;
-                x = pos[0] + cx;
-                y = pos[1] + 1.1666666f * (0.5f * dy);
-                *(u64 *)(q + 0x16510) = gauge_xyz(x, y, pos[2]);
-                w = CHAR_W(c);
-                cx += w;
-                *(u64 *)(q + 0x16520) = gauge_xyz(x + w, y + 11.666666f, pos[2]);
-                *(u64 *)(q + 0x16500) = rgbaq;
-            }
-        }
-    }
-    return 1;
-}
-
 /* A screen y (0-0x1E0 field lines) scaled to the 448-line frame. */
-static int icon_y(int y)
+static inline int icon_y(int y)
 {
-    return ((y * 0x280) / 0x1E0 * 0x1C0) / 512;
+    return y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
 }
 
-/* The GS XYZ2 value (z 0xFFFD) of screen point (x, y), y already scaled. */
-static u64 icon_xyz(int x, int y)
+/* GS values: XYZ2 (y in half lines, z 0xFFFD), UV (texel centre), RGBAQ (q = 1). */
+static inline void set_xyz(u64 *o, long long x, long long y, long long z)
 {
-    return (u64)(long long)(x * 16 + 0x7000) | ((u64)(long long)(y * 8 + 0x7900) << 16)
-           | 0xFFFD00000000ULL;
+    long long yy = y << 16;
+    *o = x | yy | z << 32;
+}
+#define SET_XYZ(p, x, y) set_xyz(p, (x) * 16 + 0x7000, (y) * 8 + 0x7900, 0xFFFD)
+#define ICON_UV(u, v)  ((long long)((u) << 4 | 8) | (long long)((v) << 4 | 8) << 16)
+#define ICON_RGBAQ(r, g, b, a) \
+    ((long long)(r) | (long long)(g) << 8 | (long long)(b) << 16 | (long long)(a) << 24 | 0x3F80000000000000LL)
+
+/* A sprite of the packet. */
+typedef struct {
+    u64 unknown_00[3];
+    u64 tex0;                /* +0x18 */
+    u64 rgbaq;               /* +0x20 */
+    u64 uv0, xyz0;           /* +0x28 */
+    u64 uv1, xyz1;           /* +0x38 */
+    u64 unknown_48;
+} IconSprite;
+
+/* A player's panel: the frame, then per slot its back and its icon. */
+typedef struct {
+    IconSprite frame;
+    struct { IconSprite back, icon; } slot[4];
+} IconPacket;
+
+/* The slots' states (0x00732570, in the object at 0x00732220). */
+typedef struct {
+    int unknown_0;
+    int timer[4];            /* +0x04 */
+    u8 state[4];             /* +0x14: 0 no icon, 2 a fast blink, else a slow one */
+    int unknown_18;
+} IconStates;
+extern struct {
+    u8 unknown_0[0x350];
+    IconStates player[2];
+} g_00732220_n;
+extern struct { short x, y; } g_0043F530[];          /* the slots' places in the panel */
+extern struct { u16 u, v, clut; } g_0043F550[];      /* the slots' icons */
+extern int g_0076F380[][4], g_0076F360[][4];         /* the slots' centres on the screen */
+
+/* The pulse of an icon: its timer runs over `period` frames. */
+static inline void icon_pulse(IconSprite *s, int *timer, int period)
+{
+    int c;
+
+    *timer = *timer % period;
+    c = (int)(f_sin(3.1415927f * *timer / (float)period) * 95.0f) + 0x20;
+    s->rgbaq = ICON_RGBAQ(c, c, c, c);
+    *timer = (*timer + 1) % period;
 }
 
-/* 0x0025AD70, 0x74C bytes. Fills player `p`'s panel at (x, y) in packet `buf`: the frame corners
+extern u64 g_0068F0F0[];
+/* 0x0025AD70, 0x74C bytes, matching. Fills player `p`'s panel at (x, y) in packet `buf`: the frame corners
  * and four slots (offsets at 0x0043F530) with alpha `alpha`; a slot whose state byte (0x00732570
  * + p * 0x1C, +0x14) is set also gets its icon (texture coordinates at 0x0043F550), pulsing
  * (period 25 frames for state 2, else 50). The slot centres are kept at 0x0076F380 / 0x0076F360.
  * The state bytes are cleared. */
 void func_0025AD70(int p, u8 *buf, int x, int y, int alpha)
 {
-    u8 *st = (u8 *)PS2_PTR(0x00732570 + p * 0x1C);
+    IconPacket *pkt = (IconPacket *)buf;
+    IconStates *st = &g_00732220_n.player[p];
     int i;
 
-    *(u64 *)(buf + 0x30) = icon_xyz(x + 0x1F, icon_y(y + 0x128));
-    *(u64 *)(buf + 0x40) = icon_xyz(x + 0x57, icon_y(y + 0x128) + 0x40);
+    SET_XYZ(&pkt->frame.xyz0, x + 0x1F, icon_y(y + 0x128));
+    SET_XYZ(&pkt->frame.xyz1, x + 0x57, icon_y(y + 0x128) + 0x40);
     for (i = 0; i < 4; i++) {
-        int bx = x + 0x1F + *(short *)PS2_PTR(0x0043F530 + i * 4);
-        int by = y + 0x128 + *(short *)PS2_PTR(0x0043F532 + i * 4);
-        u8 *q = buf + i * 0xA0;
-        int *timer = (int *)(st + 4 + i * 4);
+        int sx = x + 0x1F + g_0043F530[i].x;
+        int sy = y + 0x128 + g_0043F530[i].y;
+        IconSprite *s = &pkt->slot[i].back;
 
-        *(u64 *)(q + 0x80) = icon_xyz(bx, icon_y(by));
-        *(u64 *)(q + 0x90) = icon_xyz(bx + 0x10, icon_y(by) + 0x12);
-        *(u64 *)(q + 0x70) = ((u64)(long long)alpha << 24) | 0x3F80000000808080ULL;
-        *(int *)PS2_PTR(0x0076F380 + p * 0x10 + i * 4) = bx + 8;
-        *(int *)PS2_PTR(0x0076F360 + p * 0x10 + i * 4) = icon_y(by + 8);
-        if (st[0x14 + i] == 0) {
-            *(u64 *)(q + 0xD0) = 0;
-            *(u64 *)(q + 0xE0) = 0;
-            *timer = 0;
+        SET_XYZ(&s->xyz0, sx, icon_y(sy));
+        SET_XYZ(&s->xyz1, sx + 0x10, icon_y(sy) + 0x12);
+        s->rgbaq = ICON_RGBAQ(0x80, 0x80, 0x80, alpha);
+        s = &pkt->slot[i].icon;
+        g_0076F380[p][i] = sx + 8;
+        g_0076F360[p][i] = icon_y(sy + 8);
+        if (st->state[i] != 0) {
+            int u, v;
+
+            s->tex0 = func_00106C90(g_0068F0F0[0], g_0043F550[i].clut + 0x3EE3);
+            u = g_0043F550[i].u;
+            v = g_0043F550[i].v;
+            s->uv0 = ICON_UV(u, v);
+            s->uv1 = ICON_UV(u + 0x10, v + 0x10);
+            SET_XYZ(&s->xyz0, sx, icon_y(sy));
+            SET_XYZ(&s->xyz1, sx + 0x10, icon_y(sy) + 0x12);
+            if (st->state[i] == 2)
+                icon_pulse(s, &st->timer[i], 25);
+            else
+                icon_pulse(s, &st->timer[i], 50);
         } else {
-            u32 u = U16(PS2_PTR(0x0043F550 + i * 6), 0), v = U16(PS2_PTR(0x0043F552 + i * 6), 0);
-            int period = st[0x14 + i] == 2 ? 25 : 50, c;
-            u64 cc;
-
-            *(u64 *)(q + 0xB8) = func_00106C90(*(u64 *)PS2_PTR(0x0068F0F0),
-                                               U16(PS2_PTR(0x0043F554 + i * 6), 0) + 0x3EE3);
-            *(u64 *)(q + 0xC8) = (u64)(long long)(int)(u << 4 | 8)
-                                 | ((u64)(long long)(int)(v << 4 | 8) << 16);
-            *(u64 *)(q + 0xD8) = (u64)(long long)(int)((u + 0x10) << 4 | 8)
-                                 | ((u64)(long long)(int)((v + 0x10) << 4 | 8) << 16);
-            *(u64 *)(q + 0xD0) = icon_xyz(bx, icon_y(by));
-            *(u64 *)(q + 0xE0) = icon_xyz(bx + 0x10, icon_y(by) + 0x12);
-            *timer = *timer % period;
-            c = (int)(vu0_sin(3.1415927f * (float)*timer / (float)period) * 95.0f) + 0x20;
-            cc = (u64)(long long)c;
-            *(u64 *)(q + 0xC0) = (cc << 24) | (cc << 16) | cc | (cc << 8) | 0x3F80000000000000ULL;
-            *timer = (*timer + 1) % period;
+            s->xyz0 = 0;
+            s->xyz1 = 0;
+            st->timer[i] = 0;
         }
-        st[0x14 + i] = 0;
+        st->state[i] = 0;
     }
 }

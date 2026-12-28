@@ -492,11 +492,133 @@ static void unit_xyz(float *o, const float *v)
     o[3] = 0.0f;
 }
 
-/* 0x001142A0, 0x170 bytes (sound library). Listener `r`'s view matrix (+0) from its point
- * (+0x40), front (+0x50) and up (+0x60): the axes right = up x front, front, front x right as
- * columns, the point moved to the origin. */
+#ifndef SW2E_PC
+/* Sony's VU0 library (libvu0), inline in the sound library: vectors and 4 x 4 matrices, rows, the
+ * translation last. */
+/* m = the identity. */
+static inline void vu0_unit(void *m)
+{
+    asm volatile {
+        vsub.xyzw vf4, vf0, vf0
+        vadd.w vf4, vf4, vf0
+        vmr32.xyzw vf5, vf4
+        vmr32.xyzw vf6, vf5
+        vmr32.xyzw vf7, vf6
+        sqc2 vf4, 48(m)
+        sqc2 vf5, 32(m)
+        sqc2 vf6, 16(m)
+        sqc2 vf7, 0(m)
+    }
+}
+/* out = a x b. */
+static inline void vu0_cross(void *out, const void *a, const void *b)
+{
+    asm volatile {
+        lqc2 vf4, 0(a)
+        lqc2 vf5, 0(b)
+        vopmula.xyz ACC, vf4, vf5
+        vopmsub.xyz vf6, vf5, vf4
+        vsub.w vf6, vf6, vf6
+        sqc2 vf6, 0(out)
+    }
+}
+/* out = a at length 1. */
+static inline void vu0_normal(void *out, const void *a)
+{
+    asm volatile {
+        lqc2 vf4, 0(a)
+        vmul.xyz vf5, vf4, vf4
+        vaddy.x vf5, vf5, vf5y
+        vaddz.x vf5, vf5, vf5z
+        vsqrt Q, vf5x
+        vwaitq
+        vaddq.x vf5, vf0, Q
+        vnop
+        vnop
+        vdiv Q, vf0w, vf5x
+        vsub.xyzw vf6, vf0, vf0
+        vwaitq
+        vmulq.xyz vf6, vf4, Q
+        sqc2 vf6, 0(out)
+    }
+}
+/* out = a - b. */
+static inline void vu0_sub(void *out, const void *a, const void *b)
+{
+    asm volatile {
+        lqc2 vf4, 0(a)
+        lqc2 vf5, 0(b)
+        vsub.xyzw vf6, vf4, vf5
+        sqc2 vf6, 0(out)
+    }
+}
+/* out = m moved by v. */
+static inline void vu0_move(void *out, const void *m, const void *v)
+{
+    asm volatile {
+        lqc2 vf4, 0(v)
+        lqc2 vf5, 48(m)
+        lq $7, 0(m)
+        lq $8, 16(m)
+        lq $9, 32(m)
+        vadd.xyz vf5, vf5, vf4
+        sq $7, 0(out)
+        sq $8, 16(out)
+        sq $9, 32(out)
+        sqc2 vf5, 48(out)
+    }
+}
+/* out = the inverse of m (turns and a move only). */
+static inline void vu0_inverse(void *out, const void *m)
+{
+    asm volatile {
+        lq $8, 0(m)
+        lq $9, 16(m)
+        lq $10, 32(m)
+        lqc2 vf4, 48(m)
+        vmove.xyzw vf5, vf4
+        vsub.xyz vf4, vf4, vf4
+        vmove.xyzw vf9, vf4
+        qmfc2 $11, vf4
+        pextlw $12, $9, $8
+        pextuw $13, $9, $8
+        pextlw $14, $11, $10
+        pextuw $15, $11, $10
+        pcpyld $8, $14, $12
+        pcpyud $9, $12, $14
+        pcpyld $10, $15, $13
+        qmtc2 $8, vf6
+        qmtc2 $9, vf7
+        qmtc2 $10, vf8
+        vmulax.xyz ACC, vf6, vf5x
+        vmadday.xyz ACC, vf7, vf5y
+        vmaddz.xyz vf4, vf8, vf5z
+        vsub.xyz vf4, vf9, vf4
+        sq $8, 0(out)
+        sq $9, 16(out)
+        sq $10, 32(out)
+        sqc2 vf4, 48(out)
+    }
+}
+#endif
+
+/* 0x001142A0, 0x170 bytes, matching (sound library). Listener `r`'s view matrix (+0) from its point
+ * (+0x40), front (+0x50) and up (+0x60): the inverse of the matrix with the axes right =
+ * up x front, front x right, front, at the point. */
 void func_001142A0(u8 *r)
 {
+#ifndef SW2E_PC
+    float m[4][4];
+    float side[4];
+
+    vu0_unit(m);
+    vu0_cross(side, r + 0x60, r + 0x50);
+    vu0_normal(m[0], side);
+    vu0_normal(m[2], r + 0x50);
+    vu0_cross(m[1], m[2], m[0]);
+    vu0_move(m, m, r + 0x40);
+    vu0_inverse(r, m);
+#else
     float *p = (float *)(r + 0x40), *fr = (float *)(r + 0x50), *up = (float *)(r + 0x60);
     float c[4], x[4], f[4], y[4], *m = (float *)r;
     int i;
@@ -520,6 +642,7 @@ void func_001142A0(u8 *r)
     for (i = 0; i < 3; i++)
         m[12 + i] = -(m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2]);
     m[15] = 1.0f;
+#endif
 }
 
 /* 0x002A60C0, 0x1D0 bytes, matching. The two listeners each frame: at the point they follow, facing the

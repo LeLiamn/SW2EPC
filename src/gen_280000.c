@@ -782,22 +782,6 @@ int func_0029D000(int param_1, int param_2, int param_3)
 }
 #pragma pop
 
-/* 0x0029E370, 0x4C bytes, matching. */
-int func_0029E370(int param_1)
-{
-    if (!((param_1 < 0x3E) || (0x67 < param_1))) {
-        param_1 = param_1 + -0x24;
-    } else {
-        if (param_1 == 0x68) {
-            param_1 = 0x44;
-        }
-        else if (param_1 == 0x69) {
-            param_1 = 0x45;
-        }
-    }
-    return param_1;
-}
-
 /* 0x002A5BE0, 0x54 bytes, matching. */
 void func_002A5BE0(void)
 {
@@ -2214,37 +2198,37 @@ void func_002DDCF0(void)
 /* 0x002DFEE0, 0x28 bytes, matching. */
 void func_002DFEE0(int param_1, int param_2, int param_3, int param_4, int param_5)
 {
-    func_002DF7C0(PS2_ADDR(g_00442A20), param_1, param_3, param_5);
+    func_002DF7C0(g_00442A20, (u8 *)PS2_PTR(param_1), (float *)PS2_PTR(param_3), param_5);
 }
 
 /* 0x002DFF10, 0x28 bytes, matching. */
 void func_002DFF10(int param_1, int param_2, int param_3, int param_4, int param_5)
 {
-    func_002DF7C0(PS2_ADDR(g_00442A60), param_1, param_3, param_5);
+    func_002DF7C0(g_00442A60, (u8 *)PS2_PTR(param_1), (float *)PS2_PTR(param_3), param_5);
 }
 
 /* 0x002DFF40, 0x28 bytes, matching. */
 void func_002DFF40(int param_1, int param_2, int param_3, int param_4, int param_5)
 {
-    func_002DF7C0(PS2_ADDR(g_00442AA0), param_1, param_3, param_5);
+    func_002DF7C0(g_00442AA0, (u8 *)PS2_PTR(param_1), (float *)PS2_PTR(param_3), param_5);
 }
 
 /* 0x002DFF70, 0x28 bytes, matching. */
 void func_002DFF70(int param_1, int param_2, int param_3, int param_4, int param_5)
 {
-    func_002DF7C0(PS2_ADDR(g_00442AE0), param_1, param_3, param_5);
+    func_002DF7C0(g_00442AE0, (u8 *)PS2_PTR(param_1), (float *)PS2_PTR(param_3), param_5);
 }
 
 /* 0x002DFFA0, 0x28 bytes, matching. */
 void func_002DFFA0(int param_1, int param_2, int param_3, int param_4, int param_5)
 {
-    func_002DF7C0(PS2_ADDR(g_00442B20), param_1, param_3, param_5);
+    func_002DF7C0(g_00442B20, (u8 *)PS2_PTR(param_1), (float *)PS2_PTR(param_3), param_5);
 }
 
 /* 0x002DFFD0, 0x28 bytes, matching. */
 void func_002DFFD0(int param_1, int param_2, int param_3, int param_4, int param_5)
 {
-    func_002DF7C0(PS2_ADDR(g_00442B60), param_1, param_3, param_5);
+    func_002DF7C0(g_00442B60, (u8 *)PS2_PTR(param_1), (float *)PS2_PTR(param_3), param_5);
 }
 
 /* 0x002E0540, 0x50 bytes, matching. */

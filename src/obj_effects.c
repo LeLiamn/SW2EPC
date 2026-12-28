@@ -94,7 +94,7 @@ u32 *func_002AE090(u32 *p)
 }
 
 /* 0x002AE150, 0x20 bytes, matching. */
-u32 *func_002AE150(u32 *p)
+static u32 *func_002AE150(u32 *p)
 {
     p[0] = 0x10000000;
     p[1] = 0;
@@ -127,7 +127,7 @@ static u32 func_002AE170(void)
 }
 
 /* 0x002AE1F0, 0xB0 bytes, matching. Frees slot `k`. */
-void func_002AE1F0(u32 k)
+static void func_002AE1F0(u32 k)
 {
     u8 *b = slot_at(k & 0xFF);
 
@@ -294,14 +294,14 @@ void func_002AF120(u32 k)
     *(int *)(a + 0x1C) = 0;
 }
 
-/* 0x002AF1B0, 0x190 bytes. The frame's clean-up of slots and requests not refreshed. */
+/* 0x002AF1B0, 0x190 bytes, matching. The frame's clean-up of slots and requests not refreshed. */
 void func_002AF1B0(void)
 {
-    u32 n = g_0045D58C, k;
+    u8 *a;
+    u8 *b = SLOT(0);
+    u32 k, n = g_0045D58C;
 
-    for (k = 0; k < 0x40; k++) {
-        u8 *b = SLOT(k);
-
+    for (k = 0; k < 0x40; k++, b += 0x60) {
         if (b[0x5A] != 0) {
             if (b[0x5B] == 0)
                 func_002AE1F0(b[0x59]);
@@ -309,28 +309,34 @@ void func_002AF1B0(void)
                 b[0x5B] = 0;
         }
     }
-    for (k = 0; k < n; k++) {
-        u8 *a = REQ(k), *o;
+    a = REQ(0);
+    for (k = 0; k < n; k++, a += 0x40) {
+        u8 *o;
 
         if (a[0xC] == 0)
             continue;
         o = PS2_LOADP(u8 *, (a + 0x14));
-        if (o == 0) {
+        if (o != 0) {
+            if (*(int *)(a + 0x20) == 0 && *(int *)(a + 0x24) == 0)
+                FL38(o) |= 8;
+            *(int *)(a + 0x20) = 0;
+            *(int *)(a + 0x24) = 0;
+        } else {
             u8 s = a[0xD];
 
-            if (s < 0x40 && *(int *)(a + 0x20) == 0 && *(int *)(a + 0x24) == 0) {
-                SLOT(s)[0x5B] = 0;
+            if (s >= 0x40)
+                continue;
+            if (*(int *)(a + 0x20) == 0 && *(int *)(a + 0x24) == 0) {
+                slot_at(s)[0x5B] = 0;
                 a[0xD] = 0x40;
                 if (*(int *)(a + 0x10) != 0x107) {
                     func_002A6770(*(int *)(a + 0x10), g_00441390[*(int *)(a + 0x18)]);
                     *(int *)(a + 0x10) = -1;
                 }
             }
-        } else if (*(int *)(a + 0x20) == 0 && *(int *)(a + 0x24) == 0) {
-            FL38(o) |= 8;
+            *(int *)(a + 0x20) = 0;
+            *(int *)(a + 0x24) = 0;
         }
-        *(int *)(a + 0x20) = 0;
-        *(int *)(a + 0x24) = 0;
     }
 }
 
@@ -358,31 +364,43 @@ void func_002AF340(int cam, float *c)
     SP_PKT_SET(pk);
 }
 
-void vu0_rotate(float out[4][4], float in[4][4], float angle);   /* stand-in for VU0 micro 0x70 */
 int func_001CC6C0(u32 f, const float *pos);
-extern u64 g_0040C600;                   /* the effects' TEX0 */
+extern u64 g_0040C600[];
 
-/* Puts the quadword (a, b, c, d) at `p`; returns the address after. */
-static u32 *oe_q(u32 *p, u32 a, u32 b, u32 c, u32 d)
+/* Whether clip point `c` is outside the view (any of x, y, z beyond +-w). */
+static inline int off_view(const float *c)
 {
-    p[0] = a;
-    p[1] = b;
-    p[2] = c;
-    p[3] = d;
-    return p + 4;
+    if (c[0] < -c[3] || c[0] > c[3])
+        return 1;
+    if (c[1] < -c[3] || c[1] > c[3])
+        return 1;
+    if (c[2] < -c[3] || c[2] > c[3])
+        return 1;
+    return 0;
 }
 
-/* Copies quadword `s` to `p`; returns the address after. */
-static u32 *oe_qw(u32 *p, const u32 *s)
+/* A DMA tag with its VIF codes, then a GS register's value and number, at the packet's end `p`; the
+ * new end. (Matching needs inline functions and the cast
+ * of the second one: they keep the packet pointer in one register.) */
+static inline u32 *put_tag(u32 *p, u32 a, u32 b, u32 c, u32 d)
 {
-    p[0] = s[0];
-    p[1] = s[1];
-    p[2] = s[2];
-    p[3] = s[3];
-    return p + 4;
+    *p++ = a;
+    *p++ = b;
+    *p++ = c;
+    *p++ = d;
+    return p;
+}
+static inline u64 *put_gs(u64 *p, u64 v, u64 r)
+{
+    *p++ = v;
+    *p++ = r;
+    return p;
 }
 
-/* 0x002AF470, 0x5B0 bytes. Draws the shown effect slots for view `v` (when any is shown,
+/* The quadword `v` at the packet's end. */
+#define OE_VEC(p, v) { u32 *q_ = (p); (p) += 4; v4_copy(q_, v); }
+
+/* 0x002AF470, 0x5B0 bytes, matching. Draws the shown effect slots for view `v` (when any is shown,
  * g_0045D588 / g_0045D584): the microcode and camera block (0x002AE090), GS set-up (the effects'
  * texture, fixed alpha 0x80, no depth writes), then each slot with a model (+0x50 four parts of
  * 0x140, or +0x54 five of 0x1A0) whose point (+0x40) is inside the camera's clip box (+0x180):
@@ -392,75 +410,59 @@ static u32 *oe_qw(u32 *p, const u32 *s)
  * point, 3000 below and 500 behind it). */
 void func_002AF470(int v, u8 *a, u8 *b, u8 *d)
 {
+    float fade, c[4], o[4], turn[4][4];
     u32 *p = SP_PKT;
-    float *fd = (float *)d;
-    u32 i, k;
+    const float *fd = (const float *)d;
+    u32 i, k, fog;
+    u8 *s, *box;
 
-    if (g_0045D588 == 0 && g_0045D584 == 0) {
-        SP_PKT_SET(p);
-        return;
-    }
-    p = func_002AE090(p);
-    p = oe_q(p, 0x10000005, 0, 0x13000000, 0x51000005);
-    ((u64 *)p)[0] = 0x1000000000008004ULL;
-    ((u64 *)p)[1] = 0xE;
-    ((u64 *)p)[2] = g_0040C600;
-    ((u64 *)p)[3] = 6;
-    ((u64 *)p)[4] = 0x8000000048ULL;
-    ((u64 *)p)[5] = 0x42;
-    ((u64 *)p)[6] = (u32)func_00100FE0() | 0x13A000000ULL;
-    ((u64 *)p)[7] = 0x4E;
-    ((u64 *)p)[8] = 0x5000D;
-    ((u64 *)p)[9] = 0x47;
-    p += 20;
-    for (i = 0; i < 0x40; i++) {
-        u8 *s = SLOT(i);
-        float *m = (float *)(g_0045D2C0 + 0x180), *pos = (float *)(s + 0x40), c[4], f, fade;
-        int out;
-        u32 fog;
-
-        fade = *(float *)(REQ(*(u16 *)(s + 0x5C)) + 0x28 + v * 4);
-        if (*(u32 *)(s + 0x50) == 0 && *(u32 *)(s + 0x54) == 0)
-            continue;
-        for (k = 0; k < 4; k++)
-            c[k] = m[k] * pos[0] + m[4 + k] * pos[1] + m[8 + k] * pos[2] + m[12 + k] * pos[3];
-        out = c[0] < -c[3] || !(c[0] <= c[3]) || c[1] < -c[3] || !(c[1] <= c[3])
-              || c[2] < -c[3] || !(c[2] <= c[3]);
-        if (out)
-            continue;
-        f = fd[0] * (fd[3] - c[2]);
-        f = f < 1.0f ? f : 1.0f;
-        f = f > 0.0f ? f : 0.0f;
-        fade = fade * f;
-        fog = func_001CC6C0(0, pos);
-        p = oe_q(p, 0x10000001, 0, 0x11000000, 0x6C010008);
-        p[0] = fog;
-        p[1] = fog | 0x8000;
-        p[2] = 0;
-        *(float *)(p + 3) = fade;
-        p += 4;
-        p = oe_q(p, 0x30000005, PS2_ADDR(s), 0, 0);
-        if (*(u32 *)(s + 0x50) != 0) {
-            for (k = 0; k < 4; k++) {
-                p = oe_q(p, 0x30000014, *(u32 *)(s + 0x50) + k * 0x140, 0, 0);
-                p = func_002AE150(p);
-            }
-        } else {
-            p = oe_q(p, 0x10000003, 0, 0x11000000, 0x6C030013);
-            p = oe_qw(p, (u32 *)b);
-            p = oe_qw(p, (u32 *)g_00424D00);
-            p = oe_qw(p, (u32 *)a);
-            for (k = 0; k < 5; k++) {
-                float r[4][4], o[4] = { 0.0f, -3000.0f, -500.0f, 0.0f }, w[4];
-                int j;
-
-                vu0_rotate(r, (float (*)[4])PS2_PTR(0x70000000), (float)(int)k * 72.0f * 3.1415927f / 180.0f);
-                for (j = 0; j < 4; j++)
-                    w[j] = r[0][j] * o[0] + r[1][j] * o[1] + r[2][j] * o[2] + r[3][j] * o[3] + pos[j];
-                p = oe_q(p, 0x10000001, 0, 0x11000000, 0x6C010016);
-                p = oe_qw(p, (u32 *)w);
-                p = oe_q(p, 0x3000001A, *(u32 *)(s + 0x54) + k * 0x1A0, 0, 0);
-                p = func_002AE150(p);
+    if (g_0045D588 != 0 || g_0045D584 != 0) {
+        p = func_002AE090(p);
+        p = put_tag(p, 0x10000005, 0, 0x13000000, 0x51000005);
+        p = (u32 *)put_gs((u64 *)p, 0x1000000000008004ULL, 0xE);
+        p = (u32 *)put_gs((u64 *)p, g_0040C600[0], 6);
+        p = (u32 *)put_gs((u64 *)p, 0x8000000048ULL, 0x42);
+        p = (u32 *)put_gs((u64 *)p, (u64)(u32)func_00100FE0() | 0x13A000000ULL, 0x4E);
+        p = (u32 *)put_gs((u64 *)p, 0x5000D, 0x47);
+        s = SLOT(0);
+        for (i = 0; i < 0x40; i++, s += 0x60) {
+            fade = ((float *)(REQ(*(u16 *)(s + 0x5C)) + 0x28))[v];
+            if (*(u32 *)(s + 0x50) == 0 && *(u32 *)(s + 0x54) == 0)
+                continue;
+            box = g_0045D2C0 + 0x180;
+            m4_apply(c, box, s + 0x40);
+            if (off_view(c))
+                continue;
+            fade *= f_max(0.0f, f_min(1.0f, fd[0] * (fd[3] - c[2])));
+            fog = func_001CC6C0(0, (float *)(s + 0x40));
+            p = put_tag(p, 0x10000001, 0, 0x11000000, 0x6C010008);
+            *p++ = fog;
+            *p++ = fog | 0x8000;
+            *p++ = 0;
+            *p++ = *(u32 *)&fade;
+            p = put_tag(p, 0x30000005, PS2_ADDR(s), 0, 0);
+            if (*(u32 *)(s + 0x50) != 0) {
+                for (k = 0; k < 4; k++) {
+                    p = put_tag(p, 0x30000014, *(u32 *)(s + 0x50) + k * 0x140, 0, 0);
+                    p = func_002AE150(p);
+                }
+            } else if (*(u32 *)(s + 0x54) != 0) {
+                p = put_tag(p, 0x10000003, 0, 0x11000000, 0x6C030013);
+                OE_VEC(p, b);
+                OE_VEC(p, g_00424D00);
+                OE_VEC(p, a);
+                for (k = 0; k < 5; k++) {
+                    o[0] = 0.0f;
+                    o[1] = -3000.0f;
+                    o[2] = -500.0f;
+                    o[3] = 0.0f;
+                    m4_turn_y(turn, (float *)PS2_PTR(0x70000000), 3.1415927f * (72.0f * (float)(int)k) / 180.0f);
+                    m4_apply(o, turn, o);
+                    p = put_tag(p, 0x10000001, 0, 0x11000000, 0x6C010016);
+                    { u32 *q_ = p; p += 4; v4_add(q_, o, s + 0x40); }
+                    p = put_tag(p, 0x3000001A, *(u32 *)(s + 0x54) + k * 0x1A0, 0, 0);
+                    p = func_002AE150(p);
+                }
             }
         }
     }

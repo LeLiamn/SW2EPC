@@ -452,52 +452,6 @@ int func_002C2FC0(u8 *a)
 extern u8 g_00795460[], g_00795470[], g_00795480[], g_00795490[];     /* the particles' set-up */
 #define RANDOM_F() (SEED = SEED * 0x41C64E6D + 0x3039, (float)((SEED >> 16) & 0xFFFF))
 
-/* 0x002C46B0, 0x320 bytes. Kind step (table 0x0043FE40 +0x18) of drifting particles (when the
- * effects setting is on; returns 1 otherwise, else 0). Moves each used node (0x40 bytes: +0 next,
- * +4 effect, +8 life, +0x10 position, +0x20 velocity) and frees those whose life ran out or that
- * have no effect (func_002C4530). When the time of action `a` reaches the next particle time and
- * a source object is set, takes a free node at the source's position with a random velocity in
- * the box 0x795470..0x795480 (times dt), direction 0x795490, effect file 0x795460 + 0x115, life
- * 0x795464, picks the next time in 0x795468..0x79546C and restarts the action's time. */
-int func_002C46B0(u8 *a)
-{
-    float dt = func_0027F2B0(), box[4], p[4];
-    u8 *n, *link;
-
-    if (W32(g_00669F60, 0) & 0x100000)
-        SPAD_D60 = 0xB;
-    else
-        return 1;
-    link = (u8 *)&G_0045D590;
-    while ((n = PS2_LOADP(u8 *, link)) != 0) {
-        if (F32(n, 8) <= 0.0f || W32(n, 4) == 0) {
-            func_002C4530((u32 *)link);     /* unlinks *link: look at the same link again */
-        } else {
-            F32(n, 8) = F32(n, 8) - dt;
-            v4_add(n + 0x10, n + 0x10, n + 0x20);
-            link = n;
-        }
-    }
-    if (G_0045D5A0 != 0 && !(F32(a, 4) < G_0045D598)) {
-        n = func_002C4500();                /* the free head, moved to the used list */
-        if (n != 0) {
-            v4_copy(n + 0x10, (u8 *)PS2_PTR(G_0045D5A0) + 0x30);
-            v4_sub(box, g_00795480, g_00795470);
-            box[0] = box[0] * RANDOM_F() / 65535.0f;
-            box[1] = box[1] * RANDOM_F() / 65535.0f;
-            box[2] = box[2] * RANDOM_F() / 65535.0f;
-            v4_add(p, box, g_00795470);
-            v4_scale(n + 0x20, p, dt);
-            v4_copy(n + 0x30, g_00795490);
-            W32(n, 4) = PS2_ADDR(func_001C8340(W32(g_00795460, 0) + 0x115, n + 0x10, PS2_ADDR(n + 0x30), 0));
-            F32(n, 8) = F32(g_00795460, 4);
-            G_0045D598 = func_002B9DC0(F32(g_00795460, 8), F32(g_00795460, 0xC));
-            F32(a, 4) = 0.0f;
-        }
-    }
-    return 0;
-}
-
 /* The players' marks: their place in the texture and the texture's number (- 0x3F53). */
 typedef struct { int u, v, tex; } PlayerMark;
 extern PlayerMark g_00442030[];
@@ -638,17 +592,28 @@ int func_002CAA90(u32 officer, int k)
     return 0;
 }
 
-/* 0x002CB550, 0x58 bytes. func_002CB5B0 with the colour word built here: RGB from (small data)
- * 0x45CF58 / 0x45CF5A and alpha `alpha` (the 12th argument). */
+/* A colour word: RGB from (small data) 0x45CF58 / 0x45CF5A, alpha `alpha`. */
+typedef struct { short rg; u8 b, a; } Rgba4;
+extern short g_0045CF58;
+extern u8 g_0045CF5A;
+static inline void rgba_of(u8 *c, u8 alpha)
+{
+    Rgba4 *q = (Rgba4 *)c;
+
+    q->a = alpha;
+    q->rg = g_0045CF58;
+    q->b = g_0045CF5A;
+}
+
+/* 0x002CB550, 0x58 bytes, matching. func_002CB5B0 with the colour word built here (alpha: the 12th
+ * argument). */
 void func_002CB550(int a0, int a1, int a2, int a3, int t0, int t1, int t2, int t3,
                    int s0, int s1, int s2, u8 alpha, int s4)
 {
-    union { u32 w; u16 h[2]; u8 b[4]; } rgba;
+    Rgba4 c;
 
-    rgba.h[0] = *(u16 *)PS2_PTR(0x0045CF58);
-    rgba.b[2] = *(u8 *)PS2_PTR(0x0045CF5A);
-    rgba.b[3] = alpha;
-    func_002CB5B0(a0, a1, a2, a3, t0, t1, t2, t3, s0, s1, s2, &rgba.w, s4);
+    rgba_of((u8 *)&c, alpha);
+    func_002CB5B0(a0, a1, a2, a3, t0, t1, t2, t3, s0, s1, s2, (u32 *)&c, s4);
 }
 
 /* 10 to the power n as the original computes it (soft-float pow). */

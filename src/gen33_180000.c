@@ -110,7 +110,7 @@ int func_00146CA0(const unsigned char *, float);
 
 extern u8 g_00100001[0x6];
 extern u8 g_00400870[0x4];
-extern u8 g_0040C3F0[0x8];
+extern u8 g_0040C3F0[0x18];
 extern u8 g_0040CDAE[0x4];
 extern u8 g_0040CFF0[0x28];
 extern u8 g_0040E720[0x24];
@@ -674,47 +674,57 @@ void func_001CF430(float dt, u8 *u, int side)
 
 /* MISSING ['0x40cff0', '0x40cff4', '0x40cff8', '0x40cffc', '0x40d000', '0x40d004', '0x40d008', '0x40d00c', '0x40d010', '0x40d014'] */
 
-/* 0x00208270, 0x168 bytes. */
-u8 * func_00208270(u8 *param_1, u8 *param_2)
+static inline void put4(u32 *p, u32 a, u32 b, u32 c, u32 d)
 {
-    int bVar1;
-    int bVar2;
-    int iVar4;
-    int iVar6;
-    u32 * puVar5;
-    u32 uVar3;
+    p[0] = a;
+    p[1] = b;
+    p[2] = c;
+    p[3] = d;
+}
 
-  
-  if (2 < *(u8 *)(param_2 + 9)) {
-    bVar1 = *(u8 *)PS2_PTR(((u32)*(u8 *)(param_2 + 0x1c) * 0x630 + 0x574f2d));
-    puVar5 = (u32 *)param_1;
-    *puVar5 = 0x10000001;
-    puVar5[1] = 0;
-    puVar5[2] = 0x11000000;
-    puVar5[3] = 0x6c010008;
-    puVar5[4] = 0xff0;
-    puVar5[5] = 0x8ff0;
-    puVar5[6] = 0;
-    puVar5[7] = (float)bVar1 / 128.0f;
-    bVar1 = *(u8 *)(param_2 + 0xb);
-    bVar2 = *(u8 *)(param_2 + 9);
-    uVar3 = *(u32 *)(param_2 + 0x14);
-    puVar5[8] = 0x30000004;
-    puVar5[9] = uVar3;
-    iVar4 = (u32)bVar2 * 3;
-    puVar5[10] = 0x13000000;
-    puVar5[0xb] = 0x51000004;
-    iVar6 = PS2_ADDR(param_2 + ((u32)bVar1 * 0x30 - (u32)bVar1) * 0x40);
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar6) + 0x50) = (unsigned long long)*(u8 *)(param_2 + 9) | 0x302e400000008000;
-    *(unsigned long long *)((u8 *)PS2_PTR(iVar6) + 0x58) = 0x412;
-    *(u32 *)((u8 *)PS2_PTR(iVar6) + 0x4c) = (iVar4 + 1) * 0x10000 | 0x6c00000c;
-    puVar5[0xc] = iVar4 + 2U | 0x30000000;
-    puVar5[0xd] = iVar6 + 0x40;
-    puVar5[0xe] = 0;
-    puVar5[0xf] = 0;
-    param_1 = (u8 *)(func_00208530(puVar5 + 0x10));
-  }
-  return param_1;
+/* The head of a trail's strip `v`: the VIF code for `n` quadwords and the GIF tag for `count` points. */
+static inline void strip_tag(u8 *v, u32 count, u32 n)
+{
+    *(unsigned long long *)(v + 0x10) = (unsigned long long)count | 0x302E400000008000ULL;
+    *(unsigned long long *)(v + 0x18) = 0x412;
+    *(u32 *)(v + 0xC) = n << 16 | 0x6C00000C;
+}
+
+typedef struct {                         /* a trail (0x17C0 bytes, see trail_fx.c) */
+    u8 u00[9], count, u0a, buffer;       /* +9 points, +0xB the buffer being drawn (0, 1) */
+    u8 u0c[8];
+    u32 texture;                         /* +0x14 its texture packet (PS2 address) */
+    u8 u18[4], unit;                     /* +0x1C */
+} Trail;
+extern u8 g_00574DE0[];                  /* the units (0x630 bytes each) */
+
+typedef struct { u8 u00[0x14D], power, u14e[0x630 - 0x14E]; } TrailUnit;
+
+/* 0x00208270, 0x168 bytes, matching. Adds the drawing of trail `t` to the packet at `p` when it has
+ * three points or more: the strength of its unit (+0x14D, 0 to 128), its texture packet, then the
+ * vertices of its buffer. Past it. */
+u8 *func_00208270(u8 *p, u8 *t)
+{
+    Trail *tr = (Trail *)t;
+
+    if (tr->count > 2) {
+        u32 *w = (u32 *)p, *q, *s;
+        u8 *strip;
+        u32 n;
+        float k = (float)(int)((TrailUnit *)g_00574DE0)[tr->unit].power / 128.0f;
+
+        put4(w, 0x10000001, 0, 0x11000000, 0x6C010008);
+        put4(w + 4, 0xFF0, 0x8FF0, 0, *(u32 *)&k);
+        q = w + 8;
+        strip = t + tr->buffer * 0xBC0 + 0x40;
+        n = tr->count * 3 + 1;
+        put4(q, 0x30000004, tr->texture, 0x13000000, 0x51000004);
+        strip_tag(strip, tr->count, n);
+        s = q + 4;
+        put4(s, (n + 1) | 0x30000000, PS2_ADDR(strip), 0, 0);
+        p = (u8 *)func_00208530(s + 4);
+    }
+    return p;
 }
 
 /* MISSING ['0x45d2c0'] */
@@ -995,7 +1005,6 @@ void func_00246B40(u8 *param_1)
 /* 0x00248D10, 0x1A0 bytes, matching. Runs entry `param_2` (an index) of the state `param_3` (+0xC counters,
  * +0x34, +0x3E, +0x48 the unit) for list `param_1` in packet `param_4`; the entry ends (+0x48 0xFF)
  * when 0x002486A0 says so or after 100 passes. */
-extern u8 g_00574DE0[];
 #pragma push
 #pragma optimization_level 3
 void func_00248D10(int param_1, u8 *param_2, int param_3, int param_4)
@@ -1128,46 +1137,59 @@ void func_00297890(u8 *e, int x, int y, int layer)
 
 /* MISSING ['0x45d610'] */
 
-/* 0x002E5810, 0x1A8 bytes. Adds two GS set-up packets to the frame's chain (0x70000158), before and after
- * 0x002E4C40: the frame buffer of 0x00100FE0 with its Z buffer writes masked, the test register, the alpha. */
+/* Puts a DMA tag (`a`, `b`) and two VIF words `v1`, `v2` into the chain. */
+static inline void dma_tag(u32 a, u32 b, u32 v1, u32 v2)
+{
+#ifndef SW2E_PC
+    u32 **c = (u32 **)0x70000158;
+    u32 *w = *c;
+
+    w[0] = a;
+    w[1] = b;
+    *c = w + 2;
+    *(*c)++ = v1;
+    *(*c)++ = v2;
+#else
+    u32 *w = (u32 *)PS2_PTR(g_70000158);
+
+    w[0] = a;
+    w[1] = b;
+    w[2] = v1;
+    w[3] = v2;
+    g_70000158 = PS2_ADDR(w + 4);
+#endif
+}
+
+/* 0x002E5810, 0x1A8 bytes, matching. Adds two GS set-up packets to the frame's chain (0x70000158),
+ * before and after 0x002E4C40: the frame buffer of 0x00100FE0 with its Z buffer writes masked, the
+ * test register, the alpha. */
 void func_002E5810(void)
 {
-    u32 *p;
     unsigned long long *q;
 
-    p = (u32 *)PS2_PTR(g_70000158);
-    p[0] = 0x10000005;
-    p[1] = 0;
-    p[2] = 0x13000000;
-    p[3] = 0x50000005;
-    g_70000158 = PS2_ADDR(p + 4);
+    dma_tag(0x10000005, 0, 0x13000000, 0x50000005);
     q = (unsigned long long *)PS2_PTR(g_70000158);
     q[0] = 0x1000000000008004ULL;
-    q[1] = 0xe;
-    q[2] = *(unsigned long long *)(g_0040C3F0 + 0x0);
+    q[1] = 0xE;
+    q[2] = *(unsigned long long *)g_0040C3F0;
     q[3] = 6;
     q[4] = 0x48;
     q[5] = 0x42;
-    q[6] = (unsigned long long)(u32)func_00100FE0() | 0x13a000000ULL;
-    q[7] = 0x4e;
-    q[8] = 0x7000d;
+    q[6] = (unsigned long long)(u32)func_00100FE0() | 0x13A000000ULL;
+    q[7] = 0x4E;
+    q[8] = 0x7000D;
     q[9] = 0x47;
     g_70000158 = PS2_ADDR(q + 10);
     func_002E4C40();
-    p = (u32 *)PS2_PTR(g_70000158);
-    p[0] = 0x10000004;
-    p[1] = 0;
-    p[2] = 0x13000000;
-    p[3] = 0x50000004;
-    g_70000158 = PS2_ADDR(p + 4);
+    dma_tag(0x10000004, 0, 0x13000000, 0x50000004);
     q = (unsigned long long *)PS2_PTR(g_70000158);
     q[0] = 0x1000000000008003ULL;
-    q[1] = 0xe;
-    q[2] = (unsigned long long)(u32)func_00100FE0() | 0x3a000000;
-    q[3] = 0x4e;
+    q[1] = 0xE;
+    q[2] = (unsigned long long)(u32)func_00100FE0() | 0x3A000000;
+    q[3] = 0x4E;
     q[4] = 0x44;
     q[5] = 0x42;
-    q[6] = 0x5000b;
+    q[6] = 0x5000B;
     q[7] = 0x47;
     g_70000158 = PS2_ADDR(q + 8);
 }

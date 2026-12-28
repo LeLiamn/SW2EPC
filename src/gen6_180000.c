@@ -30,10 +30,10 @@ int func_001BEA30(int);
 #define true 1
 #define false 0
 
-extern u8 g_00442420[];
-extern u8 g_00442424[];
-extern u8 g_00442428[];
-extern u8 g_0044242C[];
+extern const u8 g_00442420[];
+extern const u8 g_00442424[];
+extern const u8 g_00442428[];
+extern const u8 g_0044242C[];
 extern int g_004479B0[], g_004479E0[];   /* ranks of kinds 0x5A.., values by rank */
 extern u8 g_00459B60[0x8];
 extern u8 g_0045D898[0x4];
@@ -503,35 +503,35 @@ void func_002CBE60(u8 *param_1, int param_2, int param_3, int param_4, int param
     *(unsigned long long *)(param_1 + 0x68) = b;
 }
 
-/* 0x002D6560, 0x27C bytes. */
-void func_002D6560(u8 *param_1, int param_2, int param_3, int param_4, int param_5, int param_6)
+/* GS vertex fields (as in text_draw.c): texel centres; a position (x in pixels, y in display
+ * lines) at depth `z`. */
+#define CELLS(o) (*(const int *)(g_0044242##o + k * 16))
+#define SCREEN_Y(y) ((y) * 0x280 / 0x1E0 * 0x1C0 / 512)
+#define UV(u, v) ((unsigned long long)(int)((u) << 4 | 8) | (unsigned long long)(int)((v) << 4 | 8) << 16)
+#define XYZ(x, sy, z)                                                                    \
+    ((unsigned long long)(0xFFFE - (z)) << 32                                            \
+     | ((unsigned long long)((x) * 16 + 0x7000)                                          \
+        | (unsigned long long)(((sy) * 16 - 0xE00) / g_70000154 + 0x8000) << 16))
+
+/* 0x002D6560, 0x27C bytes, matching. Fills the sprite packet `p` with cell `k` of the texture 0x0068F0F8
+ * at (`x`, `y`), depth `z`, in grey with alpha `alpha`. */
+void func_002D6560(u8 *p, int k, int x, int y, int z, int alpha)
 {
     int u;
     int v;
     int w;
     int h;
-    int y0;
-    int yh;
-    int xx;
-    unsigned long long zz;
 
-    param_2 = param_2 * 0x10;
-    *(unsigned long long *)(param_1 + 0x18) = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F6D);
-    v = *(int *)(g_00442424 + param_2);
-    *(unsigned long long *)(param_1 + 0x20) = (long long)(int)(param_6 & 0xFF) << 0x18 | 0x3F80000000808080;
-    u = *(int *)(g_00442420 + param_2);
-    h = *(int *)(g_0044242C + param_2);
-    *(unsigned long long *)(param_1 + 0x28) = (long long)(u << 4 | 8) | (long long)(v << 4 | 8) << 0x10;
-    w = *(int *)(g_00442428 + param_2);
-    *(unsigned long long *)(param_1 + 0x38) = (long long)((w + u) * 0x10 | 8) | (long long)((h + v) * 0x10 | 8) << 0x10;
-    y0 = param_4 * 0x280 / 0x1E0 * 0x1C0 / 0x200;
-    zz = (long long)(0xFFFE - param_5) << 0x20;
-    *(unsigned long long *)(param_1 + 0x30) = zz | ((long long)(param_3 * 0x10 + 0x7000)
-        | (long long)((y0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
-    yh = h * 0x280 / 0x1E0 * 0x1C0 / 0x200;
-    xx = (w + param_3) * 0x10 + 0x7000;
-    *(unsigned long long *)(param_1 + 0x40) = zz | ((long long)xx
-        | (long long)(((yh + y0) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 0x10);
+    *(unsigned long long *)(p + 0x18) = func_00106C90(*(unsigned long long *)g_0068F0F8, 0x3F6D);
+    v = CELLS(4);
+    u = CELLS(0);
+    *(unsigned long long *)(p + 0x20) = (unsigned long long)(int)(alpha & 0xFF) << 24 | 0x3F80000000808080ULL;
+    *(unsigned long long *)(p + 0x28) = UV(u, v);
+    h = CELLS(C);
+    w = CELLS(8);
+    *(unsigned long long *)(p + 0x38) = UV(w + u, h + v);
+    *(unsigned long long *)(p + 0x30) = XYZ(x, SCREEN_Y(y), z);
+    *(unsigned long long *)(p + 0x40) = XYZ(w + x, SCREEN_Y(h) + SCREEN_Y(y), z);
 }
 
 /* 0x002D8370, 0x64 bytes, matching. */

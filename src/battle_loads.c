@@ -93,7 +93,7 @@ void func_0022E020(u32 k)
                                   g_0045CDC8[k] * 4 + 0x3CE0);
 }
 
-float sqrtf(float x), cosf(float x), sinf(float x), fabsf(float x);
+float fabsf(float x);
 float func_00136E00(float y, float x);   /* atan2f */
 extern float g_0045D468[1];              /* (small data) the fog ratio */
 extern int g_0045D470;                   /* (small data) the background's fog switch (0 / 2) */
@@ -120,21 +120,66 @@ void func_0022E090(float *yaw, float *pitch)
     *yaw = f_angle(d[0], d[2]);
 }
 
-/* A turn of matrix `m`'s rows about the Z axis (VU0 micro subroutine 0x80, assumed). */
-static void rot_z(float *m, float a)
+/* The absolute value (inline assembly in the original). */
+#ifndef SW2E_PC
+static inline float bits_abs(float a)
 {
-    float c = cosf(a), s = sinf(a);
-    int i;
+    float r;
 
-    for (i = 0; i < 4; i++) {
-        float x = m[i * 4], y = m[i * 4 + 1];
-
-        m[i * 4] = x * c - y * s;
-        m[i * 4 + 1] = x * s + y * c;
+    asm {
+        .set noreorder
+        mfc1 $10, a
+        lui $9, 0x7FFF
+        ori $9, $9, 0xFFFF
+        and $10, $10, $9
+        mtc1 $10, r
+        .set reorder
     }
+    return r;
+}
+#else
+#define bits_abs(a) fabsf(a)
+#endif
+
+/* Angle `a` within a turn, then within half a turn. */
+static inline float wrap_turns(float a)
+{
+    if (bits_abs(a) > 6.2831855f)
+        a = a - 6.2831855f * (float)(int)(a / 6.2831855f);
+    return 3.1415927f < a ? a - 6.2831855f : -3.1415927f >= a ? 6.2831855f + a : a;
 }
 
-/* 0x0022E5D0, 0x6F4 bytes. Draws the sky background of the player being drawn (not in game
+/* A DMA tag with its VIF codes, then a GS register's value and number, at the packet's end `p`; the
+ * new end. (Matching needs inline functions and the cast
+ * of the second one: they keep the packet pointer in one register.) */
+static inline u32 *put_tag(u32 *p, u32 a, u32 b, u32 c, u32 d)
+{
+    *p++ = a;
+    *p++ = b;
+    *p++ = c;
+    *p++ = d;
+    return p;
+}
+static inline u64 *put_gs(u64 *p, u64 v, u64 r)
+{
+    *p++ = v;
+    *p++ = r;
+    return p;
+}
+
+/* A GIF tag or A+D pair, and the packets of the two sprite sets. */
+typedef struct { u64 v, a; } GsPair;
+typedef struct { float s, t, q; int pad; int rgba[4]; int xyz[4]; } SeasonSpr;
+typedef struct { GsPair tag, tex, prim; SeasonSpr s[0x12]; } SeasonPk;
+typedef struct { int rgba[4]; int xyz[4]; } SeasonBox;
+typedef struct { GsPair tag; SeasonBox s[0x12]; } SeasonBoxPk;
+typedef struct { SeasonBoxPk p[2]; } SeasonBoxes;
+extern GsPair g_0074A1C0[], g_0074A1D0[], g_0074A1E0[];
+extern SeasonPk g_0074AB30[2];
+
+typedef struct { int s, t; } SkyST;
+
+/* 0x0022E5D0, 0x6F4 bytes, matching. Draws the sky background of the player being drawn (not in game
  * mode 2): its fog switch (settings +0x200 bits 0x100000 / 2), the TEST / CLAMP header
  * (0x0074A1C0, z writes off), then the strip of 18 textured vertices (0x0074AB30 + player *
  * 0x390): their texture coordinates follow the camera (the strip x -64..64 by 16, y +-59.136,
@@ -143,128 +188,95 @@ static void rot_z(float *m, float a)
  * then z writes back on. */
 void func_0022E5D0(void)
 {
+    float yaw, pitch, turn[4][4], v[18][4], at[4], dir[4], *p;
+    SeasonPk *sky = &g_0074AB30[SPAD_PLAYER];
     u32 *pk = (u32 *)PS2_PTR(SPAD_PACKET);
-    u8 *s0 = (u8 *)PS2_PTR(0x0074AB30 + SPAD_PLAYER * 0x390);
-    float h = func_00100FD0(), yaw, pitch, u0, v0, a, v[0x12][4], m[16], d[4], p[4];
+    float h = func_00100FD0(), u0, v0, a;
+    SeasonSpr *spr;
+    int fog;
     u32 i;
-    int c, fog;
-    u8 *tex;
+    u8 *rgb, *eye;
 
     if (GAME_MODE == 2)
         return;
-    if ((*(u32 *)(g_00669D60 + 0x200) & 0x100000) != 0)
+    if (*(u32 *)(g_00669D60 + 0x200) & 0x100000)
         g_0045D470 = 2;
-    else if ((*(u32 *)(g_00669D60 + 0x200) & 2) != 0)
+    else if (*(u32 *)(g_00669D60 + 0x200) & 2)
         g_0045D470 = 2;
     else
         g_0045D470 = 0;
-    pk[0] = 0x30000003;
-    pk[1] = 0x0074A1C0;
-    pk[2] = 0x13000000;
-    pk[3] = 0x51000003;
-    pk[4] = 0x10000002;
-    pk[5] = 0;
-    pk[6] = 0x11000000;
-    pk[7] = 0x50000002;
-    *(u64 *)(pk + 8) = 0x1000000000008001ULL;
-    *(u64 *)(pk + 10) = 0xE;
-    *(u64 *)(pk + 12) = (u64)(u32)func_00100FE0() | 0x13A000000ULL;
-    *(u64 *)(pk + 14) = 0x4E;
+
+    /* z writes off */
+    pk = put_tag(pk, 0x30000003, PS2_ADDR(g_0074A1C0), 0x13000000, 0x51000003);
+    pk = put_tag(pk, 0x10000002, 0, 0x11000000, 0x50000002);
+    pk = (u32 *)put_gs((u64 *)pk, 0x1000000000008001ULL, 0xE);
+    pk = (u32 *)put_gs((u64 *)pk, (u64)(u32)func_00100FE0() | 0x13A000000ULL, 0x4E);
+
+    /* the strip's corners */
     func_0022E090(&yaw, &pitch);
-    for (i = 0; i < 0x12; i++)
-        for (c = 0; c < 4; c++)
-            v[i][c] = ((float *)PS2_PTR(0x700000C0))[c];
-    v[1][0] = -64.0f;
-    v[0][0] = -64.0f;
-    for (i = 2; i < 0x12; i++)
-        v[i][0] = v[i - 2][0] + 16.0f;
-    a = yaw * 4.0f;
-    if (fabsf(a) > 6.2831855f)
-        a = (0.0f + a) - 6.2831855f * (float)(int)(a / 6.2831855f);
-    if (3.1415927f < a)
-        a = a - 6.2831855f;
-    else if (!(-3.1415927f < a))
-        a = 6.2831855f + a;
-    u0 = 0.5f + 0.5f * (a / 3.1415927f);
-    for (c = 0; c < 3; c++)
-        d[c] = CAMF(0x1D0 + c * 4) - CAMF(0x1C0 + c * 4);
-    d[1] = 0.0f;
-    {
-        float q = 1.0f / SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
+    p = v[0];
+    for (i = 0; i < 18; i++, p += 4)
+        v4_copy(p, (float *)PS2_PTR(0x700000C0));
+    v[0][0] = v[1][0] = -64.0f;
+    p = v[2];
+    for (i = 2; i < 18; i++, p += 4)
+        p[0] = 16.0f + v[i - 2][0];
+    a = wrap_turns(4.0f * yaw);
+    a /= 3.1415927f;
+    u0 = 0.5f * a + 0.5f;
 
-        for (c = 0; c < 3; c++)
-            d[c] = d[c] * q;
-        d[3] = 0.0f;
-    }
-    for (c = 0; c < 4; c++)
-        d[c] = d[c] * 30000.0f;
-    for (c = 0; c < 4; c++)                 /* (the original adds the vector to itself) */
-        p[c] = d[c] + d[c];
-    {
-        float *mv = (float *)(CAM + 0x100), t[4];
-
-        for (c = 0; c < 4; c++)
-            t[c] = mv[c] * p[0] + mv[4 + c] * p[1] + mv[8 + c] * p[2] + mv[12 + c] * p[3];
-        for (c = 0; c < 4; c++)
-            p[c] = t[c] * (1.0f / t[3]);
-    }
+    /* where the horizon ahead is on the screen */
+    eye = CAM + 0x1C0;
+    v4_copy(at, eye);
+    v4_sub(dir, CAM + 0x1D0, eye);
+    dir[1] = 0.0f;
+    v4_normal(dir, dir);
+    v4_scale(dir, dir, 30000.0f);
+    v4_add(at, dir, dir);               /* (the original adds the vector to itself) */
+    m4_apply(at, CAM + 0x100, at);
+    v4_div(at, at, at[3]);
+    v0 = 1.0f - (at[1] - (2048.0f - 0.5f * h)) / h;
+    p = v[2];
     v[0][1] = -59.136f;
     v[1][1] = 59.136f;
-    v0 = 1.0f - (p[1] - (2048.0f - 0.5f * h)) / h;
-    for (i = 2; i < 0x12; i++)
-        v[i][1] = v[i - 2][1];
-    for (c = 0; c < 16; c++)
-        m[c] = ((float *)PS2_PTR(0x70000000))[c];
-    rot_z(m, -1.0f * CAMF(0x220));
-    for (i = 0; i < 0x12; i++) {
-        float t[4];
-        u8 *st = s0 + 0x30 + i * 0x30;
+    for (i = 2; i < 18; i++, p += 4)
+        p[1] = v[i - 2][1];
 
-        for (c = 0; c < 4; c++)
-            t[c] = m[c] * v[i][0] + m[4 + c] * v[i][1] + m[8 + c] * v[i][2] + m[12 + c] * v[i][3];
-        t[0] = t[0] * (CAMF(0x224) / 0.2617994f);
-        t[0] = t[0] / 256.0f;
-        t[1] = t[1] / 128.0f;
-        t[0] = t[0] + u0;
-        t[1] = t[1] + v0;
-        *(float *)st = t[0];
-        *(float *)(st + 4) = t[1];
+    /* the texture coordinates */
+    m4_turn_z(turn, (float *)PS2_PTR(0x70000000), -1.0f * CAMF(0x220));
+    p = v[0];
+    spr = sky->s;
+    for (i = 0; i < 18; i++, p += 4, spr++) {
+        m4_apply(p, turn, p);
+        p[0] *= CAMF(0x224) / 0.2617994f;
+        p[0] /= 256.0f;
+        p[1] /= 128.0f;
+        p[0] += u0;
+        p[1] += v0;
+        ((int *)spr)[0] = ((int *)p)[0];
+        ((int *)spr)[1] = ((int *)p)[1];
     }
+
+    /* the fog */
     a = g_0045D468[0];
-    tex = (u8 *)PS2_PTR(func_002185B0(7, 0));
-    a = (1.0f - a) * 255.0f;
-    a = a < 255.0f ? a : 255.0f;
-    a = a > 0.0f ? a : 0.0f;
-    fog = (int)a << 4;
-    P32(s0, 0x5C) = fog;
-    P32(s0, 0x8C) = fog;
-    for (i = 0; i < 0x12; i += 2) {
-        u8 *q = s0 + i * 0x30;
-
-        P32(q, 0x5C) = P32(s0, 0x5C);
-        P32(q, 0x8C) = P32(s0, 0x8C);
+    rgb = (u8 *)PS2_PTR(func_002185B0(7, 0));
+    fog = (int)f_max(0.0f, f_min(255.0f, 255.0f * (1.0f - a)));
+    sky->s[1].xyz[3] = sky->s[0].xyz[3] = fog << 4;
+    for (i = 0; i < 18; i += 2) {
+        sky->s[i].xyz[3] = sky->s[0].xyz[3];
+        sky->s[i + 1].xyz[3] = sky->s[1].xyz[3];
     }
-    pk[0x10] = 0x10000002;
-    pk[0x11] = 0;
-    pk[0x12] = 0x11000000;
-    pk[0x13] = 0x50000002;
-    *(u64 *)(pk + 0x14) = 0x1000000000008001ULL;
-    *(u64 *)(pk + 0x16) = 0xE;
-    *(u64 *)(pk + 0x18) = (u64)tex[0] | (u64)tex[1] << 8 | (u64)tex[2] << 16;
-    *(u64 *)(pk + 0x1A) = 0x3D;
-    pk[0x1C] = 0x30000039;
-    pk[0x1D] = PS2_ADDR(s0);
-    pk[0x1E] = 0x13000000;
-    pk[0x1F] = 0x51000039;
-    pk[0x20] = 0x10000002;
-    pk[0x21] = 0;
-    pk[0x22] = 0x11000000;
-    pk[0x23] = 0x50000002;
-    *(u64 *)(pk + 0x24) = 0x1000000000008001ULL;
-    *(u64 *)(pk + 0x26) = 0xE;
-    *(u64 *)(pk + 0x28) = (u64)(u32)func_00100FE0() | 0x3A000000;
-    *(u64 *)(pk + 0x2A) = 0x4E;
-    SPAD_PACKET = PS2_ADDR(pk + 0x2C);
+
+    pk = put_tag(pk, 0x10000002, 0, 0x11000000, 0x50000002);
+    pk = (u32 *)put_gs((u64 *)pk, 0x1000000000008001ULL, 0xE);
+    pk = (u32 *)put_gs((u64 *)pk, (u64)rgb[0] | (u64)rgb[1] << 8 | (u64)rgb[2] << 16, 0x3D);
+    pk = put_tag(pk, 0x30000039, PS2_ADDR(sky), 0x13000000, 0x51000039);
+
+    /* z writes on */
+    pk = put_tag(pk, 0x10000002, 0, 0x11000000, 0x50000002);
+    pk = (u32 *)put_gs((u64 *)pk, 0x1000000000008001ULL, 0xE);
+    pk = (u32 *)put_gs((u64 *)pk, (u64)(u32)func_00100FE0() | 0x3A000000, 0x4E);
+    SPAD_PACKET = PS2_ADDR(pk);
     func_001C9870(0);
 }
 
@@ -287,15 +299,6 @@ void func_0022EF00(void)
     func_00103000(1);
 }
 
-/* A GIF tag or A+D pair, and the packets of the two sprite sets. */
-typedef struct { u64 v, a; } GsPair;
-typedef struct { float s, t, q; int pad; int rgba[4]; int xyz[4]; } SeasonSpr;
-typedef struct { GsPair tag, tex, prim; SeasonSpr s[0x12]; } SeasonPk;
-typedef struct { int rgba[4]; int xyz[4]; } SeasonBox;
-typedef struct { GsPair tag; SeasonBox s[0x12]; } SeasonBoxPk;
-typedef struct { SeasonBoxPk p[2]; } SeasonBoxes;
-extern GsPair g_0074A1C0[], g_0074A1D0[], g_0074A1E0[];
-extern SeasonPk g_0074AB30[2];
 extern SeasonBoxes g_0074A1F0[2];
 
 /* 0x0022E280, 0x348 bytes, matching. Uploads both slots' textures (a default TEX0 for a missing one; the

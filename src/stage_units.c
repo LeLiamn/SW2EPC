@@ -118,7 +118,7 @@ void func_002071F0(u8 *b, float *pos)
 
 void vu0_sincos(float a, float *s, float *c);   /* VU0 micro subroutine 0x20 */
 
-/* 0x002075A0, 0x288 bytes. Moves `out` to the formation place of battle officer record `r`
+/* 0x002075A0, 0x288 bytes, matching. Moves `out` to the formation place of battle officer record `r`
  * (+0x7F its place, 1-9; +0xB8 flags; +0x68 its troop kind, +0x28 its flags; +0x14 its unit)
  * for facing `yaw`: the formation kind (2 in battle flag 4; by the troop's flags with 0x2000;
  * 1 with 0x1000; else 0), and with `turn` set, a unit facing away (its forward +0x70 against the
@@ -127,8 +127,7 @@ void vu0_sincos(float a, float *s, float *c);   /* VU0 micro subroutine 0x20 */
 void func_002075A0(float yaw, u8 *r, float *out, int turn)
 {
     u32 n = r[0x7F], kind;
-    float s, c, *o, p[4];
-    float m[4];
+    float s, c, *o, at[2], p[4], fw[4];
 
     if (n == 0)
         return;
@@ -145,28 +144,44 @@ void func_002075A0(float yaw, u8 *r, float *out, int turn)
             kind = 6;
         else
             kind = 4;
+    } else if ((*(u32 *)(r + 0xB8) & 0x1000) != 0) {
+        kind = 1;
     } else {
-        kind = (*(u32 *)(r + 0xB8) & 0x1000) != 0;
+        kind = 0;
     }
-    vu0_sincos(yaw, &s, &c);
+    f_sincos(yaw, &s, &c);
     if (turn != 0) {
-        float *fw = (float *)((u8 *)PS2_PTR(*(u32 *)(r + 0x14)) + 0x70);
-
-        if (fw[0] * s + fw[1] * 0.0f + fw[2] * c < 0.0f) {
+        fw[0] = s;
+        fw[1] = 0.0f;
+        fw[2] = c;
+        fw[3] = 0.0f;
+        if (v_dot((u8 *)PS2_PTR(*(u32 *)(r + 0x14)) + 0x70, fw) < 0.0f) {
             if (kind == 3 || kind == 5) {
-                if (n > 1)
-                    n = (n & 1) != 0 ? n - 1 : n + 1;
+                if (n > 1) {
+                    if ((n & 1) == 0)
+                        n++;
+                    else
+                        n--;
+                }
             } else if (kind == 6) {
-                if (n < 5)
-                    n = (n & 1) != 0 ? n + 1 : n - 1;
-                else if (n > 5)
-                    n = (n & 1) != 0 ? n - 1 : n + 1;
-            } else if ((n & 1) == 0) {
-                n--;
-            } else if (n < 9) {
-                n++;
+                if (n < 5) {
+                    if ((n & 1) == 0)
+                        n--;
+                    else
+                        n++;
+                } else if (n > 5) {
+                    if ((n & 1) == 0)
+                        n++;
+                    else
+                        n--;
+                }
+            } else {
+                if ((n & 1) == 0)
+                    n--;
+                else if (n < 9)
+                    n++;
             }
-            r[0x7F] = (u8)n;
+            r[0x7F] = n;
         }
     }
     o = (float *)func_001F15B0(kind, n - 1);
@@ -174,8 +189,8 @@ void func_002075A0(float yaw, u8 *r, float *out, int turn)
     p[1] = out[1];
     p[2] = out[2] + c * o[1] - s * o[0];
     p[3] = 1.0f;
-    func_00191200(m, p);                 /* its map position */
-    if (func_0018C2A0(m) != 0 && func_001F4580(out, p) != 0) {
+    func_00191200(at, p);                /* its map position */
+    if (func_0018C2A0(at) != 0 && func_001F4580(out, p) != 0) {
         out[0] = p[0];
         out[2] = p[2];
     }
@@ -519,80 +534,165 @@ void func_0020BDE0(u8 *q, u8 *box, u8 *u)
 #define UNITS PS2_GETP(u8 *, 0x700001D0)        /* (scratchpad) the stage units (0x70 bytes each) */
 #define UNITS_SET(v) PS2_SETP(0x700001D0, v)
 
-/* Whether point `p` lies over box `b` (with a 0.1 margin). */
-static int over_box(float *p, float *b)
+/* The body of 0x00209310 (tagged in trail_fx.c: the original has it here, static, which the register
+ * use of its callers shows). The height of slope box `b` at point `p`, rising toward side `side`
+ * (0-3). */
+static float slope_height(float *b, int side, float *p)
 {
-    return p[0] < b[4] + 0.1f && p[2] < b[6] + 0.1f && b[0] - 0.1f < p[0] && b[2] - 0.1f < p[2];
+    float h = b[5] - b[1];
+    float t;
+    float q;
+    if (side == 0) {
+        q = p[0];
+        t = (b[0] - b[4]);
+        t = (b[4] - q) / t;
+    } else if (side == 1) {
+        q = p[2];
+        t = (b[6] - q) / (b[2] - b[6]);
+    } else if (side == 2) {
+        q = p[0];
+        t = (q - b[0]) / (b[0] - b[4]);
+    } else {
+        q = p[2];
+        t = (q - b[2]) / (b[2] - b[6]);
+    }
+    return t * h + (0.0f + b[5]);
 }
 
-/* 0x00209BB0, 0x250 bytes. The highest ground of stage unit `u`'s boxes at point `p` (0 when
+/* Whether point `p` lies over box `b`, 0.1 larger on each side (seen from above). */
+static inline int over_box(float *b, float *p)
+{
+    int over = 0, west = 0, ok = 0;
+
+    if (0.1f + b[4] > p[0] && 0.1f + b[6] > p[2])
+        ok = 1;
+    if (ok && p[0] > b[0] - 0.1f)
+        west = 1;
+    if (west && p[2] > b[2] - 0.1f)
+        over = 1;
+    return over;
+}
+
+/* 0x00209BB0, 0x250 bytes, matching. The highest ground of stage unit `u`'s boxes at point `p` (0 when
  * over none). */
 float func_00209BB0(u8 *u, float *p)
 {
-    u16 v = *(u16 *)(u + 0x54);
-    u8 *d = func_001FF140(v), *part = d + 0x30;
-    u32 on = *(u32 *)(u + 0x5C), kind = func_001FF100(v, 0), k;
-    float *b = SU_BOXES + *(u16 *)(u + 0x56) * 8, h = 0.0f;
+    u32 k = *(u16 *)(u + 0x54);
+    u8 *e = func_001FF140(k);
+    u32 shown = *(u32 *)(u + 0x5C);
+    float *b = SU_BOXES + *(u16 *)(u + 0x56) * 8;
+    float h = 0.0f;
+    int m0 = func_001FF100(k, 0) & 0xFF;
+    u8 *n = e + 0x30;
+    u8 *kinds;
+    u32 count, i, j;
+    int kd;
 
-    for (k = 0; k < *(u16 *)(d + 4); k++) {
-        if ((on & 1 << k) != 0) {
-            u32 n = func_00207D80(*(u16 *)part), j;
-
-            if (func_001FF290((short unsigned int *)(part), kind) == 1) {
-                u8 *kinds = func_00207DA0(*(u16 *)part);
-
-                for (j = 0; j < n; j++, b += 8) {
-                    if (over_box(p, b)) {
-                        float g = kinds[j] == 4 ? b[1]
-                            : func_00209310(b, (part[8] + kinds[j] + u[0x5B]) & 3, p);
-
-                        h = h < g ? h : g;
-                    }
-                }
-            } else {
-                b += n * 8;
+    for (i = 0; i < *(u16 *)(e + 4); i++, n = func_001FF230(n)) {
+        if ((shown & 1 << i) == 0)
+            continue;
+        count = func_00207D80(*(u16 *)n);
+        if (func_001FF290((u16 *)n, m0) != 1) {
+            b += count * 8;
+            continue;
+        }
+        kinds = func_00207DA0(*(u16 *)n);
+        for (j = 0; j < count; j++, b += 8) {
+            if (over_box(b, p)) {
+                kd = kinds[j];
+                if (kd == 4)
+                    h = f_min(h, b[1]);
+                else
+                    h = f_min(h, slope_height(b, (n[8] + (kd + u[0x5B])) % 4, p));
             }
         }
-        part = func_001FF230(part);
     }
     return h;
 }
 
-/* 0x00209E00, 0x258 bytes. The highest stage unit ground at point `p` (each unit once). */
+/* Whether stage unit `u` is there and can be stood on. */
+static inline int unit_stands(u8 *u)
+{
+    if ((u[0x64] & 1) == 0)
+        return 0;
+    if ((*(u32 *)(g_00669D60 + 0x200) & 0x100000) != 0
+        && (u8)func_001FF100(*(u16 *)(u + 0x54), 4) == 1)
+        return 0;
+    if ((u[0x69] & 4) != 0)
+        return 0;
+    return 1;
+}
+
+/* 0x00209E00, 0x258 bytes, matching. The highest stage unit ground at point `p` (each unit once). */
 float func_00209E00(float *p)
 {
-    u8 *seen = (u8 *)PS2_PTR(0x700001E0);
     u32 *c;
     float h = 0.0f;
 
-    func_001185B0(seen, 0x50);
+    func_001185B0((u8 *)PS2_PTR(0x700001E0), 0x50);
     for (c = (u32 *)PS2_PTR(func_001946A0(p, 1)); c != 0; c = (u32 *)PS2_PTR(c[1])) {
-        u32 i = c[0], bit = 1 << (i & 7);
+        u32 i = c[0];
+        u8 *seen = (u8 *)PS2_PTR(0x700001E0) + (i >> 3);
+        u8 bit = 1 << (i & 7);
         u8 *u;
-        int ok;
-        float g;
 
-        if ((bit & 0xFF & seen[i >> 3]) != 0)
-            continue;
-        seen[i >> 3] |= bit;
-        u = UNITS + i * 0x70;
-        if ((u[0x64] & 1) == 0)
-            ok = 0;
-        else if ((*(u32 *)(g_00669D60 + 0x200) & 0x100000) == 0
-                 || (u8)func_001FF100(*(u16 *)(u + 0x54), 4) != 1)
-            ok = (u[0x69] & 4) == 0;
-        else
-            ok = 0;
-        if (!ok)
-            continue;
-        if ((u[0x64] & 4) == 0) {
-            g = func_00209BB0(u, p);
-        } else {
-            float *b = SU_BOXES + *(u16 *)(u + 0x56) * 8;
+        if ((bit & *seen) == 0) {
+            *seen |= bit;
+            u = UNITS + i * 0x70;
+            if (unit_stands(u)) {
+                if ((u[0x64] & 4) != 0) {
+                    float *b = SU_BOXES + *(u16 *)(u + 0x56) * 8;
 
-            g = over_box(p, b) ? b[1] : 0.0f;
+                    h = f_min(h, over_box(b, p) ? b[1] : 0.0f);
+                } else {
+                    h = f_min(h, func_00209BB0(u, p));
+                }
+            }
         }
-        h = h < g ? h : g;
+    }
+    return h;
+}
+
+/* 0x0020A060, 0x290 bytes, matching. The top of stage unit `u`'s collision boxes under `pos` (0 for
+ * none): for each node shown (+0x5C bits) of the right kinds (0x001FF290 / 0x001FF2C0 with the
+ * unit's info bytes 0 and 2), each of its boxes holding `pos` (within 0.1 along x and z): kind 4
+ * its flat top, else its slope (0x00209310, turned by the node's +8 and the unit's +0x5B). */
+float func_0020A060(u8 *u, float *pos)
+{
+    u32 k = *(u16 *)(u + 0x54);
+    u8 *e = func_001FF140(k);
+    u32 shown = *(u32 *)(u + 0x5C);
+    float *b = SU_BOXES + *(u16 *)(u + 0x56) * 8;
+    float h = 0.0f;
+    int m0 = func_001FF100(k, 0) & 0xFF;
+    int m2 = func_001FF100(k, 2) & 0xFF;
+    u8 *n = e + 0x30;
+    u8 *kinds;
+    u32 count, i, j;
+    int kd;
+
+    for (i = 0; i < *(u16 *)(e + 4); i++, n = func_001FF230(n)) {
+        if ((shown & 1 << i) == 0)
+            continue;
+        count = func_00207D80(*(u16 *)n);
+        if (func_001FF290((u16 *)n, m0) != 1) {
+            b += count * 8;
+            continue;
+        }
+        if (func_001FF2C0((u16 *)n, m2) != 1) {
+            b += count * 8;
+            continue;
+        }
+        kinds = func_00207DA0(*(u16 *)n);
+        for (j = 0; j < count; j++, b += 8) {
+            if (over_box(b, pos)) {
+                kd = kinds[j];
+                if (kd == 4)
+                    h = f_min(h, b[1]);
+                else
+                    h = f_min(h, slope_height(b, (n[8] + (kd + u[0x5B])) % 4, pos));
+            }
+        }
     }
     return h;
 }

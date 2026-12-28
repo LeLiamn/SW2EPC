@@ -2040,7 +2040,23 @@ static inline int during_hit(HoldingUnit *h)
     return 0;
 }
 
-/* 0x001688D0, 0xFF8 bytes. A unit's matrices and attached things each frame: its place from
+/* (the original caller sees func_0016EC90 with its second float after the pointers, and the float of
+ * func_001684C0 last) */
+#ifndef SW2E_PC
+#define HOLD_WEAPON(rate, f, s, node, colour, moving, hit) \
+    func_0016EC90(rate, (u8 *)(s), node, f, colour, moving, hit)
+#define TRAIL_WEAPON(f, player, w, on, second, link, mask) \
+    func_001684C0(player, (u8 *)(w), on, second, link, mask, f)
+#else
+#define HOLD_WEAPON(rate, f, s, node, colour, moving, hit) \
+    func_0016EC90(rate, f, (u8 *)(s), (u8 *)(node), colour, moving, hit)
+#define TRAIL_WEAPON(f, player, w, on, second, link, mask) \
+    func_001684C0(f, player, (u8 *)(w), on, second, link, mask)
+#endif
+
+#pragma push
+#pragma opt_propagation off
+/* 0x001688D0, 0xFF8 bytes, matching. A unit's matrices and attached things each frame: its place from
  * its carrier or mount; its matrix; the actor's base matrix (the unit's, or the identity with a
  * parent: the carrier's node +0x275 or the mount's +0x274); the motion's matrices; on foot, the
  * two weapon slots (their own motions, shown by the weapon mask +0x148 bits 0 / 1, placed on the
@@ -2060,13 +2076,24 @@ void func_001688D0(Unit *u)
     int right;
     void *o;
     float ft, rate, tmp[4];
+    float *from;
+#ifndef SW2E_PC
+    void func_0014D390(void *, u8);
+    void *func_0014F810(void *, u8);
+    float *func_0016A170(void *, u8);
+    void func_0016EC90(float, u8 *, void *, float, int, int, int);
+    int func_001684C0(u8, u8 *, int, int, int, u16, float);
+#endif
 
     if (ACT_OF(h)->flags & 0x8000000) {
-        v4_copy(h->u.pos, ((UnitState *)PS2_PTR(c->mount))->pos);
-        v4_copy(h->u.turn, ((UnitState *)PS2_PTR(c->mount))->turn);
+        from = ((UnitState *)PS2_PTR(c->mount))->pos;
+        v4_copy(h->u.pos, from);
+        from = ((UnitState *)PS2_PTR(c->mount))->turn;
+        v4_copy(h->u.turn, from);
     } else if (is_carried(h)) {
         node_at(h->u.pos, h->u.pos, func_0016A170(PS2_PTR(c->carrier), c->carrier_node));
-        v4_copy(h->u.turn, ((UnitState *)PS2_PTR(c->carrier))->turn);
+        from = ((UnitState *)PS2_PTR(c->carrier))->turn;
+        v4_copy(h->u.turn, from);
     }
     unit_matrix(u);
     if (ACT_OF(h)->flags & 0x8000000) {
@@ -2119,13 +2146,13 @@ void func_001688D0(Unit *u)
                 if (func_0016BE50(u, &rate)) {
                     int hits = ACT_OF(h)->hit != 0;
 
-                    func_0016EC90(rate, ft, (u8 *)s, func_0014F810((Actor *)BASE_OF(h), s->node),
-                                  h->u.b184, h->u.flags.b.b19C.f0, hits);
+                    HOLD_WEAPON(rate, ft, s, func_0014F810((void *)BASE_OF(h), s->node),
+                                h->u.b184, h->u.flags.b.b19C.f0, hits);
                 } else {
                     int hits = ACT_OF(h)->hit != 0;
 
-                    func_0016EC90(1.0f, ft, (u8 *)s, func_0014F810((Actor *)BASE_OF(h), s->node),
-                                  h->u.b184, h->u.flags.b.b19C.f0, hits);
+                    HOLD_WEAPON(1.0f, ft, s, func_0014F810((void *)BASE_OF(h), s->node),
+                                h->u.b184, h->u.flags.b.b19C.f0, hits);
                 }
             }
             if (is_bow(s->kind)) {
@@ -2172,7 +2199,7 @@ void func_001688D0(Unit *u)
         }
         if ((h->u.b181 == 0 || h->u.flags.b.b19E.f5)
             && (h->u.player < 2 || func_00209160() || h->u.flags.b.b19E.f5)) {
-            int on = 0, longer = 0;
+            int on = 0, longer = 0, mine, mask;
 
             if (hit != 0 && (hit->flags & 0x2000000))
                 longer = 1;
@@ -2180,16 +2207,13 @@ void func_001688D0(Unit *u)
                 on = 1;
             for (k = 0; k < 2; k++) {
                 if (h->slots[k].on.f0 && !h->slots[k].on.f4) {
-                    int mine = hit != 0 ? hit->slots & (1 << k) : 0;
-                    int mask = hit != 0 ? hit->slots : 0;
-
-                    func_001684C0(ft, h->u.player, (u8 *)&h->slots[k], on, mine, c->time <= 1.0f,
-                                  mask);
+                    mine = hit != 0 ? hit->slots & (1 << k) : 0;
+                    mask = hit != 0 ? hit->slots : 0;
+                    TRAIL_WEAPON(ft, h->u.player, &h->slots[k], on, mine, c->time <= 1.0f, mask);
                 }
             }
             for (k = 0; k < 10; k++) {
-                int mine = hit != 0 ? hit->slots & (1 << (k + 2)) : 0;
-
+                mine = hit != 0 ? hit->slots & (1 << (k + 2)) : 0;
                 if (!on)
                     mine = 0;
                 func_001687C0(u, (u8 *)&h->points[k], (u8)k, h->points[k].on.f0 && mine,
@@ -2201,6 +2225,7 @@ void func_001688D0(Unit *u)
     }
     h->u.flags.b.b19C.f0 = 0;
 }
+#pragma pop
 
 typedef unsigned long long u64;
 

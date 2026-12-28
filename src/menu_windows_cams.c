@@ -10,7 +10,9 @@
  */
 
 #define SW2E_FILE_MENU_WINDOWS_CAMS_C
+#define SW2E_ASM_OUT_LAST
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 #include "sw2e_pc.h"
 
@@ -27,26 +29,6 @@ void func_00296F20(int x, int y, int z, int w, int alpha, int layer, u8 *map, in
 void func_00299B90(int x, int y, int z, int w, int layer, int kind, u8 *list, int count,
                    int shown, u8 cursor, u8 top, int page, u8 alpha);
 void func_0029DF20(float angle, float *m, float *axis);   /* rotation about `axis` into m */
-void vu0_rot_y(float m[4][4], float yaw);                 /* VU0 micro subroutine 0x70 */
-float sqrtf(float x);
-float fabsf(float x);
-
-/* The matrix of rotation `rot` and position `pos` (VU0 micro subroutine 0x50) into m. */
-#ifdef SW2E_PC
-#define MW_MATRIX(m, rot, pos) sw2e_vu0_matrix((float *)(m), (const float *)(rot), (const float *)(pos))
-#else
-#define MW_MATRIX(m, rot, pos)                                          \
-    __asm__ volatile("lqc2 $vf1, 0(%1)\n"                               \
-                     "lqc2 $vf2, 0(%2)\n"                               \
-                     "vcallms 0x50\n"                                   \
-                     "qmfc2.i $9, $vf1\n"                               \
-                     "sqc2 $vf16, 0x00(%0)\n"                           \
-                     "sqc2 $vf17, 0x10(%0)\n"                           \
-                     "sqc2 $vf18, 0x20(%0)\n"                           \
-                     "sqc2 $vf19, 0x30(%0)\n"                           \
-                     : : "r"(m), "r"(rot), "r"(pos) : "$9", "memory")
-#endif
-
 /* Window animation state of the menu pages (battle_menu_draw.c). */
 #define WIN_MOVING (*(int *)PS2_PTR(0x00772D54))    /* a page's window is still moving */
 #define WIN_ROWS (*(u32 *)PS2_PTR(0x00772D48))      /* list rows shown so far, times 2 */
@@ -55,12 +37,6 @@ float fabsf(float x);
 /* Steps window record `rec` (func_001AE550: position pos[4], alpha), keeping WIN_MOVING set while
  * any window of the page still moves. */
 #define WIN_STEP(rec) (WIN_MOVING = func_001AE550(1.0f, WIN_REC(rec), pos, &alpha, 0) == 0 || WIN_MOVING != 0)
-
-/* The battle mode setting (4 and 2: no ground tests for the free camera). */
-#define VIEW_MODE (*(int *)PS2_PTR(0x00669DB8))
-
-/* Motion frames of the weapon kinds' replay views: 5 per kind, 0xFFFF = none. */
-#define VIEW_FRAME(kind, i) (((u16 *)PS2_PTR(0x00411B60))[func_0029E370(kind) * 5 + (i)])
 
 /* The LCG random (scratchpad 0x7000015C). */
 #define SEED (*(u32 *)PS2_PTR(0x7000015C))
@@ -86,16 +62,6 @@ typedef struct {
     u8 area;                 /* +0x1C */
     u8 pad2[0x23];
 } Probe;
-
-static void ray_test(Ray *r, float *from, float *to, float range)
-{
-    SW2E_PSET(r->from, from);
-    SW2E_PSET(r->to, to);
-    SW2E_PSET(r->who, 0);
-    r->radius = 30.0f;
-    r->range = range;
-    func_001F3930((u8 *)r);
-}
 
 /* The list windows' globals (separate symbols: the original reaches each through its own lui). */
 extern int g_00772D54_l[];              /* (= WIN_MOVING) */
@@ -364,91 +330,201 @@ void func_0029D520(int a, u8 *b, u8 *st, void *d)
     func_003B4740(pos[0], pos[1], 0, 0, func_0029D210(st), 0);
 }
 
-/* 0x0029E070, 0x2F8 bytes. Turns free camera `cam` (eye +0x1C0, target +0x1D0) about its target:
+/* ---- The battle cameras ---- */
+
+#ifdef SW2E_PC
+extern int g_00669DB8;                   /* the battle mode (4 and 2: no ground tests) */
+#else
+extern int g_00669DB8[];                 /* (reached with lui) */
+#define g_00669DB8 (g_00669DB8[0])
+#endif
+extern float g_00424D00[];               /* straight up */
+extern float g_00440C10[];               /* a kill shot's first direction */
+extern int g_0045D2A8, g_0045D2C8;       /* (small data) */
+extern u16 g_00411B60[][5];              /* frames of the weapon kinds' replay views (0xFFFF = none) */
+extern u8 g_005B5060[][0xD0];            /* the weapon kinds (+0x70: 3 motion views of 0x20) */
+
+#ifndef SW2E_PC
+static inline float f_abs(float a)
+{
+    float r;
+
+    asm volatile { abs.s r, a }
+    return r;
+}
+#else
+#define f_abs(a) __builtin_fabsf(a)
+#endif
+
+/* A ray test from `a` to `b` for any unit (three stores in the original's order). */
+#define RAY_TEST(r, a, b, how_far) do {                                 \
+        SW2E_PSET((r).from, a);                                         \
+        SW2E_PSET((r).who, 0);                                          \
+        SW2E_PSET((r).to, b);                                           \
+        (r).radius = 30.0f;                                             \
+        (r).range = (how_far);                                          \
+        func_001F3930((u8 *)&(r));                                      \
+    } while (0)
+
+/* Point `p` no lower than height `h` (Y goes down). */
+static inline void keep_under(float *p, float h)
+{
+    if (!(p[1] <= h))
+        p[1] = h;
+}
+
+/* 0x0029E070, 0x2F8 bytes, matching. Turns free camera `cam` (eye +0x1C0, target +0x1D0) about its target:
  * move[2] degrees up / down about the flat side axis, move[0] * 2 degrees about Y. Unless the
  * battle mode is 4 or 2, the eye stays 60 above the ground, and when the way there meets a soft
  * ceiling (func_001F3930 flag 0x100) in the target's area the eye rises at most 6 per call up to
  * that ceiling. */
 void func_0029E070(u8 *cam, float *move)
 {
-    float *eye = (float *)(cam + 0x1C0), *at = (float *)(cam + 0x1D0);
-    float *up = (float *)PS2_PTR(0x00424D00);
-    float old[4], off[4], dir[4], axis[4], v[4], pos[4], m[4][4];
-    float h, q;
-    Ray r;
-    int k;
+    float *eye = (float *)(cam + 0x1C0);
+    float off[4], side[4], ahead[4], m[4][4], pos[4], old[4];
+    float h;
 
-    for (k = 0; k < 4; k++) {
-        old[k] = eye[k];
-        off[k] = eye[k] - at[k];
-        dir[k] = at[k] - eye[k];
+    v4_copy(old, eye);
+    v4_sub(off, eye, cam + 0x1D0);
+    v4_sub(ahead, cam + 0x1D0, eye);
+    ahead[1] = 0.0f;
+    v4_cross(side, ahead, g_00424D00);
+    v4_cross(ahead, g_00424D00, side);
+    v4_normal(side, side);
+    v4_normal(ahead, ahead);
+    func_0029DF20(-0.017453292f * move[2], m[0], side);
+    {
+        float turn = 0.034906585f * move[0];
+
+        m4_turn_y(m, m, turn);
     }
-    dir[1] = 0.0f;
-    axis[0] = dir[1] * up[2] - up[1] * dir[2];
-    axis[1] = dir[2] * up[0] - up[2] * dir[0];
-    axis[2] = dir[0] * up[1] - up[0] * dir[1];
-    q = 1.0f / SW2E_NZ(sqrtf(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]));
-    axis[0] *= q;
-    axis[1] *= q;
-    axis[2] *= q;
-    axis[3] = 0.0f;
-    /* (the original also normalizes cross(up, axis) into dir, then never uses it) */
-    func_0029DF20(move[2] * -0.017453292f, &m[0][0], axis);
-    vu0_rot_y(m, move[0] * 0.034906585f);
-    for (k = 0; k < 4; k++)
-        v[k] = m[0][k] * off[0] + m[1][k] * off[1] + m[2][k] * off[2] + m[3][k] * off[3];
-    for (k = 0; k < 4; k++)
-        pos[k] = at[k] + v[k];
-
-    if (VIEW_MODE == 4 || VIEW_MODE == 2)
+    m4_apply(off, m, off);
+    v4_add(pos, cam + 0x1D0, off);
+    if (g_00669DB8 == 4 || g_00669DB8 == 2)
         h = 0.0f;
     else
         h = func_0029DEF0(pos, 0);
-    if (h - 60.0f < pos[1])
-        pos[1] = h - 60.0f;
+    keep_under(pos, h - 60.0f);
+    if (g_00669DB8 != 4 && g_00669DB8 != 2) {
+        Ray r;
 
-    if (VIEW_MODE != 4 && VIEW_MODE != 2) {
-        ray_test(&r, old, pos, 100.0f);
+        RAY_TEST(r, old, pos, 100.0f);
         if ((r.result & 0x100) != 0) {
-            float tmp[4];
             Probe p;
+            float over[4];
             u8 area;
 
-            for (k = 0; k < 4; k++)
-                tmp[k] = pos[k];
-            tmp[1] += 100.0f;
-            SW2E_PSET(p.pos, tmp);
+            v4_copy(over, pos);
+            over[1] += 100.0f;
+            SW2E_PSET(p.pos, over);
             func_001F2BF0((u8 *)&p);
             area = p.area;
-            SW2E_PSET(p.pos, at);
+            SW2E_PSET(p.pos, (float *)(cam + 0x1D0));
             func_001F2BF0((u8 *)&p);
-            if (area == p.area) {
-                float y = old[1] + 6.0f;
-
-                pos[1] = y < r.height ? y : r.height;    /* min.s */
-            }
+            if (area == p.area)
+                pos[1] = f_min(6.0f + old[1], r.height);
         }
     }
-    for (k = 0; k < 4; k++)
-        eye[k] = pos[k];
+    v4_copy(cam + 0x1C0, pos);
 }
 
-/* The replay view kind of weapon motion id `id` (func_001BE9B0): ids 0x633 + 2k give k (0-25),
- * 0x433 + 2k give 0x3E + k (0x3E-0x67), 0x4A7 / 0x4A9 give 0x68 / 0x69, others 0. */
-static int view_kind(u32 id)
+/* The replay view kind of weapon motion id `id` (func_001BE9B0). */
+static inline int view_kind(int id)
 {
-    if (id >= 0x633 && id <= 0x665 && (id & 1) != 0)
-        return (id - 0x633) >> 1;
-    if (id >= 0x433 && id <= 0x485 && (id & 1) != 0)
-        return 0x3E + ((id - 0x433) >> 1);
-    if (id == 0x4A7)
-        return 0x68;
-    if (id == 0x4A9)
-        return 0x69;
+    switch (id) {
+    case 0x633: return 0x0;
+    case 0x635: return 0x1;
+    case 0x637: return 0x2;
+    case 0x639: return 0x3;
+    case 0x63B: return 0x4;
+    case 0x63D: return 0x5;
+    case 0x63F: return 0x6;
+    case 0x641: return 0x7;
+    case 0x643: return 0x8;
+    case 0x645: return 0x9;
+    case 0x647: return 0xA;
+    case 0x649: return 0xB;
+    case 0x64B: return 0xC;
+    case 0x64D: return 0xD;
+    case 0x64F: return 0xE;
+    case 0x651: return 0xF;
+    case 0x653: return 0x10;
+    case 0x655: return 0x11;
+    case 0x657: return 0x12;
+    case 0x659: return 0x13;
+    case 0x65B: return 0x14;
+    case 0x65D: return 0x15;
+    case 0x65F: return 0x16;
+    case 0x661: return 0x17;
+    case 0x663: return 0x18;
+    case 0x665: return 0x19;
+    case 0x433: return 0x3E;
+    case 0x435: return 0x3F;
+    case 0x437: return 0x40;
+    case 0x439: return 0x41;
+    case 0x43B: return 0x42;
+    case 0x43D: return 0x43;
+    case 0x43F: return 0x44;
+    case 0x441: return 0x45;
+    case 0x443: return 0x46;
+    case 0x445: return 0x47;
+    case 0x447: return 0x48;
+    case 0x449: return 0x49;
+    case 0x44B: return 0x4A;
+    case 0x44D: return 0x4B;
+    case 0x44F: return 0x4C;
+    case 0x451: return 0x4D;
+    case 0x453: return 0x4E;
+    case 0x455: return 0x4F;
+    case 0x457: return 0x50;
+    case 0x459: return 0x51;
+    case 0x45B: return 0x52;
+    case 0x45D: return 0x53;
+    case 0x45F: return 0x54;
+    case 0x461: return 0x55;
+    case 0x463: return 0x56;
+    case 0x465: return 0x57;
+    case 0x467: return 0x58;
+    case 0x469: return 0x59;
+    case 0x46B: return 0x5A;
+    case 0x46D: return 0x5B;
+    case 0x46F: return 0x5C;
+    case 0x471: return 0x5D;
+    case 0x473: return 0x5E;
+    case 0x475: return 0x5F;
+    case 0x477: return 0x60;
+    case 0x479: return 0x61;
+    case 0x47B: return 0x62;
+    case 0x47D: return 0x63;
+    case 0x47F: return 0x64;
+    case 0x481: return 0x65;
+    case 0x483: return 0x66;
+    case 0x485: return 0x67;
+    case 0x4A7: return 0x68;
+    case 0x4A9: return 0x69;
+    }
     return 0;
 }
 
-/* 0x0029E3C0, 0x8A4 bytes. Sets up camera `cam`'s replay of its unit's (+4) weapon motion: of
+/* 0x0029E370, 0x4C bytes, matching. The view frame table row of replay view kind `param_1`
+ * (0x3E-0x67 -> 0x1A.., 0x68 / 0x69 -> 0x44 / 0x45). (Moved here from gen_280000.c: the
+ * original calls it as a file-local function.) */
+static int func_0029E370(int param_1)
+{
+    if (!((param_1 < 0x3E) || (0x67 < param_1))) {
+        param_1 = param_1 + -0x24;
+    } else {
+        if (param_1 == 0x68) {
+            param_1 = 0x44;
+        }
+        else if (param_1 == 0x69) {
+            param_1 = 0x45;
+        }
+    }
+    return param_1;
+}
+
+/* 0x0029E3C0, 0x8A4 bytes, matching. Sets up camera `cam`'s replay of its unit's (+4) weapon motion: of
  * the kind's three motion views (0x005B5060 + kind * 0xD0 + view * 0x20 + 0x70) the first whose
  * eye and target at every listed frame (func_001479D0, placed by the unit's rotation +0x50 at its
  * position +0x40 on the ground) have a clear way between them and stay less than 50 under the
@@ -457,111 +533,115 @@ static int view_kind(u32 id)
 void func_0029E3C0(u8 *cam, u8 kind)
 {
     u8 *unit = (u8 *)PS2_PTR(*(u32 *)(cam + 4));
-    float pos[4], rot[4], m[4][4], o[8], a[4], at[4], eye[4];
-    int k, view, i, n;
+    Ray r;
+    float pos[4], rot[4], m[4][4], v[4], at[4], eye[4], o[8];
+    u8 *mot;
+    int blocked, view, i;
+    u8 k;
 
-    *(u32 *)PS2_PTR(0x0045D518) = 0;
-    *(u32 *)PS2_PTR(0x0045D4F8) = 0;
+    g_0045D2C8 = 0;
+    g_0045D2A8 = 0;
     func_00254030();
     k = view_kind(func_001BE9B0(kind));
-    for (n = 0; n < 4; n++)
-        pos[n] = *(float *)(unit + 0x40 + n * 4);
+    v4_copy(pos, unit + 0x40);
     pos[1] = func_0029DEF0(pos, 1);
-    for (n = 0; n < 4; n++)
-        rot[n] = *(float *)(unit + 0x50 + n * 4);
-    MW_MATRIX(m, rot, pos);
-
+    v4_copy(rot, unit + 0x50);
+    m4_rot_pos(m, rot, pos);
     for (view = 0; view < 3; view++) {
-        u32 mot = 0x005B5060 + k * 0xD0 + view * 0x20 + 0x70;
-        int blocked = 0;
-
+        mot = g_005B5060[k] + view * 0x20 + 0x70;
+        blocked = 0;
         for (i = 0; i < 5; i++) {
-            Ray r;
-
-            if (VIEW_FRAME(k, i) == 0xFFFF)
+            if (g_00411B60[func_0029E370(k)][i] == 0xFFFF)
                 continue;
-            func_001479D0((float)VIEW_FRAME(k, i), PS2_PTR(mot), o);
-            a[0] = o[0];
-            a[1] = o[1];
-            a[2] = o[2];
-            a[3] = 0.0f;
-            for (n = 0; n < 4; n++)
-                at[n] = m[0][n] * a[0] + m[1][n] * a[1] + m[2][n] * a[2] + m[3][n] * a[3] + pos[n];
-            a[0] = o[3];
-            a[1] = o[4];
-            a[2] = o[5];
-            a[3] = 0.0f;
-            for (n = 0; n < 4; n++)
-                eye[n] = m[0][n] * a[0] + m[1][n] * a[1] + m[2][n] * a[2] + m[3][n] * a[3] + pos[n];
-            ray_test(&r, eye, at, 0.0f);
+            func_001479D0((float)(u32)g_00411B60[func_0029E370(k)][i], mot, o);
+            v[0] = o[0];
+            v[1] = o[1];
+            v[2] = o[2];
+            v[3] = 0.0f;
+            m4_apply(v, m, v);
+            v4_add(at, v, pos);
+            v[0] = o[3];
+            v[1] = o[4];
+            v[2] = o[5];
+            v[3] = 0.0f;
+            m4_apply(v, m, v);
+            v4_add(eye, v, pos);
+            RAY_TEST(r, eye, at, 0.0f);
             if ((u8)r.result != 0) {
                 blocked = 1;
                 break;
             }
-            if (func_0029DEF0(at, 0) + 50.0f < at[1]) {
+            if (50.0f + func_0029DEF0(at, 0) < at[1]) {
                 blocked = 1;
                 break;
             }
         }
-        if (!blocked) {
-            *(u32 *)(cam + 0x28) = mot;
+        if (blocked == 0) {
+            *(u32 *)(cam + 0x28) = PS2_ADDR(mot);
             *(u32 *)(cam + 0x30) = 0;
-            for (n = 0; n < 4; n++) {
-                *(float *)(cam + 0xA0 + n * 4) = rot[n];
-                *(float *)(cam + 0x90 + n * 4) = pos[n];
-            }
+            v4_copy(cam + 0xA0, rot);
+            v4_copy(cam + 0x90, pos);
             return;
         }
     }
 }
 
-/* 0x0029EC70, 0x17C bytes. Per step `dt` of replay camera `cam`: when one of its weapon kind's
+/* Whether `v` is in the step [time +0x30, + dt) of camera `c`. */
+static inline int time_in(float v, u8 *c, float dt)
+{
+    if (!(v < *(float *)(c + 0x30)) && !(*(float *)(c + 0x30) + dt <= v))
+        return 1;
+    return 0;
+}
+
+/* Flag 0x4000 of the action at `p` (none: 0). */
+static inline int act_turned(u8 *p)
+{
+    if (*(u32 *)p == 0)
+        return 0;
+    return *(u32 *)((u8 *)PS2_PTR(*(u32 *)p) + 0x18) & 0x4000;
+}
+
+/* 0x0029EC70, 0x17C bytes, matching. Per step `dt` of replay camera `cam`: when one of its weapon kind's
  * view frames falls in [time +0x30, time + dt), the camera's place follows the unit again
  * (+0x94 the ground under +0x90, +0xA0 the unit's rotation), turned half a turn when the unit's
  * action (+0x210) has flag 0x4000 and its second action (+0x214) has not. */
 void func_0029EC70(float dt, int *cam)
 {
     u8 *c = (u8 *)cam;
-    u8 *unit = (u8 *)PS2_PTR(*(u32 *)(c + 4));
-    int kind = *((u8 *)PS2_PTR(*(u32 *)(unit + 0x110)) + 0x1C);
-    float t = *(float *)(c + 0x30);
-    int i, n;
+    u8 kind = *((u8 *)PS2_PTR(*(u32 *)((u8 *)PS2_PTR(*(u32 *)(c + 4)) + 0x110)) + 0x1C);
+    int i;
 
     for (i = 0; i < 5; i++) {
-        float v = (float)VIEW_FRAME(kind, i);
-        u32 second, flag;
+        if (time_in((float)(u32)g_00411B60[func_0029E370(kind)][i], c, dt)) {
+            *(float *)(c + 0x94) = func_0029DEF0((float *)(c + 0x90), 1);
+            {
+                u8 *from = (u8 *)PS2_PTR(*(u32 *)(c + 4)) + 0x50, *to = c + 0xA0;
 
-        if (v < t || t + dt <= v)
-            continue;
-        *(float *)(c + 0x94) = func_0029DEF0((float *)(c + 0x90), 1);
-        unit = (u8 *)PS2_PTR(*(u32 *)(c + 4));
-        for (n = 0; n < 4; n++)
-            *(float *)(c + 0xA0 + n * 4) = *(float *)(unit + 0x50 + n * 4);
-        second = *(u32 *)(unit + 0x214);
-        flag = second == 0 ? 0 : *(u32 *)((u8 *)PS2_PTR(second) + 0x18) & 0x4000;
-        if (flag != 0)
-            return;
-        if ((*(u32 *)((u8 *)PS2_PTR(*(u32 *)(unit + 0x210)) + 0x18) & 0x4000) == 0)
-            return;
-        {
-            float y = *(float *)(c + 0xA4) + 3.1415927f;
+                v4_copy(to, from);
+            }
+            if (act_turned((u8 *)PS2_PTR(*(u32 *)(c + 4)) + 0x214) == 0
+                && (*(u32 *)((u8 *)PS2_PTR(*(u32 *)((u8 *)PS2_PTR(*(u32 *)(c + 4)) + 0x210)) + 0x18) & 0x4000) != 0) {
+                float y = *(float *)(c + 0xA4);
 
-            if (!(y <= 3.1415927f))
-                y -= 6.2831855f;
-            *(float *)(c + 0xA4) = y;
+                y += 3.1415927f;
+                if (!(y <= 3.1415927f))
+                    y -= 6.2831855f;
+                *(float *)(c + 0xA4) = y;
+            }
+            return;
         }
-        return;
     }
 }
 
-/* A random step of 0..100 (the LCG, as the original: (seed >> 16) % 0xFFFF * 1/655.35). */
-static float rand_rise(void)
-{
-    SEED = SEED * 0x41C64E6D + 0x3039;
-    return (float)(((SEED >> 16) & 0xFFFF) % 0xFFFF) * 0.0015259022f;
-}
+/* Camera byte +0x3C. */
+typedef struct {
+    char far : 1, other : 7;
+} CamBits;
 
-/* 0x0029EE20, 0x578 bytes. Places camera `cam` for a kill shot of `a` and `b` (units, points at
+#define RANDOM() ((SEED = SEED * 0x41C64E6D + 0x3039) >> 16 & 0xFFFF)
+
+/* 0x0029EE20, 0x578 bytes, matching. Places camera `cam` for a kill shot of `a` and `b` (units, points at
  * +0x90): +0x20 / +0x24 the two units. Near each other (flat distance under 500): the eye is put
  * 500 away from their middle along g_00440C10 turned by 0, 45, 90, 135 degrees, at a random
  * height up to 100 above, 50 over the ground at most; the first place with a clear way from the
@@ -570,69 +650,82 @@ static float rand_rise(void)
  * height randomized from b's; the first with a clear way is taken. */
 void func_0029EE20(u8 *cam, u8 *a, u8 *b)
 {
-    float *pa = (float *)(a + 0x90), *pb = (float *)(b + 0x90);
-    float *eye_now = (float *)((u8 *)PS2_PTR(*(u32 *)cam) + 0x1C0);
-    float *out = (float *)(cam + 0xE0);
-    float mid[4], v[4], m[4][4], d0, d2, h, y, ang = 0.0f;
+    float mid[4], v[4];
     Ray r;
-    int i, k, n;
+    float m[4][4];
+    float h, turn = 0.0f;
+    int i;
 
     func_0029EDF0(cam);
     *(u32 *)(cam + 0x20) = PS2_ADDR(a);
     *(u32 *)(cam + 0x24) = PS2_ADDR(b);
-    for (k = 0; k < 4; k++)
-        mid[k] = pa[k] - pb[k];
-    d0 = -mid[0];
-    d2 = -mid[2];
-    if (d0 * d0 + d2 * d2 < 250000.0f) {
-        float *dir = (float *)PS2_PTR(0x00440C10);
+    v4_sub(mid, a + 0x90, b + 0x90);
+    if (!(250000.0f <= v_distxz2(mid, PS2_PTR(0x700000C0)))) {
+        ((CamBits *)(cam + 0x3C))->far = 0;
+        v4_scale(mid, mid, 0.5f);
+        v4_add(mid, mid, b + 0x90);
+        {
+            u8 *from = (u8 *)PS2_PTR(*(u32 *)cam) + 0x1C0, *to = cam + 0xE0;
 
-        cam[0x3C] &= ~1;
-        for (k = 0; k < 4; k++)
-            mid[k] = mid[k] * 0.5f + pb[k];
-        for (k = 0; k < 4; k++)
-            out[k] = eye_now[k];
-        for (i = 0; i < 4; i++) {
-            for (n = 0; n < 4; n++)
-                for (k = 0; k < 4; k++)
-                    m[n][k] = n == k ? 1.0f : 0.0f;
-            vu0_rot_y(m, ang);
-            for (k = 0; k < 4; k++)
-                v[k] = (m[0][k] * dir[0] + m[1][k] * dir[1] + m[2][k] * dir[2] + m[3][k] * dir[3])
-                       * 500.0f + mid[k];
-            h = func_0029DEF0(v, 0) - 50.0f;
-            y = mid[1] + 50.0f + 0.0f - rand_rise();
-            v[1] = h < y ? h : y;
-            ray_test(&r, mid, v, 0.0f);
-            if ((u8)r.result == 0 && fabsf(v[1] - mid[1]) < 300.0f) {
-                for (k = 0; k < 4; k++)
-                    out[k] = v[k];
+            v4_copy(to, from);
+        }
+        for (i = 0; i < 4; i++, turn += 0.7853982f) {
+            m4_unit(m);
+            m4_turn_y(m, m, turn);
+            m4_apply(v, m, g_00440C10);
+            v4_scale(v, v, 500.0f);
+            v4_add(v, mid, v);
+            h = func_0029DEF0(v, 0);
+            {
+                u32 n = RANDOM() % 0xFFFF;
+
+                v[1] = 0.0f + (50.0f + mid[1]) - 0.0015259022f * (float)n;
+                h -= 50.0f;
+                if (h < v[1])
+                    v[1] = h;
+            }
+            RAY_TEST(r, mid, v, 0.0f);
+            if ((u8)r.result == 0 && f_abs(v[1] - mid[1]) < 300.0f) {
+                v4_copy(cam + 0xE0, v);
                 return;
             }
-            ang += 0.7853982f;
         }
         return;
     }
+    ((CamBits *)(cam + 0x3C))->far = 1;
+    v4_copy(mid, b + 0x90);
+    v4_copy(v, (u8 *)PS2_PTR(*(u32 *)cam) + 0x1C0);
+    h = func_0029DEF0(v, 0);
+    {
+        u32 n = RANDOM() % 0xFFFF;
+        float rise = 0.0f + mid[1] + 0.0015259022f * (float)n;
 
-    cam[0x3C] |= 1;
-    for (k = 0; k < 4; k++)
-        mid[k] = pb[k];
-    for (n = 0; n < 2; n++) {
-        for (k = 0; k < 4; k++)
-            v[k] = eye_now[k];
-        h = func_0029DEF0(v, 0);
-        y = rand_rise();
-        v[0] += n == 0 ? 100.0f : -100.0f;
+        v[0] = v[0] + 100.0f;
         h -= 50.0f;
-        y = 0.0f + mid[1] + y;
-        v[1] = h < y ? h : y;
-        ray_test(&r, mid, v, 0.0f);
-        if ((u8)r.result == 0) {
-            for (k = 0; k < 4; k++)
-                out[k] = v[k];
-            return;
-        }
+        v[1] = rise;
+        if (h < v[1])
+            v[1] = h;
     }
+    RAY_TEST(r, mid, v, 0.0f);
+    if ((u8)r.result == 0) {
+        v4_copy(cam + 0xE0, v);
+        return;
+    }
+    v4_copy(v, (u8 *)PS2_PTR(*(u32 *)cam) + 0x1C0);
+    h = func_0029DEF0(v, 0);
+    {
+        u32 n = RANDOM() % 0xFFFF;
+        float rise = 0.0f + mid[1] + 0.0015259022f * (float)n;
+
+        v[0] = v[0] - 100.0f;
+        h -= 50.0f;
+        v[1] = rise;
+        if (h < v[1])
+            v[1] = h;
+    }
+    RAY_TEST(r, mid, v, 0.0f);
+    if ((u8)r.result == 0)
+        v4_copy(cam + 0xE0, v);
 }
 
 extern u8 g_007732B0[];   /* the 3D sound channel records (0x007732B0) */

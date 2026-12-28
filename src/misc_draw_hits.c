@@ -1,6 +1,5 @@
 /*
- * misc_draw_hits.c - a weapon-vs-body quad hit test and the outlined glyph drawer of the movie
- * subtitles.
+ * misc_draw_hits.c - the outlined glyph drawer of the movie subtitles.
  *
  * Decompiled by reading the original machine code (Ghidra + R5900 extension, checked against the
  * disassembly). Unknown functions and globals keep neutral names (func_/g_ + address); comments
@@ -15,108 +14,6 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
 typedef unsigned long long u64;
-
-/* ---- 0x0016D780: a weapon quad against a body (weapon.c's neighbours) ---- */
-
-static float min_le(float a, float b)
-{
-    return a <= b ? a : b;
-}
-
-static float max_le(float a, float b)
-{
-    return a <= b ? b : a;
-}
-
-/* Whether the bounding box of the first four 2-D points q[0..3] reaches strictly past the box
- * (x0, y0)-(x1, y1) on every side. */
-static int box_around(float q[5][4], float x0, float x1, float y0, float y1)
-{
-    float lo, hi;
-
-    lo = min_le(q[0][1], min_le(q[1][1], min_le(q[2][1], q[3][1])));
-    if (!(lo < y0))
-        return 0;
-    hi = max_le(q[0][1], max_le(q[1][1], max_le(q[2][1], q[3][1])));
-    if (hi <= y1)
-        return 0;
-    lo = min_le(q[0][0], min_le(q[1][0], min_le(q[2][0], q[3][0])));
-    if (!(lo < x0))
-        return 0;
-    hi = max_le(q[0][0], max_le(q[1][0], max_le(q[2][0], q[3][0])));
-    if (hi <= x1)
-        return 0;
-    return 1;
-}
-
-/* Whether one of the four edges q[i]-q[i+1] crosses the rectangle `rc` (x, y, width, height). */
-static int edges_cross(const float *rc, float q[5][4])
-{
-    int i;
-
-    for (i = 0; i < 4; i++) {
-        if (func_0016D580(rc, q[i], q[i + 1]) != 0)
-            return 1;
-    }
-    return 0;
-}
-
-/* 0x0016D780, 0xB58 bytes. Whether the weapon quad `quad` (five points of 4 floats, the fifth
- * closing it) hits a body standing at `p`: an upright cylinder of height `h` and radius `r`.
- * Seen from the front (x, y) and from the side (z, y), an edge must cross the body's rectangle or
- * the quad must enclose it; then seen from above (x, z), the quad enclosing the body's square
- * gives the hit point quad[0], else an edge touching the circle of radius `r` gives (p.x, p.z,
- * p.z, p.w). The hit point goes to `out`; 1 on a hit. */
-int func_0016D780(float h, float r, float *quad, float *p, float *out)
-{
-    float rc[4], q[5][4], c[4];
-    int i;
-
-    /* front view */
-    rc[0] = p[0] - r;
-    rc[1] = p[1] - h;
-    rc[2] = r * 2.0f;
-    rc[3] = h;
-    for (i = 0; i < 5; i++) {
-        q[i][0] = quad[i * 4 + 0];
-        q[i][1] = quad[i * 4 + 1];
-    }
-    if (!edges_cross(rc, q)
-        && !box_around(q, rc[0], rc[0] + rc[2], rc[1], rc[1] + rc[3]))
-        return 0;
-
-    /* side view */
-    rc[0] = p[2] - r;
-    for (i = 0; i < 5; i++) {
-        q[i][0] = quad[i * 4 + 2];
-        q[i][1] = quad[i * 4 + 1];
-    }
-    if (!edges_cross(rc, q)
-        && !box_around(q, rc[0], rc[0] + rc[2], rc[1], rc[1] + rc[3]))
-        return 0;
-
-    /* top view */
-    for (i = 0; i < 5; i++) {
-        q[i][0] = quad[i * 4 + 0];
-        q[i][1] = quad[i * 4 + 2];
-    }
-    if (box_around(q, p[0] - r, p[0] + r, p[2] - r, p[2] + r)) {
-        for (i = 0; i < 4; i++)
-            ((u32 *)out)[i] = ((u32 *)quad)[i];
-        return 1;
-    }
-    for (i = 0; i < 4; i++)
-        ((u32 *)c)[i] = ((u32 *)p)[i];
-    c[1] = c[2];
-    for (i = 0; i < 4; i++) {
-        if (func_0016D3F0(r, c, q[i], q[i + 1]) != 0) {
-            for (i = 0; i < 4; i++)
-                ((u32 *)out)[i] = ((u32 *)c)[i];
-            return 1;
-        }
-    }
-    return 0;
-}
 
 /* ---- 0x0017CCE0: the movie subtitles' glyph drawer (text style 5, set at 0x0017D8E0?) ---- */
 

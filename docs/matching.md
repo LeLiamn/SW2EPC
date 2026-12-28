@@ -966,6 +966,40 @@ The original used Sony's inline assembly for vectors. Those instructions cannot 
 - `x > -2` gives one fused `slti`, `x >= -1` does not. A value loaded twice: a `volatile` read for the second one.
 - `#pragma always_inline on` when helpers called from helpers become real calls.
 
+### Rules found in the 2026-12-28 pass (80.44 % -> 85.76 %)
+
+- **Which variable a loop uses decides the registers.** When only the loop counter and the compiler's own pointer are
+  swapped (a2/a3, t0/t1, s2/s3), declaration order does not help: the original reused a few variables for several
+  unrelated loops. Give each loop another variable that is free there, including a finished parameter.
+- Every v0/v1 or a-register of a caller shifted by one, or values kept in a0-a3 / t0-t5 / f0 across a call: its callees
+  are static functions defined earlier in the same file. Moving them there matched 15 functions at once.
+- The parameter order of a small vector routine decides its registers: when only an inlined block differs, try all orders.
+  A local pointer set just before such a call swaps the order of its address computations.
+- One `asm volatile` block changes how the plain `asm { }` blocks of the same file are compiled.
+- Only the end of the function or a one-place shift differs: early `return` guards instead of `&&`.
+- Statement joins inside loops get an alignment nop, `?:` joins do not. Work put in the `for` header
+  (`k++, m = (u8)(m + 1)`, `node = next(node)`) removes nops.
+- A constant loop entry test that is kept needs an enum index. An unrolled loop needs its own counter
+  (`for (k = i; k < 16; k++)`).
+- `const` on a lookup table lets its load be scheduled earlier. `extern Struct g_tab[4]` with typed members folds the
+  field offset into the symbol, a typed member behind a computed pointer does not.
+- A global of 8 bytes or less declared with its size goes through `$gp`; declare it `[]` when the original does not.
+- `k + (int)base + off` gives `addu k, base`; `&base->f[k]` gives the reverse.
+- Large packet offsets (`lui at; ori; addu`): an inline that returns the record's pointer, or assign the pointer first.
+- Clamp with duplicated branches: a macro that evaluates twice. `x = 0.0f > EXPR ? 0.0f : EXPR;` computes twice.
+- Angle wrap: `PI < a ? a - TWO_PI : -PI >= a ? TWO_PI + a : a`.
+- `(float)(int)x` for a `u8`/`u16` avoids the unsigned branch; `(float)(u32)x` when the original has it.
+- A field read again although it is loaded: read it through an inline taking the structure, or through another type.
+- A value computed twice: call the inline at both places instead of sharing a local.
+- `b` to the next instruction comes from an `else` that does nothing new.
+- `(x & 1) ? 1 : 0` differs from `(x & 1) != 0` when stored in a bitfield.
+- Random scatter: `half = 0.5f * range; n = RANDOM() % 0xFFFF; t = range / 65535.0f * (float)n; return mid + half - t;`.
+- Repeated `lq/sq` next to `lwc1/swc1` copies: assignments of a union with several views, with the alignment on a member.
+- Partial zero initialisers (`= { 0.0f }`) give the byte-clear loop.
+- `s = *k - prev; s = (t - prev) / s;` keeps one register; one variable reused for two unrelated values gets a new high
+  register the second time.
+- `#pragma opt_propagation off` with `inline_depth(8)` suits functions that recompute the same expressions.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

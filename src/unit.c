@@ -1605,7 +1605,8 @@ static inline void hurry_guard(UnitFrame *u)
 
 #pragma push
 #pragma inline_depth(8)
-/* 0x00153E50, 0x12E8 bytes. Takes hit `hit` from `v` along `dir` for `damage`: guard break
+#pragma opt_strength_reduction off
+/* 0x00153E50, 0x12E8 bytes, matching. Takes hit `hit` from `v` along `dir` for `damage`: guard break
  * (the unit's description changes), stun, the reaction by the unit's state (on a mount, in the
  * air, knocked down, special officers...), the hit stop, the players' effect timers, then the
  * damage itself (func_0015EA30). The mount's result when riding. */
@@ -1628,13 +1629,14 @@ int func_00153E50(UnitFrame *u, Unit *v, ActHit *hit, int unused, float *dir, sh
         u->b19D.f3 = 0;
     if (func_00153DA0((Unit *)u, v, (u8 *)rec) != 0) {
         int k;
+        u8 *s;
 
         SW2E_PSET(u->desc, (UnitDesc *)g_005B7120);
         broke = 1;
         u->b19D.f0 = 0;
-        for (k = 0; k < 4; k++) {
-            if (BIT((u8 *)u + k * 0x70, 0x2DC, 0))
-                func_0016E910((u8 *)u + k * 0x70 + 0x290);
+        for (k = 0, s = (u8 *)u; k < 4; k++, s += 0x70) {
+            if (BIT(s, 0x2DC, 0))
+                func_0016E910(s + 0x290);
         }
         u->b158 = 0x6C;
         func_00164B40((Unit *)u, 0);

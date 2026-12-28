@@ -35,22 +35,26 @@ extern u16 g_0045CE30[3];                /* (small data) the weapon model kinds 
 
 void func_002A7CE0(void);
 
-/* 0x00279240, 0x138 bytes. Clears the keep lists (all free), then 0x001BC540. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x00279240, 0x138 bytes, matching. Clears the keep lists (all free), then 0x001BC540. */
 void func_00279240(void)
 {
+    KeepLists *kl = g_0076F650_k;
     int i;
 
-    func_00118850(g_0076F650, 0x13B);
+    func_00118850((u8 *)kl, 0x13B);
     for (i = 0; i < 0x40; i++)
-        g_0076F650[i] = 0xFF;
+        kl->units[i] = 0xFF;
     for (i = 0; i < 0x6A; i++)
-        g_0076F690[i] = 0xFF;
+        kl->motions[i] = 0xFF;
     for (i = 0; i < 0x8D; i++)
-        g_0076F6FA[i] = 0xFF;
+        kl->weapons[i] = 0xFF;
     for (i = 0; i < 4; i++)
-        g_0076F787[i] = 0xFF;
+        kl->items[i] = 0xFF;
     func_001BC540();
 }
+#pragma pop
 
 /* 0x00279380, 0xC8 bytes, matching. Keeps unit `k` loaded (`how` 0: kept, 1: kept and forced). */
 int func_00279380(u32 k, int how)
@@ -177,86 +181,116 @@ int func_00279620(u32 k)
     return 0;
 }
 
-/* 0x002796A0, 0x208 bytes. Loads everything on the lists at once and sets it up (as
+/* A list entry: bit 7 kept, bit 6 forced, the unit below. */
+static inline int is_kept(u8 v)
+{
+    return (v & 0x80) ? 1 : 0;
+}
+static inline int is_forced(u8 v)
+{
+    return (v & 0x40) ? 1 : 0;
+}
+static inline int unit_of(u8 v)
+{
+    return v & 0x3F;
+}
+/* 0x002796A0, 0x208 bytes, matching. Loads everything on the lists at once and sets it up (as
  * 0x002798B0 then 0x00279A10, without waiting): units (forced ones of the players' sides with
  * their colours), motion packs, weapons (for each weapon model kind), items; then the lists are
  * cleared. (The int flags of the weapon loaders pass through their pointer parameters.) */
-void func_002796A0(u32 a)
+void func_002796A0(int a)
 {
-    int i, j;
+    KeepLists *kl = g_0076F650_k;
+    int i, j, unit;
 
     for (i = 0; i < 0x40; i++) {
-        u8 v = g_0076F650[i];
+        u8 v = kl->units[i];
 
         if (v != 0xFF) {
-            u32 c = 0;
+            int kept = is_kept(v);
+            int forced = is_forced(v);
+            u32 c;
 
-            if ((v & 0x80) != 0) {
-                int s = func_00363720((v & 0x40) != 0);
+            unit = v & 0x3F;
+            c = 0;
 
-                if (s < 0x1C)
-                    c = func_00328B00(s);
+            if (kept) {
+                if (forced) {
+                    int s = func_00363720(1);
+                    if (s < 0x1C)
+                        c = func_00328B00(s);
+                } else {
+                    int s = func_00363720(0);
+                    if (s < 0x1C)
+                        c = func_00328B00(s);
+                }
             }
-            func_001BD180(v & 0x3F, a, 1, c);
-            func_001BD2C0(v & 0x3F);
+            func_001BD180(unit, a, 1, c);
+            func_001BD2C0(unit);
         }
     }
     for (i = 0; i < 0x6A; i++) {
-        u8 v = g_0076F690[i];
+        u8 v = kl->motions[i];
 
         if (v != 0xFF) {
-            func_0017C6D0(v & 0x7F, (v & 0x80) != 0, 1);
-            func_0017C7D0(v & 0x7F);
+            int on = is_kept(v);
+            int pack = v & 0x7F;
+
+            func_0017C6D0(pack, on, 1);
+            func_0017C7D0(pack);
         }
     }
     for (i = 0; i < 0x8D; i++) {
-        if ((char)g_0076F6FA[i] != -1)
-            func_0016CFB0((char)g_0076F6FA[i], PS2_PTR(1));
+        if (kl->weapons[i] != 0xFF)
+            func_0016CFB0(kl->weapons[i], PS2_PTR(1));
     }
     func_001BE030();
     for (j = 0; j < 3; j++) {
         for (i = 0; i < 0x8D; i++) {
-            if ((char)g_0076F6FA[i] != -1)
-                func_0016D060((char)g_0076F6FA[i], (void *)PS2_PTR(g_0045CE30[j]), PS2_PTR(1));
+            if (kl->weapons[i] != 0xFF)
+                func_0016D060(kl->weapons[i], (void *)PS2_PTR((short)g_0045CE30[j]), PS2_PTR(1));
         }
     }
     for (i = 0; i < 4; i++) {
-        if ((char)g_0076F787[i] != -1)
-            func_002A7AF0((char)g_0076F787[i], 1);
+        if (kl->items[i] != 0xFF)
+            func_002A7AF0(kl->items[i], 1);
     }
     func_002A7BF0();
     func_00279240();
 }
 
-/* 0x002798B0, 0x158 bytes. Asks for everything on the lists to be loaded. */
+/* 0x002798B0, 0x158 bytes, matching. Asks for everything on the lists to be loaded. */
 void func_002798B0(int a)
 {
     int i;
+    u32 c = 0;                                        /* (kept from one unit to the next) */
+    KeepLists *kl = g_0076F650_k;
 
     for (i = 0; i < 0x40; i++) {
-        u8 *p = &g_0076F650[i];
+        u8 *p = &kl->units[i];
 
         if (*p != 0xFF) {
-            u32 c = 0;
-
-            if (func_0032E7B0() != 0 && *p < 0x1C)    /* Empire mode: the officer's costume */
-                c = func_00328B00(*p);
+            if (func_0032E7B0() != 0) {               /* Empire mode: the officer's costume */
+                c = 0;
+                if (*p < 0x1C)
+                    c = func_00328B00(*p);
+            }
             func_001BD180(*p, a, 0, c);
         }
     }
     for (i = 0; i < 0x6A; i++) {
-        u8 v = g_0076F690[i];
+        u8 v = kl->motions[i];
 
         if (v != 0xFF)
             func_0017C6D0(v & 0x7F, (v & 0x80) != 0, 0);
     }
     for (i = 0; i < 0x8D; i++) {
-        if ((char)g_0076F6FA[i] != -1)
-            func_0016CFB0(g_0076F6FA[i], 0);
+        if (kl->weapons[i] != 0xFF)
+            func_0016CFB0(kl->weapons[i], 0);
     }
     for (i = 0; i < 4; i++) {
-        if ((char)g_0076F787[i] != -1)
-            func_002A7AF0(g_0076F787[i], 0);
+        if (kl->items[i] != 0xFF)
+            func_002A7AF0(kl->items[i], 0);
     }
 }
 
@@ -345,25 +379,25 @@ static inline void unpack(u8 *src, u8 *out, int bits)
     }
 }
 
-/* 0x00279B60, 0xEC bytes. Unpacks with a 1 KB window. */
+/* 0x00279B60, 0xF0 bytes. Unpacks with a 1 KB window. */
 void func_00279B60(u8 *src, u8 *out)
 {
     unpack(src, out, 10);
 }
 
-/* 0x00279C50, 0xEC bytes. With a 2 KB window. */
+/* 0x00279C50, 0xF0 bytes. With a 2 KB window. */
 void func_00279C50(u8 *src, u8 *out)
 {
     unpack(src, out, 11);
 }
 
-/* 0x00279D40, 0xEC bytes. With a 4 KB window. */
+/* 0x00279D40, 0xF0 bytes. With a 4 KB window. */
 void func_00279D40(u8 *src, u8 *out)
 {
     unpack(src, out, 12);
 }
 
-/* 0x00279E30, 0xEC bytes. With an 8 KB window. */
+/* 0x00279E30, 0xF0 bytes. With an 8 KB window. */
 void func_00279E30(u8 *src, u8 *out)
 {
     unpack(src, out, 13);

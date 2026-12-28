@@ -261,44 +261,30 @@ void func_00203E40(int param_1)
 #endif
 }
 
-/* 0x00204000, 0xC0 bytes. */
+/* 0x00204000, 0xC0 bytes, matching. A soldier record's step: gives up its order (func_00206290 fails),
+ * fights, or stands (+0xBC flag 0x100000) / walks on. */
 void func_00204000(int param_1)
 {
-    int iVar5;
-    int lVar4;
-    u32 uVar1;
-    u32 uVar2;
-    u32 uVar3;
+    u8 *rec = (u8 *)PS2_PTR(param_1);
 
-    lVar4 = func_00206290((u8 *)PS2_PTR(param_1));
-    iVar5 = (int)param_1;
-    if (lVar4 == 0) {
-        *(u32 *)PS2_PTR((iVar5 + 0xBC)) = *(u32 *)PS2_PTR((iVar5 + 0xBC)) & 0xFFF8003F;
-        *(u8 *)PS2_PTR((iVar5 + 0x7D)) = 0;
-        func_00204D20((u8 *)PS2_PTR(param_1));
-    }
-    else {
-        lVar4 = func_00206C70((u8 *)PS2_PTR(param_1));
-        if (lVar4 == 0) {
-            if ((*(u32 *)PS2_PTR((iVar5 + 0xBC)) & 0x100000) == 0) {
-                func_00207930((unsigned char *)PS2_PTR(param_1));
+    if (func_00206290(rec)) {
+        if (func_00206C70(rec)) {
+            func_002D7E30(rec);
+        } else {
+            if (*(u32 *)(rec + 0xBC) & 0x100000) {
+                u8 *u = (u8 *)PS2_PTR(*(u32 *)(rec + 0x14));
+
+                *(u32 *)(u + 0x13C) = 0;
+                v4_copy(u + 0x1D0, (float *)PS2_PTR(0x700000C0));
+            } else {
+                func_00207930(rec);
             }
-            else {
-                iVar5 = *(int *)PS2_PTR((iVar5 + 0x14));
-                *(u32 *)PS2_PTR((iVar5 + 0x13C)) = 0;
-                uVar3 = g_700000CC;
-                uVar2 = g_700000C8;
-                uVar1 = g_700000C4;
-                *(u32 *)PS2_PTR((iVar5 + 0x1D0)) = g_700000C0;
-                *(u32 *)PS2_PTR((iVar5 + 0x1D4)) = uVar1;
-                *(u32 *)PS2_PTR((iVar5 + 0x1D8)) = uVar2;
-                *(u32 *)PS2_PTR((iVar5 + 0x1DC)) = uVar3;
-            }
-            func_00204DB0((u8 *)PS2_PTR(param_1), 0);
+            func_00204DB0(rec, 0);
         }
-        else {
-            func_002D7E30((unsigned char *)PS2_PTR(param_1));
-        }
+    } else {
+        *(u32 *)(rec + 0xBC) &= 0xFFF8003F;
+        rec[0x7D] = 0;
+        func_00204D20(rec);
     }
 }
 

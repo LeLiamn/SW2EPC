@@ -6,6 +6,8 @@
 
 #define SW2E_FILE_SMALL_MISSING_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 float func_002B9DC0(float a, float b);
 
@@ -149,111 +151,105 @@ void func_003EF930(int pic, int digit, int x, int y, int z, int alpha)
     func_001ABEA0((u8 *)PS2_PTR(pic), 0x151, x, y, z, 8, 0xC, digit * 8, 0, 8, 0xC, 0x80, alpha, 0);
 }
 
-/* 0x00211BF0, 0x3BC bytes. View `v` (0x290-byte records at 0x0073DA28) of the battle map:
- * keeps the centre (+0x238 / +0x23C) within 20,000 x 10,000 world units of the target
- * (+0x240 / +0x244) at scale +0x220, places the picture (+0x248 / +0x24C), and with `scissor`
- * writes the two corners into the current packet (+0x1860 / +0x1870) as GS XYZ values (VU0
- * vftoi4: x 16). The second view's top is 192 lines lower. */
-void func_00211BF0(int v, int scissor)
-{
-    u8 *r = (u8 *)PS2_PTR(0x0073DA28 + v * 0x290);
-    float *f = (float *)(r + 0x238);       /* 0x0073DC60 + v * 0x290 */
-    float s = f[0];
-    float c;
-
-    c = f[8];
-    if (c < (f[6] + 0.0f) - s * 40.0f * 500.0f)
-        f[6] = s * 20000.0f + c + 0.0f;
-    else if (s * 40.0f * 500.0f + f[6] + 0.0f < c)
-        f[6] = (c + 0.0f) - s * 20000.0f;
-    f[4] = (496.0f - f[0] * 120.0f * 0.5f) - f[6] * f[1];
-    s = f[0];
-    if (f[9] < (f[7] + 0.0f) - s * 20.0f * 500.0f)
-        f[7] = s * 10000.0f + f[9] + 0.0f;
-    else if (s * 20.0f * 500.0f + f[7] + 0.0f < f[9])
-        f[7] = (f[9] + 0.0f) - s * 10000.0f;
-    f[5] = f[7] * f[1] + f[0] * 120.0f * 0.5f + 52.0f;
-    if (v == 1)
-        *(float *)PS2_PTR(0x0073DF04) += 192.0f;
-    if (scissor != 0) {
-        u8 *pk = (u8 *)PS2_PTR(*(int *)(r + *(int *)PS2_PTR(0x70000150) * 4));
-        int x, y, z = (int)(65527.0f * 16.0f);
-
-        x = (int)((f[4] + 1792.0f) * 16.0f);
-        y = (int)((((f[5] + 0.0f) - f[3] * f[0]) * 1.1666666f * 0.5f + 1936.0f) * 16.0f);
-        *(unsigned long long *)(pk + 0x1860) =
-            (unsigned long long)(long long)(z >> 4) << 32 | (unsigned long long)(long long)x
-            | (unsigned long long)(long long)y << 16;
-        x = (int)((f[2] * f[0] + f[4] + 0.0f + 1792.0f) * 16.0f);
-        y = (int)((f[5] * 1.1666666f * 0.5f + 1936.0f) * 16.0f);
-        *(unsigned long long *)(pk + 0x1870) =
-            (unsigned long long)(long long)(z >> 4) << 32 | (unsigned long long)(long long)x
-            | (unsigned long long)(long long)y << 16;
-    }
-}
-
 /* Hidden items of the battlefield (0xC60-byte records from 0x00796040; free list at $gp
  * 0x0045D5D4, the placed ones linked from 0x0045D5CC, 0x0045D5D0 of them; item kinds at
  * 0x007991C0, 0x60 bytes each, 0x0045D5D8 of them). */
-#define HID_REC(k) ((u8 *)PS2_PTR(0x00796040 + (k) * 0xC60))
 #define HID_FREE (*(int *)PS2_PTR(0x0045D5D4))
-#define HID_COUNT (*(int *)PS2_PTR(0x0045D5D0))
-#define HID_KINDS (*(u32 *)PS2_PTR(0x0045D5D8))
 #define SPAD_RANDOM (*(u32 *)PS2_PTR(0x7000015C))
 
-/* 0x002BFD30, 0x23C bytes. Picks the item hidden in object `o` (its record +10): the first kind
+/* The kinds of hidden items (0x007991C0, 0x60 bytes) and the list of those placed. */
+typedef struct {
+    int unknown_0;
+    float chance;            /* +4 share of what is left */
+    float size;              /* +8 smallest box side */
+    u8 unknown_c[0x44];
+    float low, high;         /* +0x50 */
+    u8 unknown_58[8];
+} HiddenKind;
+extern HiddenKind g_007991C0_n[];
+extern u8 g_00796040_n[][0xC60];
+extern int g_0045D5D0;       /* records placed */
+extern u32 g_0045D5D8;       /* kinds */
+extern int g_0045D5CC;       /* first record placed (PS2 address of its link) */
+
+/* A random number below `n`. */
+static inline int hid_random(int n)
+{
+    if (n != 0) {
+        SPAD_RANDOM = SPAD_RANDOM * 0x41C64E6D + 0x3039;
+        return ((SPAD_RANDOM >> 16) & 0xFFFF) % (u32)n;
+    }
+    return 0;
+}
+
+#ifdef SW2E_PC
+#define __s_abs(x) __builtin_fabsf(x)
+#endif
+
+/* f_max with its arguments set up in the other order. */
+static inline float f_maxr(float b, float a)
+{
+#ifndef SW2E_PC
+    float r;
+
+    asm {
+        max.s r, a, b
+    }
+    return r;
+#else
+    return a > b ? a : b;
+#endif
+}
+
+/* The largest side of a box. */
+static inline float hid_side(const u8 *box)
+{
+    float size[4];
+
+    v4_sub(size, box + 0x10, box);
+    return f_max(f_maxr(size[1], size[0]), size[2]);
+}
+
+/* 0x002BFD30, 0x23C bytes, matching. Picks the item hidden in object `o` (its record +10): the first kind
  * whose size threshold (+8) the object's largest box side reaches and whose chance (+4, a share
  * of what is left) the random draw takes, else the last kind; then links the record at a random
  * place of the placed list. */
 void func_002BFD30(u8 *o)
 {
-    u8 *rec = HID_REC(o[10]);
-    u8 *box = func_001FF140(*(u16 *)((u8 *)PS2_PTR(*(int *)o) + 0x54));
-    float dx = *(float *)(box + 0x20) - *(float *)(box + 0x10);
-    float dy = *(float *)(box + 0x24) - *(float *)(box + 0x14);
-    float dz = *(float *)(box + 0x28) - *(float *)(box + 0x18);
-    float side = dx > dy ? dx : dy, left = 1.0f;
-    u32 k = 0;
-    u8 *kind = (u8 *)PS2_PTR(0x007991C0);
+    u8 *rec = g_00796040_n[o[10]];
+    float side = hid_side(func_001FF140(*(u16 *)((u8 *)PS2_PTR(*(int *)o) + 0x54)) + 0x10);
+    float left;
+    HiddenKind *kind;
+    u32 k;
     int n, *link;
 
-    if (dz > side)
-        side = dz;
-    if (HID_KINDS > 1) {
-        do {
-            if (*(float *)(kind + 8) <= side) {
-                float c = *(float *)(kind + 4) - left;
+    k = 0;
+    left = 1.0f;
+    kind = g_007991C0_n;
+    for (; k + 1 < g_0045D5D8; k = (k + 1) & 0xFF, kind++) {
+        if (!(side < kind->size)) {
+            float chance = kind->chance;
 
-                if (c < 0.0f)
-                    c = -c;
-                if (c < 0.0001f)
-                    break;
-                c = *(float *)(kind + 4) * 100.0f / left;
-                SPAD_RANDOM = SPAD_RANDOM * 0x41C64E6D + 0x3039;
-                if ((SPAD_RANDOM >> 16) % 100 < (u32)c)
-                    break;
-                left -= *(float *)(kind + 4);
-            }
-            k = (k + 1) & 0xFF;
-            kind += 0x60;
-        } while (k + 1 < HID_KINDS);
+            if (__s_abs(chance - left) < 0.0001f)
+                break;
+            if (hid_random(100) < (u32)(100.0f * chance / left))
+                break;
+            left -= kind->chance;
+        }
     }
     rec[5] = (u8)k;
-    *(float *)(rec + 0xC) = func_002B9DC0(*(float *)(kind + 0x50), *(float *)(kind + 0x54));
+    *(float *)(rec + 0xC) = func_002B9DC0(kind->low, kind->high);
     rec[4] = 0;
-    if (HID_COUNT + 1 == 0) {
-        n = 0;
-    } else {
-        SPAD_RANDOM = SPAD_RANDOM * 0x41C64E6D + 0x3039;
-        n = (int)(SPAD_RANDOM >> 16) % (HID_COUNT + 1);
-    }
-    link = (int *)PS2_PTR(0x0045D5CC);
-    for (; n != 0; n--)
+    n = hid_random(g_0045D5D0 + 1);
+    link = &g_0045D5CC;
+    while (n != 0) {
         link = (int *)PS2_PTR(*link);
+        n--;
+    }
     *(int *)(rec + 0x14) = PS2_ADDR(o);
     *(int *)(rec + 0x10) = *link;
     *link = PS2_ADDR(rec + 0x10);
-    HID_COUNT++;
+    g_0045D5D0++;
 }
 
 typedef struct {

@@ -821,23 +821,6 @@ extern float g_004429F0[];               /* [0] the swing's speed, [1] its accel
 extern float g_004429FC[];               /* the start value */
 extern u32 g_0045CF88;                   /* the record to take (a PS2 address) */
 
-/* 0x002DF010, 0x78 bytes, matching. Swing angle at time `t`: asin(t * (a + b t / 2)) with a, b at
- * 0x004429F0 / 0x004429F4 (VU0 angle of (x, sqrt(1 - x^2))). */
-float func_002DF010(float t)
-{
-    float x = t * (g_004429F0[0] + 0.5f * g_004429F0[1] * t);
-
-    return f_angle(x, v_sqrt(1.0f - x * x));
-}
-
-/* 0x002DF090, 0x68 bytes, matching. Its rate: asin(a + b t). */
-float func_002DF090(float t)
-{
-    float x = g_004429F0[0] + g_004429F0[1] * t;
-
-    return f_angle(x, v_sqrt(1.0f - x * x));
-}
-
 /* 0x002DF100, 0x114 bytes, matching. Start function of class 0x00442990 (one at a time: the record at
  * 0x0045CF88 is taken and cleared): the record holds the object's matrix (+0x00), the first
  * part's matrix in world space (+0x50, part +0x94), a start value -0x004429FC (+0x90), all parts

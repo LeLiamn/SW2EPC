@@ -23,6 +23,8 @@ void func_0029D310(int, unsigned char *, unsigned char *, void *);
 #endif
 #define SW2E_FILE_SCENE_PRE_BATTLE_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -62,15 +64,6 @@ extern struct {
             g_0045D89C = 0x18;                                          \
         } else {                                                        \
             g_0045D894 = g_0045D898;                                    \
-            g_0045D898 = g_0045D89C;                                    \
-            g_0045D89C = g_0045D8A0;                                    \
-        }                                                               \
-    } while (0)
-#define SWITCH_SCENE() do {                                             \
-        if (g_0045D8A0 < 0x18 && g_0045D898 != g_0045D8A0) {            \
-            g_0045D898 = g_0045D8A0;                                    \
-            g_0045D89C = 0x18;                                          \
-        } else {                                                        \
             g_0045D898 = g_0045D89C;                                    \
             g_0045D89C = g_0045D8A0;                                    \
         }                                                               \
@@ -459,13 +452,13 @@ int func_002208D0(u32 officer);
 extern u8 g_007499E9;                     /* unit shown on page 3 */
 extern u8 g_0073DCA3[];                   /* player records, 0x290 bytes (+0: bit 2 a flag) */
 extern u8 g_0073DA20[];                   /* the same records from their start */
-extern int g_00772D4C;
-extern int g_00799A68;
+extern int g_00772D4C[];
+extern int g_00799A68[];
 extern u32 g_00429E60[];                  /* main menu entries: what each one opens */
 extern int g_0040DF10[7];                 /* main menu entries 0-6: their page */
 extern u8 g_00442FF0[][0x10], g_00443140[][0x10];      /* camera directions of pages 2 and 3 */
 extern float g_004433E0[][4];             /* camera targets of page 2 */
-extern float g_004436D8, g_004436DC;      /* distance range of page 2 */
+extern float g_004436D8[];                /* distance range of page 2 */
 #ifdef SW2E_PC
 extern ps2ptr g_0043C3EC_a;            /* "You do not have any mounts." */
 #define g_0043C3EC ((const char *)PS2_PTR(g_0043C3EC_a))
@@ -567,58 +560,129 @@ void func_00220970(int page)
 }
 
 /* Starts a camera move to `target` over 15 frames with a distance range (inlined). */
-#define CAMERA_TARGET(t) do {                   \
-        g_007A1B80[0] = (t)[0];                 \
-        g_007A1B80[1] = (t)[1];                 \
-        g_007A1B80[2] = (t)[2];                 \
-        g_007A1B80[3] = (t)[3];                 \
-        g_007A1BA8 = 0x0F;                      \
-    } while (0)
+typedef struct { float x, y, z, w; } __attribute__((aligned(16))) MenuVec;
+typedef struct {                         /* a distance range moving to another */
+    float far, near;
+} MenuRange;
+typedef struct {                         /* the menu camera (0x007A1B70) */
+    MenuVec target, target_to;
+    u8 unknown_20[0x14];
+    u32 frame, frames;
+    u8 unknown_3c[0x14];
+    u8 cam[0x10];
+    MenuVec dir_to;
+    u8 unknown_70[0x18];
+    u32 dir_frames;
+    u8 unknown_8c[0x14];
+    MenuRange range, range_to;
+    u32 range_frame, range_frames;
+} MenuCam;
 
-/* 0x002209E0, 0xD24 bytes. Applies the requested page (g_00749A14): resets the camera to the
+#ifdef SW2E_PC
+#define NEAR_RANGE(type) g_00443630[type].b
+#else
+#define NEAR_RANGE(type) g_00443634[type].a
+#endif
+
+static inline int battle_type(void)
+{
+    return g_00669DB8 != 2 ? g_00669DD4[0] : g_00669DD4[g_00669F98 % 5];
+}
+
+static inline void set_range(MenuCam *c, int type, float near)
+{
+    c->range.near = near;
+    c->range_frame = 0;
+    c->range.far = g_00443630[type].a;
+}
+
+static inline void move_range(MenuCam *c, int n, float far, float near)
+{
+    c->range_frames = n;
+    c->range_to.far = far;
+    c->range_to.near = near;
+}
+
+/* The range to reach in `n` frames. */
+static inline void set_range_to(MenuCam *c, int n, int type, float near)
+{
+    c->range_to.near = near;
+    c->range_to.far = g_00443630[type].a;
+    c->range_frames = n;
+}
+
+static inline void set_target(MenuCam *c, const MenuVec *v)
+{
+    c->frame = 0;
+    c->frames = 0;
+    c->target_to = c->target = *v;
+}
+
+static inline void move_dir(MenuCam *c, const u8 *dir, int n)
+{
+    c->dir_frames = n;
+    c->dir_to = *(const MenuVec *)dir;
+}
+
+/* The target to reach in `n` frames (through the caller's vector `to`). */
+static inline void v4_copy_to(void *out, const void *a)
+{
+    v4_copy(out, a);
+}
+#define MOVE_TARGET(c, v, n) (v4_copy_to(&to, v), (c)->target_to = to, (c)->frames = (n))
+
+static inline const u8 *camera_dir(int type)
+{
+    return g_00442EA0[type];
+}
+static inline const u8 *camera_dir2(int type)
+{
+    return g_00442FF0[type];
+}
+static inline const u8 *camera_dir3(int type)
+{
+    return g_00443140[type];
+}
+
+/* 0x002209E0, 0xD24 bytes, matching. Applies the requested page (g_00749A14): resets the camera to the
  * map's default view, then sets up the page (its camera, its window layers through
  * func_0028D5D0, its cursor); 14 leaves for the requested scene (the battle), 15 leaves and frees
  * the battle. */
 void func_002209E0(void)
 {
-    float (*box)[4] = (float (*)[4])PS2_PTR(func_001942C0());
-    float dir[4], len;
-    int current;
+    MenuVec to, dir, centre, pos;
+    u8 *box = (u8 *)PS2_PTR(func_001942C0());
+    MenuCam *c = (MenuCam *)&s_007A1B70;
+    float len, near, far;
     int i;
 
     func_002C59F0();
     func_002C5A30();
+    near = g_007A1E34;
+    far = g_007A1E30;
     g_007A1C20 = 0;
-    g_007A1C14 = g_007A1E34;
+    g_007A1C14 = near;
+    g_007A1C10 = far;
     g_007A1BA4 = 0;
-    g_007A1C10 = g_007A1E30;
-    g_007A1B70[0] = g_007A1E00[0];
-    g_007A1B70[1] = g_007A1E00[1];
-    g_007A1B70[2] = g_007A1E00[2];
-    g_007A1B70[3] = g_007A1E00[3];
-    for (i = 0; i < 4; i++)                       /* (VU0) the eye's direction and distance */
-        dir[i] = g_007A1DF0[i] - g_007A1E00[i];
-    len = __builtin_sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-    for (i = 0; i < 4; i++)
-        dir[i] = dir[i] * (1.0f / len);
-    func_002EBD80(len, g_007A1BC0, dir);
-    func_002EBAA0(g_00443530[BATTLE_TYPE()].a, g_007A1BC0, g_00442EA0[BATTLE_TYPE()], 0x0F);
-    current = g_0045D898;
+    *(MenuVec *)g_007A1B70 = *(MenuVec *)g_007A1E00;
+    v4_sub(&dir, g_007A1DF0, g_007A1E00);
+    len = v_dist(&dir, PS2_PTR(0x700000C0));
+    v4_scale(&dir, &dir, 1.0f / SW2E_NZ(len));
+    func_002EBD80(len, c->cam, (u8 *)&dir);
+    func_002EBAA0(g_00443530[battle_type()].a, c->cam, camera_dir(battle_type()), 0x0F);
     g_00749AF0 = 0;
     switch (g_00749A14) {
     case 0:                                       /* the main menu */
         func_0028D5D0(8);
         g_007A1C28 = 2;
-        g_007A1C1C = g_00443630[BATTLE_TYPE()].b;
-        g_007A1C18 = g_00443630[BATTLE_TYPE()].a;
-        g_007A1C24 = 0x0F;
-        CAMERA_TARGET(g_00443290[BATTLE_TYPE()]);
-        func_002EBAA0(g_00443530[BATTLE_TYPE()].a, g_007A1BC0, g_00442EA0[BATTLE_TYPE()], 0x0F);
+        set_range_to(c, 0x0F, battle_type(), NEAR_RANGE(battle_type()));
+        MOVE_TARGET(c, g_00443290[battle_type()], 0x0F);
+        func_002EBAA0(g_00443530[battle_type()].a, c->cam, camera_dir(battle_type()), 0x0F);
         g_00749B00 = 1;
         if (g_00749A10 == 2)
             g_007A1C28 = 0;
         else
-            func_002EC0C0(g_007A1BC0, 2);
+            func_002EC0C0(c->cam, 2);
         func_00221890();
         break;
     case 1:
@@ -627,58 +691,51 @@ void func_002209E0(void)
             func_0028D5D0(1);
         if (g_00749A10 == 0)
             func_0028D5D0(7);
-        if (g_00749A10 < g_00749A14)
+        if (g_00749A14 > g_00749A10)
             g_00749AEE = 0;
         break;
     case 2:
         g_007A1C28 = 0;
-        g_007A1C24 = 0x0F;
-        g_007A1C1C = g_004436DC;
-        g_007A1C18 = g_004436D8;
-        CAMERA_TARGET(g_004433E0[BATTLE_TYPE()]);
-        func_002EBAA0(g_00443530[BATTLE_TYPE()].b, g_007A1BC0, g_00442FF0[BATTLE_TYPE()], 0x0F);
+        move_range(c, 0x0F, g_004436D8[0], g_004436D8[1]);
+        MOVE_TARGET(c, g_004433E0[battle_type()], 0x0F);
+        func_002EBAA0(g_00443530[battle_type()].b, c->cam, camera_dir2(battle_type()), 0x0F);
         func_0028D5D0(0x16);
         if (g_00749A10 == 0) {
             func_0028D5D0(1);
             func_0028D5D0(7);
         }
-        g_00772D4C = g_00749A1C;
+        g_00772D4C[0] = g_00749A1C;
         g_00749B00 = 1;
         break;
     case 3:
-        g_00749AF2 = 0;
         g_00749AF1 = 0;
+        g_00749AF2 = 0;
         g_00749AF5 = 0;
-        if UBIT(g_0073DCA3[g_00749A1C * 0x290], 2) {
-            float centre[4];
-
-            g_007A1C18 = 2048.0f;
-            g_007A1C24 = 0x0F;
-            g_007A1C1C = 2020.0f;
-            for (i = 0; i < 4; i++)               /* (VU0) the middle of the map's box */
-                centre[i] = (box[0][i] + box[1][i]) * 0.5f;
-            CAMERA_TARGET(centre);
-            g_007A1BF8 = 0x0F;
-            g_007A1BD0[0] = ((float *)g_00443140[BATTLE_TYPE()])[0];
-            g_007A1BD0[1] = ((float *)g_00443140[BATTLE_TYPE()])[1];
-            g_007A1BD0[2] = ((float *)g_00443140[BATTLE_TYPE()])[2];
-            g_007A1BD0[3] = ((float *)g_00443140[BATTLE_TYPE()])[3];
-            func_002EC0C0(g_007A1BC0, 1);
-        } else {
-            u8 *unit = PS2_LOADP(u8 *, (g_00749530 + 0x340 + g_007499E9 * 0x78));
-            float pos[4];
+        if (!UBIT((g_0073DA20 + g_00749A1C * 0x290)[0x283], 2)) {
+            u8 *a, *unit;
 
             g_007A1C28 = 1;
-            g_007A1C24 = 0x0F;
-            g_007A1C18 = 2048.0f;
-            g_007A1C1C = 2048.0f;
-            func_001911A0(pos, (float *)((*(u32 *)(unit + 0x80) & 0x20000) ? unit + 0x30 : unit + 0x28));
-            CAMERA_TARGET(pos);
-            func_002EBAA0(g_00443530[BATTLE_TYPE()].c, g_007A1BC0, g_00443140[BATTLE_TYPE()], 0x0F);
-            func_002EC0C0(g_007A1BC0, 1);
+            move_range(c, 0x0F, 2048.0f, 2048.0f);
+            a = (void *)&g_007496F0;
+            unit = PS2_LOADP(u8 *, (u8 *)((u32 (*)[0x1E])(a + 0x180))[(a + 0x2F9)[g_00749AF1]] + g_00749AF2 * 4);
+            func_001911A0((float *)&pos, (float *)((*(u32 *)(unit + 0x80) & 0x20000) ? unit + 0x30 : unit + 0x28));
+            c->target_to = pos;
+            c->frames = 0x0F;
+            func_002EBAA0(g_00443530[battle_type()].c, c->cam, camera_dir3(battle_type()), 0x0F);
+            func_002EC0C0(c->cam, 1);
+            g_00749B00 = 1;
+        } else {
+            c->range_to.far = 2048.0f;
+            c->range_frames = 0x0F;
+            c->range_to.near = 2020.0f;
+            v4_add(&centre, box, box + 0x10);     /* the middle of the map's box */
+            v4_scale(&centre, &centre, 0.5f);
+            MOVE_TARGET(c, &centre, 0x0F);
+            move_dir(c, camera_dir3(battle_type()), 0x0F);
+            func_002EC0C0(c->cam, 1);
+            g_00749B00 = 1;
         }
-        g_00749B00 = 1;
-        g_00772D4C = g_00749A1C;
+        g_00772D4C[0] = g_00749A1C;
         func_0028D5D0(0x18);
         if (g_00749A10 == 0) {
             func_0028D5D0(1);
@@ -701,40 +758,59 @@ void func_002209E0(void)
     case 6:
         func_0028D5D0(0x10);
         func_0028D5D0(2);
-        g_00749AF0 = g_00749A28[g_00749A1C][0x51];
-        g_00749AEF = -1;
+        {
+            u8 *a = g_00749530 + g_00749A1C * 0x52;
+
+            g_00749AF0 = a[0x549];
+        }
+        g_00749530[0x5BF] = 0xFF;
         break;
     case 7: {                                     /* items: the equipped one, or the first usable */
-        u32 officer = PLAYER_OFFICER(g_00749A1C);
-        u32 item;
+        int item;
+        u32 officer;
 
-        g_00799A68 = g_00749A1C;
+        g_00799A68[0] = g_00749A1C;
         func_0028D5D0(0x0C);
         func_0028D5D0(2);
+        officer = *(u32 *)((u8 *)&g_00669D60 + g_00749A1C * 0x48 + 0x88);
         item = func_002F6A60(officer);
-        if (func_0036DBA0(officer, item) < 1 || func_002F4900(officer, item) == 0) {
-            g_00749AF0 = 0;
-            for (i = 0; i < 0x28; i++)
-                if (func_0036DBA0(officer, i) > 0 && func_002F4900(officer, i) != 0) {
-                    g_00749AF0 = (u8)i;
-                    break;
-                }
-        } else {
+        if (func_0036DBA0(officer, item) > 0 && func_002F4900(officer, item) != 0) {
             g_00749AF0 = 0xFF;
+            break;
         }
+        g_00749AF0 = 0;
+        for (i = 0; i < 0x28; i++)
+            if (func_0036DBA0(officer, i) > 0 && func_002F4900(officer, i) != 0) {
+                g_00749AF0 = (u8)i;
+                break;
+            }
         break;
     }
     case 9:                                       /* mounts: the current one */
         func_0028D5D0(0x14);
         func_0028D5D0(2);
-        if (g_00749AE4[5 + g_00749A1C] < 4) {
-            for (i = 0; i < 4; i++)
-                if (g_00749AE4[5 + g_00749A1C] == g_00749AE4[i])
-                    break;
-            g_00749AF0 = (u8)i;
-        } else {
-            g_00749AF0 = 0;
+        {
+            u8 *a = (void *)&g_00749AE4;
+            int mount = (a + g_00749A1C)[5];
+
+            if (mount >= 4) {
+                g_00749AF0 = 0;
+            } else {
+                for (i = 0; i < 4; i++)
+                    if (mount == a[i])
+                        break;
+                g_00749AF0 = (u8)i;
+            }
         }
+        break;
+    case 14:                                      /* to the battle */
+        if (g_00669F6C != 1)
+            func_003DCA30();
+        GO_TO_NEXT_SCENE();
+        break;
+    case 15:                                      /* leave without fighting */
+        GO_TO_NEXT_SCENE();
+        func_001D1E80();
         break;
     case 10:
         func_0028D5D0(10);
@@ -759,16 +835,6 @@ void func_002209E0(void)
         func_0028D5D0(7);
         func_0028D5D0(3);
         func_002254F0();
-        break;
-    case 14:                                      /* to the battle */
-        if (g_00669F6C != 1)
-            func_003DCA30();
-        GO_TO_NEXT_SCENE();
-        break;
-    case 15:                                      /* leave without fighting */
-        SWITCH_SCENE();
-        g_0045D894 = current;
-        func_001D1E80();
         break;
     }
     g_00749A10 = g_00749A14;
@@ -2421,74 +2487,22 @@ void func_00225950(int pad)
         handlers[m[0]](pad);
 }
 
-/* 0x00225B10, 0x3C0 bytes. Sets the battle's scene up from its type (tables 0x00442EA0 -
+/* 0x00225B10, 0x3C0 bytes, matching. Sets the battle's scene up from its type (tables 0x00442EA0 -
  * 0x00443640): two camera ranges, the map frame, and the map's data. */
 void func_00225B10(void)
 {
-#ifdef SW2E_PC
-    func_002CAD60(g_00749ACC);
-    func_0028F860(g_00749AD8);
-    func_0028EFC0((int *)(g_007496F0));
-    func_0028F4C0(g_00749530);
-    func_002EBE40();
-    g_007A1C14 = g_00443630[BATTLE_TYPE()].b;
-    g_007A1C20 = 0;
-    g_007A1C10 = g_00443630[BATTLE_TYPE()].a;
-    g_007A1C1C = g_00443630[BATTLE_TYPE()].b;
-    g_007A1C24 = 0;
-    g_007A1C18 = g_00443630[BATTLE_TYPE()].a;
-    {
-        int type = BATTLE_TYPE();
-
-        g_007A1BA4 = 0;
-        g_007A1BA8 = 0;
-        g_007A1B70[0] = g_00443290[type][0];
-        g_007A1B70[1] = g_00443290[type][1];
-        g_007A1B70[2] = g_00443290[type][2];
-        g_007A1B70[3] = g_00443290[type][3];
-    }
-    g_007A1B80[0] = g_007A1B70[0];
-    g_007A1B80[1] = g_007A1B70[1];
-    g_007A1B80[2] = g_007A1B70[2];
-    g_007A1B80[3] = g_007A1B70[3];
-    func_002EBD80(g_00443530[BATTLE_TYPE()].a, g_007A1BC0, g_00442EA0[BATTLE_TYPE()]);
-    func_002EBAA0(g_00443530[BATTLE_TYPE()].a, g_007A1BC0, g_00442EA0[BATTLE_TYPE()], 0);
-#else
-#define TYPE2() (g_00669DB8 != 2 ? g_00669DD4[0] : g_00669DD4[g_00669F98 % 5])
-    typedef struct { float f[4]; } __attribute__((aligned(16))) V4;
-    typedef struct {
-        V4 target, target_to;
-        u8 u20[0x14];
-        u32 ba4, ba8;
-        u8 u3c[0x14];
-        u8 cam[0x50];
-        float c10, c14, c18, c1c;
-        u32 c20, c24;
-    } CamObj;
-    CamObj *c = (CamObj *)&s_007A1B70;
+    MenuCam *c = (MenuCam *)&s_007A1B70;
 
     func_002CAD60(g_00749ACC);
     func_0028F860(g_00749AD8);
     func_0028EFC0((int *)(g_007496F0));
     func_0028F4C0(g_00749530);
     func_002EBE40();
-    c->c14 = g_00443634[TYPE2()].a;
-    c->c20 = 0;
-    c->c10 = g_00443630[TYPE2()].a;
-    c->c1c = g_00443634[TYPE2()].a;
-    c->c24 = 0;
-    c->c18 = g_00443630[TYPE2()].a;
-    {
-        int type = TYPE2();
-
-        c->ba4 = 0;
-        c->ba8 = 0;
-        c->target_to = c->target = *(V4 *)g_00443290[type];
-    }
-    func_002EBD80(g_00443530[TYPE2()].a, c->cam, g_00442EA0[TYPE2()]);
-    func_002EBAA0(g_00443530[TYPE2()].a, c->cam, g_00442EA0[TYPE2()], 0);
-#undef TYPE2
-#endif
+    set_range(c, battle_type(), NEAR_RANGE(battle_type()));
+    set_range_to(c, 0, battle_type(), NEAR_RANGE(battle_type()));
+    set_target(c, (const MenuVec *)g_00443290[battle_type()]);
+    func_002EBD80(g_00443530[battle_type()].a, c->cam, camera_dir(battle_type()));
+    func_002EBAA0(g_00443530[battle_type()].a, c->cam, camera_dir(battle_type()), 0);
     func_0028D5D0(0);
     func_002C59F0();
     func_002C5A30();

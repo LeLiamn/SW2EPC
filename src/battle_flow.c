@@ -539,7 +539,7 @@ extern u32 g_006AA578[];                 /* the next free battle officer (outsid
 void func_001823A0(u8 *o);
 void func_002A69D0(int k);
 void func_00279240(void);
-void func_002796A0(u32 a);
+void func_002796A0(int a);
 void func_0022FF00(void);
 void func_002D6FC0(void);
 void func_001BB7F0(int a);

@@ -28,72 +28,100 @@ float vu0_sin(float a);                       /* VU0 micro subroutine 0x00 */
 /* Scratchpad words. */
 #define SPAD32(a) (*(int *)PS2_PTR(a))
 
-/* A GS XYZ value (z in bits 32-47) and a GS UV value, built as the original does (each part is a
- * sign-extended 32-bit int). */
-static u64 gs_xyz(int x, int y, u32 z)
-{
-    return (u64)(long long)x | ((u64)(long long)y << 16) | ((u64)z << 32);
-}
-
-static u64 gs_uv(int u, int v)
-{
-    return (u64)(long long)u | ((u64)(long long)v << 16);
-}
-
-/* A 480-line coordinate on the 448-line screen. */
-static int screen_y(int y)
-{
-    return (y * 640 / 480) * 448 / 512;
-}
-
 /* ---- flashing markers (0x0025B880) ---- */
 
-/* 0x0025B880, 0x5FC bytes. Places the four markers of set `slot` around (x, y) in the sprite
+extern u8 g_00732220[];
+extern u8 g_0076F360[];
+extern u8 g_0076F380[];
+extern u8 g_0068F0F0[];
+
+/* A textured sprite's packet (0x50 bytes). */
+typedef struct {
+    u8 pad_00[0x18];
+    u64 tex0;                /* +0x18 */
+    u64 colour;              /* +0x20 */
+    u64 uv0, xyz0;           /* +0x28, +0x30 */
+    u64 uv1, xyz1;           /* +0x38, +0x40 */
+    u8 pad_48[8];
+} MarkSprite;
+
+/* A set of four markers (0x1C bytes; at 0x00732220 + 0x350). */
+typedef struct {
+    int f00;
+    int time[4];             /* +0x04 */
+    u8 state[4];             /* +0x14: 1 slow, 2 fast */
+    int f18;
+} MarkSet;
+typedef struct {
+    u8 pad_000[0x350];
+    MarkSet sets[2];
+} MarkState;
+#define MARK_SET(k) (&((MarkState *)(g_00732220))->sets[k])
+
+typedef struct { short x, y; } MarkPlace;
+typedef struct { u16 u, v, tex; } MarkIcon;
+extern MarkPlace g_0043F540[4];
+extern MarkIcon g_0043F550[4];
+#define MARK_X ((int (*)[4])g_0076F380)
+#define MARK_Y ((int (*)[4])g_0076F360)
+
+/* GS vertex fields: a texel centre, a position (x in pixels, y in lines of the 448-line screen). */
+#define MARK_UV(u, v) ((u64)(int)((u) << 4 | 8) | (u64)(int)((v) << 4 | 8) << 16)
+#define MARK_XYZ(x, y) ((u64)(int)((x) * 16 + 0x7000) | (u64)(int)((y) * 8 + 0x7900) << 16 | (u64)0xFFFD << 32)
+#define MARK_LINE(y) ((y) * 640 / 480 * 448 / 512)
+
+/* The grey of a flashing marker: a sine over `period` frames; steps its time on. */
+#define MARK_FLASH(s, set, i, period)                                                     \
+    {                                                                                     \
+        int g;                                                                            \
+                                                                                          \
+        (set)->time[i] %= period;                                                         \
+        g = (int)(95.0f * f_sin(3.1415927f * (float)(set)->time[i] / (float)period)) + 0x20; \
+        (s)->colour = (u64)g << 24 | ((u64)g << 16 | ((u64)g | (u64)g << 8)) | 0x3F80000000000000ULL; \
+        (set)->time[i] = ((set)->time[i] + 1) % period;                                   \
+    }
+
+/* 0x0025B880, 0x5FC bytes, matching. Places the four markers of set `slot` around (x, y) in the sprite
  * packet `pkt` (0xA0 bytes per marker): each marker's frame corners (+0x80 / +0x90), its centre
  * kept at 0x0076F380 / 0x0076F360; a marker turned on this frame (state byte +0x14 of the set at
  * 0x00732570, 1 slow or 2 fast) gets its icon (texture 0x3EE3+) and a grey level that pulses with
  * a sine; then every state byte is cleared. */
 void func_0025B880(int slot, u8 *pkt, int x, int y)
 {
-    u8 *set = (u8 *)PS2_PTR(0x00732570 + slot * 0x1C);
+    MarkSet *set = MARK_SET(slot);
     int i;
 
     for (i = 0; i < 4; i++) {
-        int px = x + *(short *)PS2_PTR(0x0043F540 + i * 4);
-        int py = y + *(short *)PS2_PTR(0x0043F542 + i * 4);
-        u8 *q = pkt + i * 0xA0;
+        int px = x + g_0043F540[i].x;
+        int py = y + g_0043F540[i].y;
+        MarkSprite *s = (MarkSprite *)(pkt + i * 0xA0 + 0x50);
 
-        *(u64 *)(q + 0x80) = gs_xyz(px * 16 + 0x7000, screen_y(py) * 8 + 0x7900, 0xFFFD);
-        *(u64 *)(q + 0x90) =
-            gs_xyz((px + 16) * 16 + 0x7000, (screen_y(py) + 0x12) * 8 + 0x7900, 0xFFFD);
-        *(int *)PS2_PTR(0x0076F380 + slot * 16 + i * 4) = px + 8;
-        *(int *)PS2_PTR(0x0076F360 + slot * 16 + i * 4) = screen_y(py + 8);
-        if (set[0x14 + i] == 0) {
-            *(u64 *)(q + 0xD0) = 0;
-            *(u64 *)(q + 0xE0) = 0;
-            *(int *)(set + 4 + i * 4) = 0;
+        s->xyz0 = MARK_XYZ(px, MARK_LINE(py));
+        s->xyz1 = MARK_XYZ(px + 16, MARK_LINE(py) + 0x12);
+        s = (MarkSprite *)(pkt + i * 0xA0 + 0xA0);
+        MARK_X[slot][i] = px + 8;
+        MARK_Y[slot][i] = MARK_LINE(py + 8);
+        if (set->state[i] != 0) {
+            u16 u, v;
+
+            s->tex0 = func_00106C90(*(u64 *)g_0068F0F0, g_0043F550[i].tex + 0x3EE3);
+            u = g_0043F550[i].u;
+            v = g_0043F550[i].v;
+            s->uv0 = MARK_UV(u, v);
+            s->uv1 = MARK_UV(u + 16, v + 16);
+            s->xyz0 = MARK_XYZ(px, MARK_LINE(py));
+            s->xyz1 = MARK_XYZ(px + 16, MARK_LINE(py) + 0x12);
+            if (set->state[i] == 2) {
+                MARK_FLASH(s, set, i, 25)
+            } else {
+                MARK_FLASH(s, set, i, 50)
+            }
         } else {
-            u8 *icon = (u8 *)PS2_PTR(0x0043F550 + i * 6);   /* u, v, texture */
-            int u = *(u16 *)icon, v = *(u16 *)(icon + 2);
-            int *time = (int *)(set + 4 + i * 4);
-            int period = set[0x14 + i] == 2 ? 25 : 50;
-            int grey;
-
-            *(u64 *)(q + 0xB8) =
-                func_00106C90(*(u64 *)PS2_PTR(0x0068F0F0), *(u16 *)(icon + 4) + 0x3EE3);
-            *(u64 *)(q + 0xC8) = gs_uv(u << 4 | 8, v << 4 | 8);
-            *(u64 *)(q + 0xD8) = gs_uv((u + 16) * 16 | 8, (v + 16) * 16 | 8);
-            *(u64 *)(q + 0xD0) = gs_xyz(px * 16 + 0x7000, screen_y(py) * 8 + 0x7900, 0xFFFD);
-            *(u64 *)(q + 0xE0) =
-                gs_xyz((px + 16) * 16 + 0x7000, (screen_y(py) + 0x12) * 8 + 0x7900, 0xFFFD);
-            *time = *time % period;
-            grey = (int)(vu0_sin(3.1415927f * (float)*time / (float)period) * 95.0f) + 0x20;
-            *(u64 *)(q + 0xC0) = (u64)(long long)grey << 24 | (u64)(long long)grey << 16 |
-                                 (u64)(long long)grey | (u64)(long long)grey << 8 |
-                                 0x3F80000000000000ULL;
-            *time = (*time + 1) % period;
+            s->xyz0 = 0;
+            s->xyz1 = 0;
+            set->time[i] = 0;
         }
-        set[0x14 + i] = 0;
+        set->state[i] = 0;
     }
 }
 

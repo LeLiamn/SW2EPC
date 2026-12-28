@@ -22,12 +22,20 @@ void func_0027F160(int, unsigned char);
 int func_0017DEA0(unsigned short);
 #endif
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_002431F0
+int func_002431F0(unsigned char *, unsigned short, int);
+#endif
+#define func_002434F0 func_002434F0_int   /* (defined below with its u16 result) */
 #include "sw2e_protos.h"
+#undef func_002434F0
+#include "sw2e_asm.h"
 
 #define true 1
 #define false 0
 
-extern u8 g_0043D490[0x4];
+extern u16 g_0043D490[];
+extern u8 g_0076E700[];
 extern u8 g_0045D890[0x14];
 extern u8 g_00574DE0[0x10];
 extern u8 g_005BA688[0x4];
@@ -448,203 +456,180 @@ void func_0020E5C0(int param_1, int param_2, int param_3)
     }
 }
 
-/* 0x002434F0, 0x760 bytes. */
-int func_002434F0(u8 *param_1)
-{
-    int bVar3;
-    int iVar2;
-    u8 * iVar6;
-    long long lVar5;
-    u16 * puVar7;
-    int uVar1;
-    int uVar4;
-    u32 uVar8;
+/* The motion state of a unit (+0x1E0): the motion's record, the guard gauge, flags. */
+typedef struct {
+    u8 pad_00[0x20];
+    u8 place[0x10];          /* +0x20 (unit +0x200) */
+    ps2ptr motion;           /* +0x30 MotionRecord * */
+    u8 pad_34[0xC];
+    int guard;               /* +0x40 */
+    int timer;               /* +0x44 */
+    float limit;             /* +0x48 */
+    u8 pad_4c[0x50];
+    signed char f9c_0 : 1, f9c_1 : 1, f9c_2 : 6;     /* +0x9C */
+} MotionPart;
+/* A motion's record. */
+typedef struct {
+    u16 id;
+    u8 pad_02[0x12];
+    int attack;              /* +0x14 */
+    u32 flags;               /* +0x18 */
+} MotionRecord;
+typedef struct { signed char f0 : 1, f1 : 1, f2 : 1, f3 : 5; } SBits8_2434F0;
+#define SFLAG(u, o) ((SBits8_2434F0 *)((u) + (o)))
+#define MOTION(u) ((MotionRecord *)PS2_PTR(*(ps2ptr *)((u) + 0x210)))
+#define INPUT(u) (*(u32 *)((u) + 0x13C))
+#define RANDOM_3() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, (g_7000015C >> 16 & 0xFFFF) % 3)
 
-    iVar6 = param_1;
-    puVar7 = ((u16 *)PS2_PTR(*(ps2ptr *)(iVar6 + 0x210)));
-    iVar2 = *(int *)(iVar6 + 0x28C);
-    uVar4 = *puVar7;
-    if (iVar2 != 0) {
-        if ((*(u32 *)(((short *)PS2_PTR(*(ps2ptr *)((u8 *)PS2_PTR(iVar2) + 0x210))) + 0xC) & 0x800) != 0) {
-            return uVar4;
+/* Whether motion `m` is one of the walking ones (0x15, 0xA-0xD). */
+static inline int motion_walks(u16 m)
+{
+    if (m == 0x15 || (u32)(m - 0xA) < 4)
+        return 1;
+    return 0;
+}
+
+/* 0x002434F0, 0x760 bytes, matching. The next motion of unit `u` from its motion's record, its input
+ * flags (+0x13C: bits 26-29 = the four directions) and its target (+0x28C). */
+u16 func_002434F0(u8 *u)
+{
+    u8 *target;
+    MotionPart *part;
+    MotionRecord *rec;
+    u16 next;
+    u32 k;
+    int differs;
+
+    part = (MotionPart *)(u + 0x1E0);
+    rec = MOTION(u);
+    next = rec->id;
+    target = (u8 *)PS2_PTR(*(ps2ptr *)(u + 0x28C));
+    if (target != 0) {
+        if ((MOTION(target)->flags & 0x800) || MOTION(target)->id == 0x60)
+            return next;
+    }
+    if (target != 0 && target[0x14E] < 2
+        && !(*(u32 *)(g_0076E700 + u[0x14E] * 4) & 0x80000)) {
+        if (func_00240DB0(PS2_ADDR(u)) != 0)
+            func_00253300(0x13, u);
+    }
+    if (target != 0) {
+        if (SFLAG(target, 0x19C)->f1 && (INPUT(u) & 0x20000)) {
+            return (rec->flags & 0x40020) ? next : (u16)0x1C;
         }
-        if (*((short *)PS2_PTR(*(ps2ptr *)((u8 *)PS2_PTR(iVar2) + 0x210))) == 0x60) {
-            return uVar4;
+        if (MOTION(target)->id == 0x6E) {
+            u32 f = rec->flags;
+
+            if (!(f & 0x20)) {
+                if (f & 0x80)
+                    return 8;
+                if (f & 0x100)
+                    return 0;
+            }
+            return next;
         }
     }
-    if ((((iVar2 != 0) && (*(u8 *)((u8 *)PS2_PTR(iVar2) + 0x14E) < 2)) &&
-            ((*(u32 *)PS2_PTR(((u32)*(u8 *)(iVar6 + 0x14E) * 4 + 0x76E700)) & 0x80000) == 0)) &&
-          (lVar5 = func_00240DB0(PS2_ADDR(param_1)), lVar5 != 0)) {
-        func_00253300(0x13, param_1);
+    if (!motion_walks(next) && (rec->flags & 2) && (INPUT(u) & 0x80000)) {
+        if (next == 7 || next == 0x13 || next == 0x1C)
+            next = 8;
+        else
+            next = 0x15;
     }
-    if (iVar2 != 0) {
-        if (((long long)*(char *)((u8 *)PS2_PTR(iVar2) + 0x19C) << 0x3E < 0) && ((*(u32 *)(iVar6 + 0x13C) & 0x20000) != 0))
-        {
-            if ((*(u32 *)(puVar7 + 0xC) & 0x40020) == 0) {
-                return 0x1C;
+    if ((INPUT(u) & 2) && (target == 0 || MOTION(target)->attack == 0)
+        && (rec->flags & 4) && !(rec->flags & 0x20)) {
+        if (rec->flags & 8) {
+            if (part->guard > 0) {
+                v4_copy(part->place, u + 0x70);
+                next = 0xF;
+                part->f9c_1 = 1;
+                part->timer = 0;
+                part->limit = 20.0f;
+            } else {
+                next = 0x14;
             }
-            return uVar4;
-        }
-        if (*((short *)PS2_PTR(*(ps2ptr *)((u8 *)PS2_PTR(iVar2) + 0x210))) == 0x6E) {
-            uVar8 = *(u32 *)(puVar7 + 0xC);
-            if ((uVar8 & 0x20) != 0) {
-                return uVar4;
-            }
-            if ((uVar8 & 0x80) != 0) {
-                return 8;
-            }
-            if ((uVar8 & 0x100) == 0) {
-                return uVar4;
-            }
-            return 0;
+        } else {
+            next = 0x14;
         }
     }
-    if ((uVar4 == 0x15) || ((u32)(uVar4 - 10) < 4)) {
-        bVar3 = true;
-    }
-    else {
-        bVar3 = false;
-    }
-    if (((!bVar3) && ((*(u32 *)(puVar7 + 0xC) & 2) != 0)) &&
-          ((*(u32 *)(iVar6 + 0x13C) & 0x80000) != 0)) {
-        if (((uVar4 == 7) || (uVar4 == 0x13)) || (uVar4 == 0x1C)) {
-            uVar4 = 8;
+    if (target != 0) {
+        if ((u32)(MOTION(target)->id - 0x55) < 2) {
+            differs = 0;
+            for (k = 0; k < 3; k++) {
+                if (next != g_0043D490[k])
+                    differs = 1;
+            }
+            if (!differs)
+                next = g_0043D490[RANDOM_3()];
         }
-        else {
-            uVar4 = 0x15;
-        }
-    }
-    if (((((*(u32 *)(iVar6 + 0x13C) & 2) != 0) &&
-              ((iVar2 == 0 || (*(int *)PS2_PTR((*(int *)((u8 *)PS2_PTR(iVar2) + 0x210) + 0x14)) == 0)))) &&
-            (uVar8 = *(u32 *)(puVar7 + 0xC), (uVar8 & 4) != 0)) && ((uVar8 & 0x20) == 0)) {
-        if ((uVar8 & 8) == 0) {
-            uVar4 = 0x14;
-        }
-        else if (*(int *)(iVar6 + 0x220) < 1) {
-            uVar4 = 0x14;
-        }
-        else {
-            *(u32 *)(iVar6 + 0x200) = *(u32 *)(iVar6 + 0x70);
-            *(u32 *)(iVar6 + 0x204) = *(u32 *)(iVar6 + 0x74);
-            *(u32 *)(iVar6 + 0x208) = *(u32 *)(iVar6 + 0x78);
-            *(u32 *)(iVar6 + 0x20C) = *(u32 *)(iVar6 + 0x7C);
-            uVar4 = 0xF;
-            *(u8 *)(iVar6 + 0x27C) = *(u8 *)(iVar6 + 0x27C) & 0xFD | 2;
-            *(u32 *)(iVar6 + 0x224) = 0;
-            *(u32 *)(iVar6 + 0x228) = 0x41A00000;
+        if (target[0x14E] >= 2 && (INPUT(u) & 0x1000000) && !SFLAG(u, 0x19E)->f2) {
+            if (INPUT(u) & 0x8000)
+                next = func_002431F0(u, next, -0x41);
+            if (INPUT(u) & 1)
+                next = func_002431F0(u, next, 0x41);
         }
     }
-    if (iVar2 != 0) {
-        if (*((u16 *)PS2_PTR(*(ps2ptr *)((u8 *)PS2_PTR(iVar2) + 0x210))) - 0x55 < 2) {
-            bVar3 = false;
-            uVar8 = 0;
-            puVar7 = (u16 *)(g_0043D490);
-            do {
-                if (uVar4 != *puVar7) {
-                    bVar3 = true;
-                }
-                uVar8 = uVar8 + 1;
-                puVar7 = puVar7 + 1;
-            } while (uVar8 < 3);
-            if (!bVar3) {
-                g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-                uVar4 = g_0043D490[(g_7000015C >> 0x10) % 3];
-            }
-        }
-        if (((1 < *(u8 *)((u8 *)PS2_PTR(iVar2) + 0x14E)) && ((*(u32 *)(iVar6 + 0x13C) & 0x1000000) != 0)) &&
-              (-1 < (long long)*(char *)(iVar6 + 0x19E) << 0x3D)) {
-            if ((*(u32 *)(iVar6 + 0x13C) & 0x8000) != 0) {
-                uVar4 = func_002431F0(param_1, uVar4, 0xFFFFFFFFFFFFFFBF);
-            }
-            if ((*(u32 *)(iVar6 + 0x13C) & 1) != 0) {
-                uVar4 = func_002431F0(param_1, uVar4, 0x41);
-            }
-        }
+    if (next != ((MotionRecord *)PS2_PTR(part->motion))->id)
+        return next;
+    switch (((MotionRecord *)PS2_PTR(part->motion))->id) {
+    case 0:
+    case 1:
+    case 2:
+        if (INPUT(u) & 0x4000000)
+            next = 3;
+        else if (INPUT(u) & 0x8000000)
+            next = 4;
+        else if (INPUT(u) & 0x10000000)
+            next = 5;
+        else if (INPUT(u) & 0x20000000)
+            next = 6;
+        break;
+    case 3:
+    case 4:
+    case 5:
+    case 6:
+        if (!(INPUT(u) & 0x4000000) && !(INPUT(u) & 0x8000000) && !(INPUT(u) & 0x10000000)
+            && !(INPUT(u) & 0x20000000))
+            next = g_0043D490[RANDOM_3()];
+        break;
+    case 7:
+    case 0x13:
+    case 0x1C:
+        if (!(INPUT(u) & 0x4000000) && !(INPUT(u) & 0x8000000) && !(INPUT(u) & 0x10000000)
+            && !(INPUT(u) & 0x20000000))
+            next = 8;
+        else if (((MotionRecord *)PS2_PTR(part->motion))->id == 0x1C && target != 0
+                 && !SFLAG(target, 0x19C)->f1)
+            next = 0x13;
+        break;
+    case 0xF:
+        if (!(INPUT(u) & 0x10000))
+            next = 0x10;
+        break;
+    case 0x12:
+        if (!(INPUT(u) & 0x4000000) && !(INPUT(u) & 0x8000000) && !(INPUT(u) & 0x10000000)
+            && !(INPUT(u) & 0x20000000))
+            next = 9;
+        break;
+    case 0x15:
+    case 0xA:
+    case 0xB:
+    case 0xC:
+    case 0xD:
+        if (INPUT(u) & 0x4000000)
+            next = 0xA;
+        else if (INPUT(u) & 0x8000000)
+            next = 0xB;
+        else if (INPUT(u) & 0x10000000)
+            next = 0xC;
+        else if (INPUT(u) & 0x20000000)
+            next = 0xD;
+        else
+            next = 0x15;
+        if (!(INPUT(u) & 0x80000))
+            next = g_0043D490[RANDOM_3()];
+        break;
     }
-    uVar1 = *((u16 *)PS2_PTR(*(ps2ptr *)(iVar6 + 0x210)));
-    if (uVar4 == uVar1) {
-        if (((uVar1 == 0xD) || (uVar1 == 0xC)) || ((uVar1 == 0xB || ((uVar1 == 10 || (uVar1 == 0x15)))))
-              ) {
-            uVar8 = *(u32 *)(iVar6 + 0x13C);
-            if ((uVar8 & 0x4000000) == 0) {
-                if ((uVar8 & 0x8000000) == 0) {
-                    if ((uVar8 & 0x10000000) == 0) {
-                        if ((uVar8 & 0x20000000) == 0) {
-                            uVar4 = 0x15;
-                        }
-                        else {
-                            uVar4 = 0xD;
-                        }
-                    }
-                    else {
-                        uVar4 = 0xC;
-                    }
-                }
-                else {
-                    uVar4 = 0xB;
-                }
-            }
-            else {
-                uVar4 = 10;
-            }
-            if ((uVar8 & 0x80000) == 0) {
-                g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-                uVar4 = g_0043D490[(g_7000015C >> 0x10) % 3];
-            }
-        }
-        else if (uVar1 == 0x12) {
-            uVar8 = *(u32 *)(iVar6 + 0x13C);
-            if (((((uVar8 & 0x4000000) == 0) && ((uVar8 & 0x8000000) == 0)) && ((uVar8 & 0x10000000) == 0)
-                    ) && ((uVar8 & 0x20000000) == 0)) {
-                uVar4 = 9;
-            }
-        }
-        else if (uVar1 == 0xF) {
-            if ((*(u32 *)(iVar6 + 0x13C) & 0x10000) == 0) {
-                uVar4 = 0x10;
-            }
-        }
-        else if (((uVar1 == 0x1C) || (uVar1 == 0x13)) || (uVar1 == 7)) {
-            uVar8 = *(u32 *)(iVar6 + 0x13C);
-            if ((((uVar8 & 0x4000000) == 0) && ((uVar8 & 0x8000000) == 0)) &&
-                  (((uVar8 & 0x10000000) == 0 && ((uVar8 & 0x20000000) == 0)))) {
-                uVar4 = 8;
-            }
-            else if (((uVar1 == 0x1C) && (iVar2 != 0)) && (-1 < (long long)*(char *)((u8 *)PS2_PTR(iVar2) + 0x19C) << 0x3E)) {
-                uVar4 = 0x13;
-            }
-        }
-        else if (((uVar1 == 6) || (uVar1 == 5)) || ((uVar1 == 4 || (uVar1 == 3)))) {
-            uVar8 = *(u32 *)(iVar6 + 0x13C);
-            if (((((uVar8 & 0x4000000) == 0) && ((uVar8 & 0x8000000) == 0)) && ((uVar8 & 0x10000000) == 0)
-                    ) && ((uVar8 & 0x20000000) == 0)) {
-                g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-                uVar4 = g_0043D490[(g_7000015C >> 0x10) % 3];
-            }
-        }
-        else if (((uVar1 == 2) || (uVar1 == 1)) || (uVar1 == 0)) {
-            uVar8 = *(u32 *)(iVar6 + 0x13C);
-            if ((uVar8 & 0x4000000) == 0) {
-                if ((uVar8 & 0x8000000) == 0) {
-                    if ((uVar8 & 0x10000000) == 0) {
-                        if ((uVar8 & 0x20000000) != 0) {
-                            uVar4 = 6;
-                        }
-                    }
-                    else {
-                        uVar4 = 5;
-                    }
-                }
-                else {
-                    uVar4 = 4;
-                }
-            }
-            else {
-                uVar4 = 3;
-            }
-        }
-    }
-    return uVar4;
+    return next;
 }
 
 extern u8 g_00693970[];                  /* the game state */

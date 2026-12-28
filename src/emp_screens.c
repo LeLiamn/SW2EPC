@@ -2828,7 +2828,7 @@ void func_003BECE0(void)
 
 
 
-/* 0x003BEF00, 0x174 bytes. The banner's wind force this frame (+0x13F0): its direction times
+/* 0x003BEF00, 0x174 bytes, matching. The banner's wind force this frame (+0x13F0): its direction times
  * the strength squared, gusting by the sine of a phase moved by a small random step (0.4 or 0.2
  * of the strength while the sine is low); none while the idle timer is on. */
 void func_003BEF00(u8 *c)
@@ -2845,7 +2845,10 @@ void func_003BEF00(u8 *c)
             b->phase = -PI_F;
         s = func_00136C88(b->phase);
         f = g_0045D80C;
-        f = s > 0.0f ? f : s > -0.9424779f ? 0.4f * f : 0.2f * f;
+        if (s > 0.0f)
+            f = f;
+        else
+            f = s > -0.9424779f ? 0.4f * f : 0.2f * f;
         f *= f;
     } else {
         f = 0.0f;

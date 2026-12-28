@@ -1284,120 +1284,138 @@ void func_001FA620(void)
     }
 }
 
-/* 0x001FAF00, 0x540 bytes. */
-void func_001FAF00(int param_1)
+/* A screen height in the drawing area. */
+static inline int bar_y(int y)
 {
-    int bVar1;
-    int bVar2;
-    float fVar16;
-    int iVar10;
-    int iVar14;
-    int iVar15;
-    int iVar3;
-    int iVar9;
-    int * piVar13;
-    u32 * puVar12;
-    u32 uVar11;
-    u32 uVar4;
-    u32 uVar5;
-    unsigned long long uVar6;
-    u32 uVar7;
-    unsigned long long uVar8;
+    return y * 640 / 480 * 448 / 512;
+}
 
-    iVar9 = (int)param_1 * 0x14;
-    piVar13 = (int *)PS2_PTR((iVar9 + 0x732640));
-    iVar10 = *(int *)PS2_PTR((g_70000150 * 4 + 0x732500));
-    if (*(char *)(g_0073264C + iVar9) == 0) {
-        *piVar13 = 0;
+#define BAR_X(x) ((x) * 0x10 + 0x7000)
+#define BAR_XY(x, y) ((u64)(x) | (u64)((y) * 8 + 0x7900) << 16 | (u64)0xFFFE << 32)
+
+/* One rectangle of the bar's packet. */
+typedef struct {
+    u64 pad[4];
+    u64 colour, pad1;
+    u64 from, pad2;
+    u64 to, pad3;
+} BarRect;
+
+/* Rectangle `k` of the bar. */
+static inline BarRect *bar_rect(u8 *p, int k)
+{
+    return (BarRect *)(p + 0x1D600) + k;
+}
+
+/* Corners of rectangle `r`. */
+static inline void bar_box(BarRect *r, int x0, int y0, int x1, int y1)
+{
+    r->from = BAR_XY(x0, y0);
+    r->to = BAR_XY(x1, y1);
+}
+
+/* Colour of rectangle `r`. */
+static inline void bar_colour(BarRect *r, u8 *c)
+{
+    r->colour = (u64)c[0] | (u64)c[1] << 8 | (u64)c[2] << 16 | (u64)c[3] << 24
+                | (u64)0x3F800000 << 32;
+}
+
+/* The state of one side's bar. */
+typedef struct {
+    int time, now, was;
+    u8 on, more, less, colour1, colour2;
+} BarState;
+
+/* `v` kept within 0-24. */
+#define KEEP_24(v) (((v) < 0x18 ? (v) : 0x18) < 0 ? 0 : ((v) < 0x18 ? (v) : 0x18))
+
+#ifndef SW2E_PC
+static inline float f_min_ba(float b, float a)
+{
+    float r;
+
+    asm {
+        min.s r, a, b
     }
-    else {
-        if ((*(u32 *)g_00669F60 & 2) == 0) {
-            iVar14 = 200;
-        }
-        else {
-            if (param_1 == 0) {
-                iVar14 = 0;
-            }
-            else {
-                iVar14 = 0xC0;
-            }
-            iVar14 = iVar14 + 100;
-        }
-        *piVar13 = *piVar13 + 1;
-        iVar15 = *(int *)(g_00732644 + iVar9) - *(int *)(g_00732648 + iVar9);
-        fVar16 = (float)*piVar13 / 12.0f;
-        fVar16 = (1.0f < fVar16 ? 1.0f : fVar16);
-        iVar3 = func_001020C0();
-        uVar11 = iVar3 / 3 & 1;
-        if ((iVar3 / 3 < 0) && (uVar11 != 0)) {
-            uVar11 = uVar11 - 2;
-        }
-        iVar3 = iVar15 + 0xC;
-        if (0x17 < iVar3) {
-            iVar3 = 0x18;
-        }
-        if (iVar3 < 0) {
-            uVar4 = 0;
-        }
-        else {
-            uVar4 = iVar15 + 0xC;
-            if (0x17 < (int)uVar4) {
-                uVar4 = 0x18;
-            }
-        }
-        uVar7 = 0xC - iVar15;
-        if ((int)uVar7 < 0x18) {
-            uVar5 = uVar7;
-        }
-        else {
-            uVar5 = 0x18;
-        }
-        if ((int)uVar5 < 0) {
-            uVar7 = 0;
-        }
-        else if (0x17 < (int)uVar7) {
-            uVar7 = 0x18;
-        }
-        bVar1 = *(u8 *)(g_0073264D + iVar9);
-        bVar2 = *(u8 *)(g_0073264E + iVar9);
-        *(char *)(g_0073264D + iVar9) = (char)uVar4;
-        *(char *)(g_0073264E + iVar9) = (char)uVar7;
-        iVar10 = iVar10 + (int)param_1 * 400;
-        iVar15 = (int)(fVar16 * (float)((u32)*(u8 *)(g_0073264D + iVar9) << 3));
-        iVar3 = (int)(((u32)(iVar14 * 0x280) / 0x1E0) * 0x1C0) >> 9;
-        uVar8 = (long long)(iVar3 * 8 + 0x7900) << 0x10;
-        uVar6 = (long long)((iVar3 + 0x12) * 8 + 0x7900) << 0x10;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x1D630) = uVar8 | 0xFFFE000078E0;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x1D640) = uVar6 | 0xFFFE000079C0;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x1D680) = uVar8 | 0xFFFE000079C0;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x1D690) = uVar6 | 0xFFFE00008640;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x1D6D0) = uVar8 | 0xFFFE00008640;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x1D6E0) = uVar6 | 0xFFFE00008720;
-        if ((1.0f <= fVar16 && (uVar7 & 0xFF) <= (u32)bVar2) || (uVar11 != 1)) {
-            puVar12 = (u32 *)(g_00425CD0 + (u32)*(u8 *)(g_00732650 + iVar9) * 4);
-        }
-        else {
-            puVar12 = (u32 *)(g_00425CD0 + 0x20);
-        }
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x1D710) = (unsigned long long)*puVar12 | 0x3F80000000000000;
-        iVar14 = (int)(((u32)((iVar14 + 3) * 0x280) / 0x1E0) * 0x1C0) >> 9;
-        uVar8 = (long long)(iVar14 * 8 + 0x7900) << 0x10;
-        uVar6 = (long long)((iVar14 + 8) * 8 + 0x7900) << 0x10;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x1D720) = uVar8 | 0xFFFE000079C0;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x1D730) =
-                  (long long)(((int)((float)(200 - iVar15) * fVar16) + 0x9C) * 0x10 + 0x7000) | uVar6 |
-                  0xFFFE00000000;
-        if ((1.0f <= fVar16 && (uVar4 & 0xFF) <= (u32)bVar1) || (uVar11 != 1)) {
-            puVar12 = (u32 *)(g_00425CD0 + (u32)*(u8 *)(g_0073264F + iVar9) * 4);
-        }
-        else {
-            puVar12 = (u32 *)(g_00425CD0 + 0x20);
-        }
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x1D760) = (unsigned long long)*puVar12 | 0x3F80000000000000;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x1D770) = (long long)((0x164 - iVar15) * 0x10 + 0x7000) | uVar8 | 0xFFFE00000000
-        ;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar10) + 0x1D780) = uVar6 | 0xFFFE00008640;
+    return r;
+}
+#define f_min_r(a, b) f_min_ba(b, a)
+#else
+#define f_min_r(a, b) f_min(a, b)
+#endif
+
+/* 0x001FAF00, 0x540 bytes, matching. Draws side `side`'s bar (state at 0x732640): the marks grow
+ * in over 12 frames, their widths follow the difference of the two values, and a growing part blinks. */
+void func_001FAF00(int side)
+{
+    u8 *pkt;
+    u8 *c;
+    u8 *q;
+    BarRect *r;
+    BarState *e;
+    int y;
+    int diff;
+    int odd;
+    int up;
+    int down;
+    int left;
+    int right;
+    int y0;
+    int y1;
+    u8 a;
+    u8 b;
+    float f;
+
+    e = (BarState *)(g_00732220 + side * 0x14 + 0x420);
+    pkt = (u8 *)PS2_PTR(((ps2ptr *)(g_00732220 + 0x2E0))[g_70000150]);
+    if (e->on == 0) {
+        e->time = 0;
+        return;
     }
+    if (*(u32 *)g_00669F60 & 2) {
+        y = side == 0 ? 0 : 0xC0;
+        y += 100;
+    } else {
+        y = 200;
+    }
+    e->time++;
+    diff = e->now - e->was;
+    f = f_min_r(1.0f, (float)e->time / 12.0f);
+    odd = func_001020C0() / 3 % 2;
+    up = 0;
+    down = 0;
+    a = KEEP_24(diff + 0xC);
+    b = KEEP_24(0xC - diff);
+    if (e->more < a)
+        up = 1;
+    if (e->less < b)
+        down = 1;
+    e->more = a;
+    e->less = b;
+    if (!(1.0f <= f))
+        down = up = 1;
+    left = (int)(f * (float)(e->more * 8));
+    right = (int)((float)(200 - left) * f);
+    q = pkt + side * 400;
+    r = bar_rect(q, 0);
+    y0 = bar_y(y);
+    bar_box(r, BAR_X(142), y0, BAR_X(156), y0 + 0x12);
+    bar_box(bar_rect(q, 1), BAR_X(156), y0, BAR_X(356), y0 + 0x12);
+    bar_box(bar_rect(q, 2), BAR_X(356), y0, BAR_X(370), y0 + 0x12);
+    if (down != 0 && odd == 1)
+        c = g_00425CD0 + 0x20;
+    else
+        c = &g_00425CD0[e->colour2 * 4];
+    bar_colour(bar_rect(q, 3), c);
+    y1 = bar_y(y + 3);
+    bar_box(bar_rect(q, 3), BAR_X(156), y1, BAR_X(right + 0x9C), y1 + 8);
+    if (up != 0 && odd == 1)
+        c = g_00425CD0 + 0x20;
+    else
+        c = &g_00425CD0[e->colour1 * 4];
+    bar_colour(bar_rect(q, 4), c);
+    bar_box(bar_rect(q, 4), BAR_X(0x164 - left), y1, BAR_X(356), y1 + 8);
 }
 
 /* 0x001FB6C0, 0x218 bytes, matching. */

@@ -427,7 +427,7 @@ extern u8 g_007315D0[0x10];
 extern u8 g_00732220[0x10];
 extern u8 g_00732370[0x4];
 extern u8 g_00732380[0x4];
-extern u8 g_00732508[0x4];
+extern u8 g_00732508[];
 extern u8 g_0073255A[0x1];
 extern u8 g_0073255C[0x4];
 extern u8 g_0073255E[0x4];
@@ -1784,94 +1784,49 @@ void func_00239C80(u8 *param_1)
         func_00206080(param_1);
 }
 
-/* 0x0024AC00, 0x374 bytes. */
+/* A sprite of the packets below: not drawn while its corners are 0. */
+typedef struct {
+    u8 pad_00[0x30];
+    unsigned long long xy0;
+    u8 pad_38[8];
+    unsigned long long xy1;
+    u8 pad_48[8];
+} NameSprite;
+
+extern ps2ptr g_00732500[];              /* the two screens' packets (names: 0x5D0 each, from +0xD0) */
+#define NAMES_DRAWN (*names)             /* the names drawn so far (0x00732508) */
+
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0024AC00, 0x374 bytes, matching. Draws the name of officer (param_1, param_2) centred above point
+ * `param_3` in colour `param_4`, alpha `param_5`. */
 void func_0024AC00(int param_1, int param_2, float *param_3, int param_4, int param_5)
 {
-    int zb_10[4];
-    int bVar2;
-    int bVar3;
-    int bVar4;
-    int iVar1;
-    int iVar5;
-    int iVar6;
-    int iVar7;
+    int *names = (int *)g_00732508;
+    u8 *p = (u8 *)PS2_PTR(g_00732500[g_70000150]);
+    u16 n, t;
+    float pos[4];
+    float w, h;
+    float y;
+    int i, k;
 
-  
-  iVar1 = *(int *)PS2_PTR((g_70000150 * 4 + 0x732500));
-  (*(float *)((u8 *)zb_10 + 0)) = *param_3;
-  (*(float *)((u8 *)zb_10 + 4)) = param_3[1];
-  (*(float *)((u8 *)zb_10 + 0x8)) = param_3[2];
-  (*(float *)((u8 *)zb_10 + 0xc)) = param_3[3];
-  iVar5 = func_0019AF10(16.0f,param_1,param_2);
-  (*(float *)((u8 *)zb_10 + 4)) = (*(float *)((u8 *)zb_10 + 4)) - 10.0f;
-  (*(float *)((u8 *)zb_10 + 0)) = ((*(float *)((u8 *)zb_10 + 0)) + 0.0f) - (float)iVar5 * 0.5f;
-  iVar5 = NAME_TITLE(20.0f,20.0f,(unsigned char *)PS2_PTR(iVar1 + (*(u32 *)(g_00732508 + 0x0)) * 0x5d0 + 0xd0),param_1,param_2,
-                       ((void *)((u8 *)zb_10 + 0)),param_4,param_5,0,0);
-  if (iVar5 < 0x10) {
-    if (8 < (int)(0x10U - iVar5)) {
-      bVar4 = false;
-      bVar3 = false;
-      bVar2 = false;
-      if ((iVar5 < 0x11) && (iVar5 < 0x7fffffff)) {
-        bVar2 = true;
-      }
-      if ((bVar2) && (iVar5 != -0x80000000)) {
-        bVar3 = true;
-      }
-      if (bVar3) {
-        bVar2 = true;
-        if (((-iVar5 & 0x80000000U) == 0) && ((0x10U - iVar5 & 0x80000000) != 0)) {
-          bVar2 = false;
-        }
-        if (bVar2) {
-          bVar4 = true;
-        }
-      }
-      if (bVar4) {
-        iVar6 = iVar5 * 0x50;
-        do {
-          iVar5 = iVar5 + 8;
-          iVar7 = iVar1 + (*(u32 *)(g_00732508 + 0x0)) * 0x5d0 + iVar6;
-          *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x100) = 0;
-          *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x110) = 0;
-          iVar7 = iVar1 + (*(u32 *)(g_00732508 + 0x0)) * 0x5d0 + iVar6;
-          *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x150) = 0;
-          *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x160) = 0;
-          iVar7 = iVar1 + (*(u32 *)(g_00732508 + 0x0)) * 0x5d0 + iVar6;
-          *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x1a0) = 0;
-          *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x1b0) = 0;
-          iVar7 = iVar1 + (*(u32 *)(g_00732508 + 0x0)) * 0x5d0 + iVar6;
-          *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x1f0) = 0;
-          *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x200) = 0;
-          iVar7 = iVar1 + (*(u32 *)(g_00732508 + 0x0)) * 0x5d0 + iVar6;
-          *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x240) = 0;
-          *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x250) = 0;
-          iVar7 = iVar1 + (*(u32 *)(g_00732508 + 0x0)) * 0x5d0 + iVar6;
-          *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x290) = 0;
-          *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x2a0) = 0;
-          iVar7 = iVar1 + (*(u32 *)(g_00732508 + 0x0)) * 0x5d0 + iVar6;
-          *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x2e0) = 0;
-          *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x2f0) = 0;
-          iVar7 = iVar1 + (*(u32 *)(g_00732508 + 0x0)) * 0x5d0 + iVar6;
-          *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x330) = 0;
-          iVar6 = iVar6 + 0x280;
-          *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x340) = 0;
-        } while (iVar5 < 8);
-      }
+    v4_copy(pos, param_3);
+    t = (u16)param_1;
+    n = (u16)param_2;
+    w = (float)func_0019AF10(16.0f, t, n);
+    h = 0.5f;
+    pos[0] = pos[0] + 0.0f - h * w;
+    y = pos[1] - 10.0f;
+    pos[1] = y;
+    i = NAME_TITLE(20.0f, 20.0f, p + NAMES_DRAWN * 0x5D0 + 0xD0, t, n, pos, param_4, (u8)param_5, 0, 0);
+    for (k = i; k < 16; k++) {           /* the name's other sprites: hidden */
+        NameSprite *q = (NameSprite *)(p + NAMES_DRAWN * 0x5D0 + k * 0x50 + 0xD0);
+
+        q->xy0 = 0;
+        q->xy1 = 0;
     }
-    if (iVar5 < 0x10) {
-      iVar6 = iVar5 * 0x50;
-      do {
-        iVar5 = iVar5 + 1;
-        iVar7 = iVar1 + (*(u32 *)(g_00732508 + 0x0)) * 0x5d0 + iVar6;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x100) = 0;
-        iVar6 = iVar6 + 0x50;
-        *(unsigned long long *)((u8 *)PS2_PTR(iVar7) + 0x110) = 0;
-      } while (iVar5 < 0x10);
-    }
-  }
-  return;
 }
+#pragma pop
 
 /* MISSING ['0x5b4d80', '0x5b4d84', '0x5b4d88', '0x5b4d90', '0x5b4d94', '0x5b4d98', '0x5b4de0', '0x5b4de4', '0x76ec60', '0x76ec64', '0x76ec68', '0x76ec6c', '0x76ec70', '0x76ec74', '0x76ec78', '0x76ec7c'] */
 

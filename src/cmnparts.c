@@ -20,6 +20,8 @@
 #endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #ifndef SW2E_PC
 void func_00104600(unsigned char *, int, unsigned int, int, int, int, int, int, int, int);
 #define IMG_ARG(p) ((int)(p))
@@ -322,7 +324,6 @@ void func_001A9B30(u8 *f, u32 id, int half)
 #undef POR
 }
 
-
 /* 0x001A9CE0, 0x5C4 bytes, matching. Moves portrait object `f`'s sprite. */
 void func_001A9CE0(u8 *f, int x, int y, int z, int w, int h, int alpha, int flip, int half)
 {
@@ -401,141 +402,261 @@ typedef struct {
 extern Font g_004053C0, g_004053F0;
 extern const u8 g_004248F0[][4];         /* text colours (RGB) */
 
-/* A float point as a GS one (VU0 ftoi4: x 16, z kept whole). */
-static inline u64 xyz_ftoi4(float x, float y, float z)
-{
-    int ix = (int)(x * 16.0f), iy = (int)(y * 16.0f), iz = (int)(z * 16.0f);
+typedef struct { float x, y, z, w; } NamePoint;
 
-    return (u64)(long long)(iz >> 4) << 32 | (u64)(long long)ix | (u64)(long long)iy << 16;
+/* The width of glyph `c` in the font's own size. */
+static inline int glyph_w(const Font *f, u32 c) { return FONT_WIDTHS(f)[c]; }
+
+/* The texture page of glyph `code` (bit 31: a glyph of the font's table). */
+static inline u64 glyph_tex(const Font *f, u32 code)
+{
+    u32 n = f->cols * f->rows;
+
+    if (code & 0x80000000) {
+        if ((code & 0x7FFFFFFF) <= 400)
+            return f->tex0[0];
+    } else {
+        if (f->tex0[1] == (u64)-1)
+            return f->tex0[0];
+        if (code < n)
+            return f->tex0[0];
+    }
+    return f->tex0[1];
 }
 
-/* An RGBAQ of text colour `k` with alpha `a`. */
-#define TEXT_RGBA(k, a) \
-    ((u64)(long long)(int)((u32)(a) << 24 | g_004248F0[k][0] | g_004248F0[k][1] << 8 \
-                           | g_004248F0[k][2] << 16) | 0x3F80000000000000ULL)
+/* The code of glyph `c` of the font's table. */
+static inline u32 table_code(u32 c) { return c | 0x80000000; }
 
-/* Two floats as one 64-bit ST register. */
-static inline u64 st_pair(float s, float t)
+/* The texels of glyph `code`. */
+static inline void glyph_cell(const Font *f, u32 c, u32 *u, u32 *v)
 {
-    union { float f[2]; u64 v; } u;
+    u32 code = c;
 
-    u.f[0] = s;
-    u.f[1] = t;
-    return u.v;
+    if (code & 0x80000000) {
+        *u = FONT_UV(f)[(code & 0x7FFFFFFF) * 2];
+        *v = FONT_UV(f)[(code & 0x7FFFFFFF) * 2 + 1];
+    } else if (f->tex0[1] == (u64)-1) {
+        *u = f->cell_w * (code % f->cols);
+        *v = f->cell_h * (code / f->cols);
+    } else {
+        u32 n = f->cols * f->rows;
+
+        *u = f->cell_w * (code % n % f->cols);
+        *v = f->cell_h * (code % n / f->cols);
+    }
 }
 
-/* 0x001AA400, 0x5A4 bytes. Glyph `c` of the names' font at size `size` (height `h`) at point
+/* The floats `s` and `t` as one 64-bit ST register. */
+#define ST_REG(s, t) ((u64)*(u32 *)&(s) | (u64)*(u32 *)&(t) << 32)
+
+/* The GS position of `p` (already in GS units). */
+static inline u64 name_gs(const NamePoint *p)
+{
+    int i[4];
+
+    v4_ftoi4(i, p);
+    i[2] >>= 4;
+    return (u64)(long long)i[0] | (u64)(long long)i[1] << 16 | (u64)(long long)i[2] << 32;
+}
+
+/* The GS position of `p`, a screen point. */
+static inline u64 name_screen(const NamePoint *p)
+{
+    return (u64)(long long)((int)p->x * 0x10 + 0x7000)
+           | (u64)(long long)((scale_y((int)p->y) * 0x10 - 0xE00) / g_70000154 + 0x8000) << 16
+           | (u64)(long long)(int)(65534.0f - p->z) << 32;
+}
+
+/* The colour `k` of the text palette with alpha `a`, Q 1.0. */
+#define NAME_RGBA(k, a)                                                         \
+    ((u64)g_004248F0[k][0] | (u64)g_004248F0[k][1] << 8                         \
+     | (u64)g_004248F0[k][2] << 16 | (u64)(long long)(a) << 24 | (u64)0x3F800000 << 32)
+
+/* 0x001AA400, 0x5A4 bytes, matching. Glyph `c` of the names' font at size `size` (height `h`) at point
  * `pos` into packet `p` (colour `col`, alpha `a`; `flat` for screen coordinates, else GS ones
  * with narrower glyphs at half height). Returns its width. */
-static float func_001AA400(float size, float h, u8 *p, u32 c, float *pos, int col, int a, int flat)
+static float func_001AA400(float size, float h, u8 *p, int c, float *pos, int col, int a, int flat)
 {
-    Font *f = &g_004053F0;
-    float w = 0.0f, x1, y1;
-    u32 u, v;
+    u32 v;
+    const Font *f;
+    NamePoint lo __attribute__((aligned(16)));
+    float s, t;
+    NamePoint hi __attribute__((aligned(16)));
+    float w;
+    u32 u;
+    u32 code;
 
-    if (c <= 0x2D0)
-        w = size * (float)FONT_WIDTHS(f)[c] / 20.0f;
-    if (flat == 0) {
+    w = 0.0f;
+    f = &g_004053F0;
+    if ((u32)c <= 0x2D0)
+        w = size * (float)(u32)glyph_w(f, c) / 20.0f;
+    v4_copy(&lo, pos);
+    v4_copy(&hi, pos);
+    if (flat != 0) {
+        hi.y += h;
+    } else {
         w = w * 0.8f;
-        y1 = h * 0.5f + pos[1] + 0.0f;
-    } else {
-        y1 = pos[1] + h;
+        hi.y = 0.5f * h + hi.y + 0.0f;
     }
-    x1 = pos[0] + w;
-    *(u64 *)(p + 0x18) = (c & 0x7FFFFFFF) <= 400 ? f->tex0[0] : f->tex0[1];
-    *(u64 *)(p + 0x20) = TEXT_RGBA(col, a);
-    v = FONT_UV(f)[c * 2 + 1];
-    u = FONT_UV(f)[c * 2];
-    *(u64 *)(p + 0x28) = st_pair((float)u / (float)f->tex_w + 0.001f, (float)(v + 1) / (float)f->tex_h);
-    *(u64 *)(p + 0x38) = st_pair((float)(u + FONT_WIDTHS(f)[c]) / (float)f->tex_w,
-                                 (float)(v + f->cell_h) / (float)f->tex_h - 0.001f);
-    if (flat == 0) {
-        *(u64 *)(p + 0x30) = xyz_ftoi4(pos[0], pos[1], pos[2]);
-        *(u64 *)(p + 0x40) = xyz_ftoi4(x1, y1, pos[2]);
+    hi.x += w;
+    code = table_code(c);
+    *(u64 *)(p + 0x18) = glyph_tex(&g_004053F0, code);
+    *(u64 *)(p + 0x20) = NAME_RGBA(col, a);
+    glyph_cell(f, table_code(c), &u, &v);
+    s = (float)(int)u / (float)(int)f->tex_w + 0.001f;
+    t = (float)(int)(v + 1) / (float)(int)f->tex_h;
+    *(u64 *)(p + 0x28) = ST_REG(s, t);
+    s = (float)(int)(u + glyph_w(f, c)) / (float)(int)f->tex_w;
+    t = (float)(int)(v + f->cell_h) / (float)(int)f->tex_h - 0.001f;
+    *(u64 *)(p + 0x38) = ST_REG(s, t);
+    if (flat != 0) {
+        *(u64 *)(p + 0x30) = name_screen(&lo);
+        *(u64 *)(p + 0x40) = name_screen(&hi);
     } else {
-        int sy0 = scale_y((int)pos[1]), sy1 = scale_y((int)y1);
-
-        *(u64 *)(p + 0x30) = (u64)(long long)(int)(65534.0f - pos[2]) << 32
-                             | (u64)(long long)((int)pos[0] * 0x10 + 0x7000)
-                             | (u64)(long long)((sy0 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 16;
-        *(u64 *)(p + 0x40) = (u64)(long long)(int)(65534.0f - pos[2]) << 32
-                             | (u64)(long long)((int)x1 * 0x10 + 0x7000)
-                             | (u64)(long long)((sy1 * 0x10 - 0xE00) / g_70000154 + 0x8000) << 16;
+        *(u64 *)(p + 0x30) = name_gs(&lo);
+        *(u64 *)(p + 0x40) = name_gs(&hi);
     }
     return w;
 }
 
-/* 0x001AA9B0, 0x7D4 bytes. Officer `id`'s name (0x2F9: func_003724C0's text) in the text font,
+/* The colour `k` of the text palette with alpha `a`, Q 1.0. */
+static inline u64 name_rgbaq(int k, int a)
+{
+    const u8 *c = g_004248F0[k];
+
+    return (u64)c[0] | (u64)c[1] << 8 | (u64)c[2] << 16 | (u64)(long long)a << 24 | (u64)0x3F800000 << 32;
+}
+
+/* The GS position of the screen point `at` (half lines). */
+static inline u64 name_half(const NamePoint *at)
+{
+    int i[4];
+    NamePoint v;
+
+    v4_copy(&v, at);
+    v.x += 1792.0f;
+    v.y += 1936.0f;
+    v.z = 65534.0f - v.z;
+    v4_ftoi4(i, &v);
+    i[2] >>= 4;
+    return (u64)(long long)i[0] | (u64)(long long)i[1] << 16 | (u64)(long long)i[2] << 32;
+}
+
+/* The same, 480 lines squeezed to 448 half lines. */
+static inline u64 name_flat(const NamePoint *at)
+{
+    NamePoint v;
+
+    v4_copy(&v, at);
+    {
+        float y = 1.1666666f * v.y;
+
+        v.y = y * 0.5f;
+    }
+    return name_half(&v);
+}
+
+/* Whether `c` leads a two-byte (Shift-JIS) character. */
+#define IS_LEAD(c) (((c) >= 0x80 && (c) <= 0x9F) || ((c) >= 0xE0 && (c) <= 0xEF) \
+                    || ((c) >= 0xFA && (c) <= 0xFC))
+
+/* The width at size `size` of glyph `g`. */
+static inline int glyph_width(const Font *f, u32 g, const float size)
+{
+    if (f->count <= g) {
+        return 0;
+    } else {
+        float w = (float)(f->scale * FONT_WIDTHS(f)[(int)g] / f->cell_w);
+
+        return (int)(w * size / 20.0f);
+    }
+}
+
+/* 0x001AA9B0, 0x7D4 bytes, matching. Officer `id`'s name (0x2F9: func_003724C0's text) in the text font,
  * one packet per glyph from `p` (shrunk to fit size x 72 / 20); two-byte characters are drawn
  * as '@'. The width goes to `out` (when given). Returns the number of glyphs. */
 static int func_001AA9B0(float size, float h, u8 *p, u32 id, float *pos, int col, int a, int flat,
                   float *out)
 {
-    Font *f = &g_004053C0;
-    float x = pos[0], y0 = pos[1], z = pos[2], y1, cw, m;
-    const u8 *s = id == 0x2F9 ? (const u8 *)func_003724C0() : (const u8 *)func_0019B0C0(id);
-    int n = 0, tw;
-    u32 code = 0;   /* (left unset in the original before the first character) */
+    Font *f;
+    NamePoint lo __attribute__((aligned(16)));
+    NamePoint hi __attribute__((aligned(16)));
+    u32 g;
+    u32 code;
+    u32 v;
+    float m;
+    float w;
+    const u8 *text;
+    u32 u;
+    float s, t;
+    float adv;
+    float cw;
+    int n = 0;
 
-    y1 = flat == 0 ? h * 0.5f + pos[1] + 0.0f : pos[1] + h;
-    tw = func_00146CA0(size, s);
-    m = size * 72.0f / 20.0f;
-    if (m < (float)tw)
-        size = size * m / (float)tw;
-    cw = size * (float)f->scale / (float)f->cell_w;
-    for (; *s != 0; s++, n++, p += 0x50) {
-        u32 ch = *s, g, gu, gv;
-        int adv;
+    f = &g_004053C0;
+    v4_copy(&lo, pos);
+    v4_copy(&hi, pos);
+    if (flat != 0)
+        hi.y += h;
+    else
+        hi.y = 0.5f * h + hi.y + 0.0f;
+    if (id == 0x2F9)
+        text = (const u8 *)func_003724C0();
+    else
+        text = (const u8 *)func_0019B0C0(id);
+#ifdef SW2E_PC
+    w = (float)func_00146CA0(size, text);
+#else
+    {
+        int func_00146CA0(const u8 *, float);   /* the original's caller sets the text first */
 
-        if (ch >= 0x20 && ch <= 0x7E) {
-            code = ch;
-        } else if ((ch >= 0x80 && ch < 0xA0) || (ch >= 0xE0 && ch < 0xF0)
-                   || (ch >= 0xFA && ch < 0xFD)) {
-            s++;
-            code = 0x40;
+        w = (float)func_00146CA0(text, size);
+    }
+#endif
+    m = 72.0f * size / 20.0f;
+    if (w > m)
+        size = size * m / w;
+    cw = size * (float)(u32)f->scale / (float)(u32)f->cell_w;
+    for (; (u8)*(const signed char *)text != 0; text++, n++, p += 0x50) {
+        int c = *text;
+
+        if (c >= 0x20 && c < 0x7F) {
+            code = c;
+        } else if (IS_LEAD(c)) {
+            text++;
+            code = '@';
         }
-        g = func_00145FB0(f, code);
-        if (g == 0xFF)
+        g = func_00145FB0(&g_004053C0, code);
+        if (g == 0xFFU)
             break;
-        if ((g & 0x80000000) == 0) {
-            *(u64 *)(p + 0x18) = f->tex0[1] != (u64)-1 && g >= (u32)f->cols * f->rows
-                                     ? f->tex0[1] : f->tex0[0];
+        *(u64 *)(p + 0x18) = glyph_tex(&g_004053C0, g);
+        *(u64 *)(p + 0x20) = name_rgbaq(col, a);
+        glyph_cell(f, g, &u, &v);
+        s = (float)(int)u / (float)(int)f->tex_w;
+        t = (float)(int)v / (float)(int)f->tex_h;
+        *(u64 *)(p + 0x28) = ST_REG(s, t);
+        s = (float)(int)(u + f->cell_w) / (float)(int)f->tex_w;
+        t = (float)(int)(v + f->cell_h - 1) / (float)(int)f->tex_h;
+        *(u64 *)(p + 0x38) = ST_REG(s, t);
+        adv = (float)glyph_width(f, g, size);
+        if (flat != 0) {
+            hi.x = lo.x + cw;
+            *(u64 *)(p + 0x30) = name_flat(&lo);
+            *(u64 *)(p + 0x40) = name_flat(&hi);
+            lo.x += adv;
         } else {
-            *(u64 *)(p + 0x18) = (g & 0x7FFFFFFF) > 400 ? f->tex0[1] : f->tex0[0];
-        }
-        *(u64 *)(p + 0x20) = TEXT_RGBA(col, a);
-        if ((g & 0x80000000) == 0) {
-            int k = f->tex0[1] == (u64)-1 ? (int)g : (int)g % (f->cols * f->rows);
-
-            gu = f->cell_w * (k % f->cols);
-            gv = f->cell_h * (k / f->cols);
-        } else {
-            gu = FONT_UV(f)[g * 2];
-            gv = FONT_UV(f)[g * 2 + 1];
-        }
-        *(u64 *)(p + 0x28) = st_pair((float)(int)gu / (float)f->tex_w, (float)(int)gv / (float)f->tex_h);
-        *(u64 *)(p + 0x38) = st_pair((float)(int)(gu + f->cell_w) / (float)f->tex_w,
-                                     (float)(int)(gv + f->cell_h - 1) / (float)f->tex_h);
-        adv = g < f->count ? (int)((float)(f->scale * FONT_WIDTHS(f)[g] / f->cell_w) * size / 20.0f)
-                           : 0;
-        if (flat == 0) {
-            *(u64 *)(p + 0x30) = xyz_ftoi4(x, y0, z);
-            *(u64 *)(p + 0x40) = xyz_ftoi4(cw * 0.8f + x + 0.0f, y1, z);
-            x = (float)adv * 0.8f + x + 0.0f;
-        } else {
-            *(u64 *)(p + 0x30) = xyz_ftoi4(x + 1792.0f, 1.1666666f * y0 * 0.5f + 1936.0f,
-                                           65534.0f - z);
-            *(u64 *)(p + 0x40) = xyz_ftoi4(x + cw + 1792.0f, 1.1666666f * y1 * 0.5f + 1936.0f,
-                                           65534.0f - z);
-            x = x + (float)adv;
+            hi.x = 0.8f * cw + lo.x + 0.0f;
+            *(u64 *)(p + 0x30) = name_gs(&lo);
+            *(u64 *)(p + 0x40) = name_gs(&hi);
+            lo.x = 0.8f * adv + lo.x + 0.0f;
         }
     }
     if (out != 0)
-        *out = x - pos[0];
+        *out = lo.x - pos[0];
     return n;
 }
 
-/* 0x001AB190, 0x3C bytes. Character `id` (below 0x2D1: one glyph of the names' font) or
+/* 0x001AB190, 0x3C bytes, matching. Character `id` (below 0x2D1: one glyph of the names' font) or
  * officer name `id`. Returns the number of packets used. */
 int func_001AB190(float size, float h, u8 *p, u32 id, float *pos, int col, int a, int flat,
                   float *out)
@@ -804,7 +925,6 @@ extern u32 g_0068F108[];
 extern u8 g_00574DE0[][0x630];           /* the units */
 
 #define g_7000015C (*(u32 *)PS2_PTR(0x7000015C))          /* (scratchpad) the random seed */
-#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
 
 void vu0_sincos(float a, float *s, float *c);    /* VU0 micro subroutine 0x20 */
 float vu0_atan2(float y, float x);                /* VU0 micro subroutine 0x30 */
@@ -881,70 +1001,3 @@ void func_001AC4C0(void)
     func_001A9350();
 }
 
-/* Wraps an angle into (-pi, pi]. */
-static inline float wrap_angle(float a)
-{
-    if (a > 3.1415927f)
-        return a - 6.2831855f;
-    if (a <= -3.1415927f)
-        return a + 6.2831855f;
-    return a;
-}
-
-/* 0x001AC4E0, 0x110 bytes. A random direction (sin, 0, cos, 0) at `base` plus an angle between
- * `lo` and `hi`. */
-void func_001AC4E0(float lo, float hi, float base, float *out)
-{
-    float s, c;
-
-    base = base + (hi - lo) / 65535.0f * (float)(RANDOM() % 0xFFFF) + lo + 0.0f;
-    vu0_sincos(wrap_angle(base), &s, &c);
-    out[0] = s;
-    out[2] = c;
-    out[1] = 0.0f;
-    out[3] = 0.0f;
-}
-
-/* The heading of direction `d` (normalised first). */
-static inline float heading(const float *d)
-{
-    float n = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-    float q = 1.0f / (n + 0.0f);
-
-    return wrap_angle(vu0_atan2(d[0] * q, d[2] * q));
-}
-
-/* 0x001AC5F0, 0x388 bytes. The enemy unit (of another side than `self`, flag 2 of +0x198, with a
- * model) whose heading from `pos` is closest to that of `dir` (within `best`) and farther than
- * `dist` (as Ghidra reads the test?). 0 for none or no `self`. */
-u8 *func_001AC5F0(float best, float dist, float *dir, float *pos, u8 *self)
-{
-    u8 *found = 0, *u;
-    float h;
-    int k;
-
-    if (self == 0)
-        return 0;
-    h = heading(dir);
-    for (k = 0, u = g_00574DE0[0]; k < 0x8F; k++, u += 0x630) {
-        float d[4], a;
-
-        if ((u[0x198] & 2) == 0 || *(u32 *)(u + 0x11C) == 0 || u == self
-            || (signed char)u[0x154] == (signed char)self[0x154])
-            continue;
-        d[0] = ((float *)(u + 0x90))[0] - pos[0];
-        d[1] = ((float *)(u + 0x90))[1] - pos[1];
-        d[2] = ((float *)(u + 0x90))[2] - pos[2];
-        d[3] = 0.0f;
-        if (!(dist < sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2])))
-            continue;
-        a = wrap_angle(heading(d) - h);
-        if (a < 0.0f)
-            a = -a;
-        if (a < best) {
-            best = a;
-            found = u;
-        }
-    }
-    return found;
-}

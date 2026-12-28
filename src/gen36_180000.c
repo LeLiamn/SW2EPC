@@ -423,100 +423,121 @@ int func_00412490();
 
 /* MISSING ['0x574e70', '0x574e78', '0x574e7c', '0x5754a0', '0x5754a8', '0x5754ac'] */
 
-/* 0x001829E0, 0x160 bytes. */
-int func_001829E0(int param_1)
-{
-    u8 auStack_10[16];
-    u8 auStack_20[16];                   /* sp+0x50: 16 bytes copied, word +4 read back */
-    int bVar3;
-    u8 * iVar2;
-    u8 * iVar4;
-    u32 uVar1;
-    u32 uVar5;
+#define U8(p, o)  (*(u8 *)((u8 *)(p) + (o)))
+#define U16(p, o) (*(u16 *)((u8 *)(p) + (o)))
+#define U32(p, o) (*(u32 *)((u8 *)(p) + (o)))
+#define F32(p, o) (*(float *)((u8 *)(p) + (o)))
+#define PTR(p, o) ((u8 *)PS2_PTR(U32(p, o)))
+/* A flag byte tested as signed one-bit fields (LSB first). */
+typedef struct {
+    signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
+} Bits8;
 
-  
-  uVar5 = 0;
-  iVar4 = g_006A3A30;
-  do {
-    if ((*(u32 *)(iVar4 + 0xb8) & 1) != 0) {
-      func_00118AC0((unsigned int *)(auStack_10),(unsigned char *)PS2_PTR(param_1),0x10);
-      func_00118AC0((unsigned int *)(auStack_20),(unsigned char *)PS2_PTR(param_1 + 0x10),0x10);
-      func_00118AC0((unsigned int *)(iVar4 + 0x80),(unsigned char *)PS2_PTR(param_1 + 0x20),0x18);
-      func_00118AC0((unsigned int *)(iVar4 + 0x98),(unsigned char *)PS2_PTR(param_1 + 0x38),0x20);
-      func_00118AC0((unsigned int *)(iVar4 + 0xb8),(unsigned char *)PS2_PTR(param_1 + 0x58),4);
-      func_00118AC0((unsigned int *)(iVar4 + 0xbc),(unsigned char *)PS2_PTR(param_1 + 0x5c),4);
-      uVar1 = *(u32 *)PS2_PTR((*(int *)(iVar4 + 0x10) + 0x80));
-      bVar3 = false;
-      if (((uVar1 & 1) != 0) && ((uVar1 & 0x8c40002) == 0)) {
-        bVar3 = true;
-      }
-      if (bVar3) {
-        iVar2 = (u8 *)PS2_PTR(*(int *)(iVar4 + 0x14));
-        func_001660C0(iVar2,(float *)(auStack_10));
-        *(u32 *)(iVar2 + 0x238) = *(u32 *)(auStack_20 + 4);
-        *(u8 *)(iVar2 + 0x27c) = *(u8 *)(iVar2 + 0x27c) & 0xfe;
-        *(u32 *)(iVar2 + 0x54) = *(u32 *)(auStack_20 + 4);
-      }
-      *(u32 *)(iVar4 + 0xbc) = *(u32 *)(iVar4 + 0xbc) & 0xfffffffd;
+/* Whether a unit (flags at +0x80 of its object) is on the field and free to be placed. */
+static inline int placeable(const u8 *unit)
+{
+    u32 flags = U32(unit, 0x80);
+    int ok = 0;
+
+    if ((flags & 1) != 0) {
+        int here = !((flags & 0x8C40002) ? 1 : 0);
+
+        if (here)
+            ok = 1;
     }
-    param_1 = param_1 + 0x60;
-    uVar5 = uVar5 + 1;
-    iVar4 = iVar4 + 0xc0;
-  } while (uVar5 < 4);
-  return param_1;
+    return ok;
 }
 
-/* 0x002039F0, 0x1B0 bytes. */
-void func_002039F0(u8 *param_1, int param_2)
+/* 0x001829E0, 0x160 bytes, matching. Loads the first four officers' battle records (0x006A3A30, 0xC0 bytes
+ * each) from the save image `p`, 0x60 bytes each: a position, a heading (its y used), then +0x80,
+ * +0x98, +0xB8 and +0xBC of the record; those on the field are placed there. Returns its end. */
+int func_001829E0(int image)
 {
-    int zb_10[4];
-    int zb_4[4];
-    int iVar2;
-    long long lVar1;
+    float pos[4], dir[4], y;
+    u8 *p = (u8 *)PS2_PTR(image);
+    u32 k;
+    u8 *o = g_006A3A30, *body;
 
-  
-  lVar1 = func_00206290(param_1);
-  if (lVar1 != 0) {
-    func_00206480(param_1,(unsigned char *)PS2_PTR(param_2),0);
-    iVar2 = PS2_ADDR(param_1);
-    if (*(u8 *)((u8 *)PS2_PTR(iVar2) + 0x7d) == 2) {
-      func_00201E30(param_1);
-    }
-    else if (*(short *)((u8 *)PS2_PTR(iVar2) + 0x78) == 0) {
-      func_00191200(((void *)((u8 *)zb_10 + 0)),(void *)PS2_PTR(*(int *)((u8 *)PS2_PTR(iVar2) + 0x14) + 0x40));
-      (*(u8 *)((u8 *)zb_4 + 0)) = (u8)((int)(*(float *)((u8 *)zb_10 + 0)) / 5000);
-      (*(u32 *)((u8 *)zb_4 + 1)) = (u8)((int)(*(float *)((u8 *)zb_10 + 4)) / 5000);
-      lVar1 = func_00190590((unsigned char *)(((void *)((u8 *)zb_4 + 0))),2);
-      if (lVar1 == 0) {
-        if ((*(u32 *)PS2_PTR((*(int *)PS2_PTR((*(int *)((u8 *)PS2_PTR(iVar2) + 0x14) + 0x210)) + 0x18)) & 0x20) == 0) {
-          if ((*(u32 *)((u8 *)PS2_PTR(iVar2) + 0xb8) & 0x2000) == 0) {
-            if ((*(int *)((u8 *)PS2_PTR(iVar2) + 8) == 0) ||
-               ((iVar2 = *(int *)PS2_PTR((*(int *)((u8 *)PS2_PTR(iVar2) + 8) + 0x14)),
-                -1 < (long long)*(char *)((u8 *)PS2_PTR(iVar2) + 0x27c) << 0x3d &&
-                ((*(u32 *)PS2_PTR((*(int *)((u8 *)PS2_PTR(iVar2) + 0x210) + 0x1c)) & 0x20) == 0)))) {
-              if (param_2 == 0) {
-                func_002037D0(param_1);
-              }
-              else {
-                func_00237DE0(PS2_ADDR(param_1));
-              }
+    for (k = 0; k < 4; k++, o += 0xC0) {
+        if ((U32(o, 0xB8) & 1) != 0) {
+            func_00118AC0((unsigned int *)pos, (unsigned char *)p, 0x10);
+            func_00118AC0((unsigned int *)dir, (unsigned char *)(p + 0x10), 0x10);
+            func_00118AC0((unsigned int *)(o + 0x80), (unsigned char *)(p + 0x20), 0x18);
+            func_00118AC0((unsigned int *)(o + 0x98), (unsigned char *)(p + 0x38), 0x20);
+            func_00118AC0((unsigned int *)(o + 0xB8), (unsigned char *)(p + 0x58), 4);
+            func_00118AC0((unsigned int *)(o + 0xBC), (unsigned char *)(p + 0x5C), 4);
+            p += 0x60;
+            if (placeable(PTR(o, 0x10))) {
+                body = PTR(o, 0x14);
+                func_001660C0(body, pos);
+                y = dir[1];
+                F32(body, 0x238) = y;
+                ((Bits8 *)(body + 0x27C))->f0 = 0;
+                F32(body, 0x54) = y;
             }
-            else {
-              func_00204CD0(param_1,0x80000);
-              func_00204C50(param_1);
-            }
-          }
-          else {
-            func_00203930(param_1);
-          }
+            U32(o, 0xBC) &= ~2;
+        } else {
+            p += 0x60;
         }
-      }
-      else {
-        func_00207930(param_1);
-      }
     }
-  }
-  return;
+    return PS2_ADDR(p);
+}
+
+typedef struct {                         /* a soldier's record (0xC0 bytes) */
+    u32 u00[2];
+    ps2ptr target, link, unit, body;
+    u8 u18[0x60];
+    u16 wait;
+    u8 u7a[3], rank;
+} Soldier;
+#define BODY_FLAGS(b, n) (((u32 *)PTR(b, 0x210))[(n)])
+
+static inline int has_target(Soldier *o)
+{
+    return o->target ? 1 : 0;
+}
+#define fightable(b) (((Bits8 *)((b) + 0x27C))->f2 == 0 && (BODY_FLAGS(b, 7) & 0x20) == 0)
+
+/* 0x002039F0, 0x1B0 bytes, matching. A soldier's turn to choose: nothing while it may not (0x00206290) or
+ * waits (+0x78); a leader (+0x7D = 2) has its own (0x00201E30). On a blocked cell it goes back
+ * (0x00207930); otherwise, unless its body is busy, it regroups (flag 0x2000), leaves a target
+ * that cannot be fought, or acts (`act` picks 0x00237DE0 or 0x002037D0). */
+void func_002039F0(u8 *s, int act)
+{
+    float pos[3];
+    u8 cell[2];
+    Soldier *o = (Soldier *)s;
+    u8 *t;
+
+    if (func_00206290(s) == 0)
+        return;
+    func_00206480(s, (unsigned char *)PS2_PTR(act), 0);
+    if (U8(s, 0x7D) == 2) {
+        func_00201E30(s);
+        return;
+    }
+    if (U16(s, 0x78) > 0)
+        return;
+    func_00191200(pos, (u8 *)PS2_PTR(o->body) + 0x40);
+    cell[0] = (int)pos[0] / 5000;
+    cell[1] = (int)pos[1] / 5000;
+    if (func_00190590(cell, 2) != 0) {
+        func_00207930(s);
+    } else if ((BODY_FLAGS(PS2_PTR(o->body), 6) & 0x20) == 0) {
+        if ((U32(s, 0xB8) & 0x2000) != 0) {
+            func_00203930(s);
+        } else {
+            t = (u8 *)PS2_PTR(o->target);
+            if (has_target(o) && !fightable((u8 *)PS2_PTR(((Soldier *)t)->body))) {
+                func_00204CD0(s, 0x80000);
+                func_00204C50(s);
+            } else if (act != 0) {
+                func_00237DE0(PS2_ADDR(s));
+            } else {
+                func_002037D0(s);
+            }
+        }
+    }
 }
 
 /* 0x002072C0, 0x2D4 bytes, matching. Sends `obj`'s unit (+0x14) next to position `p1` (a PS2 address):

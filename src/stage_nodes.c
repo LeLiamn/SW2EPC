@@ -502,64 +502,6 @@ void func_0022FF10(void)
     *(u32 *)(m + 0x144) = 0;
 }
 
-/* Is the place inside the box, 0.1 larger on each side (seen from above)? */
-static inline int in_box(float *b, float *p)
-{
-    int in = 0, left = 0, beyond = 0;
-
-    if (!(b[4] + 0.1f <= p[0]) && !(b[6] + 0.1f <= p[2]))
-        beyond = 1;
-    if (beyond && !(p[0] <= b[0] - 0.1f))
-        left = 1;
-    if (left && !(p[2] <= b[2] - 0.1f))
-        in = 1;
-    return in;
-}
-
-/* 0x0020A060, 0x290 bytes. The top of stage unit `u`'s collision boxes under `pos` (0 for
- * none): for each node shown (+0x5C bits) of the right kinds (0x001FF290 / 0x001FF2C0 with the
- * unit's info bytes 0 and 2), each of its boxes holding `pos` (within 0.1 along x and z): kind 4
- * its flat top, else its slope (0x00209310, turned by the node's +8 and the unit's +0x5B). */
-float func_0020A060(u8 *u, float *pos)
-{
-    u32 k = *(u16 *)(u + 0x54);
-    u8 *e = func_001FF140(k);
-    u32 shown = *(u32 *)(u + 0x5C);
-    float *b = (float *)PS2_PTR(SP32(0x1D4)) + *(u16 *)(u + 0x56) * 8;
-    float h = 0.0f;
-    int m0 = func_001FF100(k, 0) & 0xFF;
-    int m2 = func_001FF100(k, 2) & 0xFF;
-    u8 *n = e + 0x30;
-    u8 *kinds;
-    u32 count, i, j;
-    int kd;
-
-    for (i = 0; i < *(u16 *)(e + 4); i++, n = func_001FF230(n)) {
-        if ((shown & 1 << i) == 0)
-            continue;
-        count = func_00207D80(*(u16 *)n);
-        if (func_001FF290((u16 *)n, m0) != 1) {
-            b += count * 8;
-            continue;
-        }
-        if (func_001FF2C0((u16 *)n, m2) != 1) {
-            b += count * 8;
-            continue;
-        }
-        kinds = func_00207DA0(*(u16 *)n);
-        for (j = 0; j < count; j++, b += 8) {
-            if (in_box(b, pos)) {
-                kd = kinds[j];
-                if (kd == 4)
-                    h = f_min(h, b[1]);
-                else
-                    h = f_min(h, func_00209310(b, (n[8] + (kd + u[0x5B])) % 4, pos));
-            }
-        }
-    }
-    return h;
-}
-
 /* m = a * m. (m4_mul of sw2e_asm.h, with the operands the way the original has them here.) */
 #ifndef SW2E_PC
 static inline void m4_mul_by(const void *a, void *out)
@@ -592,7 +534,7 @@ static inline void m4_mul_by(const void *a, void *out)
 #define m4_mul_by(a, m) m4_mul(m, a, m)
 #endif
 
-/* 0x001FF450, 0x290 bytes. Map object kind 0 draw handler: each node of object `o`'s kind
+/* 0x001FF450, 0x290 bytes, matching. Map object kind 0 draw handler: each node of object `o`'s kind
  * (0x001FF140, nodes from +0x30) whose model is loaded (0x00207CE0) drawn (0x001FD4B0,
  * strength `f`): type 3 with the object's matrix, else with the node's matrix (0x001FF310)
  * times the object's. Then, not hidden (+0x69 bit 0x10), its sound points (+0x5A, the kind's
@@ -626,7 +568,9 @@ void func_001FF450(float f, u8 *o)
             }
         }
     }
-    if ((o[0x69] & 0x10) == 0 && o[0x5A] != 0xFF) {
+    if ((o[0x69] & 0x10) != 0)
+        return;
+    if (o[0x5A] != 0xFF) {
         first = o[0x5A];
         k = (o[0x69] & 0x20) != 0 ? 1 : 2;
         for (i = 0; i < *(u16 *)(d + 2); i++)

@@ -80,14 +80,15 @@ extern u8 g_0076F3C5[0x1D7];
 
 void func_00276B30(void);
 void func_00276C80(void);
-void func_00276DD0(void);
-void func_002771E0(void);
-void func_00277420(void);
-void func_00277670(void);
-void func_00277960(void);
-void func_00277C60(void);
-void func_00277E30(void);
-void func_00277FB0(void);
+void func_00278150(int param_1);
+static void func_00276DD0(void);
+static void func_002771E0(void);
+static void func_00277420(void);
+static void func_00277670(void);
+static void func_00277960(void);
+static void func_00277C60(void);
+static void func_00277E30(void);
+static void func_00277FB0(void);
 void func_00278300(void);
 
 /* 0x00276B30, 0x150 bytes, matching. Turns the menu's wheel by one entry (back): the closing box
@@ -133,7 +134,7 @@ void func_00276C80(void)
 }
 
 /* 0x00276DD0, 0x410 bytes, matching. The menu's boxes at rest at their starting places. */
-void func_00276DD0(void)
+static void func_00276DD0(void)
 {
     BOX_LOCALS;
 
@@ -152,7 +153,7 @@ void func_00276DD0(void)
 }
 
 /* 0x002771E0, 0x23C bytes, matching. The boxes that open the menu's second level. */
-void func_002771E0(void)
+static void func_002771E0(void)
 {
     BOX_LOCALS;
 
@@ -166,7 +167,7 @@ void func_002771E0(void)
 }
 
 /* 0x00277420, 0x248 bytes, matching. The boxes of the menu's third level. */
-void func_00277420(void)
+static void func_00277420(void)
 {
     BOX_LOCALS;
 
@@ -179,7 +180,7 @@ void func_00277420(void)
 }
 
 /* 0x00277670, 0x2F0 bytes, matching. The boxes that go back to the menu's second level. */
-void func_00277670(void)
+static void func_00277670(void)
 {
     BOX_LOCALS;
 
@@ -196,7 +197,7 @@ void func_00277670(void)
 }
 
 /* 0x00277960, 0x228 bytes, matching. The seven boxes of the menu's entries go to their places. */
-void func_00277960(void)
+static void func_00277960(void)
 {
     BOX_LOCALS;
 
@@ -210,7 +211,7 @@ void func_00277960(void)
 }
 
 /* 0x00277C60, 0x1CC bytes, matching. The three boxes of the wheel's entries appear. */
-void func_00277C60(void)
+static void func_00277C60(void)
 {
     BOX_LOCALS;
 
@@ -220,7 +221,7 @@ void func_00277C60(void)
 }
 
 /* 0x00277E30, 0x178 bytes, matching. The three glows light up at the same place (two rectangles for the three). */
-void func_00277E30(void)
+static void func_00277E30(void)
 {
     BOX_LOCALS;
 
@@ -230,7 +231,7 @@ void func_00277E30(void)
 }
 
 /* 0x00277FB0, 0x198 bytes, matching. The two boxes of the menu screen set up from the layout table 0x0043FA80 (the first branches test a byte below 0: never taken, as in the original), then the step counts. */
-void func_00277FB0(void)
+static void func_00277FB0(void)
 {
     u8 *w = WB0;
     u8 *a = WA0;
@@ -396,3 +397,81 @@ void func_00278300(void)
   return;
 }
 #pragma pop
+
+extern u8 g_0076F3D0[0x26C];
+
+/* 0x00278150, 0x16C bytes, matching. Sets the menu mode (+4 of 0x0076F3D0) and runs its set-up; +5 a
+ * timer, +6 a sub-step, +7 the selected entry. */
+void func_00278150(int param_1)
+{
+    u8 *s = g_0076F3D0;
+    u32 prev = g_0076F3D0[4];
+
+    g_0076F3D0[4] = param_1;
+    switch (g_0076F3D0[4]) {
+    case 0:
+        func_00273B10();
+        func_00276DD0();
+        return;
+    case 1:
+        s[5] = 0xc;
+        func_002771E0();
+        break;
+    case 2:
+        s[5] = 0xc;
+        break;
+    case 3:
+        s[5] = 0xc;
+        func_00277420();
+        func_00277C60();
+        break;
+    case 4:
+        func_00277670();
+        s[5] = 0;
+        s[6] = 3;
+        s[4] = s[7] + 6;
+        break;
+    case 5:
+        s[6] = 3;
+        s[5] = 0xc;
+        func_00277960();
+        func_00277C60();
+        break;
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+        #ifdef SW2E_PC
+        func_00277B90();
+#else
+        {
+            extern void func_00277B90(int);
+
+            func_00277B90(prev);   /* the original passes the old mode (unused) */
+        }
+#endif
+        break;
+    case 11:
+        s[5] = 0xc;
+        s[6] = 4;
+        break;
+    case 12:
+        s[5] = 0xc;
+        break;
+    case 13:
+        s[5] = 0x32;
+        func_00277E30();
+        break;
+    case 14:
+        s[5] = 0x19;
+        break;
+    case 15:
+        s[5] = 0xc;
+        func_001B8F60(0, 6, 8);
+        func_00277FB0();
+        break;
+    case 16:
+        break;
+    }
+}

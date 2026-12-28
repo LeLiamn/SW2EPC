@@ -1445,17 +1445,13 @@ static inline int kind_2c_1f(u8 k)
 {
     int is = k == 0x2C;
 
-    if (!is)
-        is = k == 0x1F;
-    return is;
+    return is == 0 ? k == 0x1F : is;
 }
 static inline int kind_2d_1e(u8 k)
 {
     int is = k == 0x2D;
 
-    if (!is)
-        is = k == 0x1E;
-    return is;
+    return is == 0 ? k == 0x1E : is;
 }
 static inline int ready_motion(UnitFrame *u)
 {
@@ -1474,7 +1470,7 @@ static inline void full_frame(UnitFrame *u, float dt)
     u->f198.f4 = 1;
 }
 
-/* 0x001784E0, 0x5DC bytes. The battlefield's frame (not while a menu holds the battle, flag
+/* 0x001784E0, 0x5DC bytes, matching. The battlefield's frame (not while a menu holds the battle, flag
  * 0x100000): the slow-motion countdown (+0x45D2A8: a quarter speed, func_00254030 at its end),
  * the speed scale back to 1 when no unit is held, both unit grids rebuilt (the second one every
  * 20 frames, or at once when asked), the pushes (func_00173A70 / func_00174020), the 64 effect

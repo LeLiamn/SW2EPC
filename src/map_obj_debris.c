@@ -49,8 +49,6 @@ typedef unsigned int u32;
 
 #define UNIT ((float *)PS2_PTR(0x70000000))         /* (scratchpad) the unit matrix */
 #define ZERO4 ((float *)PS2_PTR(0x700000C0))        /* (scratchpad) the zero vector */
-#define HINGE ((float *)PS2_PTR(0x004429D0))        /* (550, 0, 0, 1): the hinge point? */
-#define HINGE_AXIS ((float *)PS2_PTR(0x004429E0))   /* (0, 0, 1, 0) */
 
 typedef struct {
     u32 cls;                             /* the effect's parameter set (a PS2 address) */
@@ -111,77 +109,87 @@ extern FxParams g_0045CF90, g_0045CF98, g_0045CFA0, g_0045CFA8;   /* child effec
 extern FxClass g_00442880, g_004428C0;   /* the effect classes: debris, splinter */
 extern float g_00442BC4[];
 
-float sqrtf(float x);
-void vu0_rotate(float out[4][4], float in[4][4], float angle);   /* VU0 micro subroutine 0x70 */
-
-/* Callees not decompiled yet (float in f12, result in f0). */
-float func_002DF010(float t);
-float func_002DF090(float t);
+#ifdef SW2E_PC
+#define __s_abs(x) __builtin_fabsf(x)
+#define f_abs(x) __builtin_fabsf(x)
+#endif
 
 /* ---- small vector helpers (VU0 macro code in the original) ---- */
 
-static void copy4(float *d, const float *s)
-{
-    int i;
-
-    for (i = 0; i < 4; i++)
-        ((u32 *)d)[i] = ((const u32 *)s)[i];
-}
-
-/* out = v x m (rows m[0..3] weighted by v's four components; out may be v). */
-static void mv(float *out, const float *m, const float *v)
-{
-    float x = v[0], y = v[1], z = v[2], w = v[3];
-    int i;
-
-    for (i = 0; i < 4; i++)
-        out[i] = m[i] * x + m[4 + i] * y + m[8 + i] * z + m[12 + i] * w;
-}
-
-/* out = a x m: each row of a through m (out may be a or m). */
-static void mat_mul(float *out, const float *a, const float *m)
-{
-    float t[16], mm[16];
-    int i;
-
-    for (i = 0; i < 16; i++)
-        mm[i] = m[i];
-    for (i = 0; i < 4; i++)
-        mv(t + i * 4, mm, a + i * 4);
-    for (i = 0; i < 16; i++)
-        out[i] = t[i];
-}
-
-static float dot3(const float *a, const float *b)
-{
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-/* 1 / l as the VU0 divides (a division by zero gives the largest float). */
-static float vu_inv(float l)
-{
-    return l != 0.0f ? 1.0f / l : 3.4028235e38f;
-}
-
-/* v = v / |v| over x, y, z; w = 0. */
-static void normalize3(float *v)
-{
-    float k = vu_inv(sqrtf(dot3(v, v)));
-
-    v[0] *= k;
-    v[1] *= k;
-    v[2] *= k;
-    v[3] = 0.0f;
-}
-
-static float absf(float x)
-{
-    return x < 0.0f ? -x : x;
-}
-
 /* ---- the handlers ---- */
 
-/* 0x002DF230, 0x434 bytes. Per-frame step of a hinged falling piece: its time a+0x90 runs on by
+extern float g_004429F0[];               /* [0] the swing's speed, [1] its acceleration */
+
+/* 0x002DF010, 0x78 bytes, matching. Swing angle at time `t`: asin(t * (a + b t / 2)) with a, b at
+ * 0x004429F0 / 0x004429F4 (VU0 angle of (x, sqrt(1 - x^2))). */
+static float func_002DF010(float t)
+{
+    float x = t * (g_004429F0[0] + 0.5f * g_004429F0[1] * t);
+
+    return f_angle(x, v_sqrt(1.0f - x * x));
+}
+
+/* 0x002DF090, 0x68 bytes, matching. Its rate: asin(a + b t). */
+static float func_002DF090(float t)
+{
+    float x = g_004429F0[0] + g_004429F0[1] * t;
+
+    return f_angle(x, v_sqrt(1.0f - x * x));
+}
+
+/* The state of a hinged falling piece. */
+typedef struct {
+    float m[16];                         /* its matrix */
+    u8 pad_40[0x10];
+    float hinge[16];                     /* +0x50: the owner's matrix at the hinge node */
+    float time;                          /* +0x90 */
+    ps2ptr node;                         /* the hinge node */
+} FallPiece;
+
+typedef struct {
+    u8 pad_00[0x10];
+    ps2ptr piece;                        /* a FallPiece */
+    ps2ptr owner;                        /* a MapObj */
+} FallObj;
+
+extern float g_004429D0[], g_004429E0[]; /* the hinge point (550, 0, 0, 1), its axis (0, 0, 1, 0) */
+extern float g_004429F8[];               /* the time the piece breaks at (2.2) */
+
+/* m = a x m (m4_mul with its out in place). */
+#ifndef SW2E_PC
+static inline void m4_mul_on(void *m, const void *a)
+{
+    void *out = m;
+    const void *b = m;
+    const void *c = a;
+
+    asm {
+        .set noreorder
+        lqc2 vf4, 0(c)
+        lqc2 vf5, 16(c)
+        lqc2 vf6, 32(c)
+        lqc2 vf7, 48(c)
+        addi $7, $0, 4
+    @loop:
+        lqc2 vf8, 0(b)
+        vmulax.xyzw ACC, vf4, vf8x
+        vmadday.xyzw ACC, vf5, vf8y
+        vmaddaz.xyzw ACC, vf6, vf8z
+        vmaddw.xyzw vf9, vf7, vf8w
+        sqc2 vf9, 0(out)
+        addi $7, $7, -1
+        addi b, b, 16
+        addi out, out, 16
+        bne $0, $7, @loop
+        vnop
+        .set reorder
+    }
+}
+#else
+#define m4_mul_on(m, a) m4_mul(m, a, m)
+#endif
+
+/* 0x002DF230, 0x434 bytes, matching. Per-frame step of a hinged falling piece: its time a+0x90 runs on by
  * `dt`; while it is not negative, the piece's matrix (a+0x00) is rebuilt as a turn about the
  * hinge 0x004429D0 by the angle func_002DF010(time) then through the owner's matrix, a second
  * matrix a+0x50 copies the owner's rotation with the position of the hinge node a+0x94. Once the
@@ -189,188 +197,183 @@ static float absf(float x)
  * returned (0 before). `o`: +0x10 the piece state `a`, +0x14 the owner object. */
 int func_002DF230(float dt, u8 *o)
 {
-    u8 *a = (u8 *)PS2_PTR(W32(o, 0x10));
-    u8 *b = (u8 *)PS2_PTR(W32(o, 0x14));
-    float *ma = FP(a, 0);
-    float t, s, v[4], d[4], m[16], rot0[4], rot1[4], rot2[4];
-    u32 prm[2], q;
-    u8 *node, *p;
-    u32 n;
-    int i;
+    FallPiece *a = (FallPiece *)PS2_PTR(((FallObj *)o)->piece);
+    MapObj *b = (MapObj *)PS2_PTR(((FallObj *)o)->owner);
+    FxParams prm;
+    float v[4], back[4], rot0[4], m[16], at[4], rot1[4], rot2[4], d[4];
+    ModelNodes *model;
+    ModelNode *node;
+    Splinter *p;
+    int n;
+    float k;
 
-    t = F32(a, 0x90) + dt;
-    F32(a, 0x90) = t;
-    if (t < 0.0f)
-        return 0;
+    a->time += dt;
+    if (!(a->time < 0.0f)) {
+        /* a turn by the time's angle about the hinge, then the owner's matrix */
+        v3_scale(back, g_004429D0, -1.0f);
+        m4_move(a->m, UNIT, back);
+        k = func_002DF010(a->time);
+        v4_scale(v, g_004429E0, k);
+        func_002BA300(rot0, v);
+        func_002B9FF0(m, rot0);
+        m4_mul_on(a->m, m);
+        m4_move(a->m, a->m, g_004429D0);
+        m4_mul_on(a->m, b->m);
+        /* the owner's rotation, placed at the hinge node seen through the piece */
+        m4_copy(a->hinge, b->m);
+        v4_copy(a->hinge + 12, UNIT + 12);
+        {
+            float *place = ((ModelNode *)PS2_PTR(a->node))->place, *to = at;
 
-    /* a = a move by -hinge ... */
-    for (i = 0; i < 12; i++)
-        ma[i] = UNIT[i];
-    for (i = 0; i < 3; i++)
-        ma[12 + i] = UNIT[12 + i] + HINGE[i] * -1.0f;
-    ma[15] = UNIT[15];
-    /* ... a turn by the time's angle about the hinge axis ... */
-    s = func_002DF010(F32(a, 0x90));
-    for (i = 0; i < 4; i++)
-        v[i] = HINGE_AXIS[i] * s;
-    func_002BA300(rot0, v);
-    func_002B9FF0(m, rot0);
-    mat_mul(ma, ma, m);
-    /* ... the move back, then the owner's matrix */
-    for (i = 0; i < 3; i++)
-        ma[12 + i] += HINGE[i];
-    mat_mul(ma, ma, FP(b, 0));
-
-    /* a+0x50: the owner's rotation, placed at the hinge node seen through the piece */
-    for (i = 0; i < 16; i++)
-        W32(a, 0x50 + i * 4) = W32(b, i * 4);
-    copy4(FP(a, 0x80), UNIT + 12);
-    mv(v, ma, FP(PS2_PTR(W32(a, 0x94)), 0x10));
-    for (i = 0; i < 3; i++)
-        F32(a, 0x80 + i * 4) += v[i];
-
-    if (F32(a, 0x90) < *(float *)PS2_PTR(0x004429F8))
-        return 0;
-
-    /* the piece breaks: one splinter per node */
-    prm[0] = g_0045CF90.cls;
-    prm[1] = g_0045CF90.node;
-    node = func_001FF140(func_001FF120(H16(b, 0x54)) & 0xFFFF);
-    n = H16(node, 4);
-    node += 0x30;
-    for (i = 0; i < 4; i++)
-        v[i] = UNIT[4 + i] * F32(b, 0x50);
-    func_002BA300(rot1, v);
-    func_002B9F40(rot2, rot1, rot0);
-    while (n-- != 0) {
-        prm[1] = PS2_ADDR(node);
-        q = PS2_ADDR(START_FX(b, &g_004428C0, prm));
-        if (q != 0) {
-            p = (u8 *)PS2_PTR(q);
-            mv(FP(p, 0x10), ma, FP(node, 0x10));
-            copy4(FP(p, 0x20), PS2_ADDR(node) == W32(a, 0x94) ? rot1 : rot2);
-            /* (the original also puts the node through the piece's matrix with w = 0 and drops
-             * the result) */
-            for (i = 0; i < 4; i++)
-                d[i] = F32(node, 0x10 + i * 4) - HINGE[i];
-            /* spin = (node - hinge) x axis, scaled by func_002DF090(time) */
-            F32(p, 0x30) = d[1] * HINGE_AXIS[2] - HINGE_AXIS[1] * d[2];
-            F32(p, 0x34) = d[2] * HINGE_AXIS[0] - HINGE_AXIS[2] * d[0];
-            F32(p, 0x38) = d[0] * HINGE_AXIS[1] - HINGE_AXIS[0] * d[1];
-            F32(p, 0x3C) = 0.0f;
-            s = func_002DF090(F32(a, 0x90));
-            for (i = 0; i < 3; i++)
-                F32(p, 0x30 + i * 4) *= s;
-            copy4(FP(p, 0x40), ZERO4);
+            m4_apply(to, a->m, place);
         }
-        node = func_001FF230(node);
+        m4_move(a->hinge, a->hinge, at);
+        if (!(a->time < g_004429F8[0])) {
+            /* the piece breaks: one splinter per node */
+            prm = g_0045CF90;
+            model = (ModelNodes *)func_001FF140((u16)func_001FF120(b->model));
+            n = model->count;
+            node = (ModelNode *)model->nodes;
+            v4_scale(v, UNIT + 4, b->scale);
+            func_002BA300(rot1, v);
+            func_002B9F40(rot2, rot1, rot0);
+            while (n-- != 0) {
+                prm.node = PS2_ADDR(node);
+                p = (Splinter *)START_FX(b, &g_004428C0, &prm);
+                if (p != 0) {
+                    m4_apply(p->place, a->m, node->place);
+                    if (node == (ModelNode *)PS2_PTR(a->node))
+                        v4_copy(p->rot, rot1);
+                    else
+                        v4_copy(p->rot, rot2);
+                    v4_copy(d, node->place);
+                    d[3] = 0.0f;
+                    m4_apply(d, a->m, d);            /* (not used) */
+                    v4_sub(d, node->place, g_004429D0);
+                    v4_cross(p->speed, d, g_004429E0);
+                    k = func_002DF090(a->time);
+                    v3_scale(p->speed, p->speed, k);
+                    v4_copy(p->spin, ZERO4);
+                }
+                node = (ModelNode *)func_001FF230((u8 *)node);
+            }
+            return 1;
+        }
+        return 0;
     }
-    return 1;
+    return 0;
 }
 
-/* 0x002DF7C0, 0x71C bytes. Throws debris (class 0x00442880) from every node of model `id` at the
+/* 0x002DBAF0, 0x80 bytes, matching. A random value in [lo, hi]. */
+static float func_002DBAF0(float lo, float hi)
+{
+    g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
+    {
+        float r = (float)(g_7000015C >> 0x10 & 0xFFFF);
+        float d = hi - lo;
+
+        return lo + (d * r) / 65535.0f;
+    }
+}
+
+/* How a class 0x00442880 throw goes. */
+typedef struct {
+    u8 pad_00[0x14];
+    float spin;                          /* +0x14 */
+    u8 pad_18[8];
+    float spread, side, speed, lift;     /* +0x20 */
+    float turn;                          /* +0x30 */
+} DebrisThrow;
+
+/* 0x002DF7C0, 0x71C bytes, matching. Throws debris (class 0x00442880) from every node of model `id` at the
  * object `obj` (PS2 address), away from the point `target` (PS2 address of a vector): each piece
  * gets the node's place, a random spin, a speed along the horizontal way from the target to the
  * object's box centre spread sideways (parameters `cls`, a PS2 address: +0x14 spin, +0x20 side
  * spread, +0x24 random side, +0x28 speed, +0x2C lift, +0x30 turn) and turns about two random
  * axes. Below level 0x28 (func_001FF100(id, 7) - 1) the pieces' +0x10 is cleared. */
-void func_002DF7C0(u32 cls, u32 obj, u32 target, u32 id)
+void func_002DF7C0(u8 *cls_at, u8 *obj, float *target, u32 id)
 {
-    u8 *prm_c = (u8 *)PS2_PTR(cls);
-    u8 *o = (u8 *)PS2_PTR(obj);
-    float *tgt = (float *)PS2_PTR(target);
-    u32 prm[2];
-    u32 lvl, n, i, q;
-    int level, c;
-    u8 *box, *node, *p;
-    float scale, ext[4], mid[4], dir[4], side[4], r[4], e[4], u[4], w[4], v[4];
-    float k, d1, d2;
-    float *pa = &r[0], *pb = &r[1];      /* (stale stack slots in the original for other kinds) */
+    DebrisThrow *cls = (DebrisThrow *)cls_at;
+    MapObj *o = (MapObj *)obj;
+    float *way;
+    FxParams prm = { 0 };
+    float scale;
+    struct {
+        float *a;
+        float *b;
+    } turn;                              /* the two turning axes (in `r`) */
+    float ext[4], dir[4], side[4], to[4], mid[4], r[4], v[4], e[4], u[4], w[4];
+    float k;
+    int level;
+    ModelNodes *box, *model;
+    ModelNode *node;
+    Debris *p;
+    u32 i, n, lvl;
 
-    prm[0] = 0;
-    prm[1] = 0;
-    prm[0] = cls;
-    lvl = func_001FF100(id, 7) & 0xFF;
+    prm.cls = PS2_ADDR(cls);
+    lvl = (u8)func_001FF100(id, 7);
     level = lvl == 0 ? 0x28 : (int)lvl - 1;
-    box = func_001FF140(H16(o, 0x54));
-    node = func_001FF140(id);
-    scale = F32(o, 0x50);
-
-    /* the object's box size and its centre in the world */
-    for (c = 0; c < 4; c++) {
-        ext[c] = F32(box, 0x20 + c * 4) - F32(box, 0x10 + c * 4);
-        mid[c] = F32(box, 0x20 + c * 4) * 0.5f + F32(box, 0x10 + c * 4) * (1.0f - 0.5f);
-    }
-    mv(mid, FP(o, 0), mid);
-    /* the horizontal way from the target to it, and the side way */
-    for (c = 0; c < 4; c++)
-        dir[c] = mid[c] - tgt[c];
-    dir[1] = 0.0f;
-    normalize3(dir);
-    side[0] = UNIT[5] * dir[2] - dir[1] * UNIT[6];
-    side[1] = UNIT[6] * dir[0] - dir[2] * UNIT[4];
-    side[2] = UNIT[4] * dir[1] - dir[0] * UNIT[5];
-    side[3] = 0.0f;
-    normalize3(side);
-
-    n = H16(node, 4);
-    node += 0x30;
-    for (i = 0; i < n; i++) {
-        prm[1] = PS2_ADDR(node);
-        q = PS2_ADDR(START_FX(o, &g_00442880, prm));
-        if (q != 0) {
-            p = (u8 *)PS2_PTR(q);
-            mv(FP(p, 0x20), FP(o, 0), FP(node, 0x10));
-            for (c = 0; c < 4; c++)
-                F32(p, 0x30 + c * 4) = UNIT[4 + c] * scale;
-            /* random spin */
+    box = (ModelNodes *)func_001FF140(o->model);
+    model = (ModelNodes *)func_001FF140(id);
+    scale = o->scale;
+    way = o->m + 12;
+    v4_sub(ext, box->hi, box->lo);
+    v4_lerp(mid, box->hi, box->lo, 0.5f);
+    m4_apply(mid, o->m, mid);
+    v4_sub(to, mid, target);
+    to[1] = 0.0f;
+    v4_normal(dir, to);
+    v4_cross(side, UNIT + 4, dir);
+    v4_normal(side, side);
+    n = model->count;
+    node = (ModelNode *)model->nodes;
+#ifdef SW2E_PC
+    turn.a = &r[0];                      /* (stale stack slots in the original for other kinds) */
+    turn.b = &r[1];
+#endif
+    for (i = 0; i < n; i++, node = (ModelNode *)func_001FF230((u8 *)node)) {
+        prm.node = PS2_ADDR(node);
+        p = (Debris *)START_FX(o, &g_00442880, &prm);
+        if (p != 0) {
+            m4_apply(p->place, o->m, node->place);
+            v4_scale(p->rot, UNIT + 4, scale);
             r[0] = RAND_SIGNED();
             r[1] = RAND_SIGNED();
             r[2] = RAND_SIGNED();
             r[3] = 0.0f;
-            for (c = 0; c < 4; c++)
-                F32(p, 0x40 + c * 4) = r[c] * F32(prm_c, 0x14);
-            F32(p, 0x44) -= F32(prm_c, 0x2C);
-            /* the speed: away from the target, spread by the piece's side offset */
-            for (c = 0; c < 4; c++)
-                e[c] = F32(p, 0x20 + c * 4) - F32(o, 0x30 + c * 4);
-            k = func_002DBAF0(-F32(prm_c, 0x24), F32(prm_c, 0x24));
-            for (c = 0; c < 4; c++)
-                u[c] = side[c] * k;
-            d1 = dot3(e, side);
-            d2 = dot3(ext, side);
-            k = 2.0f * F32(prm_c, 0x20) * d1 / absf(d2);
-            for (c = 0; c < 4; c++)
-                w[c] = side[c] * k;
-            for (c = 0; c < 4; c++)
-                v[c] = dir[c] + u[c] + w[c];
-            normalize3(v);
-            for (c = 0; c < 3; c++)
-                r[c] = v[c] * F32(prm_c, 0x28);
-            r[3] = v[3];
-            for (c = 0; c < 4; c++)
-                F32(p, 0x40 + c * 4) += r[c];
-            F32(p, 0x30) = 0.0f;
-            F32(p, 0x34) = scale;
-            F32(p, 0x38) = 0.0f;
-            F32(p, 0x3C) = 0.0f;
-            /* the turn: two random axes chosen by the piece's kind (+6) */
-            copy4(r, ZERO4);
-            if (p[6] == 1) {
-                pa = &r[2];
-                pb = &r[1];
-            } else if (p[6] == 0) {
-                pa = &r[0];
-                pb = &r[1];
+            v4_scale(p->speed, r, cls->spin);
+            p->speed[1] -= cls->lift;
+            v4_sub(e, p->place, way);
+            k = func_002DBAF0(-cls->side, cls->side);
+            v4_scale(u, side, k);
+            k = 2.0f * cls->spread * v_dot(e, side) / __s_abs(v_dot(ext, side));
+            v4_scale(w, side, k);
+            v4_add(v, dir, u);
+            v4_add(v, v, w);
+            v4_normal(v, v);
+            v3_scale(r, v, cls->speed);
+            v4_add(p->speed, p->speed, r);
+            p->rot[0] = 0.0f;
+            p->rot[1] = scale;
+            p->rot[2] = 0.0f;
+            p->rot[3] = 0.0f;
+            v4_copy(r, ZERO4);
+            switch (p->kind) {
+            case 0:
+                turn.a = &r[0];
+                turn.b = &r[1];
+                break;
+            case 1:
+                turn.a = &r[2];
+                turn.b = &r[1];
+                break;
             }
-            *pa = RAND_SIGNED();
-            *pb = RAND_SIGNED();
-            for (c = 0; c < 4; c++)
-                F32(p, 0x50 + c * 4) = r[c] * F32(prm_c, 0x30);
+            *turn.a = RAND_SIGNED();
+            *turn.b = RAND_SIGNED();
+            v4_scale(p->turn, r, cls->turn);
             if (level < 0x28)
-                F32(p, 0x10) = 0.0f;
+                p->f10 = 0.0f;
         }
-        node = func_001FF230(node);
     }
 }
 
@@ -514,60 +517,85 @@ void func_002E0720(u8 *obj)
     }
 }
 
+/* |x| through the integer side. */
+#ifndef SW2E_PC
+static inline float f_abs(float x)
+{
+    float r;
+
+    asm {
+        .set noreorder
+        mfc1 $10, x
+        lui $9, 0x7FFF
+        ori $9, $9, 0xFFFF
+        and $10, $10, $9
+        mtc1 $10, r
+        .set reorder
+    }
+    return r;
+}
+#endif
+
+/* Is a length next to nothing? */
+static inline int near_zero(float x)
+{
+    return 0.0001f <= f_abs(x) ? 0 : 1;
+}
+
 /* 0x002E0AB0, 0x414 bytes. Splinters (class 0x004428C0, parameters 0x0045CFA8) from the nodes of
  * the broken model of `o`, placed on unit model `u`'s node 0 matrix turned half a turn about Y
  * and then through u's matrix: each flies off in a random direction at 300 and spins about a
  * random axis by a random angle up to 2 pi. */
-void func_002E0AB0(u8 *o, u8 *u)
+void func_002E0AB0(u8 *obj, u8 *u)
 {
-    u32 prm[2];
-    u32 n, i, q;
-    int c;
-    u8 *node, *p;
-    float m[4][4], rot[4], l, k;
+    FxParams prm;
+    float m[16], rot[4];
+    const void *head;
+    ModelNodes *model;
+    Splinter *p;
+    u32 i;
+    ModelNode *node;
+    u32 n;
+    float len, len2, k;
 
-    prm[0] = g_0045CFA8.cls;
-    prm[1] = g_0045CFA8.node;
-    node = func_001FF140(func_001FF120(H16(o, 0x54)) & 0xFFFF);
-    n = H16(node, 4);
-    node += 0x30;
-    vu0_rotate(m, (float (*)[4])func_0016A190(u, 0), 3.1415927f);
-    mat_mul(&m[0][0], &m[0][0], FP(u, 0));
-    func_002BA3E0(rot, &m[0][0]);
-    for (i = 0; i < n; i++) {
-        prm[1] = PS2_ADDR(node);
-        q = PS2_ADDR(START_FX(o, &g_004428C0, prm));
-        if (q != 0) {
-            p = (u8 *)PS2_PTR(q);
-            mv(FP(p, 0x10), &m[0][0], FP(node, 0x10));
-            copy4(FP(p, 0x20), rot);
+    prm = g_0045CFA8;
+    model = (ModelNodes *)func_001FF140((u16)func_001FF120(((MapObj *)obj)->model));
+    n = model->count;
+    node = (ModelNode *)model->nodes;
+    i = 0;
+    head = func_0016A190(u, 0);
+    m4_turn_y(m, head, 3.1415927f);
+    m4_mul(m, u, m);
+    func_002BA3E0(rot, m);
+    while (i < n) {
+        prm.node = PS2_ADDR(node);
+        p = (Splinter *)START_FX(obj, &g_004428C0, &prm);
+        if (p != 0) {
+            m4_apply(p->place, m, node->place);
+            v4_copy(p->rot, rot);
             /* a random way at speed 300 (straight along z when it comes out too short) */
-            F32(p, 0x30) = func_002DBAF0(-1.0f, 1.0f);
-            F32(p, 0x34) = func_002DBAF0(-1.0f, 1.0f);
-            F32(p, 0x38) = func_002DBAF0(-1.0f, 1.0f);
-            W32(p, 0x3C) = 0;
-            l = SW2E_NZ(sqrtf(dot3(FP(p, 0x30), FP(p, 0x30))));
-            if (absf(l) < 0.0001f) {
-                for (c = 0; c < 4; c++)
-                    F32(p, 0x30 + c * 4) = UNIT[8 + c] * 300.0f;
-            } else {
-                k = 300.0f / l;
-                for (c = 0; c < 4; c++)
-                    F32(p, 0x30 + c * 4) *= k;
-            }
+            p->speed[0] = func_002DBAF0(-1.0f, 1.0f);
+            p->speed[1] = func_002DBAF0(-1.0f, 1.0f);
+            p->speed[2] = func_002DBAF0(-1.0f, 1.0f);
+            p->speed[3] = 0.0f;
+            len = v_dist(p->speed, ZERO4);
+            if (near_zero(len))
+                v4_scale(p->speed, UNIT + 8, 300.0f);
+            else
+                v4_scale(p->speed, p->speed, 300.0f / len);
             /* a random spin axis, its length a random angle */
-            F32(p, 0x40) = func_002DBAF0(-1.0f, 1.0f);
-            F32(p, 0x44) = func_002DBAF0(-1.0f, 1.0f);
-            F32(p, 0x48) = func_002DBAF0(-1.0f, 1.0f);
-            W32(p, 0x4C) = 0;
-            l = SW2E_NZ(sqrtf(dot3(FP(p, 0x40), FP(p, 0x40))));
-            if (absf(l) >= 0.0001f) {
-                k = func_002DBAF0(0.0f, 6.2831855f) / l;
-                for (c = 0; c < 4; c++)
-                    F32(p, 0x40 + c * 4) *= k;
+            p->spin[0] = func_002DBAF0(-1.0f, 1.0f);
+            p->spin[1] = func_002DBAF0(-1.0f, 1.0f);
+            p->spin[2] = func_002DBAF0(-1.0f, 1.0f);
+            p->spin[3] = 0.0f;
+            len2 = v_dist(p->spin, ZERO4);
+            if (!near_zero(len2)) {
+                k = func_002DBAF0(0.0f, 6.2831855f) / len2;
+                v4_scale(p->spin, p->spin, k);
             }
         }
-        node = func_001FF230(node);
+        node = (ModelNode *)func_001FF230((u8 *)node);
+        i++;
     }
 }
 

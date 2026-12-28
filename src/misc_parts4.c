@@ -17,6 +17,9 @@ typedef unsigned int u32;
 typedef unsigned long long u64;
 typedef long long s64;
 
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
+
 /* ======================================================================================== */
 /* ---- a save list page (0x003D5F60) ---- */
 
@@ -277,24 +280,42 @@ done:
 /* ======================================================================================== */
 /* ---- zooming letter rows (0x0026FF00 / 0x002705B0) ---- */
 
-#define FT4(v) ((int)((v) * 16.0f))          /* VU0 vftoi4 */
 #define SP_FRAME (*(int *)PS2_PTR(0x70000150))  /* (scratchpad) the frame index */
-#define LETTERS(i) ((u8 *)PS2_PTR(0x007325E8 + (i) * 0x2C))   /* +0x28 count, +0x29 timer */
-#define LETTER_BUF(f) (*(u32 *)PS2_PTR(0x00732500 + (f) * 4)) /* packet buffer per frame */
 
-/* A GS XYZ2 value from a float point (screen offset 1792 / 1936, y halved for the frame). */
-static u64 letter_xyz(const float *p)
+/* The packets of the two frames at +0x2E0 (PS2 addresses), the letter rows at +0x3C8 (0x2C each: +0x28
+ * the number of letters, +0x29 the timer). */
+extern u8 g_00732220[];
+extern u32 g_00732500[];
+
+/* A point of the 640 x 480 screen. */
+typedef struct { float x, y, z, w; } ScrPoint;
+
+static inline u64 gs_point(const ScrPoint *at)
 {
-    float x = p[0] + 1792.0f;
-    float y = p[1] * 1.1666666f * 0.5f + 1936.0f;
-    float z = 65534.0f - p[2];
-    int ix = FT4(x), iy = FT4(y), iz = FT4(z) >> 4;
+    int i[4];
+    ScrPoint v;
 
-    return (u64)(s64)ix | ((u64)(s64)iy << 16) | ((u64)(s64)iz << 32);
+    v4_copy(&v, at);
+    v.x += 1792.0f;
+    v.y += 1936.0f;
+    v.z = 65534.0f - v.z;
+    v4_ftoi4(i, &v);
+    i[2] >>= 4;
+    return (u64)(s64)i[0] | (u64)(s64)i[1] << 16 | (u64)(s64)i[2] << 32;
 }
 
-/* Where a text of w x h at scale (sx, sy) starts so that it is centred (0x0026FBE0, static in the original). */
-static void letters_origin(float w, float h, float sx, float sy, int x, int y)
+static inline u64 screen_point(const ScrPoint *at)
+{
+    ScrPoint p;
+
+    v4_copy(&p, at);
+    p.y = 0.5f * (1.1666666f * p.y);
+    return gs_point(&p);
+}
+
+/* 0x0026FBE0 (tagged in gen22_180000.c). Where a text of w x h at scale (sx, sy) starts so that it
+ * is centred. */
+static void func_0026FBE0(float w, float h, float sx, float sy, int x, int y)
 {
     if (x != 0)
         *(float *)PS2_PTR(x) = (512.0f - w * sx) * 0.5f;
@@ -306,132 +327,130 @@ static void letters_origin(float w, float h, float sx, float sy, int x, int y)
     }
 }
 
-/* Shared body of 0x0026FF00 / 0x002705B0: the letters of row `idx` (count +0x28), 40 x 48 each
- * at scale (sx, sy), 36 apart, centred by letters_origin and moved down by `dy`, written as
- * sprites into the frame's packet (row block idx * 0x1380, letter (4 - i) * 0x70: RGBAQ then four
- * XYZ2) with alpha `alpha`; the timer +0x29 counts up to 0x57, where both packets' letters are
- * cleared. */
-static void letters_draw(int idx, float sx, float sy, int alpha, float dy, int add_dy)
-{
-    u8 *r = LETTERS(idx);
-    u8 *buf = (u8 *)PS2_PTR(LETTER_BUF(SP_FRAME));
-    int n = r[0x28];
-    float span = (float)(n - 1) * 36.0f;
-    float pos[4], v[4];
-    int i;
+#define L64(o) (*(u64 *)(q + (o)))
+#define ROW_AT(base, idx, i) ((base) + (idx) * 0x1380 + (i) * 0x70 + 0x1C030)
 
-    pos[2] = 0.0f;
-    pos[3] = 0.0f;
-    letters_origin(span + 40.0f, 48.0f, sx, sy, (int)PS2_ADDR(&pos[0]), (int)PS2_ADDR(&pos[1]));
-    if (add_dy)
-        pos[1] = pos[1] + dy;
-    pos[0] = span * sx + pos[0];
-
-    for (i = 0; i < n; i++) {
-        u8 *q = buf + idx * 0x1380 + (4 - i) * 0x70 + 0x1C030;
-
-        v[0] = pos[0];
-        v[1] = pos[1];
-        v[2] = pos[2];
-        v[3] = pos[3];
-        *(u64 *)(q + 0x20) = ((u64)(s64)alpha << 24) | 0x3F80000000808080ULL;
-        *(u64 *)(q + 0x30) = letter_xyz(v);
-        v[0] = 40.0f * sx + v[0];
-        *(u64 *)(q + 0x40) = letter_xyz(v);
-        v[0] = v[0] - 40.0f * sx;
-        v[1] = 48.0f * sy + v[1];
-        *(u64 *)(q + 0x50) = letter_xyz(v);
-        v[0] = 40.0f * sx + v[0];
-        *(u64 *)(q + 0x60) = letter_xyz(v);
-        pos[0] = pos[0] - 36.0f * sx;
+/* The letters of row `idx`, 40 x 48 each at scale (sx, sy) and 36 apart, centred and moved down by
+ * `down`, written as sprites into the frame's packet (row idx * 0x1380, letter (4 - i) * 0x70: the
+ * colour, then four corners) with alpha `alpha`; the timer counts up to 0x57, where the letters of
+ * both packets are cleared. */
+#define DRAW_LETTERS(MOVE_DOWN)                                                 \
+    n = r[0x28];                                                                \
+    h = 48.0f;                                                                  \
+    span = 36.0f * (float)(n - 1);                                              \
+    at.z = 0.0f;                                                                \
+    at.w = 0.0f;                                                                \
+    func_0026FBE0(40.0f + span, h, sx, sy, PS2_ADDR(&at.x), PS2_ADDR(&at.y));     \
+    MOVE_DOWN                                                                   \
+    at.x = at.x + span * sx;                                                    \
+    for (i = 0; n > i; i++) {                                                   \
+        u8 *q;                                                                  \
+                                                                                \
+        v4_copy(&v, &at);                                                       \
+        q = ROW_AT(pk, idx, 4 - i);                                             \
+        L64(0x20) = (u64)(s64)alpha << 24 | 0x3F80000000808080;                 \
+        L64(0x30) = screen_point(&v);                                           \
+        v.x = v.x + 40.0f * sx;                                                 \
+        L64(0x40) = screen_point(&v);                                           \
+        v.x = v.x - 40.0f * sx;                                                 \
+        v.y = v.y + 48.0f * sy;                                                 \
+        L64(0x50) = screen_point(&v);                                           \
+        v.x = v.x + 40.0f * sx;                                                 \
+        L64(0x60) = screen_point(&v);                                           \
+        at.x = at.x - 36.0f * sx;                                               \
+    }                                                                           \
+    if (r[0x29] < 0x57) {                                                       \
+        r[0x29]++;                                                              \
+        if (r[0x29] == 0x57) {                                                  \
+            int f;                                                              \
+                                                                                \
+            for (f = 0; f < 2; f++) {                                           \
+                for (i = 0; i < 5; i++) {                                       \
+                    u8 *q = ROW_AT((u8 *)PS2_PTR(*(int *)(w + f * 4 + 0x2E0)), idx, i); \
+                                                                                \
+                    L64(0x30) = 0;                                              \
+                    L64(0x40) = 0;                                              \
+                    L64(0x50) = 0;                                              \
+                    L64(0x60) = 0;                                              \
+                }                                                               \
+            }                                                                   \
+        }                                                                       \
     }
 
-    if (r[0x29] < 0x57) {
-        r[0x29] = r[0x29] + 1;
-        if (r[0x29] == 0x57) {
-            int f, j;
+#pragma push
+#pragma opt_unroll_loops on
 
-            for (f = 0; f < 2; f++) {
-                for (j = 0; j < 5; j++) {
-                    u8 *q = (u8 *)PS2_PTR(LETTER_BUF(f)) + idx * 0x1380 + 0x1C030 + j * 0x70;
-
-                    *(u64 *)(q + 0x30) = 0;
-                    *(u64 *)(q + 0x40) = 0;
-                    *(u64 *)(q + 0x50) = 0;
-                    *(u64 *)(q + 0x60) = 0;
-                }
-            }
-        }
-    }
-}
-
-/* 0x0026FF00, 0x6A8 bytes. Letter row `idx`, big version: timer < 25 zooms in from 12.8 to 3.2
+/* 0x0026FF00, 0x6A8 bytes, matching. Letter row `idx`, big version: timer < 25 zooms in from 12.8 to 3.2
  * (cube ease, alpha 0-80), < 75 grows slowly to 3.5 (alpha 80 to 50), then stretches out wide
  * and flat (sx 3.5 to 9.6, sy 3.5 to 0, alpha 50 to 0). */
 void func_0026FF00(int idx)
 {
-    u8 *r = LETTERS(idx);
+    ScrPoint v, at;
+    u8 *w = g_00732220;
+    u8 *r = w + idx * 0x2C + 0x3C8;
+    u8 *pk = (u8 *)PS2_PTR(g_00732500[SP_FRAME]);
     int t = r[0x29];
-    int alpha;
-    float sx, sy;
+    int alpha, n, i;
+    float sx, sy, span, h;
 
     if (t < 0x19) {
         float f = (float)t / 25.0f;
         float c = f * (f * f);
 
+        sx = sy = 12.8f + -9.6f * c;
         alpha = (int)(80.0f * c);
-        sy = -9.6f * c + 12.8f;
-        sx = sy;
     } else if (t < 0x4B) {
         float f = (float)(t - 0x19) / 50.0f;
 
+        sx = sy = 3.2f + 0.29999995f * f;
         alpha = (int)(-30.0f * f) + 0x50;
-        sy = 0.29999995f * f + 3.2f;
-        sx = sy;
     } else {
         float f = (float)(t - 0x4B) / 12.0f;
         float c = f * (f * f);
 
+        sx = 3.5f + 6.1000004f * c;
+        sy = 3.5f + -3.5f * c;
         alpha = (int)(-50.0f * c) + 0x32;
-        sx = 6.1000004f * c + 3.5f;
-        sy = -3.5f * c + 3.5f;
     }
-    letters_draw(idx, sx, sy, alpha, 0.0f, 0);
+    DRAW_LETTERS()
 }
 
-/* 0x002705B0, 0x6E0 bytes. Letter row `idx`, small version (half the scales: 6.4 to 1.6, then
+/* 0x002705B0, 0x6E0 bytes, matching. Letter row `idx`, small version (half the scales: 6.4 to 1.6, then
  * 2.0, then sx 2.0 to 5.0, sy 2.0 to 0); with the split screen flag (0x669F60 bit 1) row 1 is
  * moved down by 192. */
 void func_002705B0(int idx)
 {
-    u8 *r = LETTERS(idx);
-    float dy = 0.0f;
-    int t, alpha;
-    float sx, sy;
+    ScrPoint v, at;
+    u8 *w = g_00732220;
+    u8 *r = w + idx * 0x2C + 0x3C8;
+    u8 *pk = (u8 *)PS2_PTR(g_00732500[SP_FRAME]);
+    float down = 0.0f;
+    int t, alpha, n, i;
+    float sx, sy, span, h;
 
-    if (*(u32 *)PS2_PTR(0x00669F60) & 2)
-        dy = (float)(idx != 0 ? 0xC0 : 0);
+    if ((*(u32 *)g_00669F60 & 2) != 0)
+        down = (float)(idx == 0 ? 0 : 0xC0);
     t = r[0x29];
     if (t < 0x19) {
         float f = (float)t / 25.0f;
         float c = f * (f * f);
 
+        sx = sy = 6.4f + -4.8f * c;
         alpha = (int)(80.0f * c);
-        sy = -4.8f * c + 6.4f;
-        sx = sy;
     } else if (t < 0x4B) {
         float f = (float)(t - 0x19) / 50.0f;
 
+        sx = sy = 1.6f + 0.39999998f * f;
         alpha = (int)(-30.0f * f) + 0x50;
-        sy = 0.39999998f * f + 1.6f;
-        sx = sy;
     } else {
         float f = (float)(t - 0x4B) / 12.0f;
         float c = f * (f * f);
 
+        sx = 2.0f + 3.0f * c;
+        sy = 2.0f + -2.0f * c;
         alpha = (int)(-50.0f * c) + 0x32;
-        sx = 3.0f * c + 2.0f;
-        sy = -2.0f * c + 2.0f;
     }
-    letters_draw(idx, sx, sy, alpha, dy, 1);
+    DRAW_LETTERS(at.y = at.y + down;)
 }
+
+#pragma pop

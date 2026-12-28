@@ -12,6 +12,8 @@
 
 #define SW2E_FILE_MOTION_MISC_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -32,45 +34,32 @@ typedef struct {
 
 extern u8 g_005B5060[][0xD0];            /* the weapon kinds' records (motions at +0x18) */
 
-float sqrtf(float x);
+#define SEED (*(u32 *)PS2_PTR(0x7000015C))
+#define RANDOM() (SEED = SEED * 0x41C64E6D + 0x3039, (SEED >> 16) & 0xFFFF)
 
 /* An angle brought back into (-pi, pi]. */
 static inline float wrap_pi(float a)
 {
-    if (3.1415927f < a)
-        a = a - 6.2831855f;
-    else if (!(-3.1415927f < a))
-        a = 6.2831855f + a;
-    return a;
+    return 3.1415927f < a ? a - 6.2831855f : -3.1415927f >= a ? 6.2831855f + a : a;
 }
 
-/* One random angle in (-pi, pi] from the LCG (0x7000015C). */
+/* One random angle in (-pi, pi] (2 pi / 65535 a step). */
 static inline float random_angle(void)
 {
-    float a;
-    u32 r;
+    u32 r = RANDOM() % 0xFFFF;
 
-    r = *(u32 *)PS2_PTR(0x7000015C) * 0x41C64E6D + 0x3039;
-    *(u32 *)PS2_PTR(0x7000015C) = r;
-    a = 9.5875264e-05f;
-    a *= (float)(((r >> 16) & 0xFFFF) % 0xFFFF);
-    return wrap_pi(a);
+    return wrap_pi(9.5875264e-05f * (float)r);
 }
 
-/* 0x0017BE10, 0x2C0 bytes. A random unit vector: three random angles used as x, y, z (w 0),
+/* 0x0017BE10, 0x2C0 bytes, matching. A random unit vector: three random angles used as x, y, z (w 0),
  * then normalized (a shake's new velocity). */
 static void func_0017BE10(float *v)
 {
-    float len;
-    int k;
-
     v[0] = random_angle();
     v[1] = random_angle();
     v[2] = random_angle();
     v[3] = 0.0f;
-    len = SW2E_NZ(sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
-    for (k = 0; k < 4; k++)
-        v[k] = v[k] * (1.0f / len);
+    v4_normal(v, v);
 }
 
 /* 0x0017C0D0, 0x4C bytes, matching. Clears a shake (stores written out, as the original). */
@@ -113,20 +102,16 @@ void func_0017C120(u32 *s, u32 n)
     s[0x13] = 0;
 }
 
-/* 0x0017C170, 0xC0 bytes. One step of a shake pair: the offset moves by the velocity (times
- * `k` and the strength `t`) and is damped by `t`; past 5 away (25 squared) a new velocity. */
+/* 0x0017C170, 0xC0 bytes, matching. One step of a shake pair: the offset moves by the velocity
+ * (times `k` and the strength `t`) and is damped by `t`; past 5 away (25 squared) a new velocity. */
 static void func_0017C170(float k, float t, float *v, float *p)
 {
     float d[4];
-    int i;
 
-    for (i = 0; i < 4; i++) {
-        d[i] = v[i] * (k * t);
-        p[i] = p[i] + d[i];
-    }
-    for (i = 0; i < 4; i++)
-        p[i] = p[i] * t;
-    if (25.0f < p[0] * p[0] + p[1] * p[1] + p[2] * p[2])
+    v4_scale(d, v, k * t);
+    v4_add(p, p, d);
+    v4_scale(p, p, t);
+    if (v_dist2(p, PS2_PTR(0x700000C0)) > 25.0f)
         func_0017BE10(v);
 }
 

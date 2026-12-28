@@ -10,6 +10,8 @@
 
 #define SW2E_FILE_BATTLE_MENU_MARKS_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -32,10 +34,18 @@ void func_00293F90(float *from, int *col_from, float *to, int *col_to);
 
 #define MEM32(a) (*(int *)PS2_PTR(a))
 
-static float abs_f(float x)
+#ifndef SW2E_PC
+static inline float f_abs(float a)
 {
-    return x < 0.0f ? -x : x;
+    float r;
+
+    asm volatile { abs.s r, a }
+    return r;
 }
+#else
+float fabsf(float x);
+#define f_abs(a) fabsf(a)
+#endif
 
 /* 0x0028D0D0, 0x4F4 bytes, matching. Draws a post-battle result page of `player`: two strip sprites, the
  * title and body chosen by the result kind of the player's officer (0x0035DE00: 0, 1 or 2; kind
@@ -136,227 +146,285 @@ void func_0028D0D0(u32 a, u32 b, int c, int d, int player, void *result)
     }
 }
 
-/* 0x0028EED0, 0xF0 bytes. Converts the map point `pos` with 0x001911A0, projects it with the
+#ifdef SW2E_PC
+extern ps2ptr g_0045D2C0_a;              /* the current camera */
+#define MARK_CAMERA ((u8 *)PS2_PTR(g_0045D2C0_a))
+#else
+extern u8 *g_0045D2C0;
+#define MARK_CAMERA g_0045D2C0
+#endif
+
+/* 0x0028EED0, 0xF0 bytes, matching. Converts the map point `pos` with 0x001911A0, projects it with the
  * camera matrix (+0x100 of the object at gp 0x45D2C0) and divides by w into `out`; returns 1 when
  * the screen point lies within 256 x 112 of the screen centre (2048, 2048). */
 int func_0028EED0(float *out, float *pos)
 {
-    float v[4];
-    float (*m)[4];
-    float q;
-    int i;
+    float v[4], w;
 
     func_001911A0(v, pos);
-    for (i = 0; i < 4; i++)
-        out[i] = v[i];
-    m = (float (*)[4])PS2_PTR(*(u32 *)PS2_PTR(0x0045D2C0) + 0x100);
-    for (i = 0; i < 4; i++)
-        out[i] = m[0][i] * v[0] + m[1][i] * v[1] + m[2][i] * v[2] + m[3][i] * v[3];
-    q = 1.0f / out[3];
-    for (i = 0; i < 4; i++)
-        out[i] *= q;
-    if (256.0f < abs_f(out[0] - 2048.0f))
+    v4_copy(out, v);
+    m4_apply(out, MARK_CAMERA + 0x100, out);
+    w = 1.0f / out[3];
+    v4_scale(out, out, w);
+    if (256.0f < f_abs(out[0] - 2048.0f))
         return 0;
-    return !(112.0f < abs_f(out[1] - 2048.0f));
+    return !(112.0f < f_abs(out[1] - 2048.0f));
 }
 
 /* One turning marker: rows 0-2 of `base` turned about Y by `angle` (VU0 micro 0x70), placed at
  * `pos`, handed to 0x001FCAA0 with the drawing list `list`. As the original, row 3 is zeroed
  * (pos + -pos, w kept) before the turn and pos is added back after it. */
-static void draw_marker(float base[4][4], float *pos, float angle, int list)
-{
-    float m[4][4], t[4][4], r[4][4], neg[4];
-    int i, j;
+/* A 4 x 4 matrix, its rows and its 16 numbers. */
+typedef union {
+    float f[4];
+    struct { float x, y, z, w; } s;
+    struct { float r, g, b, a; } c;
+} Row;
+typedef union {
+    float f[4][4];
+    struct { Row x, y, z, w; } v;
+    struct {
+        float xx, xy, xz, xw, yx, yy, yz, yw;
+        float zx, zy, zz, zw, wx, wy, wz, ww;
+    } m;
+} Mat;
+typedef enum { NO, YES } Flag;
+/* The two players' maps: the look byte. */
+typedef struct {
+    u8 unknown_0[0x283];
+    struct { u8 f0 : 1, f1 : 1, f2 : 1, f3 : 5; } flags;    /* +0x283 */
+    u8 unknown_284[0xC];
+} PlayerMap;
+extern PlayerMap g_0073DA20[];
+extern u8 g_00693970[];
+extern int g_0045D898_m[], g_00669F60_m[];
+extern u32 g_006AA59C_m[];
+/* The markers' lists: three counts, at +0x180 three lists of groups, at +0x2E8 the two players'
+ * records (PS2 addresses). */
+typedef struct {
+    ps2ptr group[0x1E];
+} MarkList;
+#define MARK_COUNT(l) (((int *)grid)[l])
+#define MARK_PLAYER(p) ((u8 *)PS2_PTR(((ps2ptr *)(grid + 0x2E8))[p]))
+#define MARK_GROUP(l, i) ((u8 *)PS2_PTR(((MarkList *)(grid + 0x180))[l].group[i]))
+#define UNIT_OBJECT(u) PS2_LOADP(u8 *, (u8 *)PS2_PTR(u) + 0x14)
 
-    for (i = 0; i < 3; i++)
-        for (j = 0; j < 4; j++)
-            m[i][j] = base[i][j];
-    for (j = 0; j < 4; j++)
-        m[3][j] = pos[j];
-    for (j = 0; j < 4; j++)
-        neg[j] = -m[3][j];
-    for (i = 0; i < 3; i++)
-        for (j = 0; j < 4; j++)
-            t[i][j] = m[i][j];
-    for (j = 0; j < 3; j++)
-        t[3][j] = m[3][j] + neg[j];
-    t[3][3] = m[3][3];
-    vu0_rotate(r, t, angle);
-    for (i = 0; i < 3; i++)
-        for (j = 0; j < 4; j++)
-            t[i][j] = r[i][j];
-    for (j = 0; j < 3; j++)
-        t[3][j] = r[3][j] + m[3][j];
-    t[3][3] = r[3][3];
-    func_001FCAA0(list, (int)PS2_ADDR(t));
+#pragma push
+#pragma inline_depth(8)
+static inline Flag map_hidden(int p) { return g_0073DA20[p].flags.f2 == 0 ? NO : YES; }
+
+/* The battle officer `k`; is it out of the battle (its +0xC word)? */
+static inline u8 *mark_officer(int k)
+{
+    u8 *base = g_00693970 + k * 0xC0;
+
+    return base + 0x100C0;
 }
 
-/* 0x00292A90, 0xCB4 bytes. Draws the turning markers of the battle map (`grid`: three group
+static inline int officer_out(u8 *o) { return (u8)(*(int *)(o + 0xC) != 0); }
+
+/* t = m turned by `angle` about its own place. */
+static inline void turn_in_place(Mat *t, Mat *m, float angle)
+{
+    Mat r;
+    Row back = { { 0.0f } };
+
+    back.s.x = -m->m.wx;
+    back.s.y = -m->m.wy;
+    back.s.z = -m->m.wz;
+    back.s.w = -m->m.ww;
+    m4_move(t, m, &back);
+    m4_turn_y(&r, t, angle);
+    m4_move(t, &r, &m->v.w);
+}
+
+static inline void place(Mat *m, float *at)
+{
+    m->m.wx = at[0];
+    m->m.wy = at[1];
+    m->m.wz = at[2];
+    m->m.ww = at[3];
+}
+
+/* 0x00292A90, 0xCB4 bytes, matching. Draws the turning markers of the battle map (`grid`: three group
  * lists, counts at +0/+4/+8, PS2 addresses at +0x180 + list * 0x78): each shown group (not
  * flag 0x8000 at +0x84 nor 0x2000000 at +0x80, and 0x00291F10 gives 0) gets a marker at the
  * centre of its cell (bytes +0x46/+0x47, 1000 units per cell), turned by its +0x20 angle, in
  * drawing list 0xB (flags 0x30), `list` (flag 0x200) or list + 3. In scene 8 the players' units
  * (0x6AA59C, and 0x6AA5A0 when settings bit 0x669F60 & 2 is set) get one too (list 6), unless
- * their officer (grid +0x2E8 / +0x2EC) has a +0xC word. Nothing is drawn while bit 2 of
- * 0x73DCA3 or 0x73DF33 is set. */
+ * their officer (grid +0x2E8 / +0x2EC) has a +0xC word; the original works out their turned
+ * matrix but draws the unturned one. Nothing is drawn while bit 2 of a player's map flags
+ * (0x73DCA3, 0x73DF33) is set. */
 void func_00292A90(u8 *grid)
 {
-    float base[4][4];
-    float xy[2], pos[4];
-    int list, i, j, layer;
+    float xy[2];
+    Mat m;
+    Mat t;
+    Mat base = { { { 1.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f },
+                   { 0.0f, 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 1.0f } } };
+    float pos[4];
+    int list, i;
+    u32 unit;
 
-    for (i = 0; i < 4; i++)
-        for (j = 0; j < 4; j++)
-            base[i][j] = ((float *)PS2_PTR(0x00411770))[i * 4 + j];
-
-    if ((*(u8 *)PS2_PTR(0x0073DCA3) >> 2) & 1)
+    if (map_hidden(0) || map_hidden(1))
         return;
-    if ((*(u8 *)PS2_PTR(0x0073DF33) >> 2) & 1)
-        return;
-
     for (list = 0; list < 3; list++) {
-        for (i = 0; i < *(int *)(grid + list * 4); i++) {
-            u8 *g = (u8 *)PS2_PTR(*(u32 *)(grid + list * 0x78 + i * 4 + 0x180));
-            u32 flags;
+        for (i = 0; i < MARK_COUNT(list); i++) {
+            u8 *g = MARK_GROUP(list, i);
 
-            if ((*(u32 *)(g + 0x84) & 0x8000) != 0)
+            if ((*(u32 *)(g + 0x84) & 0x8000) || (*(u32 *)(g + 0x80) & 0x2000000))
                 continue;
-            if ((*(u32 *)(g + 0x80) & 0x2000000) != 0)
+            if (func_00291F10(g, xy))
                 continue;
-            if (func_00291F10(g, xy) != 0)
-                continue;
-            xy[0] = (float)g[0x46] * 1000.0f + 500.0f;
-            xy[1] = (float)g[0x47] * 1000.0f + 500.0f;
+            xy[0] = 1000.0f * (float)(int)MARK_GROUP(list, i)[0x46] + 500.0f;
+            xy[1] = 1000.0f * (float)(int)MARK_GROUP(list, i)[0x47] + 500.0f;
             func_001911A0(pos, xy);
-            flags = *(u32 *)(g + 0x80);
-            if ((flags & 0x30) != 0)
-                layer = 0xB;
-            else if ((flags & 0x200) != 0)
-                layer = list;
+            m = base;
+            place(&m, pos);
+            turn_in_place(&t, &m, *(float *)(MARK_GROUP(list, i) + 0x20));
+            if (*(u32 *)(MARK_GROUP(list, i) + 0x80) & 0x30)
+                func_001FCAA0(0xB, (int)PS2_ADDR(&t));
+            else if (*(u32 *)(MARK_GROUP(list, i) + 0x80) & 0x200)
+                func_001FCAA0(list, (int)PS2_ADDR(&t));
             else
-                layer = list + 3;
-            draw_marker(base, pos, *(float *)(g + 0x20), layer);
+                func_001FCAA0(list + 3, (int)PS2_ADDR(&t));
         }
     }
-
-    if (MEM32(0x0045D898) != 8)
+    if (g_0045D898_m[0] != 8)
         return;
-    {
-        u8 *rec = (u8 *)PS2_PTR(*(u32 *)(grid + 0x2E8));
-        u32 unit = *(u32 *)PS2_PTR(0x006AA59C);
+    if (!officer_out(mark_officer(*(int *)(MARK_PLAYER(0) + 0x14)))) {
+        unit = g_006AA59C_m[0];
+        if (unit != 0) {
+            u8 *o = UNIT_OBJECT(unit);
 
-        if (*(int *)PS2_PTR(0x006A3A3C + *(int *)(rec + 0x14) * 0xC0) == 0 && unit != 0) {
-            u8 *actor = (u8 *)PS2_PTR(*(u32 *)((u8 *)PS2_PTR(unit) + 0x14));
-
-            draw_marker(base, (float *)(actor + 0x40), *(float *)(actor + 0x54), 6);
+            m = base;
+            place(&m, (float *)(o + 0x40));
+            turn_in_place(&t, &m, *(float *)(UNIT_OBJECT(unit) + 0x54));
+            func_001FCAA0(6, (int)PS2_ADDR(&m));
         }
     }
-    if ((*(u32 *)PS2_PTR(0x00669F60) & 2) != 0) {
-        u8 *rec = (u8 *)PS2_PTR(*(u32 *)(grid + 0x2EC));
-        u32 unit;
+    if (g_00669F60_m[0] & 2) {
+        if (!officer_out(mark_officer(*(int *)(MARK_PLAYER(1) + 0x14)))) {
+            unit = g_006AA59C_m[1];
+            if (unit != 0) {
+                u8 *o = UNIT_OBJECT(unit);
 
-        if (*(int *)PS2_PTR(0x006A3A3C + *(int *)(rec + 0x14) * 0xC0) != 0)
-            return;
-        unit = *(u32 *)PS2_PTR(0x006AA5A0);
-        if (unit != 0) {
-            u8 *actor = (u8 *)PS2_PTR(*(u32 *)((u8 *)PS2_PTR(unit) + 0x14));
-
-            draw_marker(base, (float *)(actor + 0x40), *(float *)(actor + 0x54), 6);
+                m = base;
+                place(&m, (float *)(o + 0x40));
+                turn_in_place(&t, &m, *(float *)(UNIT_OBJECT(unit) + 0x54));
+                func_001FCAA0(6, (int)PS2_ADDR(&m));
+            }
         }
     }
 }
+#pragma pop
 
-/* 0x00293F90, 0x538 bytes. Adds to the scratchpad packet (0x70000158) a gouraud triangle strip
+extern u8 g_007A1C30[];                  /* the camera: +0xC0 to the clip box, +0x100 to the screen */
+
+/* A point outside the clip box. */
+static inline Flag clip_off(const float *v)
+{
+    if (v[0] < -v[3] || v[0] > v[3])
+        return YES;
+    if (v[1] < -v[3] || v[1] > v[3])
+        return YES;
+    if (v[2] < -v[3] || v[2] > v[3])
+        return YES;
+    return NO;
+}
+
+static inline void set_point(float *v, float x, float y, float z)
+{
+    v[0] = x;
+    v[1] = -y;
+    v[2] = z;
+    v[3] = 1.0f;
+}
+
+/* 0x00293F90, 0x538 bytes, matching. Adds to the scratchpad packet (0x70000158) a gouraud triangle strip
  * ribbon arched from `from` to `to`: 9 steps x 2 edges (1600 wide), height following a parabola
  * peaking 6000 above the middle, turned along the line (pitch, then yaw), colours blended from
  * `col_from` to `col_to` (RGBA ints). A vertex whose last three points had one outside the clip
  * volume gets the ADC bit (no drawing kick). */
 void func_00293F90(float *from, int *col_from, float *to, int *col_to)
 {
-    float d[4], m[4][4], v[4], scr[4], clip[4];
-    float (*view)[4] = (float (*)[4])PS2_PTR(0x007A1D30);
-    float (*clipm)[4] = (float (*)[4])PS2_PTR(0x007A1CF0);
-    float len, pitch, yaw, z, y, t;
-    int col[4];
+    float v[4], scr[4], clip[4];
+    int fix[4], col[4];
+    float m[16], d[4];
+    u8 *cam = g_007A1C30;
+    u8 *view = cam + 0x100, *box = cam + 0xC0;
     u32 *pk;
+    float two;
+    float wide;
+    float pitch;
+    float t;
+    int j;
+    int i;
+    float left;
+    float len;
     u32 mask;
-    int i, j, k, out;
+    float eight;
+    float y;
+    float z;
 
-    for (k = 0; k < 4; k++)
-        d[k] = to[k] - from[k];
-    len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    v4_sub(d, to, from);
+    len = v_dist(d, PS2_PTR(0x700000C0));
     pitch = func_00136E00(-d[1], len);
-    yaw = func_00136E00(d[0], d[2]);
-    for (i = 0; i < 4; i++)
-        for (j = 0; j < 4; j++)
-            m[i][j] = i == j ? 1.0f : 0.0f;
-    vu0_rot_x(m, pitch);
-    vu0_rot_y(m, yaw);
+    y = func_00136E00(d[0], d[2]);
+    m4_unit(m);
+    m4_turn_x(m, m, pitch);
+    m4_turn_y(m, m, y);
 
-    pk = (u32 *)PS2_PTR(*(u32 *)PS2_PTR(0x70000158));
-    pk[0] = 0x10000025;                     /* DMA cnt, 0x25 qwords */
-    pk[1] = 0;
-    pk[2] = 0x13000000;                     /* VIF FLUSHA */
-    pk[3] = 0x50000025;                     /* VIF DIRECT 0x25 */
-    *(u64 *)(pk + 4) = 0x2022400000008012ULL;  /* GIF tag: 18 loops, PRIM 0x44, RGBAQ + XYZF2 */
-    *(u64 *)(pk + 6) = 0x41;
-    pk += 8;
+    pk = PS2_LOADP(u32 *, PS2_PTR(0x70000158));
+    *pk++ = 0x10000025;                     /* DMA cnt, 0x25 qwords */
+    *pk++ = 0;
+    *pk++ = 0x13000000;                     /* VIF FLUSHA */
+    *pk++ = 0x50000025;                     /* VIF DIRECT 0x25 */
+    *(u64 *)pk = 0x2022400000008012ULL;     /* GIF tag: 18 loops, PRIM 0x44, RGBAQ + XYZF2 */
+    pk += 2;
+    *(u64 *)pk = 0x41;
+    pk += 2;
 
     mask = 0;
-    for (i = 0; i < 9; i++) {
-        z = len * (float)i / 8.0f;
-        t = z - len / 2.0f;
-        y = -(6000.0f - 24000.0f * t * t / (len * len));
-        for (j = 0; j < 2; j++) {
-            for (k = 0; k < 4; k++)
-                col[k] = (col_to[k] * i + col_from[k] * (8 - i)) / 8;
-
-            v[0] = -800.0f + 1600.0f * (float)j;
-            v[1] = y;
+    left = -800.0f;
+    wide = 1600.0f;
+    two = 2.0f;
+    eight = 8.0f;
+    i = 0;
+    for (; i < 9; i++) {
+        z = len * (float)i / eight;
+        j = 0;
+        for (; j < 2; j++) {
+            col[0] = (i * col_to[0] + col_from[0] * (8 - i)) / 8;
+            col[1] = (i * col_to[1] + col_from[1] * (8 - i)) / 8;
+            col[2] = (i * col_to[2] + col_from[2] * (8 - i)) / 8;
+            col[3] = (i * col_to[3] + col_from[3] * (8 - i)) / 8;
+            v[0] = wide * (float)j + left;
             v[2] = z;
+            v[1] = -(6000.0f - 24000.0f * (z - len / two) * (z - len / two) / (len * len));
             v[3] = 1.0f;
-            {
-                float w[4];
-
-                for (k = 0; k < 4; k++)
-                    w[k] = m[0][k] * v[0] + m[1][k] * v[1] + m[2][k] * v[2] + m[3][k] * v[3];
-                for (k = 0; k < 4; k++)
-                    v[k] = w[k] + from[k];
-            }
+            m4_apply(v, m, v);
+            v4_add(v, v, from);
             v[3] = 1.0f;
-            for (k = 0; k < 4; k++)
-                scr[k] = view[0][k] * v[0] + view[1][k] * v[1] + view[2][k] * v[2] + view[3][k] * v[3];
-            {
-                float q = 1.0f / scr[3];
-
-                for (k = 0; k < 4; k++)
-                    scr[k] *= q;
-            }
-            for (k = 0; k < 4; k++)
-                clip[k] = clipm[0][k] * v[0] + clipm[1][k] * v[1] + clipm[2][k] * v[2] +
-                          clipm[3][k] * v[3];
-
-            pk[0] = (u32)col[0];
-            pk[1] = (u32)col[1];
-            pk[2] = (u32)col[2];
-            pk[3] = (u32)col[3];
-            if (clip[0] < -clip[3] || clip[3] < clip[0])
-                out = 1;
-            else if (clip[1] < -clip[3] || clip[3] < clip[1])
-                out = 1;
-            else if (clip[2] < -clip[3] || clip[3] < clip[2])
-                out = 1;
-            else
-                out = 0;
-            if (out)
+            m4_apply(scr, view, v);
+            v4_scale(scr, scr, 1.0f / scr[3]);
+            v4_ftoi4(fix, scr);
+            m4_apply(clip, box, v);
+            *pk++ = col[0];
+            *pk++ = col[1];
+            *pk++ = col[2];
+            *pk++ = col[3];
+            if (clip_off(clip))
                 mask |= 1;
-            pk[4] = (u32)(int)(scr[0] * 16.0f);   /* VFTOI4 */
-            pk[5] = (u32)(int)(scr[1] * 16.0f);
-            pk[6] = (u32)(int)(scr[2] * 16.0f);
-            pk[7] = (mask & 7) != 0 ? 0xFFFFFFFFu : 0;
-            pk += 8;
+            *pk++ = fix[0];
+            *pk++ = fix[1];
+            *pk++ = fix[2];
+            if (mask & 7)
+                *pk++ = 0xFFFFFFFF;
+            else
+                *pk++ = 0;
             mask <<= 1;
         }
     }
-    *(u32 *)PS2_PTR(0x70000158) = PS2_ADDR(pk);
+    PS2_STOREP(u32 *, PS2_PTR(0x70000158), pk);
 }

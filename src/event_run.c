@@ -411,117 +411,13 @@ typedef struct {
 } EvActors;
 extern EvActors g_00730DE0[2];
 
-/* The matrix of rotation `rot` and position `pos` (VU0 micro subroutine 0x50) into m. */
 #ifdef SW2E_PC
 #include "sw2e_pc.h"
-#define EV_MATRIX(m, rot, pos) sw2e_vu0_matrix((float *)(m), (const float *)(rot), (const float *)(pos))
-#else
-#define EV_MATRIX(m, rot, pos)                                          \
-    __asm__ volatile("lqc2 $vf1, 0(%1)\n"                               \
-                     "lqc2 $vf2, 0(%2)\n"                               \
-                     "vcallms 0x50\n"                                   \
-                     "qmfc2.i $9, $vf1\n"                               \
-                     "sqc2 $vf16, 0x00(%0)\n"                           \
-                     "sqc2 $vf17, 0x10(%0)\n"                           \
-                     "sqc2 $vf18, 0x20(%0)\n"                           \
-                     "sqc2 $vf19, 0x30(%0)\n"                           \
-                     : : "r"(m), "r"(rot), "r"(pos) : "$9", "memory")
 #endif
 
 #define EVL() (((u8 (*)[0x38])g_00730DE0)[g_0045D3E0])
 #define EVW(o) (*(u32 *)(EVL() + (o)))
 #define EVA(o, i, sz) ((u8 *)PS2_PTR(EVW(o)) + (i) * (sz))
-
-/* Whether entry `i` has an actor. */
-static int ev_has_actor(u32 i)
-{
-    return (int)i < (int)EVW(0x34) && *(u32 *)EVA(0, i, 4) != 0;
-}
-
-/* 0x001DFE70, 0x35C bytes. Event horse `i` (kinds 0x3D-0x3F): its motion's tracks evaluated by
- * hand at its time into its first 6 (kind 0x3E) or 8 nodes (rotation x/y/z, position x/y/z, cubic
- * keys), then those nodes' matrices (VU0 micro subroutine 0x50). */
-void func_001DFE70(u16 i)
-{
-    u32 n = *(u16 *)EVA(0x18, i & 0xFFFF, 2) == 0x3E ? 6 : 8, k, j;
-    u8 *a, *nodes, *m;
-    float t, *p;
-
-    i &= 0xFFFF;
-    if (!ev_has_actor(i) || *(u32 *)EVA(4, i, 0x20) == 0)
-        return;
-    a = (u8 *)PS2_PTR(*(u32 *)EVA(0, i, 4));
-    if ((a[0x20C] & 2) == 0 || *(u32 *)(a + 0x1F4) == 0)
-        nodes = (u8 *)PS2_PTR(*(u32 *)(a + 0x1F0));
-    else
-        nodes = (u8 *)PS2_PTR(*(u32 *)(a + 0x1F4));
-    t = *(float *)EVA(0x10, i, 4);
-    m = (u8 *)PS2_PTR(*(u32 *)EVA(4, i, 0x20));
-    p = (float *)(m + 0xC);
-    for (k = 0; k < *(u32 *)(m + 4); k++) {
-        u32 w = *(u32 *)p++, type = w >> 13 & 7, node = w & 0xFF;
-
-        if (node <= n) {
-            float v;
-
-            if (type == 0) {
-                v = 0.0f;
-            } else if (type == 1) {
-                v = *p;
-            } else {
-                float *key, prev = 0.0f, s;
-                int o = 0;
-
-                for (;;) {
-                    key = p + o;
-                    if (t < *key)
-                        break;
-                    o += type;
-                    prev = *key;
-                }
-                s = (t - prev) / (*key - prev);
-                v = key[4] + s * key[3] + key[1] * s * s * s + key[2] * s * s;
-            }
-            {
-                float *nd = (float *)(nodes + node * 0x70);
-
-                nodes[node * 0x70 + 0x68] = 1;
-                switch (w >> 8 & 0x1F) {
-                case 0:
-                    nd[4] = v;
-                    break;
-                case 1:
-                    nd[5] = v;
-                    break;
-                case 2:
-                    nd[6] = v;
-                    break;
-                case 3:
-                    nd[0] = v;
-                    break;
-                case 4:
-                    nd[1] = v;
-                    break;
-                case 5:
-                    nd[2] = v;
-                    break;
-                }
-            }
-        }
-        p += type * (w >> 18);
-    }
-    if ((a[0x20C] & 2) != 0 && *(u32 *)(a + 0x1F4) != 0)
-        *(u32 *)(a + 0x208) = *(u32 *)(a + 0x1F4);
-    else
-        *(u32 *)(a + 0x208) = *(u32 *)(a + 0x1F0);
-    nodes = (u8 *)PS2_PTR(*(u32 *)(a + 0x208));
-    for (j = 0; j < n; j++, nodes += 0x70) {
-        if (nodes[0x68] != 0) {
-            nodes[0x68] = 0;
-            EV_MATRIX(nodes + 0x20, nodes + 0x10, nodes);
-        }
-    }
-}
 
 /* A sub-actor's record. */
 typedef struct {
@@ -626,6 +522,140 @@ static inline float ev_within2(float lo, float hi, float t)
 /* Time `t` kept within `n` frames (0 .. n - 1). */
 #define EV_IN_FRAMES(t, n) ev_within((float)((u32)(n) - 1), t, 0.0f)
 #define EV_FRAMES(m) (*(u32 *)((u8 *)PS2_PTR((m)->motion) + 8))
+
+#pragma push
+#pragma always_inline on                 /* (the track helper has a loop) */
+/* A node of an actor (0x70 bytes). */
+typedef struct {
+    float pos[4], rot[4];
+    float matrix[16];                           /* (+0x20) */
+    u32 unknown_60[2];
+    u8 dirty;                                   /* (+0x68) */
+    u8 unknown_69[7];
+} EvNode;
+
+/* The value of a motion track of kind `size` (0 none, 1 constant, else that many words a key: its
+ * end time and four coefficients) at time `t`. */
+static inline float ev_track_value(const float *p, u32 size, float t)
+{
+    const float *k;
+    float prev, s;
+    int o;
+
+    if (size == 0)
+        return 0.0f;
+    if (size == 1)
+        return *p;
+    o = 0;
+    prev = 0.0f;
+    while (p[o] <= t) {
+        prev = p[o];
+        o += size;
+    }
+    k = p + o;
+    s = *k - prev;
+    s = (t - prev) / s;
+    return k[4] + (k[1] * (s * (s * s)) + k[2] * (s * s) + s * k[3]);
+}
+
+/* Sets component `comp` of a node (0-2 rotation, 3-5 translation) and marks it changed. */
+static inline void ev_node_set(EvNode *n, float v, u32 comp)
+{
+    n->dirty = 1;
+    switch (comp) {
+    case 0: n->rot[0] = v; break;
+    case 1: n->rot[1] = v; break;
+    case 2: n->rot[2] = v; break;
+    case 3: n->pos[0] = v; break;
+    case 4: n->pos[1] = v; break;
+    case 5: n->pos[2] = v; break;
+    }
+}
+
+/* The track `w` (its component in bits 8-12) at time `t` into node `node`. */
+static inline void ev_track_apply(EvNode *nodes, u32 w, u32 node, const float *key, u32 size, float t)
+{
+    u32 comp = w >> 8 & 0x1F;
+    float v = ev_track_value(key, size, t);
+
+    ev_node_set((EvNode *)((u8 *)nodes + node * 0x70), v, comp);
+}
+
+/* Whether entry `i` has an actor and a motion (the limit read before the test). */
+static inline int ev_actor_on2(u16 i)
+{
+    int n = EV_ACTORS[g_0045D3E0].count;
+
+    return (int)i < n ? ((u32 *)PS2_PTR(EV_ACTORS[g_0045D3E0].actors))[i] != 0 : 0;
+}
+
+static inline int ev_motion_on2(u16 i)
+{
+    return ev_actor_on2(i) ? ((EvMotion *)PS2_PTR(EV_ACTORS[g_0045D3E0].motions))[i].motion != 0 : 0;
+}
+
+/* The nodes of actor `a` (its second list when it has it and uses it). */
+static inline EvNode *ev_nodes(u8 *a)
+{
+    if (((EvBits *)(a + 0x20C))->b1) {
+        u32 second = *(u32 *)(a + 0x1F4);
+
+        if (second != 0)
+            return (EvNode *)PS2_PTR(second);
+    }
+    return (EvNode *)PS2_PTR(*(u32 *)(a + 0x1F0));
+}
+
+/* 0x001DFE70, 0x360 bytes, matching. Event horse `i` (kinds 0x3D-0x3F): its motion's tracks evaluated by
+ * hand at its time into its first 6 (kind 0x3E) or 8 nodes (rotation x/y/z, position x/y/z, cubic
+ * keys), then those nodes' matrices. */
+void func_001DFE70(u16 i)
+{
+    u32 n;
+
+    if (((u16 *)PS2_PTR(EV_ACTORS[g_0045D3E0].kinds))[i] == 0x3E)
+        n = 6;
+    else
+        n = 8;
+
+    if (ev_motion_on2(i)) {
+        u8 *a = (u8 *)PS2_PTR(((u32 *)PS2_PTR(EV_ACTORS[g_0045D3E0].actors))[i]);
+        EvNode *nodes = ev_nodes(a);
+        float t = ((float *)PS2_PTR(EV_ACTORS[g_0045D3E0].times))[i];
+        u32 *m = (u32 *)PS2_PTR(((EvMotion *)PS2_PTR(EV_ACTORS[g_0045D3E0].motions))[i].motion);
+        const float *p = (const float *)(m + 3);
+        u32 k, j;
+
+        for (k = 0; k < m[1]; k++) {
+            u32 w = *(const u32 *)p;
+            const float *key;
+            u32 size, node, count;
+            int beyond;
+
+            size = w >> 13 & 7;
+            node = w & 0xFF;
+            count = w >> 18 & 0x3FFF;
+            key = p + 1;
+            beyond = n < node;
+            if (!beyond) {
+                ev_track_apply(nodes, w, node, key, size, t);
+            }
+            p = key + size * count;
+        }
+        nodes = ev_nodes(a);
+        *(u32 *)(a + 0x208) = (u32)PS2_ADDR(nodes);
+        for (j = 0; j < n; j++, nodes++) {
+            if (nodes->dirty != 0) {
+                float *matrix = nodes->matrix, *rot = nodes->rot;
+
+                nodes->dirty = 0;
+                m4_rot_pos(matrix, rot, nodes->pos);
+            }
+        }
+    }
+}
+
+#pragma pop
 
 /* 0x001E01D0, 0x6F0 bytes, matching. Event actor `i` at time `t` past its times: its motion (0x0014D9A0)
  * and, but for kind 0x30, its expression's three parts (0x0014DFC0); posed (0x0014D6C0), its

@@ -52,7 +52,7 @@ extern u8 *g_0045D870;
 #define g_0045D870_a (*(ps2ptr *)&g_0045D870)
 #define g_0045D870_SET(v) (g_0045D870 = (v))
 #endif
-extern u32 g_0045D128;                    /* (small data) its colour */
+extern u8 g_0045D128[4];                   /* (small data) its colour */
 extern int g_0045D1C8;                    /* (small data) 1: a half-height mode? */
 
 /* A window's animation (0x14 bytes, see battle_menu_draw.c). */
@@ -105,11 +105,10 @@ extern PadState g_00500700[2];
 #define SE(kind) func_0023AD10((kind), 0, 0x2CDC, 0x2CDC, 0x1000)
 
 #define g_70000154 (*(int *)PS2_PTR(0x70000154))    /* (scratchpad) the vertical scale */
-#define SCALE_Y(y) ((y) * 0x280 / 0x1E0 * 0x1C0 / 0x200)
 #define GS_XYZ(x, y, z) ((u64)(long long)((x) * 16 + 0x7000) |                  \
                          (u64)(long long)(((y) * 16 - 0xE00) / g_70000154 + 0x8000) << 16 | \
                          (u64)(z) << 32)
-#define GS_UV(u, v) ((u64)((u) << 4 | 8) | (u64)((v) << 4 | 8) << 16)
+#define GS_UV(u, v) ((u64)(long long)((u) << 4 | 8) | (u64)(long long)((v) << 4 | 8) << 16)
 
 extern int g_0041DD60[9];
 
@@ -140,30 +139,50 @@ void func_003F8BB0(void)
         func_001ABA70(g_0045D870, 0, 0, 0, 0x200, 0x180, 0x80, 0, 0);
 }
 
-/* 0x003F8C00, 0x200 bytes. Draws it at its own size, in its colour. */
+static inline int scale_y(int y)
+{
+    return y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+}
+
+/* A colour for the GS (alpha 0x80, Q 1.0). */
+static inline u64 gs_rgb(u8 r, u8 g, u8 b)
+{
+    return (u64)r | (u64)g << 8 | (u64)b << 16 | 0x3F80000080000000ULL;
+}
+
+/* A whole texture (`w` x `h`) for a sprite, and its place on the screen (512 x 384), `z` its depth. */
+static inline void sprite_uv(u64 *p, int w, int h)
+{
+    int u = w - 1, v = h - 1;
+
+    p[5] = GS_UV(0, 0);
+    p[7] = GS_UV(u, v);
+}
+
+static inline void sprite_xyz(u64 *p, int x, int y, int w, int h, int z)
+{
+    p[6] = GS_XYZ(x, scale_y(y), z);
+    p[8] = GS_XYZ(x + w, scale_y(y + h), z);
+}
+
+/* 0x003F8C00, 0x200 bytes, matching. Draws it at its own size, in its colour. */
 void func_003F8C00(void)
 {
-    u32 colour = g_0045D128;
+    u8 r = g_0045D128[0], g = g_0045D128[1], b = g_0045D128[2];
 
     if (g_0045D870 != 0) {
-        u8 *header = func_00106F10(g_0045D870);
-        u64 *p;
-        u16 w, h;
+        u8 *info = func_00106F10(g_0045D870);
+        u64 tex, *p;
 
         if (g_0045D1C8 == 1)
-            p = (u64 *)(func_00105860(func_00104ED0(g_0045D870, 0x1320, 0x3FFC), 0));
+            tex = func_00104ED0(g_0045D870, 0x1320, 0x3FFC);
         else
-            p = (u64 *)(func_00105860(func_00104ED0(g_0045D870, 0x1D00, 0x3FFC), 0));
-        p[4] = (u64)colour | 0x3F80000080000000ULL;
-        h = *(u16 *)(header + 0x16);
-        w = *(u16 *)(header + 0x14);
-        p[5] = 0x80008;
-        p[7] = GS_UV(w - 1, h - 1);
-        h = *(u16 *)(header + 0x16);
-        w = *(u16 *)(header + 0x14);
-        p[6] = GS_XYZ(0, 0, 4);
-        p[8] = GS_XYZ(w, SCALE_Y(h), 4);
-        func_001059B0((unsigned char *)(p));
+            tex = func_00104ED0(g_0045D870, 0x1D00, 0x3FFC);
+        p = (u64 *)func_00105860(tex, 0);
+        p[4] = gs_rgb(r, g, b);
+        sprite_uv(p, *(u16 *)(info + 0x14), *(u16 *)(info + 0x16));
+        sprite_xyz(p, 0, 0, *(u16 *)(info + 0x14), *(u16 *)(info + 0x16), 4);
+        func_001059B0((unsigned char *)p);
     }
 }
 

@@ -15,6 +15,8 @@
 #define SW2E_FILE_SCENE_LOADING_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#define SW2E_ASM_OUT_LAST          /* the vector helpers evaluate the result last */
+#include "sw2e_asm.h"
 
 typedef unsigned char u8;
 typedef unsigned int u32;
@@ -85,20 +87,12 @@ typedef struct {
 } LoadingScreen;
 extern LoadingScreen g_007A2640;
 
-/* Stand-ins for the two VU0 micro subroutines the game calls with vcallms (inline assembly in the
- * original): 0x10 gives the cosine and 0x00 the sine of the angle passed in a VU0 register. */
-float vu0_cos(float angle);
-float vu0_sin(float angle);
-
 #define TEX_W(h) (*(unsigned short *)((h) + 0x14))
 #define TEX_H(h) (*(unsigned short *)((h) + 0x16))
 
-/* VU0 vftoi4: to 12.4 fixed point. */
-#define FTOI4(v) ((int)((v) * 16.0f))
-
 /* 0x002F0810, 0x38 bytes, matching. The smallest power of two (2 or more, up to 0x20000) not below
  * `value`. */
-u32 func_002F0810(u32 value)
+static u32 func_002F0810(u32 value)
 {
     u32 p = 1;
 
@@ -110,30 +104,47 @@ u32 func_002F0810(u32 value)
     return p;
 }
 
-/* 0x002F0850, 0x9C bytes. Turns the point (*x, *y) by `angle` around (cx, cy). */
-void func_002F0850(float cx, float cy, float angle, float *x, float *y)
+/* 0x002F0850, 0x9C bytes, matching. Turns the point (*x, *y) by `angle` around (cx, cy). */
+static void func_002F0850(float *x, float *y, float cx, float cy, float angle)
 {
     float dx = *x - cx;
     float dy = *y - cy;
 
-    *x = dx * vu0_cos(angle) + dy * vu0_sin(angle);
-    *y = (dy * vu0_cos(angle) + 0.0f) - dx * vu0_sin(angle);
+    *x = dx * f_cos(angle) + dy * f_sin(angle);
+    *y = dy * f_cos(angle) + 0.0f - dx * f_sin(angle);
     *x = *x + cx;
     *y = *y + cy;
 }
 
-/* One corner of a layer's sprite: turned, then to GS coordinates (12.4 fixed point, the 480-line
- * picture scaled to 448 lines, offset 0x7000 / 0x8000). */
-static u64 corner_xyz(float cx, float cy, float angle, float x, float y)
-{
-    int ix, iy;
+/* A point of the screen (floats) and in GS units (12.4 fixed point). */
+typedef struct { float v[4]; } LoadPoint;
+typedef struct { int v[4]; } LoadFixed;
 
-    func_002F0850(cx, cy, angle, &x, &y);
-    ix = FTOI4(x);
-    iy = FTOI4(y);
-    iy = iy * 0x280 / 0x1E0 * 0x1C0 / 0x200;
-    return (u64)(ix + 0x7000) | (u64)((iy - 0xE00) / g_70000154 + 0x8000) << 16 |
-           0xFFFE00000000ULL;
+/* The packet of one layer: four corners. */
+typedef struct {
+    u64 tag[3], tex;
+    struct { u64 rgbaq, st, xyz; } v[4];
+} LoadSprite;
+
+/* The GS position of the point (x, y): the 480-line picture scaled to 448 lines. */
+static inline u64 load_xyz(LoadPoint *p, LoadFixed *i)
+{
+    p->v[2] = 0.0f;
+    p->v[3] = 0.0f;
+    v4_ftoi4(i, p);
+    return (u64)0xFFFE << 32
+           | ((u64)(long long)((i->v[1] * 640 / 480 * 448 / 512 - 0xE00) / g_70000154 + 0x7FFF + 1) << 16
+              | (u64)(long long)(i->v[0] + 0x7000));
+}
+
+#define LERP(t, from, to) ((t) * ((to) - (from)) + (from) + 0.0f)
+#define UP_TO_1(x) (1.0f > (x) ? (x) : 1.0f)
+#define ST(s, t) ((u64)*(u32 *)&(s) | (u64)*(u32 *)&(t) << 32)
+
+/* How far the layer is in its window, which starts at `start`. */
+static inline float layer_progress(const LoadLayer *layer, float start)
+{
+    return (layer->time - start) / (layer->end - start);
 }
 
 /* 0x002F08F0, 0x818 bytes. Fills the sprite packet of `layer` at its current time (four corners:
@@ -141,77 +152,92 @@ static u64 corner_xyz(float cx, float cy, float angle, float x, float y)
  * layer, with the texture flipped. Returns 0 before the layer's window. */
 int func_002F08F0(u8 *packet, LoadLayer *layer, int mirrored)
 {
-    u8 *tex = func_00106F10(SW2E_PGET(u8 *, layer->texture));
-    float s0 = 1.0f / (float)(u32)TEX_W(tex);
-    float t0 = 1.0f / (float)(u32)TEX_H(tex);
-    float s1 = (float)(int)(TEX_W(tex) - 1) / (float)func_002F0810(TEX_W(tex));
-    float t1 = (float)(int)(TEX_H(tex) - 1) / (float)func_002F0810(TEX_H(tex));
-    float ratio = (layer->time - layer->start) / (layer->end - layer->start);
-    float t = ratio, scale, x, y, w, h, angle = 0.0f;
+    LoadSprite *q = (LoadSprite *)packet;
+    float s0, t0, s1, t1, px, py;
+    LoadFixed i __attribute__((aligned(16)));
+    LoadPoint p __attribute__((aligned(16)));
+    float t, x, y, w, h, tw, th, scale, cx, cy, start, angle = 0.0f;
     int alpha;
-    u64 rgbaq;
+    u8 *tex = func_00106F10(SW2E_PGET(u8 *, layer->texture));
 
-    if (t >= 1.0f)
-        t = 1.0f;
+    s0 = 1.0f / (float)(u32)TEX_W(tex);
+    t0 = 1.0f / (float)(u32)TEX_H(tex);
+    s1 = (float)(TEX_W(tex) - 1) / (float)func_002F0810(TEX_W(tex));
+    t1 = (float)(TEX_H(tex) - 1) / (float)func_002F0810(TEX_H(tex));
+    start = layer->start;
+    t = UP_TO_1((layer->time - start) / (layer->end - start));
     if (t < 0.0f)
         return 0;
-    if (layer->flags & LAYER_EASE) {
-        float r = __builtin_sqrtf(ratio);         /* (VU0 vsqrt) */
-        t = r < 1.0f ? r : 1.0f;
-    }
-    scale = t * (layer->scale_to - layer->scale_from) + layer->scale_from + 0.0f;
-    alpha = (int)(t * (layer->alpha_to - layer->alpha_from) + layer->alpha_from + 0.0f);
+    if (layer->flags & LAYER_EASE)
+        t = UP_TO_1(v_sqrt(layer_progress(layer, start)));
+    scale = LERP(t, layer->scale_from, layer->scale_to);
+    alpha = (int)LERP(t, layer->alpha_from, layer->alpha_to);
     if (alpha > 0x80)
         alpha = 0x80;
-    if ((layer->flags & LAYER_FADE_OUT) && t > 0.5f)
-        alpha = (int)((1.0f - t) * (layer->alpha_to - layer->alpha_from) + layer->alpha_from + 0.0f);
-    x = t * (layer->x_to - layer->x_from) + layer->x_from + 0.0f;
-    w = (float)(int)TEX_W(tex) * scale;
-    h = (float)(int)TEX_H(tex) * scale;
-    y = t * (layer->y_to - layer->y_from) + layer->y_from + 0.0f;
+    if ((layer->flags & LAYER_FADE_OUT) && 0.5f < t)
+        alpha = (int)LERP(1.0f - t, layer->alpha_from, layer->alpha_to);
+    tw = (float)(int)TEX_W(tex);
+    th = (float)(int)TEX_H(tex);
+    w = tw * scale;
+    h = th * scale;
+    x = LERP(t, layer->x_from, layer->x_to);
+    y = LERP(t, layer->y_from, layer->y_to);
     if (layer->flags & LAYER_W512) {
         w = 512.0f;
     } else if (layer->flags & LAYER_W256) {
         w = 256.0f;
     } else {                                       /* scaled around the picture's centre */
-        x = (x + 0.0f) - (w - (float)(int)TEX_W(tex)) * 0.5f;
-        y = (y + 0.0f) - (h - (float)(int)TEX_H(tex)) * 0.5f;
+        x = x + 0.0f - 0.5f * (w - tw);
+        y = y + 0.0f - 0.5f * (h - th);
     }
     if (mirrored)
         x += w;
+    cx = 0.5f * w + x + 0.0f;
+    cy = 0.5f * h + y + 0.0f;
     if (layer->flags & LAYER_ROTATE) {
-        angle = layer->time * -0.06f;
+        angle = -0.06f * layer->time;
         if (angle < -3.1415927f)
             angle += 6.2831855f;
     }
-    {
-        float cx = w * 0.5f + x + 0.0f;
-        float cy = h * 0.5f + y + 0.0f;
-
-        *(u64 *)(packet + 0x30) = corner_xyz(cx, cy, angle, x, y);
-        *(u64 *)(packet + 0x48) = corner_xyz(cx, cy, angle, x + w, y);
-        *(u64 *)(packet + 0x60) = corner_xyz(cx, cy, angle, x, y + h);
-        *(u64 *)(packet + 0x78) = corner_xyz(cx, cy, angle, x + w, y + h);
-    }
-#define ST(s, t) ((u64)*(u32 *)&(s) | (u64)*(u32 *)&(t) << 32)
-    *(u64 *)(packet + 0x28) = ST(s0, t0);
-    *(u64 *)(packet + 0x40) = ST(s1, t0);
-    *(u64 *)(packet + 0x58) = ST(s0, t1);
-    *(u64 *)(packet + 0x70) = ST(s1, t1);
+    px = x;
+    py = y;
+    func_002F0850(&px, &py, cx, cy, angle);
+    p.v[0] = px;
+    p.v[1] = py;
+    q->v[0].xyz = load_xyz(&p, &i);
+    px = x + w;
+    py = y;
+    func_002F0850(&px, &py, cx, cy, angle);
+    p.v[0] = px;
+    p.v[1] = py;
+    q->v[1].xyz = load_xyz(&p, &i);
+    px = x;
+    py = y + h;
+    func_002F0850(&px, &py, cx, cy, angle);
+    p.v[0] = px;
+    p.v[1] = py;
+    q->v[2].xyz = load_xyz(&p, &i);
+    px = x + w;
+    py = y + h;
+    func_002F0850(&px, &py, cx, cy, angle);
+    p.v[0] = px;
+    p.v[1] = py;
+    q->v[3].xyz = load_xyz(&p, &i);
+    q->v[0].st = ST(s0, t0);
+    q->v[1].st = ST(s1, t0);
+    q->v[2].st = ST(s0, t1);
+    q->v[3].st = ST(s1, t1);
     if (mirrored) {
-        *(u64 *)(packet + 0x40) = ST(s0, t0);
-        *(u64 *)(packet + 0x28) = ST(s1, t0);
-        *(u64 *)(packet + 0x70) = ST(s0, t1);
-        *(u64 *)(packet + 0x58) = ST(s1, t1);
+        q->v[1].st = ST(s0, t0);
+        q->v[0].st = ST(s1, t0);
+        q->v[3].st = ST(s0, t1);
+        q->v[2].st = ST(s1, t1);
     }
-#undef ST
-    rgbaq = (u64)alpha << 24 | 0x3F80000000808080ULL;
-    *(u64 *)(packet + 0x20) = rgbaq;
-    *(u64 *)(packet + 0x38) = rgbaq;
-    *(u64 *)(packet + 0x50) = rgbaq;
-    *(u64 *)(packet + 0x68) = rgbaq;
+    q->v[3].rgbaq = q->v[2].rgbaq = q->v[1].rgbaq = q->v[0].rgbaq =
+        (u64)(long long)alpha << 24 | (0x808080 | (u64)0x3F800000 << 32);
     return 1;
 }
+#undef ST
 
 /* 0x002F1110, 0x248 bytes, matching. Sets up the six layers: pictures 0-4 of the pack, then per layer its
  * place, scale, fade and time window (defaults: alpha to 128, scale 1, window 0-60 frames). */

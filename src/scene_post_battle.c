@@ -1298,35 +1298,67 @@ typedef struct {
 } LearntSkill;
 #define g_00669F20 ((LearntSkill *)((u8 *)&g_00669D60 + 0x1C0))
 
-/* 0x0021AD10, 0x554 bytes. Builds player `player`'s list of skills that went up in the battle
+/* The scene's object seen from a player's records (0x14C bytes each): the skill list
+ * (0x00747B60), also seen one entry earlier. */
+typedef struct { u8 head[0x230]; SkillList list; } PlayerSkills;
+typedef enum { SKILL_NEW, SKILL_KNOWN } SkillState;
+#define SCENE_PLAYER (*(int *)(g_00747930_b + 0x1C))     /* g_0074794C */
+#define LEARNT (((struct { u8 head[0x1C0]; LearntSkill l[8]; } *)&g_00669D60)->l)   /* 0x00669F20 */
+
+static inline SkillState skill_state(int level)
+{
+    if (level == 0)
+        return SKILL_NEW;
+    return SKILL_KNOWN;
+}
+
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x0021AD10, 0x554 bytes, matching. Builds player `player`'s list of skills that went up in the battle
  * (0x00747B60): the weapon skill first, then skills 0-0x27 whose level rose, then (when the
  * player's results are shown) the skills learnt in the battle, inserted in skill order (a skill
- * already listed keeps the higher level). Skills 0x28-0x34 are skipped when looking for the place. */
+ * already listed keeps the higher level). Skills 0x28-0x34 are skipped when looking for the place.
+ * (The states read from 0x003DCB30 are replaced by 0 at once, as in the original.) */
 void func_0021AD10(int player)
 {
-    SkillList *list = &g_00747B60[player];
-    SkillEntry *p = list->entries;
-    int officer = func_003620E0(0, func_00362320(player));
-    int i, skill;
+    SkillList *list;
+    SkillEntry *p;
+    int officer;
+    int skill;
+    int now;
+    LearntSkill l;
+    SkillEntry *q;
+    int at;
+    SkillEntry *e;
+    PlayerSkills *rec;
+    int n;
+    int i;
 
+    officer = func_003620E0(0, func_00362320(player));
+    rec = (PlayerSkills *)(g_00747930_b + player * 0x14C);
+    list = &rec->list;
+    p = list->entries;
     for (i = 0; i < 41; i++) {
         list->entries[i].skill = 0xFF;
         list->entries[i].state = 2;
         list->entries[i].level = 4;
         list->count = 0;
     }
+    list->count = 0;
 
-    if (func_003DCB30(g_0074794C, func_002F6A60(g_00748FA4[g_0074794C])) <
-        (int)(func_002F47A0(officer, func_002F6A60(officer)) & 0xFF)) {
-        p->skill = func_002F6A60(officer);
-        p->state = 0;
+    now = func_002F47A0(officer, func_002F6A60(officer)) & 0xFF;
+    if ((int)func_003DCB30(SCENE_PLAYER, func_002F6A60(g_00748FA4[SCENE_PLAYER])) < now) {
+        list->entries[0].skill = func_002F6A60(officer);
         p++;
+        list->entries[0].state = 0;
         list->count++;
     }
     for (skill = 0; skill < 0x28; skill++) {
-        if (func_003DCB30(g_0074794C, skill) < (int)(func_002F47A0(officer, skill) & 0xFF)) {
+        now = func_002F47A0(officer, skill) & 0xFF;
+        if ((int)func_003DCB30(SCENE_PLAYER, skill) < now) {
             p->skill = skill;
-            p->level = (u8)func_002F47A0(officer, skill);
+            p->level = func_002F47A0(officer, skill);
+            p->state = skill_state(func_003DCB30(SCENE_PLAYER, p->skill));
             p->state = 0;
             p++;
             list->count++;
@@ -1335,29 +1367,42 @@ void func_0021AD10(int player)
 
     if (g_00747DF8[player].shown == 0)
         return;
-    for (i = 0; i < 8; i++) {
-        LearntSkill *l = &g_00669F20[i];
-        SkillEntry *q;
-        int at = 0, n;
-
-        if (l->player != player || l->player == 2)     /* 2 = a free record */
-            continue;
-        for (q = list->entries; q->skill < l->skill || (q->skill >= 0x28 && q->skill < 0x35); q++)
-            at++;
-        if (q->skill == l->skill) {
-            if (q->level <= l->level)
-                q->level = l->level;
-            continue;
+    i = 0;
+    e = rec->list.entries;
+    do {
+        l = LEARNT[i];
+        if (l.player != player || LEARNT[i].player == 2)      /* 2 = a free record */
+            goto next;
+        q = (SkillEntry *)((u8 *)rec + 0x230);
+        at = 0;
+        for (;;) {
+            if (q->skill < l.skill || (q->skill >= 0x28 && q->skill < 0x35)) {
+                q++;
+                at++;
+            } else {
+                break;
+            }
         }
-        for (n = list->count; n > at; n--)             /* make room */
-            list->entries[n] = list->entries[n - 1];
-        q = &list->entries[list->count > at ? at : list->count];
-        q->skill = l->skill;
-        q->level = l->level;
-        q->state = 0;
-        list->count++;
-    }
+        if (q->skill == l.skill) {
+            q->level = q->level > l.level ? q->level : l.level;
+        } else {
+            for (n = list->count; n > at; n--) {              /* make room */
+                q = &((SkillEntry *)((u8 *)rec + 0x230))[n];
+                *q = rec->list.entries[n - 1];
+            }
+            q = &((SkillEntry *)((u8 *)rec + 0x230))[n];
+            q->skill = l.skill;
+            q->level = l.level;
+            q->state = skill_state(func_003DCB30(SCENE_PLAYER, l.skill));
+            p++;
+            q->state = 0;
+            list->count++;
+        }
+    next:
+        ;
+    } while (++i < 8);
 }
+#pragma pop
 
 /* The item comparison of the item screen, per player (0x2C bytes at 0x00748B80): six values and
  * a copy of the offered item. */

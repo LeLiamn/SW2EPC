@@ -11,6 +11,8 @@
 
 #define SW2E_FILE_UI_MISC2_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -87,7 +89,7 @@ u8 *func_002C44F0(void)
 /* 0x002C4500, 0x28 bytes, matching. Takes a node from the free list and puts it at the head of the used
  * list; returns it (0 when none). Nodes are 0x40 bytes: +0 the next node, +4 the model (PS2
  * addresses). */
-u8 *func_002C4500(void)
+static u8 *func_002C4500(void)
 {
     ps2ptr *n = g_0045D594;
 
@@ -100,7 +102,7 @@ u8 *func_002C4500(void)
 }
 
 /* 0x002C4530, 0x40 bytes, matching. Gives back the first node of list `l` (dropping its model). */
-void func_002C4530(unsigned int *l)
+static void func_002C4530(unsigned int *l)
 {
     ps2ptr *n = (ps2ptr *)PS2_PTR(*l);
 
@@ -161,6 +163,93 @@ int func_002C4630(int o, u8 *a, u8 k)
         /* fall through */
     case 1:
         return 1;
+    }
+    return 0;
+}
+
+typedef struct PartNode {                /* a drifting particle (0x40 bytes) */
+    ps2ptr next;
+    ps2ptr effect;                       /* its effect record */
+    float life;
+    u32 u0c;
+    float pos[4], vel[4], dir[4];
+} PartNode;
+
+typedef struct {                         /* the particles' set-up (0x00795460) */
+    int file;                            /* effect file - 0x115 */
+    float life;
+    float wait_lo, wait_hi;              /* time between two particles */
+    float lo[4], hi[4];                  /* velocity box */
+    float dir[4];
+} PartSetup;
+
+extern u32 g_00669F60[];                 /* settings flags */
+extern float g_00795470[4], g_00795480[4], g_00795490[4];    /* its lo, hi, dir */
+#define SETUP ((PartSetup *)g_00795460)
+extern float func_002B9DC0(float lo, float hi);
+#define NEXT_TIME (*(float *)&g_0045D598)
+#define SOURCE (*(ps2ptr *)&g_0045D5A0)
+#define SPAD_D60 (*(int *)PS2_PTR(0x70000D60))
+#define SEED (*(u32 *)PS2_PTR(0x7000015C))
+#define RANDOM() (SEED = SEED * 0x41C64E6D + 0x3039, (SEED >> 16) & 0xFFFF)
+
+static inline void v4_copy_to(void *out, const void *a)
+{
+    v4_copy(out, a);
+}
+
+/* 0..65535 (the game's random numbers) */
+static inline int random16(void)
+{
+    SEED = SEED * 0x41C64E6D + 0x3039;
+    return (SEED >> 16) & 0xFFFF;
+}
+
+/* 0x002C46B0, 0x320 bytes, matching. Kind step (table 0x0043FE40 +0x18) of drifting particles (when the
+ * effects setting is on; returns 1 otherwise, else 0). Moves each used node and frees those whose
+ * life ran out or that have no effect. When the time of action `a` reaches the next particle time
+ * and a source object is set, takes a free node at the source's position with a random velocity in
+ * the set-up's box (times dt), its direction, effect file and life, picks the next time and
+ * restarts the action's time. */
+int func_002C46B0(u8 *a)
+{
+    float dt = func_0027F2B0();
+    float box[4], v[4];
+    ps2ptr *link;
+    PartNode *n;
+
+    if (g_00669F60[0] & 0x100000)
+        SPAD_D60 = 0xB;
+    else
+        return 1;
+    n = (PartNode *)g_0045D590;
+    link = &g_0045D590_a;
+    while (n != 0) {
+        if (n->life <= 0.0f || n->effect == 0) {
+            func_002C4530(link);         /* unlinks *link: look at the same link again */
+        } else {
+            n->life -= dt;
+            v4_add(n->pos, n->pos, n->vel);
+            link = &n->next;
+        }
+        n = (PartNode *)PS2_PTR(*link);
+    }
+    if (SOURCE != 0 && !(*(float *)(a + 4) < NEXT_TIME)) {
+        n = (PartNode *)func_002C4500();
+        if (n != 0) {
+            v4_copy_to(n->pos, (u8 *)PS2_PTR(SOURCE) + 0x30);
+            v4_sub(box, g_00795480, g_00795470);
+            box[0] = box[0] * (float)(u32)random16() / 65535.0f;
+            box[1] = box[1] * (float)(u32)random16() / 65535.0f;
+            box[2] = box[2] * (float)(u32)random16() / 65535.0f;
+            v4_add(v, box, g_00795470);
+            v4_scale(n->vel, v, dt);
+            v4_copy(n->dir, g_00795490);
+            n->effect = PS2_ADDR(func_001C8340(SETUP->file + 0x115, (u8 *)n->pos, PS2_ADDR(n->dir), 0));
+            n->life = SETUP->life;
+            NEXT_TIME = func_002B9DC0(SETUP->wait_lo, SETUP->wait_hi);
+            *(float *)(a + 4) = 0.0f;
+        }
     }
     return 0;
 }

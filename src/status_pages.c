@@ -42,8 +42,11 @@ void func_002B6A30(u8 *pack, int x, int y, int z, int w, int h, int alpha, int l
                    int unused, int mode, u8 sel, u8 cur);
 void func_002B4BA0(int kind, u8 *pack, int x, int y, int z, int layer, int alpha);
 
+extern u8 g_00693970[];
+extern const u8 g_00441D40[];
+
 /* The LCG random of the game (scratchpad 0x7000015C): the next 16-bit value. */
-static u32 next_random(void)
+static inline u32 next_random(void)
 {
     u32 *seed = (u32 *)PS2_PTR(0x7000015C);
 
@@ -52,9 +55,41 @@ static u32 next_random(void)
 }
 
 /* The object a 32-bit address field points to. */
-static u8 *field_ptr(u8 *p, int off)
+static inline u8 *field_ptr(u8 *p, int off)
 {
     return (u8 *)PS2_PTR(*(u32 *)(p + off));
+}
+
+#define ZERO_VEC ((float *)PS2_PTR(0x700000C0))      /* the zero vector of the scratchpad */
+
+typedef struct {
+    signed char b0 : 1, b1 : 1, b2 : 1, b3 : 1, b4 : 1, b5 : 1, b6 : 1, b7 : 1;
+} Bits8;
+
+/* Whether soldier `m` is shooting (its flag 0x10000). */
+static inline int is_shooting(u8 *m)
+{
+    return *(u32 *)(m + 0xBC) & 0x10000 ? 1 : 0;
+}
+
+/* Whether soldier `o` has a target (+8). */
+static inline int has_target(u8 *o)
+{
+    return *(u32 *)(o + 8) ? 1 : 0;
+}
+
+/* Soldier `o` waits `n` sixtieths of a second, counted in 1/50 s frames (+0x78, at least 1). */
+static inline void set_wait(u8 *o, u8 n)
+{
+    if (n == 0) {
+        *(u16 *)(o + 0x78) = 0;
+    } else {
+        int v = (u16)(n * 50 / 60);
+
+        if (v <= 0)
+            v = 1;
+        *(u16 *)(o + 0x78) = v;
+    }
 }
 
 /* The GS alpha register (0x43) of draw layer `layer` (a packet from func_001050F0). */
@@ -95,7 +130,7 @@ static inline void font_style(int colour, float size)
     FONT_H = size;
 }
 
-/* 0x002B31A0, 0x1B8 bytes. A troop member's volley step: a member (flags +0xB8 & 0x180 clear)
+/* 0x002B31A0, 0x1B8 bytes, matching. A troop member's volley step: a member (flags +0xB8 & 0x180 clear)
  * within 300 units of its target (+8) switches flag 0x2000 to 0x4000 and starts its move
  * (func_00206080); otherwise, unless flag 0x10000 (+0xBC, just cleared then) is set, it clears its
  * order bits and asks for a new order (func_002B27A0) by the order kind of its officer record
@@ -103,22 +138,19 @@ static inline void font_style(int colour, float size)
 void func_002B31A0(u8 *o)
 {
     u8 *rec;
-    u32 bc;
-    int kind;
+    u32 b8 = *(u32 *)(o + 0xB8), bc;
 
-    if ((*(u32 *)(o + 0xB8) & 0x180) != 0) {
+    if ((b8 & 0x180) != 0) {
         rec = o;
     } else {
-        if (*(u32 *)(o + 8) != 0) {
-            float *other = (float *)(field_ptr(field_ptr(o, 8), 0x14) + 0x40);
-            float *self = (float *)(field_ptr(o, 0x14) + 0x40);
-            float dx = other[0] - self[0];
-            float dy = other[1] - self[1];
-            float dz = other[2] - self[2];
+        if (has_target(o)) {
+            float d[4];
+            u8 *from = field_ptr(o, 0x14) + 0x40;
+            u8 *at = field_ptr(field_ptr(o, 8), 0x14) + 0x40;
 
-            if (dx * dx + dy * dy + dz * dz <= 90000.0f) {
-                u32 b8 = *(u32 *)(o + 0xB8) & ~0x2000u;
-
+            v4_sub(d, at, from);
+            if (v_dist2(d, ZERO_VEC) <= 90000.0f) {
+                b8 &= ~0x2000;
                 *(u32 *)(o + 0xB8) = b8;
                 *(u32 *)(o + 0xB8) = b8 | 0x4000;
                 func_00206080(o);
@@ -126,25 +158,29 @@ void func_002B31A0(u8 *o)
             }
         }
         /* the officer record of the troop's officer (game state 0x693970 + 0x100C0) */
-        rec = (u8 *)PS2_PTR(0x00693970 + *(int *)(field_ptr(o, 0x10) + 0x14) * 0xC0 + 0x100C0);
+        rec = g_00693970 + *(int *)(field_ptr(o, 0x10) + 0x14) * 0xC0 + 0x100C0;
     }
     bc = *(u32 *)(o + 0xBC);
     if (bc & 0x10000) {
-        *(u32 *)(o + 0xBC) = bc & ~0x10000u;
+        *(u32 *)(o + 0xBC) = bc & ~0x10000;
         return;
     }
     *(u32 *)(o + 0xBC) = bc & 0xFFF8003F;
     o[0x7D] = 0;
-    kind = rec[0x7C];
-    if (kind == 3 || kind == 2) {
-        func_002B27A0(o);
-    } else if (kind == 1 || kind == 0) {
+    switch (rec[0x7C]) {
+    case 0:
+    case 1:
         if (func_002B2E40(o, rec) == 0)
             func_002B27A0(o);
+        break;
+    case 2:
+    case 3:
+        func_002B27A0(o);
+        break;
     }
 }
 
-/* 0x002B3360, 0x3E0 bytes. Starts a volley: with flag 0x200000 (+0xBC) set it is cleared, the
+/* 0x002B3360, 0x3E0 bytes, matching. Starts a volley: with flag 0x200000 (+0xBC) set it is cleared, the
  * shot action started (func_00204B60 0x1008001) and 0x10000 set. Otherwise the body's aim is
  * cleared and either a member moves to its leader `l`'s spot (when `l` has 0x10000), or a leader
  * (+0xB8 & 0x180) with its kind's chance (table 0x441D40, 7-byte rows) aims 1500 units beyond its
@@ -153,88 +189,70 @@ void func_002B31A0(u8 *o)
  * (+0x78). */
 void func_002B3360(u8 *o, u8 *l)
 {
-    u8 *body, *dst;
-    float p[4];
-    u32 n, v;
-    int i;
+    float p[4], d[4], step[4];
+    u8 *t;
 
-    if (*(u32 *)(o + 0xBC) & 0x200000) {
+    if ((*(u32 *)(o + 0xBC) & 0x200000) == 0) {
+        u8 *body = field_ptr(o, 0x14);
+
+        *(u32 *)(body + 0x13C) = 0;
+        v4_copy(body + 0x1D0, ZERO_VEC);
+        if ((*(u32 *)(o + 0xB8) & 0x180) != 0) {
+            u8 chance;
+            float len, dist;
+            float *from;
+
+            chance = g_00441D40[o[0x7B] * 7];
+            if (next_random() % 100 >= chance)
+                return;
+            if (!has_target(o))
+                return;
+            body = field_ptr(o, 0x14);
+            if (*(u32 *)(body + 0x11C) == 0)
+                return;
+            t = field_ptr(field_ptr(o, 8), 0x14);
+            if (((Bits8 *)(t + 0x27C))->b2)
+                return;
+            for (o = field_ptr(o, 4); o != 0; o = field_ptr(o, 4)) {  /* the troop's next members */
+                int idle = !is_shooting(o);
+
+                if (!idle) {
+                    *(u16 *)(l + 0x78) = 50;
+                    return;
+                }
+            }
+            o = l;
+            from = (float *)(body + 0x40);
+            v4_sub(d, t + 0x40, from);
+            len = v_dist(d, ZERO_VEC);
+            v4_scale(step, d, (1500.0f + len) / SW2E_NZ(len));
+            v4_add(p, from, step);
+            if (func_001F45B0(from, p) == 0) {
+                dist = v_dist(from, PS2_PTR(0x70000740));
+                if (dist < 1000.0f + len)
+                    return;
+                v4_scale(step, d, (dist - 500.0f) / SW2E_NZ(len));
+                v4_add(p, from, step);
+            }
+            func_002071F0(o, p);
+        } else {
+            if ((*(u32 *)(l + 0xBC) & 0x10000) == 0)
+                return;
+            t = l + 0x20;
+            v4_copy(p, t);
+            func_002075A0(*(float *)(field_ptr(l, 0x14) + 0x54), o, p, 1);
+            func_002071F0(o, p);
+        }
+        *(u32 *)(o + 0xBC) |= 0x200000;
+        set_wait(o, next_random() % 20 + 1);
+        return;
+    } else {
         u32 bc;
 
         func_00204B60(o, 0x1008001);
-        bc = *(u32 *)(o + 0xBC) & ~0x200000u;
+        bc = *(u32 *)(o + 0xBC) & ~0x200000;
         *(u32 *)(o + 0xBC) = bc;
         *(u32 *)(o + 0xBC) = bc | 0x10000;
-        return;
-    }
-    body = field_ptr(o, 0x14);
-    *(u32 *)(body + 0x13C) = 0;
-    for (i = 0; i < 4; i++)         /* the zero vector of the scratchpad */
-        *(u32 *)(body + 0x1D0 + i * 4) = *(u32 *)PS2_PTR(0x700000C0 + i * 4);
-
-    if ((*(u32 *)(o + 0xB8) & 0x180) == 0) {
-        if ((*(u32 *)(l + 0xBC) & 0x10000) == 0)
-            return;
-        for (i = 0; i < 4; i++)
-            p[i] = ((float *)(l + 0x20))[i];
-        func_002075A0(*(float *)(field_ptr(l, 0x14) + 0x54), o, p, 1);
-        func_002071F0(o, p);
-        dst = o;
-    } else {
-        float *pos, *tgt, *far_point;
-        float d[4], len, dist, k;
-        u8 *t, *m;
-        u32 a;
-
-        if (next_random() % 100 >= *(u8 *)PS2_PTR(0x00441D40 + o[0x7B] * 7))
-            return;
-        if (*(u32 *)(o + 8) == 0)
-            return;
-        if (*(u32 *)(body + 0x11C) == 0)
-            return;
-        t = field_ptr(field_ptr(o, 8), 0x14);
-        if (t[0x27C] & 4)
-            return;
-        for (a = *(u32 *)(o + 4); a != 0; a = *(u32 *)(m + 4)) {   /* the troop's next members */
-            m = (u8 *)PS2_PTR(a);
-            if (*(u32 *)(m + 0xBC) & 0x10000) {
-                *(u16 *)(l + 0x78) = 50;
-                return;
-            }
-        }
-        pos = (float *)(body + 0x40);
-        tgt = (float *)(t + 0x40);
-        for (i = 0; i < 4; i++)
-            d[i] = tgt[i] - pos[i];
-        len = SW2E_NZ(sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]));
-        k = (len + 1500.0f) / len;
-        for (i = 0; i < 4; i++)
-            p[i] = pos[i] + d[i] * k;
-        if (func_001F45B0(pos, p) == 0) {
-            float e[3];
-
-            far_point = (float *)PS2_PTR(0x70000740);
-            for (i = 0; i < 3; i++)
-                e[i] = far_point[i] - pos[i];
-            dist = sqrtf(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]);
-            if (dist < len + 1000.0f)
-                return;
-            k = (dist - 500.0f) / len;
-            for (i = 0; i < 4; i++)
-                p[i] = pos[i] + d[i] * k;
-        }
-        func_002071F0(l, p);
-        dst = l;
-    }
-    *(u32 *)(dst + 0xBC) |= 0x200000;
-    n = (u8)(next_random() % 20 + 1);
-    if (n == 0) {
-        *(u16 *)(dst + 0x78) = 0;
-    } else {
-        v = (u16)((int)(n * 50) / 60);
-        if (v == 0)
-            v = 1;
-        *(u16 *)(dst + 0x78) = (u16)v;
     }
 }
 

@@ -528,49 +528,38 @@ void func_002EB0F0(void)
 }
 #pragma pop
 
-/* 0x00323CD0, 0x190 bytes. */
-int func_00323CD0(int param_1, int param_2, int param_3, int *param_4)
+/* 0x00323CD0, 0x190 bytes, matching. Lists the officers of `group` that can come to `fief`:
+ * their number, and their ids sorted in `list` (0 = only count). `mode` 1 also leaves out officers
+ * of role 3 or 5 away from `fief`, unless the group is the player's. */
+int func_00323CD0(int mode, int group, int fief, int *list)
 {
-    int iVar4;
-    int iVar5;
-    int lVar1;
-    int lVar2;
-    int * piVar3;
+    enum { OFFICER_0, OFFICER_LAST = 0x19E } id;
+    int n = 0;
+    int home;
 
-    iVar5 = 0;
-    iVar4 = 0;
-    piVar3 = param_4;
-    do {
-        lVar1 = func_002F2840(iVar4);
-        if (((lVar1 != 0) && (lVar1 = func_002F4080(iVar4), param_2 == lVar1)) &&
-              ((lVar1 = func_002F5CC0(iVar4), param_1 != 1 ||
-                (((lVar2 = func_002FB2A0(param_2), lVar2 != 0 || (lVar1 == param_3)) ||
-                  (lVar2 = func_002F3E70(iVar4), lVar2 == 0)))))) {
-            if (((lVar1 != param_3) && (lVar2 = func_002FA790(param_2), lVar2 == 0)) && (param_1 < 2)) {
-                lVar2 = func_002FB2A0(param_2);
-                if ((lVar2 == 0) || (param_1 != 0)) {
-                    lVar1 = func_0030C320(lVar1, param_3);
+    for (id = 0; id < 0x19F; id++) {
+        if (!func_002F2840(id) || group != func_002F4080(id))
+            continue;
+        home = func_002F5CC0(id);
+        if (mode == 1 && !func_002FB2A0(group) && home != fief && func_002F3E70(id) != 0)
+            continue;
+        if (home != fief && !func_002FA790(group)) {
+            if ((u32)mode < 2) {
+                if (func_002FB2A0(group) && mode == 0) {
+                    if (!func_0030C3C0(home, fief))
+                        continue;
+                } else if (!func_0030C320(home, fief)) {
+                    continue;
                 }
-                else {
-                    lVar1 = func_0030C3C0(lVar1, param_3);
-                }
-                if (lVar1 == 0) goto LAB_00323e08;
             }
-            if (param_4 != (int *)0) {
-                *piVar3 = iVar4;
-            }
-            piVar3 = piVar3 + 1;
-            iVar5 = iVar5 + 1;
         }
-LAB_00323e08:
-        iVar4 = iVar4 + 1;
-        if (0x19E < iVar4) {
-            if (param_4 != (int *)0) {
-                func_002F7B20(0, (u32 *)(param_4), iVar5);
-            }
-            return iVar5;
-        }
-    } while( true );
+        if (list != 0)
+            list[n] = id;
+        n++;
+    }
+    if (list != 0)
+        func_002F7B20(0, (u32 *)list, n);
+    return n;
 }
 
 /* 0x003251B0, 0x1A8 bytes, matching. */

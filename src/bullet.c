@@ -16,6 +16,8 @@
 
 #define SW2E_FILE_BULLET_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -36,24 +38,27 @@ extern const char g_00425D50[];          /* "Bullet.c" */
 void func_001ACA70(u8 *b, u8 *kind, float *pos, float *dir, u8 *unit);
 void func_0024F6B0(u32 a, u32 b, u32 c);
 
-/* 0x001AC980, 0xE4 bytes. Sets projectile `b` of kind `kind` up from `pos` along `dir`; one shot
+/* 0x001AC980, 0xE4 bytes, matching. Sets projectile `b` of kind `kind` up from `pos` along `dir`; one shot
  * by `unit` starts at the unit, set back along its facing by the kind's offset (+0x3A) when that
  * reaches past the unit's model (+0x114, its radius +0x88), unless it follows the unit. */
 void func_001AC980(u8 *b, u8 *kind, float *pos, float *dir, u8 *unit)
 {
     func_001ACA70(b, kind, pos, dir, unit);
     if (unit != 0) {
-        float r = *(float *)(PS2_LOADP(u8 *, (unit + 0x114)) + 0x88);
-        float d = *(float *)(b + 0x78);
-        int k;
+        u8 *model = PS2_LOADP(u8 *, unit + 0x114);
+        float reach = *(float *)(b + 0x78) + (float)(int)kind[0x3A];
+        float r = *(float *)(model + 0x88);
 
-        for (k = 0; k < 4; k++)
-            ((float *)(b + 0x40))[k] = ((float *)(unit + 0x90))[k];
-        if (kind != 0 && kind[0x35] != 1 && (d = d + (float)kind[0x3A] - r) > 0.0f) {
-            float s = (d + r) * -1.0f;
+        v4_copy(b + 0x40, unit + 0x90);
+        if (kind != 0 && kind[0x35] != 1) {
+            float d = reach - r;
 
-            for (k = 0; k < 4; k++)
-                ((float *)(b + 0x40))[k] += ((float *)(unit + 0x70))[k] * s;
+            if (d > 0.0f) {
+                float back[4];
+
+                v4_scale(back, unit + 0x70, -1.0f * (d + r));
+                v4_add(b + 0x40, b + 0x40, back);
+            }
         }
     }
 }

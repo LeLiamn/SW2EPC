@@ -15,6 +15,7 @@ typedef unsigned int u32;
 
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#include "sw2e_asm.h"
 
 extern u8 g_00669D81[];
 extern u8 g_00669DB8[];
@@ -290,42 +291,61 @@ void func_001F70A0(int param_1, int param_2, int param_3)
     func_00118850((u8 *)PS2_PTR(g_0045D410), uVar1);
 }
 
-/* 0x00239AD0, 0x1A4 bytes. */
-void func_00239AD0(u8 *param_1)
-{
-    u8 * iVar2;
-    u8 * pbVar1;
+/* Signed one-bit flags of a byte. */
+typedef struct { signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1; } AiBits;
 
-    pbVar1 = (u8 *)func_001F14E0(param_1);
-    iVar2 = param_1;
-    if ((long long)*(char *)PS2_PTR((*(int *)(iVar2 + 0x14) + 0x19D)) << 0x3C < 0) {
-        if ((*(u8 *)PS2_PTR((*(int *)(iVar2 + 0x14) + 0xE8)) & 1) != 0) {
-            func_00239980(param_1);
+/* The game's random step (0-0xFFFF), and a chance of `n` in 100. */
+#define AI_RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, (g_7000015C >> 16) & 0xFFFF)
+static inline int ai_chance(u32 n)
+{
+    return AI_RANDOM() % 100 < n;
+}
+
+static inline float ai_within(float v, float lo, float hi)
+{
+    return f_max(f_min(hi, v), lo);
+}
+
+/* Soldier `s` keeps distance `v` (+0x90, 1-24), flagged at +0xA9. */
+static inline void ai_keep(u8 *s, float v)
+{
+    *(float *)(s + 0x90) = ai_within(v, 1.0f, 24.0f);
+    s[0xA9] = 1;
+}
+
+/* 0x00239AD0, 0x1A4 bytes, matching. Soldier `s` near its enemy, by its chance row (0x001F14E0): with its
+ * record's flag +0x19D bit 3, it goes for the move 0x00239980 (always when +0xE8 bit 0 is set, else
+ * chance +1) or waits (chances +0 then +3, 0x00238AE0); without it, 0x002399E0 with a chance growing
+ * with the level 0x00669D81. Else 0x00206080. */
+void func_00239AD0(u8 *s)
+{
+    u8 *c = (u8 *)func_001F14E0(s);
+    u8 *a = (u8 *)PS2_PTR(*(u32 *)(s + 0x14));
+
+    if (((AiBits *)(a + 0x19D))->f3) {
+        if (a[0xE8] & 1) {
+            func_00239980(s);
             return;
         }
-        g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-        if ((g_7000015C >> 0x10) % 100 < (u32)pbVar1[1]) {
-            func_00239980(param_1);
+        if (ai_chance(c[1])) {
+            func_00239980(s);
             return;
         }
-        g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-        if (((g_7000015C >> 0x10) % 100 < (u32)*pbVar1) ||
-              (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039,
-              (g_7000015C >> 0x10) % 100 < (u32)pbVar1[3])) {
-            func_00238AE0(param_1, 0x5A);
-            *(u32 *)(iVar2 + 0x90) = 0x41C00000;
-            *(u8 *)(iVar2 + 0xA9) = 1;
+        if (ai_chance(c[0]) || ai_chance(c[3])) {
+            func_00238AE0(s, 0x5A);
+            ai_keep(s, 24.0f);
+            return;
+        }
+    } else {
+        int d = g_00669D81[0] + 2;
+
+        d *= d;
+        if (ai_chance(d * 2)) {
+            func_002399E0(PS2_ADDR(s));
             return;
         }
     }
-    else {
-        g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-        if ((g_7000015C >> 0x10) % 100 < (*(u8 *)g_00669D81 + 2) * (*(u8 *)g_00669D81 + 2) * 2) {
-            func_002399E0(PS2_ADDR(param_1));
-            return;
-        }
-    }
-    func_00206080(param_1);
+    func_00206080(s);
 }
 
 /* 0x002A9660, 0x6AC bytes, matching. Fills the 9 sprites `p` (0x50 bytes each) of a frame around w x h at

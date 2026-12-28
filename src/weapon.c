@@ -24,7 +24,11 @@
 /* The original caller does not mask the last argument of this one. */
 #define func_00208820 func_00208820_byte
 #endif
+#define func_0016D3F0 shared_0016D3F0   /* (static in this file) */
+#define func_0016D580 shared_0016D580
 #include "sw2e_protos.h"
+#undef func_0016D3F0
+#undef func_0016D580
 #ifndef SW2E_PC
 #undef func_00208820
 void func_00208820(unsigned char *, unsigned int *, unsigned int *, int);
@@ -264,7 +268,7 @@ static void func_0016D220(float grow, float scale, float add, float k, float *e,
 }
 
 /* 0x0016D3F0, 0x18C bytes, matching. Whether a circle of radius `r` at `p` touches the segment a-b. */
-int func_0016D3F0(float r, const float *p, const float *a, const float *b)
+static int func_0016D3F0(float r, const float *p, const float *a, const float *b)
 {
     float r2 = r * r, dx, dy, t, q[4];
     int hit = 0;
@@ -289,7 +293,7 @@ int func_0016D3F0(float r, const float *p, const float *a, const float *b)
 
 /* 0x0016D580, 0x200 bytes, matching. Whether the segment a-b crosses the rectangle (x, y, width,
  * height). */
-int func_0016D580(const float *rc, const float *a, const float *b)
+static int func_0016D580(const float *rc, const float *a, const float *b)
 {
     float ax, bx, ay, y0, x1, y1, x0, by;
     float dx, dy, s, c, v0, v1;
@@ -319,6 +323,73 @@ int func_0016D580(const float *rc, const float *a, const float *b)
             }
         }
     }
+    return hit;
+}
+
+/* The least and the greatest coordinate k of the first four points of q. */
+#define SEG_MIN4(q, k) SEG_MIN(q[0][k], SEG_MIN(q[1][k], SEG_MIN(q[2][k], q[3][k])))
+#define SEG_MAX4(q, k) SEG_MAX(q[0][k], SEG_MAX(q[1][k], SEG_MAX(q[2][k], q[3][k])))
+/* The box of the first four points of q reaches past (x0, y0)-(x1, y1) on every side. */
+#define BOX_AROUND(q, x0, x1, y0, y1) \
+    (SEG_MIN4(q, 1) < (y0) && SEG_MAX4(q, 1) > (y1) && SEG_MIN4(q, 0) < (x0) && SEG_MAX4(q, 0) > (x1))
+/* 0x0016D780, 0xB58 bytes, matching. Whether the weapon quad `quad` (five points of 4 floats, the fifth
+ * closing it) hits a body standing at `p`: an upright cylinder of height `h` and radius `r`.
+ * Seen from the front (x, y) and from the side (z, y), an edge must cross the body's rectangle or
+ * the quad must reach past it on every side; then seen from above (x, z), the quad reaching past
+ * the body's square gives the hit point quad[0], else an edge touching the circle of radius `r`
+ * gives (p.x, p.z, p.z, p.w). The hit point goes to `out`; 1 on a hit. */
+int func_0016D780(float h, float r, float *quad, float *p, float *out)
+{
+    float q[5][4];
+    float rc[4];
+    float c[4];
+    u32 i;
+    int hit = 0;
+
+    rc[0] = p[0] - r;
+    rc[1] = p[1] - h;
+    rc[2] = 2.0f * r;
+    rc[3] = h;
+    for (i = 0; i < 5; i++) {
+        q[i][0] = quad[i * 4];
+        q[i][1] = quad[i * 4 + 1];
+    }
+    for (i = 0; i < 4; i++) {
+        if (func_0016D580(rc, q[i], q[i + 1]))
+            break;
+    }
+    if (i >= 4 && !BOX_AROUND(q, rc[0], rc[0] + rc[2], rc[1], rc[1] + rc[3]))
+        goto end;
+    rc[0] = p[2] - r;
+    for (i = 0; i < 5; i++) {
+        q[i][0] = quad[i * 4 + 2];
+        q[i][1] = quad[i * 4 + 1];
+    }
+    for (i = 0; i < 4; i++) {
+        if (func_0016D580(rc, q[i], q[i + 1]))
+            break;
+    }
+    if (i >= 4 && !BOX_AROUND(q, rc[0], rc[0] + rc[2], rc[1], rc[1] + rc[3]))
+        goto end;
+    for (i = 0; i < 5; i++) {
+        q[i][0] = quad[i * 4];
+        q[i][1] = quad[i * 4 + 2];
+    }
+    if (BOX_AROUND(q, p[0] - r, p[0] + r, p[2] - r, p[2] + r)) {
+        hit = 1;
+        v4_copy(out, quad);
+    } else {
+        v4_copy(c, p);
+        c[1] = c[2];
+        for (i = 0; i < 4; i++) {
+            if (func_0016D3F0(r, c, q[i], q[i + 1])) {
+                hit = 1;
+                v4_copy(out, c);
+                break;
+            }
+        }
+    }
+end:
     return hit;
 }
 

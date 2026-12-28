@@ -10,6 +10,7 @@
 
 #define SW2E_FILE_ITEM_PIECES_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
 #include "sw2e_asm.h"
 #define SW2E_OWN_PROTO_func_002C4F40   /* the original callers set the size (f12) last */
 #define SW2E_OWN_PROTO_func_002C5160   /* the same, and without its unused last argument */
@@ -619,126 +620,186 @@ static float wrap_angle(float a)
     return a;
 }
 
-/* 0x002DBCE0, 0x6EC bytes. Class step over `dt`: ends (1) when the piece's life is over; else
+#ifndef SW2E_PC
+static inline float f_abs(float a)
+{
+    float r;
+
+    asm volatile { abs.s r, a }
+    return r;
+}
+#else
+#define f_abs(a) fabsf(a)
+#endif
+
+/* ---- a tumbling piece (0x002DBCE0) ---- */
+
+/* What a piece's effect record says. */
+typedef struct {
+    float gravity, drag, bounce, slide;      /* +0 */
+    float unknown_10;
+    float life;                              /* +0x14 */
+} TumbleKind;
+/* A tumbling piece. */
+typedef struct {
+    u8 u0[6];
+    u8 axes;                                 /* +6: 0 turns about x and y, 1 about z and y */
+    u8 placed;                               /* +7 */
+    ps2ptr kind;                             /* +8 */
+    float time, weight;                      /* +0xC */
+    float half_h, half_w;                    /* +0x14 */
+    float u1C;
+    float pos[4], ang[4], vel[4], spin[4];   /* +0x20 */
+} Tumble;
+/* A move against the walls (0x001F3340), then the place and the walls' push. */
+typedef struct {
+    ps2ptr from, to;
+    int skip;
+    float radius, height;                    /* +0xC */
+    int u14;
+    union { u32 all; u8 count; } hit;        /* +0x18 */
+    int u1C;
+    float pos[4], push[4];                   /* +0x20 */
+} WallMove;
+/* A look at the ground (0x001F2BF0). */
+typedef struct {
+    ps2ptr at;
+    u8 kind;                                 /* +4 */
+    u8 u5[11];
+    float floor, ground;                     /* +0x10 */
+    int u18[6];
+    float push[4];                           /* +0x30 */
+} GroundLook;
+typedef struct { float *a, *b; } TurnPair;
+#define NO_VEC PS2_PTR(0x700000C0)
+
+/* `x` brought back into -pi..pi. */
+#define TURN_WRAP(x) (PI_F < (x) ? (x) - TWO_PI_F : -PI_F >= (x) ? TWO_PI_F + (x) : (x))
+
+/* The two turned angles (or spins) of `v` for the piece's axes. */
+#define TUMBLE_PAIR(r, v) do { \
+    switch (n->axes) { \
+    case 0: \
+        r.a = &(v)[0]; \
+        r.b = &(v)[1]; \
+        break; \
+    case 1: \
+        r.a = &(v)[2]; \
+        r.b = &(v)[1]; \
+        break; \
+    } } while (0)
+
+/* 0x002DBCE0, 0x6EC bytes, matching. Class step over `dt`: ends (1) when the piece's life is over; else
  * applies gravity, moves the piece against the walls (func_001F3340: a capsule of the piece's
  * turned size), spins it (damped), lands it on the ground (func_001F2BF0; impact sound
  * func_002B9E40 when crossing the ground) and on any contact bounces its velocity off the
  * summed contact normals (bounce, friction) and slows / rights its spins. Returns 0. */
 int func_002DBCE0(float dt, u8 *o)
 {
-    u8 *n = (u8 *)PS2_PTR(UW(o, 0x10));
-    float *p = (float *)PS2_PTR(UW(n, 8));
-    float *pos = (float *)(n + 0x20), *vel = (float *)(n + 0x40), *spin = (float *)(n + 0x50);
-    float *ang_a = 0, *ang_b = 0, *spin_a = 0, *spin_b = 0;
-    float push[4], step[4], from[4], to[4], hit_pos[4], proj[4], tang[4];
-    float s, cs, old_y, hh, ex, ez, k, lean, top, ground, floor_y, v, l2, dot;
-    u32 req[16], probe[16];
-    int hit = 0, c;
+    Tumble *n = (Tumble *)PS2_PTR(UW(o, 0x10));
+    TumbleKind *p = (TumbleKind *)PS2_PTR(n->kind);
+    TurnPair ang;
+    TurnPair spin;
+    float step[4];
+    WallMove move;
+    GroundLook look;
+    float size[4];
+    float to[4];
+    float from[4];
+    float push[4];
+    float at[4];
+    float along[4];
+    float rest[4];
+    float v;
+    float top;
+    float sn, cs;
+    float hh;
+    int hit;
+    float lean;
+    float l2;
+    float old_y;
+    float k;
+    float zero;
 
-    FW(n, 0xC) += dt;
-    if (!(FW(n, 0xC) < p[5]))
+    n->time += dt;
+    if (n->time >= p->life)
         return 1;
-    if (n[6] == 1) {
-        ang_a = (float *)(n + 0x38);
-        ang_b = (float *)(n + 0x34);
-    } else if (n[6] == 0) {
-        ang_a = (float *)(n + 0x30);
-        ang_b = (float *)(n + 0x34);
-    }
-    if (n[6] == 1) {
-        spin_a = (float *)(n + 0x58);
-        spin_b = (float *)(n + 0x54);
-    } else if (n[6] == 0) {
-        spin_a = (float *)(n + 0x50);
-        spin_b = (float *)(n + 0x54);
-    }
-    spad_copy(push, 0x700000C0, 4);
-    old_y = pos[1];
-    vel[1] = 0.0f + vel[1] + p[0] * dt;
-    for (c = 0; c < 3; c++)
-        step[c] = vel[c] * dt;
-    step[3] = vel[3];
-    for (c = 0; c < 4; c++) {
-        to[c] = pos[c] + step[c];
-        from[c] = pos[c];
-    }
-    hh = FW(n, 0x14);
+    hit = 0;
+    TUMBLE_PAIR(ang, n->ang);
+    TUMBLE_PAIR(spin, n->spin);
+    v4_copy(push, NO_VEC);
+    old_y = n->pos[1];
+    n->vel[1] = 0.0f + n->vel[1] + p->gravity * dt;
+    v3_scale(step, n->vel, dt);
+    v4_add(to, n->pos, step);
+    v4_copy(from, n->pos);
+    hh = n->half_h;
     from[1] += hh;
     to[1] += hh;
-    vu0_sincos(*ang_a, &s, &cs);
-    ez = hh * cs;
-    ex = FW(n, 0x18) * s;
-    req[0] = PS2_ADDR(from);
-    req[1] = PS2_ADDR(to);
-    req[2] = 0;
-    FW(req, 0xC) = sqrtf(ex * ex + ez * ez);
-    FW(req, 0x10) = 2.0f * hh;
-    func_001F3340(PS2_ADDR(req), 0);
-    if (n[7] == 1 || (req[6] & 0x4000) == 0) {
-        if ((u8)req[6] != 0) {
+    f_sincos(*ang.a, &sn, &cs);
+    size[2] = hh * cs;
+    size[0] = n->half_w * sn;
+    l2 = v_distxz(size, NO_VEC);
+    move.from = PS2_ADDR(from);
+    move.to = PS2_ADDR(to);
+    move.skip = 0;
+    move.radius = l2;
+    move.height = 2.0f * hh;
+    func_001F3340(PS2_ADDR(&move), 0);
+    if (n->placed == 1 || !(move.hit.all & 0x4000)) {
+        if (move.hit.count != 0) {
             hit = 1;
-            for (c = 0; c < 4; c++) {
-                push[c] += FW(req, 0x30 + c * 4);
-                pos[c] = FW(req, 0x20 + c * 4);
-            }
+            v4_add(push, push, move.push);
+            v4_copy(n->pos, move.pos);
         } else {
-            for (c = 0; c < 4; c++)
-                pos[c] = to[c];
+            v4_copy(n->pos, to);
         }
-        pos[1] -= FW(n, 0x14);
-        n[7] = 1;
+        n->pos[1] -= n->half_h;
+        n->placed = 1;
     } else {
-        vel[0] *= -1.0f;
-        vel[1] *= -1.0f;
-        vel[2] *= -1.0f;
-        n[7] = 1;
+        v3_scale(n->vel, n->vel, -1.0f);
+        n->placed = 1;
     }
-    k = 1.0f - p[1] * dt;
-    spin[0] *= k;
-    spin[1] *= k;
-    spin[2] *= k;
-    *ang_a += (PI_F * (*spin_a * dt)) / 180.0f;
-    *ang_b += (PI_F * (*spin_b * dt)) / 180.0f;
-    *ang_a = wrap_angle(*ang_a);
-    *ang_b = wrap_angle(*ang_b);
-    lean = FW(n, 0x14) * fabsf(vu0_cos(*ang_a));
-    top = 10.0f + (pos[1] + lean);
-    probe[0] = PS2_ADDR(pos);
-    func_001F2BF0((u8 *)probe);
-    ground = FW(probe, 0x14);
-    if (old_y < ground && ground <= top) {
+    k = 0.0f + 1.0f - p->drag * dt;
+    v3_scale(n->spin, n->spin, k);
+    *ang.a += (PI_F * (*spin.a * dt)) / 180.0f;
+    *ang.b += (PI_F * (*spin.b * dt)) / 180.0f;
+    *ang.a = TURN_WRAP(*ang.a);
+    *ang.b = TURN_WRAP(*ang.b);
+    k = f_abs(f_cos(*ang.a));
+    lean = n->half_h * k;
+    top = 10.0f + (n->pos[1] + lean);
+    look.at = PS2_ADDR(n->pos);
+    func_001F2BF0((u8 *)&look);
+    if (old_y < look.ground && look.ground <= top) {
         v = (top - old_y) / dt;
-        for (c = 0; c < 4; c++)
-            hit_pos[c] = pos[c];
-        hit_pos[1] = ground;
-        func_002B9E40(FW(n, 0x10) * (v * v) * (1.0f - FW(n, 0xC) / p[5]), ((u8 *)probe)[4],
-                      PS2_ADDR(hit_pos));
+        v = n->weight * (v * v);
+        k = 1.0f - n->time / p->life;
+        v4_copy(at, n->pos);
+        at[1] = look.ground;
+        func_002B9E40(v * k, look.kind, PS2_ADDR(at));
     }
-    floor_y = FW(probe, 0x10);
-    if (!(top < floor_y)) {
+    if (!(top < look.floor)) {
         hit = 1;
-        for (c = 0; c < 4; c++)
-            push[c] += FW(probe, 0x30 + c * 4);
-        pos[1] = (floor_y - lean) - 10.0f;
+        v4_add(push, push, look.push);
+        n->pos[1] = (look.floor - lean) - 10.0f;
     }
     if (hit) {
-        l2 = push[0] * push[0] + push[1] * push[1] + push[2] * push[2];
-        dot = push[0] * vel[0] + push[1] * vel[1] + push[2] * vel[2];
-        for (c = 0; c < 4; c++) {
-            proj[c] = push[c] * (dot / l2);
-            tang[c] = vel[c] - proj[c];
-        }
-        for (c = 0; c < 4; c++) {
-            proj[c] *= -p[2];
-            tang[c] *= p[3];
-            vel[c] = tang[c] + proj[c];
-        }
-        *spin_a *= 0.3f;
-        *spin_b *= 0.5f;
-        if (0.0f < *ang_a)
-            *spin_a = 0.0f + *spin_a + 500.0f * (HALF_PI_F - *ang_a);
+        l2 = v_dist2(push, NO_VEC);
+        zero = 0.0f;
+        k = v_dot(push, n->vel) / SW2E_NZ(l2);
+        v4_scale(along, push, k);
+        v4_sub(rest, n->vel, along);
+        k = -p->bounce;
+        v4_scale(along, along, k);
+        v4_scale(rest, rest, p->slide);
+        v4_add(n->vel, rest, along);
+        *spin.a *= 0.3f;
+        *spin.b *= 0.5f;
+        if (0.0f < *ang.a)
+            *spin.a = 0.0f + *spin.a + 500.0f * (HALF_PI_F - *ang.a);
         else
-            *spin_a = (0.0f + *spin_a) - 500.0f * (HALF_PI_F + *ang_a);
+            *spin.a = 0.0f + *spin.a - 500.0f * (HALF_PI_F + *ang.a);
     }
     return 0;
 }
@@ -778,7 +839,8 @@ extern u8 g_00412B50[];
         } else {                                        \
             float d_[4];                                \
                                                         \
-            v4_sub(d_, b_ + 0x10, b_);                  \
+            u8 *hi_ = b_ + 0x10;                        \
+            v4_sub(d_, hi_, b_);                        \
             v4_mul(c, d_, tab);                         \
         }                                               \
     } while (0)

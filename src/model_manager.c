@@ -17,6 +17,7 @@
 #define SW2E_FILE_MODEL_MANAGER_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#include "sw2e_asm.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -58,6 +59,8 @@ extern ModelDesc g_00406C50[0x40];
 extern ObjectDesc g_00407050[0xD6];
 extern ColourDesc g_00407DB0[];
 extern float g_00406740[10][4];          /* ten directions (none, then eight by 45 degrees) */
+extern u8 g_004066F0[];
+#define CONSTS ((DrawConsts *)g_004066F0)
 extern u8 g_006CDF50[0x40][0x150];
 extern u8 g_006C3590[0xD6][0x30];
 #ifndef SW2E_PC
@@ -114,14 +117,46 @@ void func_001BCF00(void);
 /* Each pool's set-up and freeing (`k` numbers the actors). */
 #define POOL_220(pool, n, f)  do { int i_; for (i_ = 0; i_ < (n); i_++) f(pool[i_]); } while (0)
 
-/* 0x001BC8C0, 0x59C bytes. Sets the battle's models up: the slots' colours (LINKDATA 0x56A),
+/* The angle `a` between -pi and pi. */
+static inline float wrap_angle(float a)
+{
+    return 3.1415927f < a ? a - 6.2831855f : -3.1415927f >= a ? 6.2831855f + a : a;
+}
+
+/* The battle's drawing constants (15 quadwords): ten directions at +0x50. */
+typedef struct {
+    u8 pad_00[0x50];
+    float dirs[10][4];
+} DrawConsts;
+
+/* Resets the model actors (0x220 bytes) of a pool and numbers them: on from `n`, or from 0. */
+#define RESET_ACTORS(pool, count)                                                         \
+    for (p = pool[0], k = 0; k < (count); k++, n++, p += 0x220) {                         \
+        func_001486A0(p);                                                                 \
+        p[0x202] = n;                                                                     \
+    }
+#define RESET_ACTORS_0(pool, count)                                                       \
+    for (p = pool[0], k = 0; k < (count); k++, p += 0x220) {                              \
+        func_001486A0(p);                                                                 \
+        p[0x202] = k;                                                                     \
+    }
+/* Resets the model objects (0x170 bytes) of a pool and numbers them. */
+#define RESET_OBJECTS(pool, count)                                                        \
+    for (p = pool[0], k = 0; k < (count); k++, p += 0x170) {                              \
+        func_0014F850(p);                                                                 \
+        p[0x166] = k;                                                                     \
+    }
+
+/* 0x001BC8C0, 0x59C bytes, matching. Sets the battle's models up: the slots' colours (LINKDATA 0x56A),
  * the ten directions, the shadow textures (0x570) and object textures (0x68E), clears every
  * slot, pool and texture list, and loads the kept slots and objects. */
 void func_001BC8C0(void)
 {
+    float m[4][4];
     u8 *f;
     int k;
-    u8 n;
+    int n;
+    u8 *p;
 
     func_00102680(1, 0x56A);
     g_0045D300_SET(func_001026D0(1, 0x56A, 0, 1, 0, 0, g_00425E70, 0xDC));
@@ -130,85 +165,58 @@ void func_001BC8C0(void)
     g_00406740[0][2] = 0.0f;
     g_00406740[0][3] = 1.0f;
     for (k = 1; k < 10; k++) {
-        float a = (float)k * 0.7853982f, s, c;
+        float a = 0.7853982f * (float)k;
 
-        if (a > 3.1415927f)
-            a = a - 6.2831855f;
-        else if (a <= -3.1415927f)
-            a = a + 6.2831855f;
-        vu0_sincos(a, &s, &c);
-        g_00406740[k][0] = s * 1.5f;      /* (0, 0, 1.5, 1) turned by a) */
+        a = wrap_angle(a);
+
+        g_00406740[k][0] = 0.0f;          /* (0, 0, 1.5, 1) turned by a */
         g_00406740[k][1] = 0.0f;
-        g_00406740[k][2] = c * 1.5f;
+        g_00406740[k][2] = 1.5f;
         g_00406740[k][3] = 1.0f;
+        m4_unit(m);
+        m4_turn_y(m, m, a);
+        m4_apply(CONSTS->dirs[k], m, CONSTS->dirs[k]);
     }
     f = func_001026D0(1, 0x570, 0, 1, 0, 0, g_00425E70, 0xF0);
     g_0045D310 = func_00107440(f, 0x2920, 0x3CE4);
     g_0045D318 = func_00107440(f, 0x2920, 0x3CE0);
     func_00102EC0(f);
-    for (k = 0; k < 0x40; k++) {
-        func_00147D20((unsigned int *)(g_006CDF50[k] + 0x10));
-        func_00148130(g_006CDF50[k] + 0xB0);
-        func_00148130(g_006CDF50[k] + 0xE0);
-        func_001477C0(g_006CDF50[k] + 0x110);
-        func_00147BB0(g_006CDF50[k] + 0x130);
-        func_00147BB0(g_006CDF50[k] + 0x140);
+    for (k = 0, p = g_006CDF50[0]; k < 0x40; k++, p += 0x150) {
+        func_00147D20((unsigned int *)(p + 0x10));
+        func_00148130(p + 0xB0);
+        func_00148130(p + 0xE0);
+        func_001477C0(p + 0x110);
+        func_00147BB0(p + 0x130);
+        func_00147BB0(p + 0x140);
     }
     for (k = 0; k < 0x40; k++) {
-        if (func_001BE8F0(k) != 0) {
+        if (func_001BE8F0(k)) {
             func_001BD180(k, 0, 1, 0);
             func_001BD2C0(k);
         }
     }
     n = 0;
-    for (k = 0; k < 0xC; k++, n++) {
-        func_001486A0(g_006CC5D0[k]);
-        g_006CC5D0[k][0x202] = n;
-    }
-    for (k = 0; k < 0x2D; k++, n++) {
-        func_001486A0(g_006C6630[k]);
-        g_006C6630[k][0x202] = n;
-    }
-    for (k = 0; k < 4; k++, n++) {
-        func_001486A0(g_006C5DB0[k]);
-        g_006C5DB0[k][0x202] = n;
-    }
-    for (k = 0; k < 2; k++, n++) {
-        func_001486A0(g_006AE040[k]);
-        g_006AE040[k][0x202] = n;
-    }
-    for (k = 0; k < 0xD6; k++)
-        func_00148130(g_006C3590[k]);
+    RESET_ACTORS(g_006CC5D0, 0xC)
+    RESET_ACTORS(g_006C6630, 0x2D)
+    RESET_ACTORS(g_006C5DB0, 4)
+    RESET_ACTORS(g_006AE040, 2)
+    for (k = 0, p = g_006C3590[0]; k < 0xD6; k++, p += 0x30)
+        func_00148130(p);
     f = func_001026D0(1, 0x68E, 0, 1, 0, 0, g_00425E70, 0x12E);
     g_0045D308 = func_00107440(f, 0x2A20, 0x3ED0);
     func_00102EC0(f);
     func_001BC540();
     for (k = 0; k < 0xD6; k++) {
-        if (func_001BE970(k) != 0) {
+        if (func_001BE970(k)) {
             func_001BD9B0(k, 1);
             func_001BDAE0(k, -1, 0);
         }
     }
-    for (k = 0; k < 0xB7; k++) {
-        func_0014F850(g_006B2E80[k]);
-        g_006B2E80[k][0x166] = (u8)k;
-    }
-    for (k = 0; k < 0x18; k++) {
-        func_001486A0(g_006AFB80[k]);
-        g_006AFB80[k][0x202] = (u8)k;
-    }
-    for (k = 0; k < 0x10; k++) {
-        func_0014F850(g_006AC940[k]);
-        g_006AC940[k][0x166] = (u8)k;
-    }
-    for (k = 0; k < 8; k++) {
-        func_001486A0(g_006AB840[k]);
-        g_006AB840[k][0x202] = (u8)k;
-    }
-    for (k = 0; k < 0x10; k++) {
-        func_0014F850(g_006AE480[k]);
-        g_006AE480[k][0x166] = (u8)k;
-    }
+    RESET_OBJECTS(g_006B2E80, 0xB7)
+    RESET_ACTORS_0(g_006AFB80, 0x18)
+    RESET_OBJECTS(g_006AC940, 0x10)
+    RESET_ACTORS_0(g_006AB840, 8)
+    RESET_OBJECTS(g_006AE480, 0x10)
     func_001BC710();
     func_001BC690();
     func_001BC540();
@@ -687,9 +695,11 @@ typedef struct {
 } MmBits8;
 #define IN_USE(p, off) (((MmBits8 *)((p) + (off)))->f0)
 
+#define COMMA ,
 #define RESET_ACTORS_K(k, pool, n, a, b) \
     do { for (k = 0; k < (n); k++) { func_001492A0(pool[k], 0, a, b); \
         func_00149590(pool[k], g_00425E00, g_00425E30, g_00425E60); IN_USE(pool[k], 0x20C) = 0; } } while (0)
+#define COMMA ,
 #define RESET_ACTORS(pool, n, a, b) do { int i_; RESET_ACTORS_K(i_, pool, n, a, b); } while (0)
 
 /* Resets a pool of objects. */

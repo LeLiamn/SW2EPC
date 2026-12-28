@@ -12,6 +12,7 @@
 #define SW2E_FILE_JAPAN_MAP_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#include "sw2e_asm.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -195,76 +196,125 @@ float func_00136E00(float y, float x);   /* atan2f */
 float func_00136C88(float x);            /* sinf */
 float func_00136AB0(float x);            /* cosf */
 
-/* An arrow corner (px, py) turned by (s, c) about (cx, cy), as an XYZ2 value. */
-#define ARROW_XYZ(px, py) \
-    ((u64)(long long)((int)(cx + (c * ((px) - cx) - s * ((py) - cy))) * 0x10 + 0x7000) \
-     | (u64)(long long)(((int)(cy + s * ((px) - cx) + c * ((py) - cy)) * 0x280 / 0x1E0 * 0x1C0 / 0x200 * 0x10 \
-                         - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16 \
-     | 0xFFFE00000000ull)
+/* One textured sprite of the arrow: four corners. */
+typedef struct {
+    u64 tag[3], tex;
+    struct { u64 rgba, uv, xyz; } v[4];
+} ArrowSprite;
 
-/* 0x003A64A0, 0xB38 bytes. Draws an arrow on the map from point `from` to point `to`
+#define ARROW_UV(u, v) ((u64)(u32)(v) << 16 | (u32)(u))
+#define ARROW_LINE(y) ((y) * 640 / 480 * 448 / 512)
+
+/* An XYZ2 value from a point in GS units, at depth `d`. */
+static inline u64 arrow_xyz(int x, int y, float d)
+{
+    return (u64)(long long)(int)(65534.0f - d) << 32
+           | ((u64)(long long)x
+              | (u64)(long long)(y / *(int *)PS2_PTR(0x70000154) + 0x7FFF + 1) << 16);
+}
+
+#define SET_RGBA(q, c) ((q)->v[3].rgba = (q)->v[2].rgba = (q)->v[1].rgba = (q)->v[0].rgba = (c))
+
+/* The point (x, y) turned by (s, c) about (cx, cy), in GS units. */
+#define ARROW_TURN(px, py, x, y) \
+    f = (float)cy; \
+    ry = (y) - f; \
+    f = (float)cx; \
+    rx = (x) - f; \
+    f = (float)cy; \
+    v = (int)((s * rx + c * ry) + f); \
+    py = ARROW_LINE(v) * 0x10 - 0xE00; \
+    px = (int)((c * rx - s * ry) + (f = (float)cx)) * 0x10 + 0x7000;
+
+/* 0x003A64A0, 0xB38 bytes, matching. Draws an arrow on the map from point `from` to point `to`
  * (0x003A6450): the head (picture 6, row `row` of 16-texel rows), the stretched shaft (picture 7)
  * and the tail (picture 8, 8 texels), turned along the line, with alpha `alpha`. */
 void func_003A64A0(int from, int to, int row, int alpha)
 {
-    int x0, y0, x1, y1, dx, dy, len;
-    float a, s, c, cx, cy, l, r, t0, t1, t2, t3;
+    int x0, y0, x1, y1;
+    float ry, rx, f;
+    float s, c, a, depth;
+    float t3, t2, t1, t0, r, l;
+    int dx, dy, len, cx, cy, v, top;
     u64 rgba, uv0, uv1, uv2, uv3, tex;
-    u8 *q;
+    int ax0, ax1, ax2, ax3, ay0, ay1, ay2, ay3, bx0, bx1, bx2, bx3, by0, by1, by2, by3;
+    ArrowSprite *q;
 
     func_003A6450(&x0, &y0, from);
     func_003A6450(&x1, &y1, to);
-    dx = x1 - x0;
     dy = y1 - y0;
-    len = (int)sqrtf((float)(dx * dx + dy * dy)) - 4;
-    if (len < 0x11)
-        len = 0x10;
+    dx = x1 - x0;
+    len = (int)v_sqrt((float)(dx * dx + dy * dy)) - 4;
+    len = len > 0x10 ? len : 0x10;
     a = func_00136E00((float)dy, (float)dx);
-    len -= 0x18;
-    if (len < 1)
-        len = 0;
+    a -= 1.5707964f;
     l = (float)(x0 - 8);
-    r = l + 16.0f;
+    r = 16.0f + l;
     t0 = (float)(y0 + 4);
     t1 = t0 + 8.0f;
-    t2 = t1 + (float)len;
-    t3 = t2 + 16.0f;
-    cx = (float)(x0 + 1);
-    cy = (float)(y0 + 1);
-    s = func_00136C88(a - 1.5707964f);
-    c = func_00136AB0(a - 1.5707964f);
-    rgba = (u64)(long long)alpha << 24 | 0x3F80000000808080ull;
-    uv0 = ((u64)(u32)(row << 8) | 8) << 16 | 8;
-    uv1 = ((u64)(u32)(row << 8) | 8) << 16 | 0x108;
-    uv2 = ((u64)(u32)((row * 0x10 + 0xF) * 0x10) | 8) << 16 | 8;
-    uv3 = ((u64)(u32)((row * 0x10 + 0xF) * 0x10) | 8) << 16 | 0x108;
+    t2 = t1 + (float)(len - 0x18 > 0 ? len - 0x18 : 0);
+    t3 = 16.0f + t2;
+    cx = x0 + 1;
+    cy = y0 + 1;
+    s = func_00136C88(a);
+    c = func_00136AB0(a);
 
     tex = func_003A63D0(6);                 /* the head */
-    q = func_00105B40(tex, 0);
-    ((u64 *)q)[3] = tex;
-    ((u64 *)q)[4] = rgba; ((u64 *)q)[5] = uv0; ((u64 *)q)[6] = ARROW_XYZ(l, t2);
-    ((u64 *)q)[7] = rgba; ((u64 *)q)[8] = uv1; ((u64 *)q)[9] = ARROW_XYZ(r, t2);
-    ((u64 *)q)[10] = rgba; ((u64 *)q)[11] = uv2; ((u64 *)q)[12] = ARROW_XYZ(l, t3);
-    ((u64 *)q)[13] = rgba; ((u64 *)q)[14] = uv3; ((u64 *)q)[15] = ARROW_XYZ(r, t3);
-    func_00105BE0(q, (*g_007BAD38));
+    q = (ArrowSprite *)func_00105B40(tex, 0);
+    rgba = 0x808080 | (u64)(long long)alpha << 24 | (u64)0x3F800000 << 32;
+    top = row * 0x10;
+    uv0 = ARROW_UV(8, top * 0x10 | 8);
+    uv1 = ARROW_UV(0x108, top * 0x10 | 8);
+    uv2 = ARROW_UV(8, (top + 0xF) * 0x10 | 8);
+    uv3 = ARROW_UV(0x108, (top + 0xF) * 0x10 | 8);
+    q->tex = tex;
+    SET_RGBA(q, rgba);
+    q->v[0].uv = uv0;
+    q->v[1].uv = uv1;
+    q->v[2].uv = uv2;
+    q->v[3].uv = uv3;
+    ARROW_TURN(ax2, ay2, l, t2)
+    depth = 0.0f;
+    q->v[0].xyz = arrow_xyz(ax2, ay2, depth);
+    ARROW_TURN(bx2, by2, r, t2)
+    q->v[1].xyz = arrow_xyz(bx2, by2, depth);
+    ARROW_TURN(ax3, ay3, l, t3)
+    q->v[2].xyz = arrow_xyz(ax3, ay3, depth);
+    ARROW_TURN(bx3, by3, r, t3)
+    q->v[3].xyz = arrow_xyz(bx3, by3, depth);
+    func_00105BE0((u8 *)q, (*g_007BAD38));
 
     tex = func_003A63D0(7);                 /* the shaft */
-    q = func_00105B40(tex, 0);
-    ((u64 *)q)[3] = tex;
-    ((u64 *)q)[4] = rgba; ((u64 *)q)[5] = uv0; ((u64 *)q)[6] = ARROW_XYZ(l, t1);
-    ((u64 *)q)[7] = rgba; ((u64 *)q)[8] = uv1; ((u64 *)q)[9] = ARROW_XYZ(r, t1);
-    ((u64 *)q)[10] = rgba; ((u64 *)q)[11] = uv2; ((u64 *)q)[12] = ARROW_XYZ(l, t2);
-    ((u64 *)q)[13] = rgba; ((u64 *)q)[14] = uv3; ((u64 *)q)[15] = ARROW_XYZ(r, t2);
-    func_00105BE0(q, (*g_007BAD38));
+    q = (ArrowSprite *)func_00105B40(tex, 0);
+    q->tex = tex;
+    SET_RGBA(q, rgba);
+    q->v[0].uv = uv0;
+    q->v[1].uv = uv1;
+    q->v[2].uv = uv2;
+    q->v[3].uv = uv3;
+    ARROW_TURN(ax1, ay1, l, t1)
+    q->v[0].xyz = arrow_xyz(ax1, ay1, depth);
+    ARROW_TURN(bx1, by1, r, t1)
+    q->v[1].xyz = arrow_xyz(bx1, by1, depth);
+    q->v[2].xyz = arrow_xyz(ax2, ay2, depth);
+    q->v[3].xyz = arrow_xyz(bx2, by2, depth);
+    func_00105BE0((u8 *)q, (*g_007BAD38));
 
     tex = func_003A63D0(8);                 /* the tail */
-    q = func_00105B40(tex, 0);
-    ((u64 *)q)[3] = tex;
-    ((u64 *)q)[4] = rgba; ((u64 *)q)[5] = 0x80008; ((u64 *)q)[6] = ARROW_XYZ(l, t0);
-    ((u64 *)q)[7] = rgba; ((u64 *)q)[8] = 0x80108; ((u64 *)q)[9] = ARROW_XYZ(r, t0);
-    ((u64 *)q)[10] = rgba; ((u64 *)q)[11] = 0x880008; ((u64 *)q)[12] = ARROW_XYZ(l, t1);
-    ((u64 *)q)[13] = rgba; ((u64 *)q)[14] = 0x880108; ((u64 *)q)[15] = ARROW_XYZ(r, t1);
-    func_00105BE0(q, (*g_007BAD38));
+    q = (ArrowSprite *)func_00105B40(tex, 0);
+    q->tex = tex;
+    SET_RGBA(q, rgba);
+    q->v[0].uv = ARROW_UV(8, 8);
+    q->v[1].uv = ARROW_UV(0x108, 8);
+    q->v[2].uv = ARROW_UV(8, 0x88);
+    q->v[3].uv = ARROW_UV(0x108, 0x88);
+    ARROW_TURN(ax0, ay0, l, t0)
+    q->v[0].xyz = arrow_xyz(ax0, ay0, depth);
+    ARROW_TURN(bx0, by0, r, t0)
+    q->v[1].xyz = arrow_xyz(bx0, by0, depth);
+    q->v[2].xyz = arrow_xyz(ax1, ay1, depth);
+    q->v[3].xyz = arrow_xyz(bx1, by1, depth);
+    func_00105BE0((u8 *)q, (*g_007BAD38));
 }
 
 /* 0x003A7BF0, 0x14 bytes, matching. */

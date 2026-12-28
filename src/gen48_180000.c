@@ -23,6 +23,7 @@ typedef unsigned char u8;
 typedef unsigned short u16;
 
 typedef unsigned int u32;
+typedef unsigned long long u64;
 
 
 
@@ -109,6 +110,8 @@ extern u8 g_007732B0[0x10];
 void func_0017E0C0(int, int);
 #endif
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 
 #include "sw2e_protos.h"
 
@@ -1056,506 +1059,200 @@ void func_0017E110(int param_1)
 
 
 
-/* 0x001817E0, 0x73C bytes. */
+/* A troop of the battle (0x00693970, 0x88 bytes each). */
+typedef struct {
+    u8 unknown_00[0x14];
+    int leader;              /* +0x14 its leader's record at 0x006A3A30 */
+    u8 unknown_18[0x10];
+    float place[2];          /* +0x28 x, z */
+    float leader_place[2];   /* +0x30 the same while bit 0x20000 is set */
+    u8 unknown_38[0x3C];
+    u8 members;              /* +0x74 count of members besides the leader */
+    u8 unknown_75[5];
+    u8 kind;                 /* +0x7A */
+    u8 unknown_7b[5];
+    u32 flags;               /* +0x80 bit 0x20000 shown, 0x100000 to appear? */
+    u32 flags2;              /* +0x84 */
+} TroopRow;
+typedef struct { float x, z; } MapPlace;
+extern TroopRow g_00693970_rows[];
+extern int g_006AA5E0_v[];                       /* show every troop at once */
+extern u32 g_00669F60_v[];
+extern int g_00669F9C_v[];
+#define g_70000160_u (*(u32 *)PS2_PTR(0x70000160))   /* (scratchpad) the most units shown */
+
+static inline float *row_place(TroopRow *r)
+{
+    return (r->flags & 0x20000) != 0 ? r->leader_place : r->place;
+}
+#define ROW_PLACE(o) row_place((TroopRow *)(o))
+
+/* 0x001817E0, 0x73C bytes, matching. Chooses the troops to show each frame: those near enough to a player
+ * (func_001811A0, the range widened for the ones already shown), a tenth of the others looked at
+ * per frame; when they hold too many units (0x70000160) the nearest win. The rest is hidden
+ * (func_001B9A40), the new ones appear (func_001BAF20). */
 
 void func_001817E0(void)
 
 {
-
-    int zb_dd0[4];
-
-    int zb_28[4];
-
-    int zb_20[4];
-
-    int zb_10[4];
-
-    int zb_c[4];
-
-    int zb_8[4];
-
-    float afStack_6f4[433];
-
-    int aiStack_db4[432];
-
-    u8 auStack_de0[16];
-
-    u8 auStack_df0[16];
-
-    int bVar1;
-
-    int bVar2;
-
-    int bVar4;
-
-
-    float fVar17;
-
-    int iVar16;
-
-    int iVar18;
-
-    int iVar5;
-
-    long long lVar7;
-
-    float * pfVar11;
-
-    float * pfVar12;
-
-    int * piVar10;
-
-    int * piVar13;
-
-    unsigned long long * puVar6;
-
-
-    float uStack_30[2];
-
-    u32 uStack_db8;
-
-    u32 uStack_dbc;
-
-    u32 uStack_dc0;
-
-
-
-    u32 uVar14;
-
-    u32 uVar15;
-
-    u32 uVar3;
-
-    unsigned long long uVar8;
-
-    u32 uVar9;
-
-
-
-  
-
-  bVar1 = (*(u32 *)(g_006AA5E0 + 0x0)) != 0;
-
-  if (bVar1) {
-
-    (*(u32 *)(g_006AA5E0 + 0x0)) = 0;
-
-  }
-
-  (*(u32 *)((u8 *)zb_28 + 4)) = 0;
-
-  (*(u32 *)((u8 *)zb_28 + 0)) = 0;
-
-  (*(u32 *)((u8 *)zb_dd0 + 0)) = (*(u32 *)(g_00574E70 + 0x0));
-
-  (*(u32 *)((u8 *)zb_dd0 + 0x8)) = (*(u32 *)(g_00574E70 + 0x8));
-
-  (*(u32 *)((u8 *)zb_dd0 + 0xc)) = (*(u32 *)(g_00574E70 + 0xC));
-
-  (*(u32 *)((u8 *)zb_dd0 + 4)) = 0;
-
-  iVar5 = PS2_ADDR(func_0035DCD0(0));
-
-  if ((*(u32 *)((u8 *)PS2_PTR(iVar5) + 0x80) & 0x20000) == 0) {
-
-    puVar6 = (unsigned long long *)PS2_PTR((iVar5 + 0x28));
-
-  }
-
-  else {
-
-    puVar6 = (unsigned long long *)PS2_PTR((iVar5 + 0x30));
-
-  }
-
-  uVar8 = *puVar6;
-
-  *(unsigned long long *)((float *)((u8 *)zb_20 + 0x8)) = uVar8;
-
-  iVar16 = (int)((float *)((u8 *)zb_20 + 0x8))[0];
-
-  iVar18 = (int)((float *)((u8 *)zb_20 + 0x8))[1];
-
-  (*(u8 *)((u8 *)zb_8 + 0)) = (u8)(iVar16 / 5000);
-
-  (*(u32 *)((u8 *)zb_8 + 1)) = (u8)(iVar18 / 5000);
-
-  *(unsigned long long *)((float *)((u8 *)zb_20 + 0x8)) = uVar8;
-
-  (*(int *)((u8 *)zb_20 + 0)) = func_00190D60((unsigned char *)(((void *)((u8 *)zb_8 + 0))));
-
-  iVar5 = PS2_ADDR(func_0035DCD0(0));
-
-  if ((*(u32 *)((u8 *)PS2_PTR(iVar5) + 0x80) & 0x4000000) != 0) {
-
-    (*(u8 *)((u8 *)zb_10 + 0)) = (u8)(iVar16 / 1000);
-
-    (*(u32 *)((u8 *)zb_10 + 1)) = (u8)(iVar18 / 1000);
-
-    (*(u32 *)((u8 *)zb_28 + 0)) = func_001F0600((unsigned char *)(((void *)((u8 *)zb_10 + 0))),auStack_df0);
-
-  }
-
-  if (((*(u32 *)(g_00669F60 + 0x0)) & 2) == 0) {
-
-    if ((*(int *)((u8 *)zb_20 + 0)) < 1) {
-
-      lVar7 = func_00190590((unsigned char *)(((void *)((u8 *)zb_8 + 0))),0x8000);
-
-      if (lVar7 == 0) {
-
-        (*(float *)((u8 *)zb_8 + 0x4)) = 7500.0f;
-
-      }
-
-      else {
-
-        (*(float *)((u8 *)zb_8 + 0x4)) = 4500.0f;
-
-      }
-
+    float near[432];
+    TroopRow *list[432];
+    float points[2][4];
+    u8 boxes[2][16];
+    MapPlace at0;
+    int region[2], use_boxes[2];
+    MapPlace at1;
+    float range;
+    u8 cell0[2], cell1[2], small[2];
+    u32 i;
+    u32 n, total;
+    TroopRow *row;
+    u32 j, shown;
+    int all, phase;
+    int ix, iz;
+
+    if (g_006AA5E0_v[0] != 0) {
+        g_006AA5E0_v[0] = 0;
+        all = 1;
+    } else {
+        all = 0;
     }
+    use_boxes[1] = 0;
+    use_boxes[0] = 0;
+    {
+        const u8 *at = g_00574E70;           /* player 1's place */
 
-    else {
-
-      (*(float *)((u8 *)zb_8 + 0x4)) = 4000.0f;
-
+        v4_copy(points[0], at);
+    };
+    points[0][1] = 0.0f;
+    *(u64 *)&at0 = *(u64 *)ROW_PLACE(func_0035DCD0(0));
+    ix = (int)at0.x;
+    iz = (int)at0.z;
+    cell0[0] = ix / 5000;
+    cell0[1] = iz / 5000;
+    region[0] = func_00190D60(cell0);
+    if ((((TroopRow *)func_0035DCD0(0))->flags & 0x4000000) != 0) {
+        small[0] = ix / 1000;
+        small[1] = iz / 1000;
+        use_boxes[0] = func_001F0600(small, boxes[0]);
     }
-
-    (*(u32 *)((u8 *)zb_20 + 4)) = 0xffffffff;
-
-  }
-
-  else {
-
-    uStack_dc0 = (*(u32 *)(g_005754A0 + 0x0));
-
-    uStack_db8 = (*(u32 *)(g_005754A0 + 0x8));
-
-    aiStack_db4[0] = (*(u32 *)(g_005754A0 + 0xC));
-
-    uStack_dbc = 0;
-
-    iVar5 = PS2_ADDR(func_0035DCD0(1));
-
-    if ((*(u32 *)((u8 *)PS2_PTR(iVar5) + 0x80) & 0x20000) == 0) {
-
-      puVar6 = (unsigned long long *)PS2_PTR((iVar5 + 0x28));
-
-    }
-
-    else {
-
-      puVar6 = (unsigned long long *)PS2_PTR((iVar5 + 0x30));
-
-    }
-
-    uVar8 = *puVar6;
-
-    *(unsigned long long *)uStack_30 = uVar8;
-
-    iVar5 = (int)uStack_30[0];
-
-    iVar16 = (int)uStack_30[1];
-
-    (*(u8 *)((u8 *)zb_c + 0)) = (u8)(iVar5 / 5000);
-
-    (*(u32 *)((u8 *)zb_c + 1)) = (u8)(iVar16 / 5000);
-
-    *(unsigned long long *)uStack_30 = uVar8;
-
-    (*(u32 *)((u8 *)zb_20 + 4)) = func_00190D60((unsigned char *)(((void *)((u8 *)zb_c + 0))));
-
-    if (((*(u32 *)(g_00693A78 + 0x0)) & 0x4000000) != 0) {
-
-      (*(u8 *)((u8 *)zb_10 + 0)) = (u8)(iVar5 / 1000);
-
-      (*(u32 *)((u8 *)zb_10 + 1)) = (u8)(iVar16 / 1000);
-
-      (*(u32 *)((u8 *)zb_28 + 4)) = func_001F0600((unsigned char *)(((void *)((u8 *)zb_10 + 0))),auStack_de0);
-
-    }
-
-    lVar7 = func_00190590((unsigned char *)(((void *)((u8 *)zb_8 + 0))),0x8000);
-
-    if ((lVar7 == 0) && (lVar7 = func_00190590((unsigned char *)(((void *)((u8 *)zb_c + 0))),0x8000), lVar7 == 0)) {
-
-      (*(float *)((u8 *)zb_8 + 0x4)) = 4000.0f;
-
-    }
-
-    else {
-
-      (*(float *)((u8 *)zb_8 + 0x4)) = 3000.0f;
-
-    }
-
-  }
-
-  func_001BB6E0((*(float *)((u8 *)zb_8 + 0x4)),1);
-
-  uVar14 = 0;
-
-  uVar9 = 0;
-
-  iVar16 = PS2_ADDR(g_00693970);
-
-  uVar15 = 0;
-
-  iVar5 = (*(u32 *)(g_00669F60 + 0x3C)) % 10;
-
-  piVar13 = aiStack_db4 + 1;
-
-  pfVar12 = afStack_6f4 + 1;
-
-  do {
-
-    uVar3 = *(u32 *)PS2_PTR((iVar16 + 0x80));
-
-    bVar4 = false;
-
-    if (((uVar3 & 1) != 0) && ((uVar3 & 0x8c40002) == 0)) {
-
-      bVar4 = true;
-
-    }
-
-    if (((((bVar4) && ((*(u32 *)PS2_PTR((iVar16 + 0x84)) & 0x20000) == 0)) && ((uVar3 & 0x30) == 0)) &&
-
-        ((uVar3 & 0x180) == 0)) &&
-
-       ((((uVar3 & 0x20000) != 0 || (bVar1)) ||
-
-        (((int)uVar15 % 10 == iVar5 || ((uVar3 & 0x8000) != 0)))))) {
-
-      if ((uVar3 & 0x20000) == 0) {
-
-        lVar7 = func_001811A0((u8 *)PS2_PTR(iVar16),&(*(float *)((u8 *)zb_8 + 0x4)),(float *)(((void *)((u8 *)zb_dd0 + 0))),(int *)(((void *)((u8 *)zb_28 + 0))),(int *)(((void *)((u8 *)zb_20 + 0))),auStack_df0,1);
-
-        if (lVar7 != 0) goto LAB_00181c60;
-
-      }
-
-      else {
-
-        lVar7 = func_001811A0((u8 *)PS2_PTR(iVar16),&(*(float *)((u8 *)zb_8 + 0x4)),(float *)(((void *)((u8 *)zb_dd0 + 0))),(int *)(((void *)((u8 *)zb_28 + 0))),(int *)(((void *)((u8 *)zb_20 + 0))),auStack_df0,0);
-
-        if ((lVar7 == 0) &&
-
-           (lVar7 = func_001811A0((u8 *)PS2_PTR(iVar16),&(*(float *)((u8 *)zb_8 + 0x4)),(float *)(((void *)((u8 *)zb_dd0 + 0))),(int *)(((void *)((u8 *)zb_28 + 0))),(int *)(((void *)((u8 *)zb_20 + 0))),auStack_df0,1),
-
-           lVar7 == 0)) {
-
-          func_001B9A40(PS2_PTR(iVar16));
-
+    if ((g_00669F60_v[0] & 2) != 0) {
+        {
+        const u8 *at = g_005754A0;           /* player 2's place */
+
+        v4_copy(points[1], at);
+    };
+        points[1][1] = 0.0f;
+        *(u64 *)&at1 = *(u64 *)ROW_PLACE(func_0035DCD0(1));
+        ix = (int)at1.x;
+    iz = (int)at1.z;
+    cell1[0] = ix / 5000;
+        cell1[1] = iz / 5000;
+        region[1] = func_00190D60(cell1);
+        if ((g_00693970_rows[1].flags & 0x4000000) != 0) {
+            small[0] = ix / 1000;
+            small[1] = iz / 1000;
+            use_boxes[1] = func_001F0600(small, boxes[1]);
         }
-
-        else {
-
-LAB_00181c60:
-
-          if ((*(char *)PS2_PTR((iVar16 + 0x7a)) != '\x03') || (lVar7 = func_00181020(PS2_PTR(iVar16)), lVar7 != 0)) {
-
-            fVar17 = (float)func_00180F00((*(float *)((u8 *)zb_8 + 0x4)),PS2_PTR(iVar16));
-
-            bVar2 = *(u8 *)PS2_PTR((iVar16 + 0x74));
-
-            *pfVar12 = fVar17;
-
-            *piVar13 = iVar16;
-
-            (*(float *)((u8 *)zb_8 + 0x4)) = fVar17;
-
-            pfVar12 = pfVar12 + 1;
-
-            piVar13 = piVar13 + 1;
-
-            uVar14 = uVar14 + 1;
-
-            uVar9 = uVar9 + bVar2 + 1;
-
-          }
-
-        }
-
-      }
-
+        if (func_00190590(cell0, 0x8000) != 0 || func_00190590(cell1, 0x8000) != 0)
+            range = 3000.0f;
+        else
+            range = 4000.0f;
+    } else {
+        if (region[0] > 0)
+            range = 4000.0f;
+        else if (func_00190590(cell0, 0x8000) != 0)
+            range = 4500.0f;
+        else
+            range = 7500.0f;
+        region[1] = -1;
     }
+    func_001BB6E0(range, 1);
+    n = 0;
+    total = 0;
+    phase = g_00669F9C_v[0] % 10;
+    row = g_00693970_rows;
+    for (i = 0; i < 0x1AD; i++, row++) {
+        u32 f = row->flags;
+        int used = 0;
 
-    uVar15 = uVar15 + 1;
-
-    iVar16 = iVar16 + 0x88;
-
-  } while (uVar15 < 0x1ad);
-
-  if (g_70000160 < uVar9) {
-
-    uVar9 = 1;
-
-    if (1 < uVar14) {
-
-      do {
-
-        if (uVar9 != 0) {
-
-          pfVar11 = afStack_6f4 + uVar9;
-
-          pfVar12 = afStack_6f4 + uVar9 + 1;
-
-          piVar10 = aiStack_db4 + uVar9 + 1;
-
-          piVar13 = aiStack_db4 + uVar9;
-
-          uVar15 = uVar9;
-
-          do {
-
-            fVar17 = *pfVar12;
-
-            if (*pfVar11 <= fVar17) break;
-
-            iVar5 = *piVar10;
-
-            *pfVar12 = *pfVar11;
-
-            iVar16 = *piVar13;
-
-            *pfVar11 = fVar17;
-
-            uVar15 = uVar15 - 1;
-
-            pfVar11 = pfVar11 + -1;
-
-            (*(float *)((u8 *)zb_8 + 0x4)) = fVar17;
-
-            pfVar12 = pfVar12 + -1;
-
-            *piVar10 = iVar16;
-
-            *piVar13 = iVar5;
-
-            piVar10 = piVar10 + -1;
-
-            piVar13 = piVar13 + -1;
-
-          } while (uVar15 != 0);
-
+        if ((f & 1) != 0 && (((f & 0x8C40002) ? 1 : 0) ^ 1) != 0)
+            used = 1;
+        if (used == 0 || (row->flags2 & 0x20000) != 0 || (f & 0x30) != 0 || (f & 0x180) != 0)
+            continue;
+        if ((f & 0x20000) != 0 || all != 0 || i % 10 == phase || (f & 0x8000) != 0) {
+            if ((f & 0x20000) != 0) {
+                if (func_001811A0((u8 *)row, &range, points[0], use_boxes, region, boxes[0], 0) == 0
+                    && func_001811A0((u8 *)row, &range, points[0], use_boxes, region, boxes[0], 1) == 0) {
+                    func_001B9A40((u8 *)row);
+                    continue;
+                }
+            } else {
+                if (func_001811A0((u8 *)row, &range, points[0], use_boxes, region, boxes[0], 1) == 0)
+                    continue;
+            }
+            if (row->kind == 3 && func_00181020((u8 *)row) == 0)
+                continue;
+            range = func_00180F00(range, (u8 *)row);
+            list[n] = row;
+            near[n] = range;
+            total += row->members + 1;
+            n++;
         }
-
-        uVar9 = uVar9 + 1;
-
-      } while (uVar9 < uVar14);
-
     }
+    if (total <= g_70000160_u) {
+        shown = n;
+    } else {
+        for (i = 1; i < n; i++) {
+            for (j = i; j != 0; j--) {
+                if (near[j] < near[j - 1]) {
+                    TroopRow *r = list[j];
 
-    uVar15 = 0;
-
-    uVar9 = 0;
-
-    if (uVar14 != 0) {
-
-      piVar13 = aiStack_db4;
-
-      do {
-
-        piVar13 = piVar13 + 1;
-
-        uVar15 = uVar15 + *(u8 *)PS2_PTR((*piVar13 + 0x74)) + 1;
-
-        if (g_70000160 < uVar15) break;
-
-        uVar9 = uVar9 + 1;
-
-      } while (uVar9 < uVar14);
-
+                    range = near[j];
+                    near[j] = near[j - 1];
+                    list[j] = list[j - 1];
+                    near[j - 1] = range;
+                    list[j - 1] = r;
+                } else {
+                    break;
+                }
+            }
+        }
+        total = 0;
+        for (i = 0; i < n; i++) {
+            total += list[i]->members + 1;
+            if (total > g_70000160_u)
+                break;
+        }
+        shown = i;
+        for (; i < n; i++) {
+            if ((list[i]->flags & 0x20000) != 0)
+                func_001B9A40((u8 *)list[i]);
+        }
     }
+    for (n = 0; n < shown; n++) {
+        TroopRow *r = list[n];
 
-    if (uVar9 < uVar14) {
+        if ((r->flags & 0x20000) != 0)
+            continue;
+        if ((r->flags & 0x100000) != 0) {
+            if (near[n] <= 1000000.0f) {
+                u8 *m;
 
-      piVar13 = aiStack_db4 + uVar9 + 1;
-
-      uVar15 = uVar9;
-
-      do {
-
-        if ((*(u32 *)PS2_PTR((*piVar13 + 0x80)) & 0x20000) != 0) {
-
-          func_001B9A40(PS2_PTR(*piVar13));
-
+                r->flags &= ~0x100000;
+                func_001BAF20((u8 *)r);
+                m = g_00693970 + r->leader * 0xC0 + 0x100C0;
+                func_002A6D20(r->leader, 0x231);
+                g_70000D60 = 0;
+                while (m != 0) {
+                    func_001C7F30(0x38, (float *)(PS2_LOADP(u8 *, m + 0x14) + 0x40), 0, 8);
+                    m = PS2_LOADP(u8 *, m + 4);
+                }
+            }
+        } else {
+            func_001BAF20((u8 *)r);
         }
-
-        uVar15 = uVar15 + 1;
-
-        piVar13 = piVar13 + 1;
-
-      } while (uVar15 < uVar14);
-
     }
-
-  }
-
-  else {
-
-    uVar9 = uVar14;
-
-  }
-
-  uVar14 = 0;
-
-  if (uVar9 != 0) {
-
-    piVar13 = aiStack_db4;
-
-    pfVar12 = afStack_6f4;
-
-    do {
-
-      pfVar12 = pfVar12 + 1;
-
-      piVar13 = piVar13 + 1;
-
-      iVar5 = *piVar13;
-
-      uVar15 = *(u32 *)((u8 *)PS2_PTR(iVar5) + 0x80);
-
-      if ((uVar15 & 0x20000) == 0) {
-
-        if ((uVar15 & 0x100000) == 0) {
-
-          func_001BAF20((unsigned char *)PS2_PTR(iVar5));
-
-        }
-
-        else if (*pfVar12 <= 1e+06f) {
-
-          *(u32 *)((u8 *)PS2_PTR(iVar5) + 0x80) = uVar15 & 0xffefffff;
-
-          func_001BAF20((unsigned char *)PS2_PTR(iVar5));
-
-          iVar5 = *(int *)((u8 *)PS2_PTR(iVar5) + 0x14);
-
-          func_002A6D20(iVar5,0x231);
-
-          g_70000D60 = 0;
-
-          for (iVar5 = iVar5 * 0xc0 + 0x6a3a30; iVar5 != 0; iVar5 = *(int *)((u8 *)PS2_PTR(iVar5) + 4)) {
-
-            func_001C7F30(0x38,(float *)PS2_PTR(*(int *)((u8 *)PS2_PTR(iVar5) + 0x14) + 0x40),0,8);
-
-          }
-
-        }
-
-      }
-
-      uVar14 = uVar14 + 1;
-
-    } while (uVar14 < uVar9);
-
-  }
-
-  return;
-
 }
 
 /* MISSING ['0x574e70', '0x574e78', '0x574e7c', '0x5754a0', '0x5754a8', '0x5754ac'] */

@@ -29,6 +29,7 @@ void func_001F9AC0(int, unsigned char, int, int);
 #define SW2E_FILE_SC_UBASE_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#include "sw2e_asm.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -107,60 +108,75 @@ void func_0019A7B0(void)
     g_005BA6A0_SET(f + 4);
 }
 
-/* A map coordinate in 100ths, kept within 0-0x63F. */
-static inline short map_coord(float v)
+/* Puts map coordinate `v` (in 100ths) at `to`, kept within 0-0x63F. */
+static inline void put_coord(short *to, short v)
 {
-    short s = (short)(int)(v / 100.0f);
-
-    if (s > 0x63F)
-        s = 0x63F;
-    return s < 1 ? 0 : s;
+    *to = (v > 0x63F ? 0x63F : v) > 0 ? (v > 0x63F ? 0x63F : v) : 0;
 }
 
-/* Whether the point `p` (cell `c`) can be stood on and reached from cell `from`. */
-static inline int can_place(float *p, u8 *c, u8 *from)
+/* Puts map coordinate `f` (in 100ths) at `to`. */
+static inline void put_point(short *to, float *f)
+{
+    short v = (short)(*f / 100.0f);
+
+    put_coord(to, v);
+}
+
+/* The cell of point `p`. */
+static inline void cell_of(u8 *c, float *p)
 {
     c[0] = (u8)((int)p[0] / 5000);
     c[1] = (u8)((int)p[1] / 5000);
-    return func_0018C0E0(p) != 0 && func_0018C2A0(p) != 0 && func_00215480(PS2_ADDR(c)) == 0
-           && func_0018F6F0((short unsigned int *)(from), (short unsigned int *)(c), 0) != 0xFFF;
 }
 
-/* 0x0019A800, 0x588 bytes. Places unit `u` (+0xE its facing) at spot `k` around the point
+/* Whether the point `p` (cell `cell`) can be stood on and reached from cell `from`. */
+#define CAN_PLACE(p, cell, from) \
+    (cell_of(cell, p), func_0018C0E0(p) != 0) && func_0018C2A0(p) != 0 \
+        && func_00215480(PS2_ADDR(cell)) == 0 \
+        && (u16)func_0018F6F0((unsigned short *)(from), (unsigned short *)(cell), 0) != 0xFFF
+
+/* 0x0019A800, 0x588 bytes, matching. Places unit `u` (+0xE its facing) at spot `k` around the point
  * (x, z) x 100: the spot itself if it can be stood on and reached, else the first good one of
  * five rings of eight directions (in a random order). Its point goes to +2 / +4. Whether one was
  * found. */
 int func_0019A800(u8 *u, int k, int x, int z)
 {
-    float cx = (float)x * 100.0f, cz = (float)z * 100.0f;
-    float p[2], s, c;
-    u8 from[2], cell[2];
+    u8 cell[2];
+    float p[2];
+    u8 from[2];
+    float at[2];
+    float s, c;
     int i, j;
-    u32 r1, r2;
+    int r1, r2;
 
-    from[0] = (u8)((int)cx / 5000);
-    from[1] = (u8)((int)cz / 5000);
-    vu0_sincos(g_00424EC0[u[0xE]], &s, &c);
-    p[0] = (s * g_004256D0[k] + c * g_004256A0[k]) * 1000.0f + cx + 0.0f;
-    p[1] = (c * g_004256D0[k] - s * g_004256A0[k]) * 1000.0f + cz + 0.0f;
-    if (can_place(p, cell, from)) {
-        *(short *)(u + 2) = map_coord(p[0]);
-        *(short *)(u + 4) = map_coord(p[1]);
+    at[0] = (float)x * 100.0f;
+    at[1] = (float)z * 100.0f;
+    cell_of(from, at);
+    f_sincos(g_00424EC0[u[0xE]], &s, &c);
+    {
+        float ax = g_004256A0[k], az = g_004256D0[k];
+
+        p[0] = at[0] + 1000.0f * (s * az + c * ax);
+        p[1] = at[1] + 1000.0f * (c * az - s * ax);
+    }
+    if (CAN_PLACE(p, cell, from)) {
+        put_point((short *)(u + 2), &p[0]);
+        put_point((short *)(u + 4), &p[1]);
         return 1;
     }
-    r1 = RANDOM();
+    r1 = RANDOM() % 5;
     for (i = 0; i < 5; i++) {
-        int ring = (int)(r1 % 5 + i) % 5;
+        int ring = (r1 + i) % 5;
 
-        r2 = RANDOM();
+        r2 = RANDOM() & 7;
         for (j = 0; j < 8; j++) {
-            int d = ((r2 & 7) + j) % 8;
+            int d = (r2 + j) % 8;
 
-            p[0] = cx + (float)(ring * g_00425700[d] * 1000);
-            p[1] = cz + (float)(ring * g_00425720[d] * 1000);
-            if (can_place(p, cell, from)) {
-                *(short *)(u + 2) = map_coord(p[0]);
-                *(short *)(u + 4) = map_coord(p[1]);
+            p[0] = at[0] + (float)(ring * g_00425700[d] * 1000);
+            p[1] = at[1] + (float)(ring * g_00425720[d] * 1000);
+            if (CAN_PLACE(p, cell, from)) {
+                put_point((short *)(u + 2), &p[0]);
+                put_point((short *)(u + 4), &p[1]);
                 return 1;
             }
         }
@@ -397,108 +413,145 @@ int func_001A24F0(u32 id);
 /* Player `p`'s settings word at `off`. */
 #define PSET(p, off) (*(u32 *)(g_00669D60 + (p) * 0x48 + (off)))
 
-/* `v` kept within 1-`max`. */
-#define CLAMP1(v, max) ((v) > (max) ? (max) : (v) < 2 ? 1 : (v))
+#ifdef SW2E_PC
+#define BOOL_NZ(v) ((v) == 0 ? 0 : 1)
+#else
+#define BOOL_NZ(v) ((int)((v) == 0 ? (void *)0 : (void *)1))   /* (set by branches) */
+#endif
+
+/* The players' values in the officer table: written while the record is open (bit 31). */
+typedef struct {
+    u8 pad_0[9];
+    u8 weapon;               /* +0x09 */
+    u8 pad_a[2];
+    short life, musou, attack, defence, mounted, speed, jump, luck;   /* +0x0C-+0x1A */
+    u8 pad_1c[0xC];
+    u32 bits;                /* +0x28 */
+} OffStat;
+#define KEEP_IN(v, top) (((v) > (top) ? (top) : (v)) > 1 ? ((v) > (top) ? (top) : (v)) : 1)
+#define STAT_SETTER(name, field, top) \
+    static inline void name(OffStat *r, short v) \
+    { \
+        if (r->bits & 0x80000000) \
+            r->field = KEEP_IN(v, top); \
+    }
+STAT_SETTER(stat_life, life, 0x1CC)
+STAT_SETTER(stat_musou, musou, 0x1CC)
+STAT_SETTER(stat_attack, attack, 400)
+STAT_SETTER(stat_defence, defence, 350)
+STAT_SETTER(stat_mounted, mounted, 350)
+STAT_SETTER(stat_speed, speed, 350)
+STAT_SETTER(stat_jump, jump, 350)
+STAT_SETTER(stat_luck, luck, 350)
+
+typedef struct { u8 b[20]; } Rec20;
+
+static inline void put_1000(short *to, short v)
+{
+    *to = KEEP_IN(v, 1000);
+}
+static inline void put_350(short *to, short v)
+{
+    *to = KEEP_IN(v, 350);
+}
 
 /* `v` / 10 kept within 1-24. */
 static inline float speed_of(short v)
 {
-    float f = (float)v * 0.1f;
+    float f = 0.1f;
+    float w = (float)v;
 
-    f = f < 24.0f ? f : 24.0f;
-    return f > 1.0f ? f : 1.0f;
+    f = f * w;
+    f = f_min(f, 24.0f);
+    return f_max(f, 1.0f);
 }
 
-/* 0x0019B4F0, 0x89C bytes. Player `p`'s officer stats: life, musou, attack, defence, two
+/* 0x0019B4F0, 0x89C bytes, matching. Player `p`'s officer stats: life, musou, attack, defence, two
  * speeds, two more (into its officer table record 0x24E + p, +0xC-+0x1A, and with `battle`
  * into its battle officer), its weapon and a gauge value (its settings +0x3C). */
 void func_0019B4F0(int p, int battle)
 {
-    u8 *b = g_006A3A30[p != 0];
-    u32 id = PSET(p, 0x88);
-    u8 *r = g_005BA6A0 + (p + 0x24E) * 0x2C;
-    u8 rec[20];
-    u8 *s;
+    short *b = (short *)(g_00693970 + BOOL_NZ(p) * 0xC0 + 0x100C0 + 0x80);
+    u8 *set = g_00669D60 + p * 0x48;
+    u32 id = *(u32 *)(set + 0x88);
+    OffStat *r = (OffStat *)(g_005BA6A0 + (p + 0x24E) * 0x2C);
+    Rec20 rec;
     short v;
-    int m, step, k;
+    u32 m;
+    int step;
 
-    U32(r, 0x28) |= 0x80000000;
+    r->bits |= 0x80000000;
     v = func_001A2070(id);
-    if (U32(r, 0x28) & 0x80000000)
-        *(short *)(r + 0xC) = CLAMP1(v, 0x1CC);
+    stat_life(r, v);
     if (battle != 0)
-        *(short *)(b + 0x80) = v;
+        b[0] = v;
 
-    if (func_002F4C40(id) < func_002F5E80(id) / 3)
-        m = func_002F4C40(id);
-    else
-        m = func_002F5E80(id) / 3;
+    m = func_002F5E80(id) / 3 > func_002F4C40(id) ? func_002F4C40(id) : func_002F5E80(id) / 3;
     step = func_002F4C40(id) / m;
     if (func_0036DC80(id, 9) != 0)
-        m += (short)(func_0036DBA0(id, 9) * g_00428207[0] / step);
-    v = (short)m;
+    {
+        int n = func_0036DBA0(id, 9);
+
+        m += (short)((u32)(n * g_00428207[0]) / step);
+    }
     if (func_0036DC80(id, 1) != 0)
-        v += (short)(func_0036DBA0(id, 1) * g_004281C7[0] / step);
-    *(short *)(g_00669D60 + p * 0x48 + 0xC4) = v + (short)(func_0019B410(id, 1) / step);
+    {
+        int n = func_0036DBA0(id, 1);
+
+        m += (short)((u32)(n * g_004281C7[0]) / step);
+    }
+    *(short *)(set + 0xC4) = m + (short)(func_0019B410(id, 1) / step);
 
     v = func_001A2120(id);
-    if (U32(r, 0x28) & 0x80000000)
-        *(short *)(r + 0xE) = CLAMP1(v, 0x1CC);
+    stat_musou(r, v);
     if (battle != 0)
-        *(short *)(b + 0x86) = v;
+        b[3] = v;
 
     v = func_001A21D0(id);
-    v = v - (short)((400 - v) / 8);
-    if (U32(r, 0x28) & 0x80000000)
-        *(short *)(r + 0x10) = CLAMP1(v, 400);
+    v = v - (400 - v) / 8;
+    stat_attack(r, v);
     if (battle != 0)
-        *(short *)(b + 0x8A) = CLAMP1(v, 1000);
+        put_1000(&b[5], v);
 
     v = func_001A2270(id);
-    v = v - (short)((350 - v) / 7);
-    if (U32(r, 0x28) & 0x80000000)
-        *(short *)(r + 0x12) = v < 2 ? 1 : v > 350 ? 350 : v;
+    v = v - (350 - v) / 7;
+    stat_defence(r, v);
     if (battle != 0)
-        *(short *)(b + 0x8C) = CLAMP1(v, 1000);
+        put_1000(&b[6], v);
 
     v = func_001A2310(id);
-    v = v - (short)((350 - v) / 7);
-    if (U32(r, 0x28) & 0x80000000)
-        *(short *)(r + 0x14) = v < 2 ? 1 : v > 350 ? 350 : v;
+    v = v - (350 - v) / 7;
+    stat_mounted(r, v);
     if (battle != 0)
-        *(short *)(b + 0x8E) = CLAMP1(v, 350);
+        put_350(&b[7], v);
 
-    v = func_001A23B0(id) / 3 + 0x50;
-    if (U32(r, 0x28) & 0x80000000)
-        *(short *)(r + 0x16) = CLAMP1(v, 350);
+    v = func_001A23B0(id);
+    v = v / 3 + 0x50;
+    stat_speed(r, v);
     if (battle != 0)
-        *(float *)(b + 0x90) = speed_of(v);
+        *(float *)&b[8] = speed_of(v);
 
-    v = func_001A2450(id) / 3 + 0x50;
-    if (U32(r, 0x28) & 0x80000000)
-        *(short *)(r + 0x18) = CLAMP1(v, 350);
+    v = func_001A2450(id);
+    v = v / 3 + 0x50;
+    stat_jump(r, v);
     if (battle != 0)
-        *(float *)(b + 0x94) = speed_of(v);
+        *(float *)&b[10] = speed_of(v);
 
     v = func_001A24F0(id);
-    v = v - (short)((350 - v) / 7);
-    if (U32(r, 0x28) & 0x80000000)
-        *(short *)(r + 0x1A) = v < 2 ? 1 : v > 350 ? 350 : v;
+    v = v - (350 - v) / 7;
+    stat_luck(r, v);
 
-    s = func_0035DEC0(id, func_002F5730(id));
-    for (k = 0; k < 20; k++)
-        rec[k] = s[k];
-    k = func_0016CCE0(id, rec[0]);
-    if (U32(r, 0x28) & 0x80000000)
-        r[9] = (u8)k;
-    U32(r, 0x28) &= 0x7FFFFFFF;
+    rec = *(Rec20 *)func_0035DEC0(id, (u8)func_002F5730(id));
+    step = func_0016CCE0(id, rec.b[0]);
+    if (r->bits & 0x80000000)
+        r->weapon = step;
+    r->bits &= 0x7FFFFFFF;
     func_00347E70(p);
 }
 
 /* A skill's level (0 without it). */
 #define SKILL(id, k) (func_0036DC80(id, k) == 0 ? 0 : func_0036DBA0(id, k))
 #define SKILL_NZ(id, k) (func_0036DC80(id, k) != 0)
-typedef struct { u8 b[20]; } Rec20;
 
 /* 0x0019BD90, 0x3D8 bytes, matching. Player `p`'s battle officer's skill values (+0x98-+0xB4), a flag
  * (bit 0 of its settings +0x1C, skill 0x27), its element and two record bytes. */
@@ -879,7 +932,6 @@ typedef struct {
 
 extern u8 g_00669E78[8][0x15];           /* (settings +0x118) the weapons found (+0x14 who, 2 none) */
 extern SkillOffer g_00669F20[8];         /* (settings +0x1C0) the skills learnt in battle */
-extern u8 g_004281BC[0x28][8];           /* the skills (+0 group, +1 kind: 3 special) */
 extern const int g_004069A0[4];          /* chance by skill level (from 1) */
 extern const float g_004069B0[4];        /* by levels missing (from 1) */
 extern const float g_004069C0[3];        /* by study time and by study points */
@@ -887,123 +939,219 @@ extern const float g_004069D0[4];        /* by the level of skill 0x23 */
 extern const float g_004069E0[4];        /* by stat 7 in 50s */
 extern u8 g_00669D81[0x10];              /* (settings) +0: a scenario value */
 
-/* 0x0019D480, 0x894 bytes. After beating battle officer `b` while it is studied, player `p`
+extern u8 g_00426620[];                  /* a table block: +0x1B9C the skills (group, kind: 3 special) */
+typedef struct { int v[4]; } SkillInts;
+typedef struct { float v[4]; } SkillFour;
+typedef struct { float v[3]; } SkillThree;
+typedef struct { u8 group, kind; u8 pad[6]; } SkillKind;
+typedef struct { u8 pad[0x1B9C]; SkillKind k[0x28]; } SkillBlock;   /* the block the skills are in */
+#define PICK(n) ((n) != 0 ? RANDOM() % (n) : 0)
+#define AT_MOST(v, top) ((v) < (top) ? (v) : (top))
+#define SKILL_KIND(k) (*(u8 *)(g_00426620 + (k) * 8 + 0x1B9D))
+#define SKILL_GROUP(k) (*(u8 *)(g_00426620 + (k) * 8 + 0x1B9C))
+
+/* Player `p` studies nobody. */
+static inline void stop_study(int p)
+{
+    *(int *)(g_00669D60 + p * 0x48 + 0xBC) = -1;
+    *(u16 *)(g_00669D60 + p * 0x48 + 0xC0) = 0;
+    *(u16 *)(g_00669D60 + p * 0x48 + 0xC2) = 0;
+}
+
+/* Battle officer `b` and an officer's table record. */
+static inline u8 *off_record(u8 *o)
+{
+    return PS2_LOADP(u8 *, o + 0x68);
+}
+static inline u8 *battle_off(int b)
+{
+    return g_00693970 + b * 0xC0 + 0x100C0;
+}
+
+/* Whether a player studies battle officer `b` (the counters are kept at 0 for who studies nobody). */
+static inline int being_studied(int b)
+{
+    int i;
+    int found;
+
+    found = 0;
+    for (i = 0; i < 2; i++) {
+        u8 *s = g_00669D60 + i * 0x48;
+
+        if (*(int *)(s + 0xBC) == -1) {
+            *(int *)(s + 0xBC) = -1;
+            *(u16 *)(s + 0xC0) = 0;
+            *(u16 *)(s + 0xC2) = 0;
+        } else if (*(int *)(s + 0xBC) == (off_record(battle_off(b)) - g_005BA6A0) / 0x2C) {
+            found = 1;
+        }
+    }
+    return found;
+}
+
+/* Whether player settings `s` study a named officer. */
+static inline int studies_named(u8 *s)
+{
+    int r = 0;
+
+    if (*(u32 *)(s + 0xBC) < 0x1D)
+        r = 1;
+    return r;
+}
+
+/* The skills of record `r` officer `id` lacks (or has at a lower level), for player `who`: how many. */
+static inline u32 gather_offers(SkillOffer *offers, u8 *r, u32 id, int who)
+{
+    u32 n;
+    int k;
+    SkillOffer *e = offers, *w;
+
+    n = 0;
+    for (k = 0, w = e; k < 3; k++, e++) {
+        int s;
+        u8 lv;
+
+        e->skill = 0x28;
+        e->level = 0;
+        e->who = 2;
+        s = r[k + 0x22];
+        lv = r[k + 0x25];
+        if (s < 0x28 && func_002F47A0(id, s) < lv) {
+            n++;
+            w->skill = s;
+            w->level = lv;
+            w->who = who;
+            w++;
+        }
+    }
+    return n;
+}
+
+/* 0x0019D480, 0x894 bytes, matching. After beating battle officer `b` while it is studied, player `p`
  * may learn one of its skills (+0x22 ids, +0x25 levels, picked at random): special skills need
  * the right conditions, others at most two levels above the player's; the chance grows with the
  * study time and points, skill 0x23 and stat 7 (at most 100%). Whether one was learnt (it goes
  * into a free slot of the battle's learnt skills). */
 int func_0019D480(int b, int p)
 {
-    u8 *tab = g_005BA6A0, *r;
-    SkillOffer offers[3], *o;
-    int found = 0, i, k, n, pick;
+    u8 *bo;
+    float sum, f;
+    SkillOffer offers[3];
+    u8 *r;
+    u8 t;
+    int named;
+    int pick;
+    int j;
+    SkillInts byLevel;
+    u8 *set;
+    int who;
     u32 id;
+    int i;
+    int c;
+    u32 n;
+    int k;
+    SkillOffer *o;
+    SkillThree byTime;
+    SkillFour byMissing, bySkill, byStat;
 
     if (g_00669F60[0] & 0x1C)
         return 0;
-    for (i = 0; i < 2; i++) {
-        if ((int)PSET(i, 0xBC) == -1) {
-            PSET(i, 0xBC) = -1;
-            U16(g_00669D60, i * 0x48 + 0xC0) = 0;
-            U16(g_00669D60, i * 0x48 + 0xC2) = 0;
-        } else if ((int)PSET(i, 0xBC) == (PS2_LOADP(u8 *, (g_006A3A30[b] + 0x68)) - tab) / 0x2C) {
-            found = 1;
-        }
-    }
-    if (!found)
+    if (!being_studied(b))
         return 0;
-    if (p != 0 && p != 1) {
-        for (i = 0; i < 2; i++) {
-            PSET(i, 0xBC) = -1;
-            U16(g_00669D60, i * 0x48 + 0xC0) = 0;
-            U16(g_00669D60, i * 0x48 + 0xC2) = 0;
-        }
+    bo = g_00693970 + b * 0xC0 + 0x100C0;
+    if (p == 0) {
+        who = 0;
+    } else if (p == 1) {
+        who = 1;
+    } else {
+        stop_study(0);
+        stop_study(1);
         return 0;
     }
-    id = PSET(p, 0x88);
+    set = g_00669D60 + who * 0x48;
+    id = *(u32 *)(set + 0x88);
     for (i = 0; i < 8; i++) {
-        if (g_00669F20[i].who == 2)
+        if (g_00669D60[i * 8 + 0x1C5] == 2)
             break;
     }
     if (i >= 8)
         return 0;
 
-    r = PS2_LOADP(u8 *, (g_006A3A30[b] + 0x68));
-    n = 0;
-    o = offers;
-    for (k = 0; k < 3; k++) {
-        u8 s = r[k + 0x22], lv = r[k + 0x25];
-
-        offers[k].skill = 0x28;
-        offers[k].level = 0;
-        offers[k].who = 2;
-        if (s < 0x28 && func_002F47A0(id, s) < lv) {
-            o->skill = s;
-            o->level = lv;
-            o->who = (u8)p;
-            o++;
-            n++;
-        }
-    }
+    r = off_record(battle_off(b));
+    n = gather_offers(offers, r, id, who);
     if (n == 0)
         return 0;
-    pick = (int)RANDOM() % n;
-    o = &offers[pick];
-    if (o->skill >= 0x28)
-        return 0;
-
-    if (g_004281BC[o->skill][1] == 3 && o->level == 3 && g_00669D81[0] < 3)
-        return 0;
-    if (o->skill == 0x21) {
-        int c = 0;
-
-        for (k = 0; k < 0x28; k++) {
-            if (g_004281BC[k][1] == 3 && o->level <= func_002F47A0(id, k))
-                c++;
-        }
-        if (c < 2)
-            return 0;
-    } else if (g_004281BC[o->skill][1] == 3) {
-        for (k = 0; k < 0x28; k++) {
-            if (g_004281BC[o->skill][0] == g_004281BC[k][0] && g_004281BC[k][1] != 3
-                && func_002F47A0(id, k) < o->level)
-                return 0;
-        }
-    } else if ((int)(o->level - func_002F47A0(id, o->skill)) >= 3) {
-        return 0;
-    }
-
+    pick = PICK(n);
+    o = offers + pick;
     {
-        int named = PSET(p, 0xBC) < 0x1D;
-        float base = (float)g_004069A0[o->level - 1], f;
-        int d = ((o->level - func_002F47A0(id, o->skill)) & 0xFF) - 1;
-        u32 t, pt, sk, st, chance;
+        u32 level = offers[pick].level;
+        int skill = o->skill;
+        u8 group;
 
-        f = base * g_004069B0[d < 3 ? d : 3];
-        t = named ? U16(g_00669D60, p * 0x48 + 0xC0) / 1000 : U16(g_00669D60, p * 0x48 + 0xC0) / 750;
-        if (named || (U32(PS2_LOADP(u8 *, (g_006A3A30[b] + 0x10)), 0x80) & 0x200))
-            pt = U16(g_00669D60, p * 0x48 + 0xC2) / 50;
-        else
-            pt = U16(g_00669D60, p * 0x48 + 0xC2) / 25;
-        pt &= 0xFF;
-        base = f * g_004069C0[pt < 2 ? pt : 2] + f * g_004069C0[t < 2 ? t : 2] + f + 0.0f + 0.0f;
-        if (func_0036DC80(id, 0x23) != 0) {
-            sk = func_0036DBA0(id, 0x23) & 0xFF;
-            base = f * g_004069D0[sk < 3 ? sk : 3] + base + 0.0f;
-        }
-        st = (u32)func_002F55A0(id) / 50 & 0xFF;
-        f = f * g_004069E0[st < 3 ? st : 3] + base + 0.0f;
-        f = f > 100.0f ? 100.0f : f;
-        chance = (u32)f;
-        if (RANDOM() % 100 >= chance)
+        if (skill >= 0x28)
             return 0;
+        if (SKILL_KIND(skill) == 3 && (u8)level == 3 && g_00669D60[0x21] < 3)
+            return 0;
+        if (skill == 0x21) {
+            c = 0;
+            for (j = 0; j < 0x28; j++) {
+                if (SKILL_KIND(j) == 3 && (u8)level <= func_002F47A0(id, j))
+                    c++;
+            }
+            if (c < 2)
+                return 0;
+        } else if (SKILL_KIND(skill) == 3) {
+            c = 0;
+            group = ((SkillBlock *)g_00426620)->k[skill].group;
+            for (j = 0; j < 0x28; j++) {
+                if (group == SKILL_GROUP(j) && SKILL_KIND(j) != 3
+                    && func_002F47A0(id, j) < (u8)level) {
+                    c++;
+                    break;
+                }
+            }
+            if (c != 0)
+                return 0;
+        } else if ((u8)level - func_002F47A0(id, skill) >= 3) {
+            return 0;
+        }
     }
+
+    byLevel = *(const SkillInts *)g_004069A0;
+    byMissing = *(const SkillFour *)g_004069B0;
+    byTime = *(const SkillThree *)g_004069C0;
+    bySkill = *(const SkillFour *)g_004069D0;
+    byStat = *(const SkillFour *)g_004069E0;
+    named = studies_named(set) != 0;
+    f = (float)byLevel.v[o->level - 1];
+    k = (u8)(o->level - func_002F47A0(id, o->skill)) - 1;
+    f *= byMissing.v[AT_MOST(k, 3)];
+    sum = f;
+    if (named)
+        t = *(u16 *)(set + 0xC0) / 1000u;
+    else
+        t = *(u16 *)(set + 0xC0) / 750u;
+    sum += f * byTime.v[AT_MOST(t, 2)];
+    if (named || (*(u32 *)(PS2_LOADP(u8 *, bo + 0x10) + 0x80) & 0x200))
+        t = *(u16 *)(set + 0xC2) / 50u;
+    else
+        t = *(u16 *)(set + 0xC2) / 25u;
+    sum += f * byTime.v[AT_MOST(t, 2)];
+    if (func_0036DC80(id, 0x23) != 0) {
+        t = func_0036DBA0(id, 0x23);
+        sum += f * bySkill.v[AT_MOST(t, 3)];
+    }
+    t = (u32)func_002F55A0(id) / 50;
+    sum += f * byStat.v[AT_MOST(t, 3)];
+    sum = f_min(100.0f, sum);
+    if (RANDOM() % 100 >= (u32)sum)
+        return 0;
     for (i = 0; i < 8; i++) {
-        if (g_00669F20[i].who == 2)
+        if (g_00669D60[i * 8 + 0x1C5] == 2)
             break;
     }
-    g_00669F20[i] = *o;
-    func_00247FA0(g_00574DE0[p][0x14E], 0x1C, 6);
+    *(SkillOffer *)(g_00669D60 + i * 8 + 0x1C0) = *o;
+    func_00247FA0(*(u8 *)((u8 *)g_00574DE0 + who * 0x630 + 0x14E), 0x1C, 6);
     return 1;
 }
 
@@ -1347,11 +1495,6 @@ void func_0019E820(void)
     }
 }
 
-#ifdef SW2E_PC
-#define BOOL_NZ(v) ((v) == 0 ? 0 : 1)
-#else
-#define BOOL_NZ(v) ((int)((v) == 0 ? (void *)0 : (void *)1))   /* (set by branches) */
-#endif
 
 /* What skill 0x1F of officer `id` gives back (`k` per level). */
 static inline int heal(u32 id, int k)

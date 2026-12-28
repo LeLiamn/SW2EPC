@@ -37,6 +37,7 @@ int func_003285D0();
 #endif
 #define SW2E_FILE_EMP_CQ_MAIN_C
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 #pragma opt_unroll_loops on
@@ -5480,47 +5481,54 @@ int func_00319EA0(int f, int c)
     return 1;
 }
 
-/* 0x0031A040, 0x490 bytes. Command result: a market (gold, message 6) or by chance a good trade
+#define AT_MOST(top, x) ((x) < (top) ? (x) : (top))
+#define AT_LEAST(low, x) ((x) < (low) ? (low) : (x))
+
+/* 0x0031A040, 0x490 bytes, matching. Command result: a market (gold, message 6) or by chance a good trade
  * (more gold, message 7, maybe more through func_00319EA0); whether more follows. */
 int func_0031A040(CmdRecord *p)
 {
-    int f = p->f, c = p->cmd, ok = 0, fame, fv, b = 0, n, s, m, pct, root, x, y;
+    int f = p->f, c, fame, fv, b, ok, n, s, m, x, y;
     CmdResult *r;
 
     func_002F8F20(f);
+    c = p->cmd;
+    ok = 0;
     r = func_003155A0(p, 0);
-    fame = func_002FB2A0(f) == 0 ? 0 : func_0011B740(func_00327E90());
-    fv = func_002FABC0(f);
-    if (func_002FB2A0(f) != 0 && (u32)func_00327870() < 0x19F)
+    fame = func_002FB2A0(f) != 0 ? func_0011B740(func_00327E90()) : 0;
+    fv = func_002FABC0(f) / 100;
+    b = 0;
+    if (func_002FB2A0(f) != 0 && is_officer(func_00327870()))
         b = 5;
     if (func_002FB2A0(f) != 0 && SLOT_USED() != 0)
         b = 5;
     n = func_002FB430(f);
     s = func_002FB3B0(f);
-    m = c == 0x33 ? 4 : 2;
-    b += fv / 100 + fame * m;
-    root = (int)sqrtf((float)(n + s));
-    pct = b + root + 0x28 < 100 ? b + root + 0x28 : 100;
-    if (c == 0x33 && pct < 0x29)
-        pct = 0x29;
-    if (func_0030CB50(pct) == 0) {
-        x = func_002FB2A0(f) == 0 ? 100 : func_0011B740(func_00327E90()) * 10;
-        y = func_0030CB00(4);
-        b = func_002FB2A0(f) == 0 ? 0 : (500 - x + y * -0x32) / 0x14 * 10;
+    m = 2;
+    if (c == 0x33)
+        m = 4;
+    if (func_0030CB50(AT_LEAST(0x29, AT_MOST(100,
+                b + (fv + fame * m) + (int)v_sqrt((float)(n + s)) + 0x28))) == 0) {
+        x = func_002FB2A0(f) != 0 ? func_0011B740(func_00327E90()) * 10 : 100;
+        y = func_0030CB00(4) * 0x32;
+        b = func_002FB2A0(f) != 0 ? (500 - x - y) / 0x14 * 10 : 0;
         r->kind = 0;
-        r->v[0] = (b + y * 0x32 + x + 500) / 10 * 10;
-        func_001204B0(r->text, (const char *)(func_00390760(6)), func_00372250(c), func_0030CB80(r->v[0]));
+        r->v[0] = (b + (y + (x + 500))) / 10 * 10;
+        func_001204B0(r->text, (const char *)(func_00390760(6)), func_00372250(p->cmd), func_0030CB80(r->v[0]));
         r->v[0x1E] = 2;
     } else {
         x = 200;
-        if (func_002FB2A0(f) != 0)
-            x = (func_00327E90() < 0 ? 0x14 : 10) * func_0011B740(func_00327E90());
-        y = func_0030CB00(5);
+        if (func_002FB2A0(f) != 0) {
+            x = func_00327E90() < 0 ? 0x14 : 10;
+            x *= func_0011B740(func_00327E90());
+        }
+        y = func_0030CB00(5) * 0x32;
         r->kind = 0;
-        r->v[0] = f;
-        r->v[0] = (y * 0x32 + x + 0x5DC) / 10 * 10;
-        func_001204B0(r->text, (const char *)(func_00390760(7)), func_00372250(c), func_0030CB80(r->v[0]));
-        ok = func_00319EA0(f, c) != 0;
+        r->v[0] = p->f;
+        r->v[0] = (y + (x + 0x5DC)) / 10 * 10;
+        func_001204B0(r->text, (const char *)(func_00390760(7)), func_00372250(p->cmd), func_0030CB80(r->v[0]));
+        if (func_00319EA0(f, p->cmd) != 0)
+            ok = 1;
         r->v[0x1E] = 1;
     }
     return ok;

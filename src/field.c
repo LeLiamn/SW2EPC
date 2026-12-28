@@ -483,7 +483,21 @@ void func_0018CDA0(u8 *map)
     PS2_STOREP(u8 *, (map + 0), 0);
 }
 
-/* 0x0018CE00, 0x204 bytes. Saves the map's provinces: the named ones' owners (+0x17 from the
+#ifndef SW2E_PC
+/* The map's province entry `k`. */
+static inline u8 *province(MapCellsV *m, int k)
+{
+    return m->list + k * 0x88;
+}
+
+/* Gives a named province (`named`: its index, its owner) its owner. */
+static inline void named_owner(MapCellsV *m, void *named)
+{
+    province(m, ((u8 *)named)[0])[0x17] = ((u8 *)named)[1];
+}
+#endif
+
+/* 0x0018CE00, 0x204 bytes, matching. Saves the map's provinces: the named ones' owners (+0x17 from the
  * index table's second byte) are set first, then each province's 16 bytes (+0x10) are copied to
  * `p`; returns the end. */
 u8 *func_0018CE00(u8 *p)
@@ -494,7 +508,7 @@ u8 *func_0018CE00(u8 *p)
 
     n = m->n_named;
     for (i = 0; i < n; i++)
-        (m->list + m->named[i].prov * 0x88)[0x17] = m->named[i].owner;
+        named_owner(m, (u8 *)m + 0x10 + i * 4);
     n = m->n;
     for (i = 0; i < n; i++) {
         func_00118AC0((unsigned int *)p, m->list + i * 0x88 + 0x10, 0x10);
@@ -512,33 +526,6 @@ u8 *func_0018CE00(u8 *p)
         func_00118AC0((unsigned int *)(p), PTR(m, 0x50) + i * 0x88 + 0x10, 0x10);
 #endif
     return p;
-}
-
-/* 0x0018D010, 0x88 bytes. A key's hash: the sum of the first two words, minus (one less than)
- * the second's, xored with 0x1895F7C2 for flag 1. */
-u32 func_0018D010(u32 *k)
-{
-    unsigned long long a = *(unsigned long long *)PS2_PTR(k[0]);
-    unsigned long long b = *(unsigned long long *)PS2_PTR(k[1]);
-    u32 h = 0;
-
-    h += (int)(a >> 32);
-    h += (int)(a & 0xFFFFFFFF);
-    h += ~(int)(b >> 32);
-    h += ~(int)(b & 0xFFFFFFFF);
-    if (k[2] & 1)
-        h ^= 0x1895F7C2;
-    return h;
-}
-
-/* 0x0018D0A0, 0x60 bytes, matching. Whether two keys are the same. */
-int func_0018D0A0(u32 *a, u32 *b)
-{
-    if (*(unsigned long long *)PS2_PTR(a[0]) != *(unsigned long long *)PS2_PTR(b[0]))
-        return 0;
-    if (*(unsigned long long *)PS2_PTR(a[1]) != *(unsigned long long *)PS2_PTR(b[1]))
-        return 0;
-    return ((a[2] ^ b[2]) & 1) == 0;
 }
 
 /* 0x0018D100, 0x40 bytes, matching. Allocates the map's two work tables (+0x100, +0x104). */

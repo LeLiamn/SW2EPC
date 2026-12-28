@@ -413,6 +413,50 @@ void func_002116F0(int p)
     func_0020FFC0(p, SP_FRAME);
 }
 
+/* 0x00211BF0, 0x3BC bytes, matching. Player p's scaled mini-map (a 120-point window): keeps the map's middle within 20
+ * points of the player's place (20,000 x 10,000 world units at the scale), places the picture
+ * for it and, with `draw`, writes its two corners into this frame's packet (+0x1860 / +0x1870);
+ * the second player's window is 192 points lower. */
+void func_00211BF0(int p, int draw)
+{
+    MiniMap *m = &g_0073DA20[p];
+    ScrPoint v;
+    float at[4];
+
+    at[0] = m->unit_x;
+    at[1] = m->unit_z;
+    v.x = m->mid_x - 500.0f * (40.0f * m->scale);
+    v.y = m->mid_x + 500.0f * (40.0f * m->scale);
+    if (!(v.x <= at[0]))
+        m->mid_x = at[0] + 20000.0f * m->scale;
+    else if (v.y < at[0])
+        m->mid_x = at[0] - 20000.0f * m->scale;
+    m->x = 496.0f - 0.5f * (120.0f * m->scale) - m->mid_x * m->step;
+    v.z = m->mid_z - 500.0f * (20.0f * m->scale);
+    v.w = m->mid_z + 500.0f * (20.0f * m->scale);
+    if (!(v.z <= at[1]))
+        m->mid_z = m->unit_z + 10000.0f * m->scale;
+    else if (v.w < at[1])
+        m->mid_z = m->unit_z - 10000.0f * m->scale;
+    m->z = 52.0f + 0.5f * (120.0f * m->scale) + m->mid_z * m->step;
+    if (p == 1)
+        m->z += 192.0f;
+    if (draw != 0) {
+        u8 *b = (u8 *)PS2_PTR(m->packet[SP_FRAME]);
+
+        v.x = m->x;
+        v.y = m->z - m->h * m->scale;
+        v.z = 7.0f;
+        v.w = 0.0f;
+        Q(b, 0x1860) = screen_point(&v);
+        v.x = m->x + m->w * m->scale;
+        v.y = m->z;
+        v.z = 7.0f;
+        v.w = 0.0f;
+        Q(b, 0x1870) = screen_point(&v);
+    }
+}
+
 /* Is the place (x, z) out of the large view's round, 50 points around the player? */
 static inline int out_of_view(MiniMap *m, float x, float z)
 {
@@ -927,9 +971,9 @@ static inline void map_set_dirty(int p, int v) { g_0073DA20[p].flags.f5 = v; }
 /* Pads: ready, the buttons just pressed. */
 static inline Flag pad_ready(int port)
 {
-    Flag on = (g_00500700[port].state & 1) == 0 ? NO : YES;
+    Flag on = (((u8 *)&g_00500700[port])[0x64] & 1) == 0 ? NO : YES;
 
-    return on == NO ? NO : (g_00500700[port].state2 & 1) == YES ? YES : NO;
+    return on == NO ? NO : (((u8 *)&g_00500700[port])[0x65] & 1) == YES ? YES : NO;
 }
 
 static inline u16 pad_pressed(int port)
@@ -938,13 +982,13 @@ static inline u16 pad_pressed(int port)
 }
 
 #define ASPECT 1.1666666f
-/* A corner of the arrow. */
-static inline u64 arrow_xyz(float x, float y)
+/* A corner of the arrow, from its GS coordinates. */
+static inline u64 arrow_xyz(int x, int y)
 {
-    long long q = (long long)((int)y * 8 + 0x7900) << 16;
-    long long r = (int)x * 16 + 0x7000;
+    u64 b = y;
+    int a = x;
 
-    return r | q | 0xFFFCLL << 32;
+    return (u64)a | (long long)b << 16 | (u64)0xFFFC << 32;
 }
 
 /* The player's arrow (4 corners at +0xC0F0..+0xC120 of this frame's packet) at map position
@@ -975,13 +1019,13 @@ static inline void player_arrow(int p, float x, float z, float yaw)
     m4_apply(&v, turn, &v);
     cx = m->x + px * m->step;
     cz = m->z - pz * m->step;
-    Q(s, 0x30) = arrow_xyz(cx - v.x, ASPECT * (cz - v.z));
-    Q(s, 0x40) = arrow_xyz(cx + v.z, ASPECT * (cz - v.x));
-    Q(s, 0x50) = arrow_xyz(cx - v.z, ASPECT * (cz + v.x));
-    Q(s, 0x60) = arrow_xyz(cx + v.x, ASPECT * (cz + v.z));
+    Q(s, 0x30) = arrow_xyz((int)(cx - v.x) * 16 + 0x7000, (int)(ASPECT * (cz - v.z)) * 8 + 0x7900);
+    Q(s, 0x40) = arrow_xyz((int)(cx + v.z) * 16 + 0x7000, (int)(ASPECT * (cz - v.x)) * 8 + 0x7900);
+    Q(s, 0x50) = arrow_xyz((int)(cx - v.z) * 16 + 0x7000, (int)(ASPECT * (cz + v.x)) * 8 + 0x7900);
+    Q(s, 0x60) = arrow_xyz((int)(cx + v.x) * 16 + 0x7000, (int)(ASPECT * (cz + v.z)) * 8 + 0x7900);
 }
 
-/* 0x00214040, 0xDB4 bytes. Player p's mini-map for this frame: the map button (the pad button set
+/* 0x00214040, 0xDB4 bytes, matching. Player p's mini-map for this frame: the map button (the pad button set
  * to function 7 in the settings, or the end of the +0x280 countdown) switches the large view
  * (flag 0 of +0x283; func_00210ED0); the player's arrow, the province under the player (+0x282,
  * from the field cell, 5000 units), the units' layer (func_002128B0, or func_00212790 inside a

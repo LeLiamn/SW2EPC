@@ -1483,9 +1483,9 @@ int func_0027D960(int layer, u8 *a, u8 *b, int (*fn)(u8 *u, u8 *ctx), u8 *ctx)
     return 1;
 }
 
-extern u8 g_00440410[];   /* (table) */
+extern const u8 g_00440410[];
 
-/* 0x0027DE50, 0x48 bytes. Whether a stage unit on the border between cells `a` and `b` takes
+/* 0x0027DE50, 0x48 bytes, matching. Whether a stage unit on the border between cells `a` and `b` takes
  * the action of `how` (table 0x00440410) (0x0027DC00 counts them). */
 int func_0027DE50(int layer, u8 *a, u8 *b, int how)
 {

@@ -33,7 +33,11 @@ typedef unsigned long long u64;
 #define SW2E_OWN_PROTO_func_003A0440
 #define SW2E_OWN_PROTO_func_00375140   /* the callers here pass the text as a pointer */
 #endif
+#define func_00383E40 shared_00383E40   /* (static in this file) */
+#define func_00383E00 shared_00383E00
 #include "sw2e_protos.h"
+#undef func_00383E40
+#undef func_00383E00
 #ifndef SW2E_PC
 void func_00375140(int, int, int, u8 *);
 #define TEXT_ARG(p) (p)
@@ -6138,8 +6142,11 @@ float vu0_cos(float angle);              /* VU0 micro subroutine 0x10 */
 float vu0_sin(float angle);              /* VU0 micro subroutine 0x00 */
 float sqrtf(float x);                    /* (VU0 vsqrt) */
 
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
+
 /* 0x00383E00, 0x38 bytes, matching. The power of two (from 2) at least w. */
-u32 func_00383E00(u32 w)
+static u32 func_00383E00(u32 w)
 {
     u32 p = 1;
 
@@ -6151,33 +6158,84 @@ u32 func_00383E00(u32 w)
     return p;
 }
 
-/* 0x00383E40, 0x21C bytes. Rotates the point (*x, *y) by angle a (folded into (-pi, pi]) around
- * (cx, cy). */
-void func_00383E40(float cx, float cy, float a, float *x, float *y)
+/* An angle folded back into (-pi, pi]. */
+static inline float wrap_pi(float a)
 {
-    float px = *x, py = *y, w;
+    return 3.1415927f < a ? a - 6.2831855f : -3.1415927f >= a ? 6.2831855f + a : a;
+}
+/* 0x00383E40, 0x21C bytes, matching. Rotates the point (*x, *y) by angle a (folded into (-pi, pi]) around
+ * (cx, cy). */
+static void func_00383E40(float *x, float *y, float cx, float cy, float a)
+{
+    float dx = *x - cx;
+    float dy = *y - cy;
 
-    w = a > 3.1415927f ? a - 6.2831855f : (a <= -3.1415927f ? a + 6.2831855f : a);
-    *x = (px - cx) * vu0_cos(w) + (py - cy) * vu0_sin(w);
-    *y = (py - cy) * vu0_cos(w) - (px - cx) * vu0_sin(w);
-    *x = *x + cx;
-    *y = *y + cy;
+    *x = dx * f_cos(wrap_pi(a)) + dy * f_sin(wrap_pi(a));
+    *y = dy * f_cos(wrap_pi(a)) - dx * f_sin(wrap_pi(a));
+    *x += cx;
+    *y += cy;
 }
 
-/* One corner of func_00384060's sprite, rotated, as GS XYZ (y scaled to the 448-line screen). */
-static u64 slide_xyz(float cx, float cy, float a, float x, float y)
-{
-    int ix, iy, v;
+#define SLIDE_F(o) (*(float *)(p + (o)))
+#define SLIDE_YDIV (*(int *)PS2_PTR(0x70000154))   /* the frame's y scale (scratchpad) */
+/* A value of the picture at time t (its start at offset a, its end at offset b). */
+#define SLIDE_LERP(a, b) (0.0f + SLIDE_F(a) + t * (SLIDE_F(b) - SLIDE_F(a)))
 
-    func_00383E40(cx, cy, a, &x, &y);
-    ix = (int)(x * 16.0f);
-    iy = (int)(y * 16.0f);
-    v = iy * 0x280 / 0x1E0 * 0x1C0 / 0x200;
-    return (u64)(long long)(ix + 0x7000) | (u64)(long long)((v - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x8000) << 16
+/* The square root on VU0, as v_sqrt; the copy of x gives the original's registers. */
+#ifndef SW2E_PC
+static inline float slide_root(float x)
+{
+    float r, y;
+
+    y = x;
+    asm {
+        .set noreorder
+        mfc1 $8, y
+        qmtc2 $8, vf1
+        vsqrt Q, vf1x
+        vwaitq
+        cfc2 $8, $vi22
+        mtc1 $8, r
+        .set reorder
+    }
+    return r;
+}
+#else
+#define slide_root(x) v_sqrt(x)
+#endif
+
+/* Picture p's time, 0 to 1 between its start (+0x28) and its end (+0x2C). */
+static inline float slide_ratio(const u8 *p, float start)
+{
+    return (SLIDE_F(0x24) - start) / (SLIDE_F(0x2C) - start);
+}
+
+/* A sprite corner in 1/16 pixels as GS XYZ (y scaled to the 448-line screen). */
+static inline u64 slide_xyz(const int *v)
+{
+    return (u64)(long long)(v[0] + 0x7000)
+         | (u64)(long long)((v[1] * 0x280 / 0x1E0 * 0x1C0 / 0x200 - 0xE00) / SLIDE_YDIV + 0x8000) << 16
          | 0xFFFE00000000ULL;
 }
 
-/* 0x00384060, 0x810 bytes. Fills sprite `s` for an animated picture `p` at its time p[9] between
+/* Writes the corner (x, y) turned by `a` around (cx, cy) at s + out. */
+#define SLIDE_CORNER(out, x, y) \
+    do { \
+        px = (x); \
+        py = (y); \
+        func_00383E40(&px, &py, cx, cy, a); \
+        v[0] = px; \
+        v[1] = py; \
+        v[2] = 0.0f; \
+        v[3] = 0.0f; \
+        v4_ftoi4(iv, v); \
+        *(u64 *)(s + (out)) = slide_xyz(iv); \
+    } while (0)
+
+/* Two floats as a GS ST value. */
+#define SLIDE_ST(a, b) ((u64)*(u32 *)&(a) | (u64)*(u32 *)&(b) << 32)
+
+/* 0x00384060, 0x810 bytes, matching. Fills sprite `s` for an animated picture `p` at its time p[9] between
  * p[10] and p[11] (0 before it starts): position p[3]->p[4] / p[5]->p[6], scale p[7]->p[8] (around
  * its centre unless flags 4 / 8 give a fixed width of 256 / 512), alpha p[1]->p[2] (back down after
  * half way with flag 0x20), eased by a square root with flag 0x80, turning with flag 2 (-0.06 rad
@@ -6185,74 +6243,69 @@ static u64 slide_xyz(float cx, float cy, float a, float x, float y)
  * texture's TIM2 info is p[0xC]. 1 when it is to be drawn. */
 int func_00384060(int s_addr, int p_addr, int mirror)
 {
-    u32 *p = (u32 *)PS2_PTR(p_addr);
-    u8 *s = (u8 *)PS2_PTR(s_addr), *info = func_00106F10((u8 *)PS2_PTR(p[0xC]));
-    float *fp = (float *)p;
-    u32 tw = *(u16 *)(info + 0x14), th = *(u16 *)(info + 0x16);
-    float s0 = 1.0f / (float)tw, t0 = 1.0f / (float)th;
-    float s1 = (float)(int)(tw - 1) / (float)func_00383E00(tw);
-    float t1 = (float)(int)(th - 1) / (float)func_00383E00(th);
-    float t, scale, x, y, w, h, a = 0.0f;
+    u8 *s = (u8 *)PS2_PTR(s_addr);
+    u8 *p = (u8 *)PS2_PTR(p_addr);
+    float s0, t0, s1, t1;
+    float px, py;
+    int iv[4] __attribute__((aligned(16)));
+    float v[4] __attribute__((aligned(16)));
+    float a = 0.0f;
+    u8 *info = func_00106F10((u8 *)PS2_PTR(*(u32 *)(p + 0x30)));
+    float now, start;
+    float t, scale, x, y, w, h, cx, cy, tw, th;
     int alpha;
     u32 f;
     u64 c, uv0, uv1, uv2, uv3;
 
-    t = (fp[9] - fp[10]) / (fp[11] - fp[10]);
-    if (1.0f <= t)
-        t = 1.0f;
+    s0 = 1.0f / (float)(u32)*(u16 *)(info + 0x14);
+    t0 = 1.0f / (float)(u32)*(u16 *)(info + 0x16);
+    s1 = (float)(*(u16 *)(info + 0x14) - 1) / (float)func_00383E00(*(u16 *)(info + 0x14));
+    t1 = (float)(*(u16 *)(info + 0x16) - 1) / (float)func_00383E00(*(u16 *)(info + 0x16));
+    start = SLIDE_F(0x28);
+    t = SLIDE_F(0x2C) - start;
+    now = SLIDE_F(0x24);
+    t = (now - start) / t;
+    t = 1.0f > t ? t : 1.0f;
     if (t < 0.0f)
         return 0;
-    f = p[0];
-    if (f & 0x80) {
-        float r = sqrtf((fp[9] - fp[10]) / (fp[11] - fp[10]));
-
-        t = 1.0f;
-        if (r < 1.0f)
-            t = r;
-    }
-    scale = t * (fp[8] - fp[7]) + fp[7] + 0.0f;
-    alpha = (int)(t * (fp[2] - fp[1]) + fp[1] + 0.0f);
+    f = *(u32 *)p;
+    if (f & 0x80)
+        t = 1.0f > slide_root(slide_ratio(p, start)) ? slide_root(slide_ratio(p, start)) : 1.0f;
+    scale = SLIDE_LERP(0x1C, 0x20);
+    alpha = (int)SLIDE_LERP(4, 8);
     if ((f & 0x20) && 0.5f < t)
-        alpha = (int)((1.0f - t) * (fp[2] - fp[1]) + fp[1] + 0.0f);
-    x = t * (fp[4] - fp[3]) + fp[3] + 0.0f;
-    w = (float)tw * scale;
-    h = (float)th * scale;
-    y = t * (fp[6] - fp[5]) + fp[5] + 0.0f;
+        alpha = (int)(0.0f + SLIDE_F(4) + (1.0f - t) * (SLIDE_F(8) - SLIDE_F(4)));
+    tw = (float)(int)*(u16 *)(info + 0x14);
+    th = (float)(int)*(u16 *)(info + 0x16);
+    x = SLIDE_LERP(0xC, 0x10);
+    w = tw * scale;
+    h = th * scale;
+    y = SLIDE_LERP(0x14, 0x18);
     if (f & 8) {
         w = 512.0f;
     } else if (f & 4) {
         w = 256.0f;
     } else {
-        x = x + 0.0f - 0.5f * (w - (float)tw);
-        y = y + 0.0f - 0.5f * (h - (float)th);
+        x = 0.0f + x - 0.5f * (w - tw);
+        y = 0.0f + y - 0.5f * (h - th);
     }
     if (mirror)
-        x = x + w;
+        x += w;
+    cx = 0.0f + x + 0.5f * w;
+    cy = 0.0f + y + 0.5f * h;
     if (f & 2) {
-        a = -0.06f * fp[9];
+        a = -0.06f * SLIDE_F(0x24);
         while (a < -3.1415927f)
-            a = a + 6.2831855f;
+            a += 6.2831855f;
     }
-    *(u64 *)(s + 0x30) = slide_xyz(w * 0.5f + x, h * 0.5f + y, a, x, y);
-    *(u64 *)(s + 0x48) = slide_xyz(w * 0.5f + x, h * 0.5f + y, a, x + w, y);
-    *(u64 *)(s + 0x60) = slide_xyz(w * 0.5f + x, h * 0.5f + y, a, x, y + h);
-    *(u64 *)(s + 0x78) = slide_xyz(w * 0.5f + x, h * 0.5f + y, a, x + w, y + h);
-    {
-        union { float f; u32 u; } bs0, bt0, bs1, bt1;   /* ST as float bits */
-
-        bs0.f = s0;
-        bt0.f = t0;
-        bs1.f = s1;
-        bt1.f = t1;
-        uv0 = (u64)bs0.u | (u64)bt0.u << 32;
-        uv1 = (u64)bs1.u | (u64)bt0.u << 32;
-        uv2 = (u64)bs0.u | (u64)bt1.u << 32;
-        uv3 = (u64)bs1.u | (u64)bt1.u << 32;
-    }
-    *(u64 *)(s + 0x28) = uv0;
-    *(u64 *)(s + 0x40) = uv1;
-    *(u64 *)(s + 0x58) = uv2;
-    *(u64 *)(s + 0x70) = uv3;
+    SLIDE_CORNER(0x30, x, y);
+    SLIDE_CORNER(0x48, x + w, y);
+    SLIDE_CORNER(0x60, x, y + h);
+    SLIDE_CORNER(0x78, x + w, y + h);
+    *(u64 *)(s + 0x28) = uv0 = SLIDE_ST(s0, t0);
+    *(u64 *)(s + 0x40) = uv1 = SLIDE_ST(s1, t0);
+    *(u64 *)(s + 0x58) = uv2 = SLIDE_ST(s0, t1);
+    *(u64 *)(s + 0x70) = uv3 = SLIDE_ST(s1, t1);
     if (mirror) {
         *(u64 *)(s + 0x40) = uv0;
         *(u64 *)(s + 0x28) = uv1;

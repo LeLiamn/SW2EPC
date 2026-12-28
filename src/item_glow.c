@@ -17,7 +17,17 @@
 #define SW2E_FILE_ITEM_GLOW_C
 #include "sw2e_mem.h"
 #include "sw2e_asm.h"
+#ifndef SW2E_PC
+#define func_0019E820 func_0019E820_void   /* the original passes it the player (unused) */
+#endif
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+#undef func_0019E820
+void func_0019E820(int side);
+#define GIVE_WEAPON(side) func_0019E820(side)
+#else
+#define GIVE_WEAPON(side) func_0019E820()
+#endif
 unsigned char *func_0024CE50(float y, int kind, unsigned int *pos, unsigned int *dir);
 unsigned int *func_001CAC90(unsigned int *p, unsigned char *o, float f, unsigned int fog);
 
@@ -646,7 +656,32 @@ extern const char g_0043D518[];          /* this file's name, for the loader's m
 extern float g_00752F50[4][4];           /* the items' turn per frame: 2 degrees about Y */
 void vu0_rotate(float out[4][4], float in[4][4], float angle);   /* stand-in for VU0 micro 0x70 */
 
-/* 0x0024BCA0, 0x1EC bytes. Starts the items: their textures (LINKDATA 0x7EB) and models (0x7EA:
+#ifndef SW2E_PC
+/* m4_turn_y with its arguments in another order (the order decides the registers). */
+static inline void turn_y_to(float a, const void *m, void *out)
+{
+    asm {
+        .set noreorder
+        lqc2 vf16, 0(m)
+        lqc2 vf17, 16(m)
+        lqc2 vf18, 32(m)
+        lqc2 vf19, 48(m)
+        mfc1 $9, a
+        qmtc2 $9, vf1
+        vcallms 0x70
+        qmfc2.i $9, vf1
+        sqc2 vf16, 0(out)
+        sqc2 vf17, 16(out)
+        sqc2 vf18, 32(out)
+        sqc2 vf19, 48(out)
+        .set reorder
+    }
+}
+#else
+#define turn_y_to(a, m, out) m4_turn_y(out, m, a)
+#endif
+
+/* 0x0024BCA0, 0x1EC bytes, matching. Starts the items: their textures (LINKDATA 0x7EB) and models (0x7EA:
  * a count, then each model's offset), the 16 item slots, the saved drops, and the turn matrix
  * (the unit matrix kept in the scratchpad, turned by 2 degrees). */
 void func_0024BCA0(void)
@@ -684,7 +719,7 @@ void func_0024BCA0(void)
     }
     func_0024E440();
     g_0045D500 = 0;
-    m4_turn_y(g_00752F50, SP_UNIT, 0.034906585f);
+    turn_y_to(0.034906585f, SP_UNIT, g_00752F50);
 }
 
 /* 0x0024BE90, 0x90 bytes, matching. Frees the items and their models. */
@@ -834,7 +869,7 @@ static inline void set_musou(u8 *o, short v)
 }
 
 /* 0x0024D110, 0xEC bytes, matching. Heals battle officer `k + 2` by `v` (up to its most life). */
-void func_0024D110(float v, int k)
+static void func_0024D110(float v, int k)
 {
     u8 *o = OFFICER_AT(k + 2);
     short *g = (short *)(o + 0x80);          /* most life, life, life shown */
@@ -942,7 +977,6 @@ void func_0024C240(float dt)
 /* ---- an item taken (0x0024D3A0) ---- */
 
 void func_0033E290(int side, int v);
-void func_0024D110(float v, int side);
 void func_0024D200(float v, int side);
 void func_0024D2D0(short old, short now, short max, unsigned char *u);
 void func_00253A60(unsigned char *u);
@@ -952,40 +986,75 @@ void func_002F00F0(int who, int k);
 void func_0035F7B0(int side, int k);
 int func_0019CD70(int side, unsigned int v, int k);
 void func_0019E1E0(int side);
-void func_0019E820(void);
 int func_0036DC80(int officer, int skill);
 int func_0036DBA0(int officer, int skill);
 void func_002A6D20(unsigned int who, int sound);
 
-#define OFFICER_REC(i) ((u8 *)PS2_PTR(0x006A3A30 + (i) * 0xC0))
-#define PLAYER_SET(side) ((u8 *)PS2_PTR(0x00669D60 + (side) * 0x48))
+#define PLAYER_SET(side) (g_00669D60 + (side) * 0x48)
 
-/* A gauge (life or musou) raised by `add`, up to `max`; none below 1. */
-static short raise_gauge(short cur, int add, short max)
+#define S32(p, o) (*(int *)((u8 *)(p) + (o)))
+/* A battle officer's gauges (record +0x80) and its power-ups (+0x98). */
+typedef struct { short most_life, life, shown, most_musou, musou; } Gauges;
+typedef struct { float attack, defence; u32 unknown_08; short timer; u8 unknown_0E[3], fast; } Powers;
+typedef struct { u8 b[0xC0]; } OfficerRec;
+extern u8 g_004281B8[][8];               /* the skills' values by level (+7: the divisor) */
+extern u8 g_005BD745[0x10];
+
+/* Adds `n` to the life / musou gauge. */
+static inline void add_life(Gauges *g, int n)
 {
-    int v = cur + add;
-    short s, t;
+    short v = n + g->life < g->most_life ? n + g->life : g->most_life;
+    short w = KEEP_IN(v, g->most_life);
 
-    if (max < v)
-        v = max;
-    s = (short)v;
-    t = max < s ? max : s;
-    if (t < 1)
-        return 0;
-    return max < s ? max : s;
+    g->life = w;
+    if (g->shown < w)
+        g->shown = w;
 }
-
-/* A player's timer raised to `v` frames (not lowered). */
-static void raise_timer(u8 *set, u32 bit, int at, float v)
+/* Power-up `k` of player `side` for at least `t` frames. */
+static inline void power_up(int side, int k, u32 bit, float t)
 {
-    u32 t = v < 2.1474836e+09f ? (u32)v : (u32)(int)(v - 2.1474836e+09f) | 0x80000000u;
+    u8 *p = PLAYER_SET(side);
+    u32 *left = (u32 *)(p + k);
+    u32 n;
 
-    *(u32 *)(set + 0xA4) |= bit;
-    if (*(u32 *)(set + at) < t)
-        *(u32 *)(set + at) = t;
+    U(p, 0xA4) |= bit;
+    n = (u32)t;
+    if (*left < n)
+        *left = n;
 }
+typedef enum { PLAYER_1, PLAYER_2, NO_PLAYER } Side;
 
-/* 0x0024D3A0, 0x1018 bytes. Unit `u` takes an item of kind `kind` (not 0x11-0x16: those are
+/* Kinds `k` that heal / fill the musou gauge. */
+#define HEAL(k, amount)                                                      \
+    case k:                                                                  \
+        n = (amount) * boost;                                                \
+        if (side != NO_PLAYER)                                               \
+            func_0033E290(side, (int)n);                                     \
+        add_life(g, (int)n);                                                 \
+        func_00247FA0(u[0x14E], k, level);                                   \
+        if (side != NO_PLAYER) {                                             \
+            float part = 0.4f;                                               \
+                                                                             \
+            func_0024D110(n * part, side);                                   \
+        }                                                                    \
+        break
+#define FILL(k, amount)                                                      \
+    case k:                                                                  \
+        old = g->musou;                                                      \
+        n = amount;                                                          \
+        v = old + (int)n < g->most_musou ? old + (int)n : g->most_musou;     \
+        g->musou = KEEP_IN(v, g->most_musou);                                \
+        func_00253A60(u);                                                    \
+        func_00247FA0(u[0x14E], k, level);                                   \
+        if (side != NO_PLAYER) {                                             \
+            float part = 0.4f;                                               \
+                                                                             \
+            func_0024D200(n * part, side);                                   \
+            func_0024D2D0(old, v, g->most_musou, u);                         \
+        }                                                                    \
+        break
+
+/* 0x0024D3A0, 0x1018 bytes, matching. Unit `u` takes an item of kind `kind` (not 0x11-0x16: those are
  * taken elsewhere), with a sound when `sound`: the player's skills (0x1E: more from food,
  * 0x26: longer power-ups) set the strength; kinds 0-3 heal 20 / 50 / 100 / 200 life (4: all),
  * 5 / 6 fill the musou gauge (6 by the player's amount +0xC4), 7 fills both, 8 / 9 / 0xC are the
@@ -996,180 +1065,201 @@ static void raise_timer(u8 *set, u32 bit, int at, float v)
  * func_0024D200). */
 void func_0024D3A0(int kind, u8 *u, int sound)
 {
-    int idx = *(short *)(u + 0x178);
-    u8 *rec = OFFICER_REC(idx);
-    int side, officer, level = 6;
-    float boost = 1.0f, longer = 1.0f;
-    short old, v, max;
+    u8 *rec;
+    Gauges *g;
+    Powers *pw;
+    Side side;
+    int officer, level;
+    float boost, longer, n;
+    short old, v;
 
     if (func_0024BC60(kind) != 0)
         return;
-    if ((*(u32 *)(rec + 0xB8) & 4) != 0) {
-        side = 0;
-        officer = *(int *)PS2_PTR(0x00669DE8);
-    } else if ((*(u32 *)(rec + 0xB8) & 8) != 0) {
-        side = 1;
-        officer = *(int *)PS2_PTR(0x00669E30);
+    rec = OFFICER_AT(S16(u, 0x178));
+    g = (Gauges *)(rec + 0x80);
+    pw = (Powers *)(rec + 0x98);
+    if ((U(rec, 0xB8) & 4) != 0) {
+        side = PLAYER_1;
+        officer = S32(PLAYER_SET(side), 0x88);
+    } else if ((U(rec, 0xB8) & 8) != 0) {
+        side = PLAYER_2;
+        officer = S32(PLAYER_SET(side), 0x88);
     } else {
-        side = 2;
+        side = NO_PLAYER;
         officer = 0x19F;
     }
     if (sound != 0)
-        func_002A6D20(idx, 9);
+        func_002A6D20((OfficerRec *)rec - (OfficerRec *)g_006A3A30, 9);
+    level = 6;
+    boost = 1.0f;
+    longer = 1.0f;
     if (officer >= 0 && officer < 0x19F) {
         if ((kind == 0 || kind == 1 || kind == 2 || kind == 3 || (u32)(kind - 5) < 2)
             && func_0036DC80(officer, 0x1E) != 0) {
-            boost = boost + (float)func_0036DBA0(officer, 0x1E) / (float)*(u8 *)PS2_PTR(0x004282AF);
+            boost += (float)func_0036DBA0(officer, 0x1E) / (float)(u32)g_004281B8[0x1E][7];
             level = func_0036DBA0(officer, 0x1E) - 1;
         }
         if ((u32)(kind - 8) < 5 && func_0036DC80(officer, 0x26) != 0) {
-            int k = func_0036DBA0(officer, 0x26);
-
-            if (k == 4)
-                level = 5;
-            else if (k == 3)
-                level = 4;
-            else if (k == 2)
-                level = 3;
-            else if (k == 1)
+            switch (func_0036DBA0(officer, 0x26)) {
+            case 1:
                 level = 1;
-            longer = (float)func_0036DBA0(officer, 0x26) / (float)*(u8 *)PS2_PTR(0x004282EF) + 1.0f;
+                break;
+            case 2:
+                level = 3;
+                break;
+            case 3:
+                level = 4;
+                break;
+            case 4:
+                level = 5;
+                break;
+            }
+            longer += (float)func_0036DBA0(officer, 0x26) / (float)(u32)g_004281B8[0x26][7];
         }
     }
     switch (kind) {
-    case 0:
-    case 1:
-    case 2:
-    case 3: {
-        static const float heal[4] = { 20.0f, 50.0f, 100.0f, 200.0f };
-
-        boost = boost * heal[kind];
-        if (side != 2)
-            func_0033E290(side, (int)boost);
-        *(short *)(rec + 0x82) = raise_gauge(*(short *)(rec + 0x82), (int)boost, *(short *)(rec + 0x80));
-        if (*(short *)(rec + 0x84) < *(short *)(rec + 0x82))
-            *(short *)(rec + 0x84) = *(short *)(rec + 0x82);
-        func_00247FA0(u[0x14E], kind, level);
-        if (side != 2)
-            func_0024D110(boost * 0.4f, side);
-        break;
-    }
+    HEAL(0, 20.0f);
+    HEAL(1, 50.0f);
+    HEAL(2, 100.0f);
+    HEAL(3, 200.0f);
     case 4:
-        if (side != 2)
-            func_0033E290(side, *(short *)(rec + 0x80) - *(short *)(rec + 0x82));
-        *(short *)(rec + 0x84) = *(short *)(rec + 0x80);
-        *(short *)(rec + 0x82) = *(short *)(rec + 0x80);
+        if (side != NO_PLAYER)
+            func_0033E290(side, g->most_life - g->life);
+        g->life = g->shown = g->most_life;
         func_00247FA0(u[0x14E], 4, level);
-        if (side != 2)
-            func_0024D110(boost * 200.0f * 0.4f, side);
+        n = 200.0f * boost;
+        if (side != NO_PLAYER) {
+            float part = 0.4f;
+
+            func_0024D110(n * part, side);
+        }
         break;
-    case 5:
+    FILL(5, 20.0f * boost);
     case 6:
-        old = *(short *)(rec + 0x88);
-        max = *(short *)(rec + 0x86);
-        if (kind == 5)
-            boost = boost * 20.0f;
-        else
-            boost = boost * (float)*(short *)(PLAYER_SET(side) + 0xC4);
-        v = (short)(old + (int)boost < max ? old + (int)boost : max);
-        *(short *)(rec + 0x88) = raise_gauge(old, (int)boost, max);
+        n = boost * (float)S16(PLAYER_SET(side), 0xC4);
+        old = g->musou;
+        v = old + (int)n < g->most_musou ? old + (int)n : g->most_musou;
+        g->musou = KEEP_IN(v, g->most_musou);
         func_00253A60(u);
-        func_00247FA0(u[0x14E], kind, level);
-        if (side != 2) {
-            func_0024D200(boost * 0.4f, side);
-            func_0024D2D0(old, v, *(short *)(rec + 0x86), u);
+        func_00247FA0(u[0x14E], 6, level);
+        if (side != NO_PLAYER) {
+            float part = 0.4f;
+
+            func_0024D200(n * part, side);
+            func_0024D2D0(old, v, g->most_musou, u);
         }
         break;
     case 7:
-        old = *(short *)(rec + 0x88);
-        *(short *)(rec + 0x84) = *(short *)(rec + 0x80);
-        *(short *)(rec + 0x82) = *(short *)(rec + 0x80);
-        *(short *)(rec + 0x88) = *(short *)(rec + 0x86);
+        old = g->musou;
+        g->life = g->shown = g->most_life;
+        g->musou = g->most_musou;
         func_00253A60(u);
         func_00247FA0(u[0x14E], 7, level);
-        if (side != 2) {
-            func_0024D110(boost * 200.0f * 0.4f, side);
-            func_0024D200(boost * 200.0f * 0.4f, side);
-            func_0024D2D0(old, *(short *)(rec + 0x86), *(short *)(rec + 0x86), u);
+        n = 200.0f * boost;
+        n = 0.4f * n;
+        if (side != NO_PLAYER) {
+            func_0024D110(n, side);
+            func_0024D200(n, side);
+            func_0024D2D0(old, g->most_musou, g->most_musou, u);
         }
         break;
     case 8:
-    case 9:
-        if (side == 2) {
-            *(u32 *)(rec + (kind == 8 ? 0x98 : 0x9C)) = 0x40000000;   /* 2.0 */
-            *(short *)(rec + 0xA4) = 0x5DC;
+        if (side != NO_PLAYER) {
+            power_up(side, 0xAC, 2, 1500.0f * longer);
         } else {
-            raise_timer(PLAYER_SET(side), kind == 8 ? 2 : 4, kind == 8 ? 0xAC : 0xB0, longer * 1500.0f);
+            pw->attack = 2.0f;
+            pw->timer = 0x5DC;
         }
-        *(u32 *)(rec + 0xBC) |= kind == 8 ? 0x8000000 : 0x10000000;
-        func_00247FA0(u[0x14E], kind == 8 ? 8 : 10, level);
+        U(rec, 0xBC) |= 0x8000000;
+        func_00247FA0(u[0x14E], 8, level);
         if (u[0x14E] < 2)
-            func_002F00F0(u[0x14E], kind == 8 ? 0 : 1);
+            func_002F00F0(u[0x14E], 0);
         break;
-    case 10:
-    case 11:
-        if (side != 2) {
-            raise_timer(PLAYER_SET(side), 8, 0xB4, longer * (kind == 10 ? 250.0f : 500.0f));
-            func_00247FA0(u[0x14E], kind == 10 ? 0xC : 0xD, level);
-            func_0024D2D0(*(short *)(rec + 0x88), *(short *)(rec + 0x86), *(short *)(rec + 0x86), u);
+    case 9:
+        if (side != NO_PLAYER) {
+            power_up(side, 0xB0, 4, 1500.0f * longer);
+        } else {
+            pw->defence = 2.0f;
+            pw->timer = 0x5DC;
+        }
+        U(rec, 0xBC) |= 0x10000000;
+        func_00247FA0(u[0x14E], 10, level);
+        if (u[0x14E] < 2)
+            func_002F00F0(u[0x14E], 1);
+        break;
+    case 0xA:
+        if (side != NO_PLAYER) {
+            power_up(side, 0xB4, 8, 250.0f * longer);
+            func_00247FA0(u[0x14E], 0xC, level);
+            func_0024D2D0(g->musou, g->most_musou, g->most_musou, u);
+            func_002539F0(u);
+        }
+        if (u[0x14E] < 2)
+            func_002F00F0(u[0x14E], 3);
+        break;
+    case 0xB:
+        if (side != NO_PLAYER) {
+            power_up(side, 0xB4, 8, 500.0f * longer);
+            func_00247FA0(u[0x14E], 0xD, level);
+            func_0024D2D0(g->musou, g->most_musou, g->most_musou, u);
             func_002539F0(u);
         }
         if (u[0x14E] < 2)
             func_002F00F0(u[0x14E], 3);
         break;
     case 0xC:
-        if (side == 2) {
-            rec[0xA9] = 1;
-            *(short *)(rec + 0xA4) = 0x5DC;
+        if (side != NO_PLAYER) {
+            power_up(side, 0xB8, 0x10, 1500.0f * longer);
         } else {
-            raise_timer(PLAYER_SET(side), 0x10, 0xB8, longer * 1500.0f);
+            pw->fast = 1;
+            pw->timer = 0x5DC;
         }
-        *(u32 *)(rec + 0xBC) |= 0x20000000;
+        U(rec, 0xBC) |= 0x20000000;
         func_00247FA0(u[0x14E], 0xE, level);
         if (u[0x14E] < 2)
             func_002F00F0(u[0x14E], 2);
         break;
     case 0xD:
         func_0035F7B0(side, 5);
-        func_00247FA0(side, 0x10, level);
+        func_00247FA0((u8)side, 0x10, level);
         break;
     case 0xE:
         func_0035F7B0(side, 0x19);
-        func_00247FA0(side, 0x11, level);
+        func_00247FA0((u8)side, 0x11, level);
         break;
     case 0xF:
         func_0035F7B0(side, 0x32);
-        func_00247FA0(side, 0x12, level);
+        func_00247FA0((u8)side, 0x12, level);
         break;
     case 0x10:
         func_0035F7B0(side, 100);
-        func_00247FA0(side, 0x13, level);
+        func_00247FA0((u8)side, 0x13, level);
         break;
     case 0x11:
-        if (side != 2)
+        if (side != NO_PLAYER)
             func_0019CD70(side, 0x32, 0);
         break;
     case 0x12:
-        if (side != 2)
+        if (side != NO_PLAYER)
             func_0019CD70(side, 100, 0);
         break;
     case 0x13:
-        if (side != 2)
+        if (side != NO_PLAYER)
             func_0019CD70(side, 200, 0);
         break;
     case 0x14:
-        if (side != 2) {
+        if (side != NO_PLAYER) {
             func_0019E1E0(side);
             func_00247FA0(u[0x14E], 0x1B, 6);
         }
         break;
     case 0x15:
-        if (*(u8 *)PS2_PTR(0x005BD745) < 0xFF)
-            *(u8 *)PS2_PTR(0x005BD745) += 1;
+        if (g_005BD745[0] < 0xFF)
+            g_005BD745[0]++;
         break;
     case 0x16:
-        if (side != 2) {
-            func_0019E820();
+        if (side != NO_PLAYER) {
+            GIVE_WEAPON(side);
             func_00247FA0(u[0x14E], 0x1B, 6);
         }
         break;

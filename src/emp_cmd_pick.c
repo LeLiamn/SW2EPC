@@ -842,41 +842,41 @@ void func_00336980(u32 *l, int n)
 /* ---- Battle line-ups: 9 officer slots (0-2 and 3-5 two groups, 6 and 7 extra ones), filled from
  * a province's officers and the force's free ones (0x00323CD0 lists them). ---- */
 
-/* 0x00336AE0, 0x4F0 bytes. The defenders of province `p` (force `f`); the lord of `me` is moved
+/* 0x00336AE0, 0x4F0 bytes, matching. The defenders of province `p` (force `f`); the lord of `me` is moved
  * out of the first slot. */
 #pragma push
 #pragma opt_unroll_loops on
 void func_00336AE0(int f, int p, int me, u32 *s)
 {
     int lord = func_002F9260(me);
-    int o;
+    int o;                              /* (the original counts with whatever variable is free) */
     int n1;
     int n2;
-    int k;
+    int i;
     int cnt;
     u32 *src;
     int *l;
 
     func_002F7B10();
-    for (k = 0; k < 9; k++)
-        s[k] = 0x19F;
+    for (o = 0; o < 9; o++)
+        s[o] = 0x19F;
     n1 = func_002F7D90(0, func_002F80C0, p, 0, 1, 0);
     src = (u32 *)func_002F7B10();
-    for (k = 0; k < n1; k++)
-        s[k] = *src++;
+    for (o = 0; o < n1; o++)
+        s[o] = *src++;
     n2 = func_002F7D90(0, func_002F8110, p, 0, 0, 0);
     src = (u32 *)func_002F7B10();
-    for (k = 0; k < n2; k++)
-        s[3 + k] = *src++;
+    for (me = 0; me < n2; me++)
+        s[3 + me] = *src++;
     if (n1 < 3 || n2 < 3) {
         l = (int *)(func_002F7B10());
         cnt = func_00323CD0(1, f, p, l);
-        for (k = n1; k < 3; k++) {
+        for (me = n1; me < 3; me++) {
             o = func_003366C0(f, 2, 0, (u32 *)l, cnt, s, lord);
             if (officer_ok(o))
                 s[n1++] = o;
         }
-        for (k = n2; k < 3; k++) {
+        for (i = n2; i < 3; i++) {
             o = func_003366C0(f, 1, 0, (u32 *)l, cnt, s, lord);
             if (officer_ok(o))
                 s[3 + n2++] = o;
@@ -897,10 +897,10 @@ void func_00336AE0(int f, int p, int me, u32 *s)
         s[3] = 0x19F;
     }
     if (officer_ok(lord) && lord == s[0]) {
-        for (k = 1; k < 6; k++) {
-            if (officer_ok(s[k])) {
-                s[0] = s[k];
-                s[k] = lord;
+        for (cnt = 1; cnt < 6; cnt++) {
+            if (officer_ok(s[cnt])) {
+                s[0] = s[cnt];
+                s[cnt] = lord;
                 return;
             }
         }

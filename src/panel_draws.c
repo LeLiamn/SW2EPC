@@ -34,11 +34,17 @@ void func_003E3470(int, int, int, int, int, int, int, int, int, int);
 #define VALUE_TEXT func_002C4F40
 #define SPACED_TEXT(size, ...) func_002C5160(size, __VA_ARGS__, 0)
 #endif
+#define func_003E1800 func_003E1800_shared   /* (static here) */
 #include "sw2e_protos.h"
+#undef func_003E1800
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
+
+extern u8 g_007BF6F0[];
 
 int func_001204B0(char *to, const char *f, ...);   /* sprintf */
 
@@ -277,7 +283,7 @@ void func_003D6510(void)
     int x;
 
 #ifdef SW2E_PC
-    count = 0;                          /* the original leaves it unset for other states */
+                          /* the original leaves it unset for other states */
 #endif
     switch (*(int *)(st + 0x41C)) {
     case 0x36:
@@ -515,88 +521,138 @@ void func_003DF5C0(int x, int y, int layer, u32 *from, u32 *to)
                   0x60, layer, 0x80, o[4]);
 }
 
-/* 0x003E1930, 0x4A0 bytes. Fills `out` (PS2 addresses) with up to 3 units near unit `u` within
+/* The nine shown officers (PS2 addresses, 0 = none). */
+#define SHOWN ((ps2ptr *)g_007BF6F0)
+
+/* 0x003E1800, 0x78 bytes, matching. Whether battle officer `o` is a first-side commander in play. */
+static int func_003E1800(u8 *o)
+{
+    u32 f;
+    u8 *u;
+
+    if (o == 0)
+        return 0;
+    f = *(u32 *)(o + 0xB8);
+    if ((f & 1) == 0)
+        return 0;
+    if ((f & 2) != 0)
+        return 0;
+    if ((f & 0x200) == 0)
+        return 0;
+    u = PS2_LOADP(u8 *, (o + 0x10));
+    if (u == 0)
+        return 0;
+    return u[0x79] == 0;
+}
+
+/* 0x003E1880, 0x64 bytes, matching. Puts battle officer `o` (when 0x003E1800 shows it) in the first free
+ * one of the nine shown-officer slots (PS2 addresses). */
+void func_003E1880(u8 *o)
+{
+    u32 k;
+
+    if (func_003E1800(o) == 0)
+        return;
+    for (k = 0; k < 9; k++) {
+        if (SHOWN[k] == 0) {
+            SHOWN[k] = PS2_ADDR(o);
+            return;
+        }
+    }
+}
+
+/* 0x003E18F0, 0x38 bytes, matching. Empties the slot that holds `p`. */
+void func_003E18F0(int p)
+{
+    u32 k;
+
+    for (k = 0; k < 9; k++) {
+        int x = SHOWN[k];
+
+        if (x == p)
+            SHOWN[k] = 0;
+    }
+}
+
+#define NEAR_MAX 3
+
+typedef struct { signed char f0 : 1, f1 : 1, f2 : 1, f3 : 5; } SBits8_3E1930;
+#define SFLAG(u, o) ((SBits8_3E1930 *)((u) + (o)))
+
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x003E1930, 0x4A0 bytes, matching. Fills `out` (PS2 addresses) with up to 3 units near unit `u` within
  * distance `r`, from the 9-slot list 0x007BF6F0 (dead entries are removed from it): units with
  * byte +0x14E < 2 go first, the others sorted by distance. Returns how many were found. */
 u32 func_003E1930(float r, u8 *u, u32 *out)
 {
-    float dist[3];
-    float r2, d;
-    u32 count = 0;
-    u32 k, at;
+    float dist[NEAR_MAX];
+    float r2;
+    float d;
+    u32 count;
+    u32 k;
+    int at;
+    int j;
+    u8 *o;
+    u8 *t;
+    u32 n;     /* the motion flags of `t`, then its place */
 
-    if (u[0x19E] & 4)
+    if (SFLAG(u, 0x19E)->f2)
         return 0;
-
     r2 = r * r;
+
     dist[0] = 125000.0f;
     dist[1] = 125000.0f;
     dist[2] = 125000.0f;
-
+    count = 0;
     for (k = 0; k < 9; k++) {
-        u32 e = *(u32 *)PS2_PTR(0x007BF6F0 + k * 4);
-        u8 *o, *t;
-        float *pa, *pb;
-        float dx, dy, dz;
-        u32 flags;
-
-        if (e == 0)
+        if (SHOWN[k] == 0)
             continue;
-        o = (u8 *)PS2_PTR(e);
-        if (func_003E1800(o) == 0) {
-            func_003E18F0(e);
+        o = (u8 *)PS2_PTR(SHOWN[k]);
+        if (!func_003E1800(o)) {
+            func_003E18F0(PS2_ADDR(o));
             continue;
         }
-        if (*(u32 *)(o + 0x14) == PS2_ADDR(u))
+        t = (u8 *)PS2_PTR(*(ps2ptr *)(o + 0x14));
+        if (t == u)
             continue;
-        t = (u8 *)PS2_PTR(*(u32 *)(o + 0x14));
-        if (func_00271300(t) == 0)
+        if (!func_00271300(t))
             continue;
-        if (t[0x19E] & 4)
+        if (SFLAG(t, 0x19E)->f2)
             continue;
-        flags = *(u32 *)((u8 *)PS2_PTR(*(u32 *)(t + 0x210)) + 0x18);
-        if (!(flags & 0x400000) || (flags & 0x8000000))
+        n = *(u32 *)((u8 *)PS2_PTR(*(ps2ptr *)(t + 0x210)) + 0x18);
+        if (!(n & 0x400000) || (n & 0x8000000))
             continue;
-        if (t[0x19C] & 2)
+        if (SFLAG(t, 0x19C)->f1)
             continue;
-        if (func_003E2130(u, t) == 0)
+        if (!func_003E2130(u, t))
             continue;
-
-        pa = (float *)(u + 0x90);
-        pb = (float *)(t + 0x90);
-        dx = pb[0] - pa[0];
-        dy = pb[1] - pa[1];
-        dz = pb[2] - pa[2];
-        d = dx * dx + dy * dy + dz * dz;
-        if (!(d <= r2))
-            continue;
-
-        at = 0;
-        if (t[0x14E] >= 2) {
-            for (at = 0; at < count; at++) {
-                u8 *q = (u8 *)PS2_PTR(out[at]);
-
-                if (q[0x14E] >= 2 && d < dist[at])
-                    break;
+        d = v_dist2(u + 0x90, t + 0x90);
+        if (d <= r2) {
+            if (t[0x14E] < 2) {
+                n = 0;
+            } else {
+                for (n = 0; n < count; n++) {
+                    if (((u8 *)PS2_PTR(out[n]))[0x14E] >= 2 && d < dist[n])
+                        break;
+                }
+            }
+            at = n;
+            if ((u32)at < NEAR_MAX) {
+                for (j = 1; j >= at; j--) {
+                    out[j + 1] = out[j];
+                    dist[j + 1] = dist[j];
+                }
+                out[at] = PS2_ADDR(t);
+                dist[at] = d;
+                if (count < NEAR_MAX)
+                    count++;
             }
         }
-        if (at >= 3)
-            continue;
-        if ((int)at < 2) {
-            int j;
-
-            for (j = 1; j >= (int)at; j--) {
-                out[j + 1] = out[j];
-                dist[j + 1] = dist[j];
-            }
-        }
-        out[at] = PS2_ADDR(t);
-        dist[at] = d;
-        if (count < 3)
-            count++;
     }
     return count;
 }
+#pragma pop
 
 /* 0x003E3520, 0x24C bytes, matching. Gauge: border, black back, and the filled part of `value` out of
  * 45000 in colour `kind` (two colours at 0x0045D0F0); kind 0 fills from the right. Above 45000

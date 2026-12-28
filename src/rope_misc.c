@@ -14,6 +14,7 @@
 int func_002B7C30(unsigned char *, int, int, unsigned char, unsigned char, int);
 #endif
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
 #include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
@@ -57,6 +58,29 @@ static void mat_vec(float *out, const float *m, const float *v)
     for (c = 0; c < 4; c++)
         out[c] = r[c];
 }
+
+#ifndef SW2E_PC
+/* f_angle with its arguments in the usual order (this file's OUT_LAST reverses the shared one's). */
+static inline float f_angle_xz(float x, float z)
+{
+    float r;
+
+    asm {
+        .set noreorder
+        mfc1 $9, x
+        qmtc2 $9, vf1
+        mfc1 $9, z
+        qmtc2 $9, vf2
+        vcallms 0x30
+        qmfc2.i $9, vf1
+        mtc1 $9, r
+        .set reorder
+    }
+    return r;
+}
+#undef f_angle
+#define f_angle(x, z) f_angle_xz(x, z)
+#endif
 
 /* out = a - b, the operands set up first */
 #ifndef SW2E_PC
@@ -343,29 +367,24 @@ void func_002E9B70(u8 *obj)
 extern const float g_00442E40[4], g_00442E50[4];   /* where the two ropes start */
 
 /* How high a rope of func_002E9FA0 leaves its start. */
-#define ROPE_RISE(at, node) (dist = v_dist(at, (node) + 0x30), dist = reach - dist, dist = slope * dist)
+#define ROPE_RISE(at, node) (slope * (reach - v_dist(at, (node) + 0x30)))
 /* One rope of func_002E9FA0: a Hermite curve from `at` to the position of `node` (+0x30),
- * starting straight up by ROPE_RISE (at least 0), ending sideways (`width` along the cross
+ * starting straight up by ROPE_RISE (at least 0), ending sideways (`w` along the cross
  * product with the up vector, lowered by half the rise). */
-#define ROPE_CURVE(r, node, width) { \
-    float w = width; \
-    float rise, t, step, t2, t3; \
-    int i; \
+#define ROPE_CURVE(r, node, w) { \
     v4_copy(start, at); \
     v4_copy(end, (node) + 0x30); \
-    if (!(0.0f <= ROPE_RISE(at, node))) \
-        rise = 0.0f; \
-    else \
-        rise = ROPE_RISE(at, node); \
+    rise = 0.0f > ROPE_RISE(at, node) ? 0.0f : ROPE_RISE(at, node); \
     up[0] = 0.0f; \
     up[1] = rise; \
     up[2] = 0.0f; \
     up[3] = 0.0f; \
-    { const float *p = at; v4_sub(side, p, (node) + 0x30); } \
+    { float *out = side; v4_sub(out, at, (node) + 0x30); } \
     v4_cross(side, side, UP_AXIS); \
     v4_normal(side, side); \
     v4_scale(side, side, w); \
-    side[1] = 0.5f * -rise; \
+    rise = -rise; \
+    side[1] = 0.5f * rise; \
     t = 0.0f; \
     step = 1.0f / (float)((r)->n - 1); \
     for (i = 0; i < (r)->n; i++) { \
@@ -385,20 +404,30 @@ extern const float g_00442E40[4], g_00442E50[4];   /* where the two ropes start 
         t += step; \
     } }
 
-/* 0x002E9FA0, 0x660 bytes. Lays out two ropes as curves from points of matrix `m` to node
+/* 0x002E9FA0, 0x660 bytes, matching. Lays out two ropes as curves from points of matrix `m` to node
  * `node`: rope `a` from point 0x442E40 (sideways -120), then rope `b` from point 0x442E50
  * (sideways 150). */
 void func_002E9FA0(u8 *b, u8 *a, u8 *node, float *m)
 {
     float at[4], k[4], tmp[4], end[4], side[4], up[4], start[4];
-    float dist, reach, slope;
+    int i;
+    float rise;
+    float slope;
+    float w;
+    float t3;
+    float reach;
+    float t;
+    float step;
+    float t2;
 
     m4_apply(at, m, g_00442E40);
-    reach = 200.0f;
+    w = -120.0f;
     slope = 1.8f;
-    ROPE_CURVE((Rope *)a, node, -120.0f);
+    reach = 200.0f;
+    ROPE_CURVE((Rope *)a, node, w);
     m4_apply(at, m, g_00442E50);
-    ROPE_CURVE((Rope *)b, node, 150.0f);
+    w = 150.0f;
+    ROPE_CURVE((Rope *)b, node, w);
 }
 
 static inline u32 *put2(u32 *p, u32 a, u32 b)

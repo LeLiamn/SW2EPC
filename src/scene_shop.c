@@ -1607,8 +1607,14 @@ static inline void back_to_slots(void)
 
 extern u8 g_00426620[];                  /* the game tables */
 typedef struct {
+    u8 b[4];
+    u8 slot;                            /* the slot it belongs to (0-3, else none) */
+    u8 kind;                            /* 1 and 2 suit one officer type each, 3 = special */
+    u8 c[2];
+} SkillKind;
+typedef struct {
     u8 pad[0x1B98];
-    struct { u8 b[5]; u8 kind; u8 c[2]; } skill[40];    /* +0x1B98 (0x004281B8) */
+    SkillKind skill[40];                /* +0x1B98 (0x004281B8) */
 } SkillTable;
 
 /* 0x002A0B40, 0x838 bytes, matching. Modes 5-8 (screen 1, "Select  Skills  Back  Buy"): the skills for sale
@@ -1733,10 +1739,6 @@ void func_002A0B40(int player)
 
 /* ---- Building the day's offers and their prices ----------------------------------------------- */
 
-/* The skill table: 8 bytes per skill at 0x004281B8; +4 the slot it belongs to (0-3, else none),
- * +5 its kind (1 and 2 suit one officer type each, 3 = special). */
-#define SKILL_SLOT(s) g_004281B8[(s) * 8 + 4]
-#define SKILL_KIND(s) g_004281B8[(s) * 8 + 5]
 #define SKILL_COUNT 0x28
 
 typedef struct { u8 type[6]; } MountTypes;
@@ -1745,76 +1747,104 @@ extern MountTypes g_0045CEA0;         /* (gp - 0x7D50) the six mounts on sale by
 void func_00120928(char *dst, const char *src);           /* strcpy */
 int func_002F7D90(int a, void *filter, int c, int d, int e, int f);
 
+/* The parts of the shop's object as this function reaches them. */
+typedef struct {
+    SkillOffer offers[2][4][5];
+    u8 _280[0x104];
+    u8 counts[2][4];                    /* +0x384 */
+} ShopOffers;
+typedef enum { SK_FIRST, SK_LAST = 40 } SkillId;
+typedef enum { SL_FIRST, SL_LAST = 4 } SlotId;
+#define SHOP_OFFERS (*(ShopOffers *)&s_00772DF0)
+#define SKILLS (((SkillTable *)g_00426620)->skill)
 /* The level-4 "ultimate" form of skills 9, 0x13 and 0x25: fixed price, never a bargain. */
-static inline int is_ultimate(const SkillOffer *o)
+#define ULTIMATE(o) (((o)->skill == 9 && (o)->level == 4) || ((o)->skill == 0x13 && (o)->level == 4) \
+                     || ((o)->skill == 0x25 && (o)->level == 4))
+
+/* A random offer of `total` (0 when there is none). */
+static inline u8 random_offer(u8 total)
 {
-    return (o->skill == 9 || o->skill == 0x13 || o->skill == 0x25) && o->level == 4;
+    return total != 0 ? random16() % total : 0;
 }
 
-/* 0x002A01D0, 0x744 bytes. Fills the four skill slots of `player`'s shop list for the officer
+/* The level the officer shown has in `skill`. */
+static inline u8 own_level(int skill)
+{
+    return func_002F47A0(func_0029FD70(), skill);
+}
+
+/* 0x002A01D0, 0x744 bytes, matching. Fills the four skill slots of `player`'s shop list for the officer
  * shown: every skill below level 3 of the slot (kind 3 never; a skill of the other officer type
  * only 25 % of the time), sorted by level then skill number, at most 5 per slot (a full slot drops
  * a random offer, except an ultimate, to make room). Then picks the day's bargain. */
 void func_002A01D0(int player)
 {
-    SkillOffer *base = (SkillOffer *)&g_00772DF0[player * 0x140];
     int filled[4];
-    int type, skill, s, k, total;
-    unsigned pick, index;
+    int m;                                  /* (the original reuses these four for everything) */
+    int k;
+    int i;
+    int j;
+    int *count;
+    SkillId skill;
+    SlotId q;
+    SkillOffer (*base)[5];
+    int type;
+    u8 pick;
+    u8 total;
 
-    for (s = 0; s < 4; s++) {
-        base[s * 5 + 0].skill = SKILL_NONE;
-        base[s * 5 + 0].level = 0;
-        base[s * 5 + 1].skill = SKILL_NONE;
-        base[s * 5 + 1].level = 0;
-        base[s * 5 + 2].skill = SKILL_NONE;
-        base[s * 5 + 2].level = 0;
-        base[s * 5 + 3].skill = SKILL_NONE;
-        base[s * 5 + 3].level = 0;
-        base[s * 5 + 4].skill = SKILL_NONE;
-        base[s * 5 + 4].level = 0;
-        filled[s] = 0;
+    base = SHOP_OFFERS.offers[player];
+    for (i = 0; i < 4; i++) {
+        filled[i] = 0;
+        base[i][0].skill = SKILL_NONE;
+        base[i][0].level = 0;
+        base[i][1].skill = SKILL_NONE;
+        base[i][1].level = 0;
+        base[i][2].skill = SKILL_NONE;
+        base[i][2].level = 0;
+        base[i][3].skill = SKILL_NONE;
+        base[i][3].level = 0;
+        base[i][4].skill = SKILL_NONE;
+        base[i][4].level = 0;
     }
     type = func_002F67B0(func_0029FD70());
+    for (skill = SK_FIRST; skill < SK_LAST; skill++) {
+        j = SKILLS[skill].slot;
 
-    for (skill = 0; skill < SKILL_COUNT; skill++) {
-        u8 slot = SKILL_SLOT(skill);
-        u8 kind;
-        SkillOffer *row;
-        int n;
-
-        if (slot >= 4 || (u8)func_002F47A0(func_0029FD70(), skill) >= 3)
+        if (j >= 4)
             continue;
-        kind = SKILL_KIND(skill);
-        if (kind == 3)
+        if ((u8)func_002F47A0(func_0029FD70(), skill) >= 3)
             continue;
-        if (((type == 1 && kind == 2) || (type == 2 && kind == 1)) && random16() % 100 >= 25)
+        k = SKILLS[skill].kind;
+        if (k == 3)
             continue;
-        row = &base[slot * 5];
-        n = filled[slot];
-        if (n >= 5) {                           /* full: drop a random offer to make room */
-            unsigned r = random16() % 6;
-            if (r >= 5)
+        if ((type == 1 && k == 2) || (type == 2 && k == 1)) {
+            if (random16() % 100 >= 25)
                 continue;
-            if (row[r].skill == 9 || row[r].skill == 0x13 || row[r].skill == 0x25)
+        }
+        count = &filled[j];
+        if (*count >= 5) {                      /* full: drop a random offer to make room */
+            m = random16() % 6;
+            if (m >= 5)
                 continue;
-            for (; r < 4; r++)
-                func_002A01A0((u32 *)&row[r], (const u32 *)&row[r + 1]);
-            row[r].skill = SKILL_NONE;
-            n = 4;
+            if (base[j][m].skill == 9 || base[j][m].skill == 0x13 || base[j][m].skill == 0x25)
+                continue;
+            for (; m < 4; m++)
+                func_002A01A0((u32 *)&base[j][m], (const u32 *)&base[j][m + 1]);
+            base[j][m].skill = SKILL_NONE;
+            i = 4;
+        } else {
+            i = *count;
         }
         /* insertion sort: by level, then by skill number */
-        for (; n > 0; n--) {
-            int level = (u8)func_002F47A0(func_0029FD70(), skill) + 1;
-            if (row[n - 1].level < level)
+        for (; i > 0; i--) {
+            if (own_level(skill) + 1 > base[j][i - 1].level
+                || (base[j][i - 1].level == own_level(skill) + 1 && skill > base[j][i - 1].skill))
                 break;
-            if (row[n - 1].level == level && row[n - 1].skill < skill)
-                break;
-            func_002A01A0((u32 *)&row[n], (const u32 *)&row[n - 1]);
+            func_002A01A0((u32 *)&base[j][i], (const u32 *)&base[j][i - 1]);
         }
-        row[n].skill = skill;
-        row[n].level = (u8)(func_002F47A0(func_0029FD70(), skill) + 1);
-        filled[slot]++;                         /* (can pass 5: only "full or not" matters) */
+        base[j][i].skill = skill;
+        base[j][i].level = own_level(skill) + 1;
+        (*count)++;                             /* (can pass 5: only "full or not" matters) */
     }
 
     /* counts */
@@ -1822,78 +1852,77 @@ void func_002A01D0(int player)
     g_00773174[player * 4 + 1] = 0;
     g_00773174[player * 4 + 2] = 0;
     g_00773174[player * 4 + 3] = 0;
-    for (s = 0; s < 4; s++)
-        for (k = 0; k < 5; k++) {
-            if (base[s * 5 + k].skill >= SKILL_COUNT)
+    for (q = SL_FIRST; q < SL_LAST; q++)
+        for (j = 0; j < 5; j++) {
+            if (base[q][j].skill >= SKILL_COUNT)
                 break;
-            g_00773174[player * 4 + s]++;
+            SHOP_OFFERS.counts[player][q]++;
         }
 
     /* bargains */
-    if (g_00669D82 == 3) {                      /* sale: everything but the ultimates */
-        for (s = 0; s < 4; s++)
-            for (k = 0; k < g_00773174[player * 4 + s]; k++) {
-                SkillOffer *o = &base[s * 5 + k];
-                o->bargain = !is_ultimate(o);
-                if (o->bargain)
+    if ((u8)g_00669D82 == 3) {                  /* sale: everything but the ultimates */
+        for (i = 0; i < 4; i++)
+            for (m = 0; m < SHOP_OFFERS.counts[player][i]; m++) {
+                if (ULTIMATE(&base[i][m])) {
+                    base[i][m].bargain = 0;
+                } else {
+                    base[i][m].bargain = 1;
                     g_00773194 = 1;
+                }
             }
         g_00669D82 = 0;
     } else {
-        if (random16() % 100 < 50) {            /* one bargain, 50 % of the time */
-            total = (u8)((u8)((u8)(g_00773174[player * 4] + g_00773174[player * 4 + 1])
-                              + g_00773174[player * 4 + 2]) + g_00773174[player * 4 + 3]);
-            pick = total == 0 ? 0 : random16() % (unsigned)total;
-        } else {
+        total = 0;                              /* one bargain, 50 % of the time */
+        total += ((u8 (*)[4])&g_00773174[0])[player][0];
+        total += ((u8 (*)[4])&g_00773174[0])[player][1];
+        total += ((u8 (*)[4])&g_00773174[0])[player][2];
+        total += ((u8 (*)[4])&g_00773174[0])[player][3];
+        if (random16() % 100 < 50)
+            pick = random_offer(total);
+        else
             pick = 0xFF;
-        }
-        index = 0;
-        for (s = 0; s < 4; s++)
-            for (k = 0; k < g_00773174[player * 4 + s]; k++) {
-                SkillOffer *o = &base[s * 5 + k];
-                if (is_ultimate(o)) {
-                    o->bargain = 0;
-                } else if (index == pick) {
-                    o->bargain = 1;
+        for (j = 0, m = 0; j < 4; j++)
+            for (k = 0; k < SHOP_OFFERS.counts[player][j]; k++, m = (u8)(m + 1)) {
+                if (ULTIMATE(&base[j][k])) {
+                    base[j][k].bargain = 0;
+                } else if ((u8)m == pick) {
+                    base[j][k].bargain = 1;
                     g_00773194 = 1;
                 } else {
-                    o->bargain = 0;
+                    base[j][k].bargain = 0;
                 }
-                index = (index + 1) & 0xFF;
             }
     }
 
     /* (never true: kind-3 skills are not offered) */
-    for (s = 0; s < 4; s++)
-        for (k = 0; k < g_00773174[player * 4 + s]; k++)
-            if (SKILL_KIND(base[s * 5 + k].skill) == 3) {
+    for (i = 0; i < 4; i++)
+        for (m = 0; m < SHOP_OFFERS.counts[player][i]; m++)
+            if (SKILLS[base[i][m].skill].kind == 3) {
                 g_00773198 = 1;
                 break;
             }
 }
 
-/* 0x002A0920, 0x21C bytes. Prices of `player`'s skill offers: level x 400 (x 500 for kind 3), or
+/* 0x002A0920, 0x21C bytes, matching. Prices of `player`'s skill offers: level x 400 (x 500 for kind 3), or
  * 10000 for an ultimate; x 0.8 when the skill suits the officer's type, x 1.2 when it suits the
  * other type; x 0.8 again for the bargain. */
 void func_002A0920(int player)
 {
     int type = func_002F67B0(func_0029FD70());
-    SkillOffer *base = (SkillOffer *)&g_00772DF0[player * 0x140];
     int k;
     int s;
 
     for (k = 0; k < 5; k++)
         for (s = 0; s < 4; s++) {
-            SkillOffer *o = &base[s * 5 + k];
-            int skill = o->skill;
-            int price;
-            int kind;
+            int skill = SHOP_OFFERS.offers[player][s][k].skill;
             u8 level;
+            int kind;
+            int price;
 
             if (skill >= SKILL_COUNT)
                 continue;
-            level = o->level;
-            kind = SKILL_KIND(skill);
+            kind = SKILLS[skill].kind;
+            level = SHOP_OFFERS.offers[player][s][k].level;
             if ((skill == 9 && level == 4) || (skill == 0x13 && level == 4) || (skill == 0x25 && level == 4))
                 price = 10000;
             else if (kind == 3)
@@ -1904,9 +1933,9 @@ void func_002A0920(int player)
                 price = price * 8 / 10;
             else if ((type == 1 && kind == 2) || (type == 2 && kind == 1))
                 price = price * 12 / 10;
-            if (o->bargain == 1)
+            if (SHOP_OFFERS.offers[player][s][k].bargain == 1)
                 price = price * 8 / 10;
-            o->price = price;
+            SHOP_OFFERS.offers[player][s][k].price = price;
         }
 }
 

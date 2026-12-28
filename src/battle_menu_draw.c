@@ -28,7 +28,17 @@ void func_001A85D0(int, int, int, int, int, int, int, float, float, float);
 #endif
 #define SW2E_FILE_BATTLE_MENU_DRAW_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC
+#define func_001FCAA0 shared_001FCAA0   /* the original caller here passes the matrix as a pointer */
+#endif
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+#undef func_001FCAA0
+void func_001FCAA0(int, void *);
+#define DRAW_MARK(kind, m) func_001FCAA0(kind, m)
+#else
+#define DRAW_MARK(kind, m) func_001FCAA0(kind, (int)PS2_ADDR(m))
+#endif
 
 
 typedef unsigned char u8;
@@ -61,7 +71,6 @@ extern u8 g_007725C8[];                   /* a gauge (func_002C5AC0 / func_002C5
 #define G_7725C8 g_007725C8
 extern float g_007725E0[];                 /* page 5's marker angle */
 extern u32 g_007725E4[];                 /* frames since the page opened (lines slide in) */
-extern int g_007725E8;                    /* the player of page 5 */
 extern int g_007725F4[];
 extern WindowAnim g_007725F8[6];
 extern int g_00772D54[];
@@ -87,16 +96,13 @@ extern struct {
 #define g_00669F9C (g_00669D60.g_00669F9C)
 #define PLAYER_OFFICER(p) (*(u32 *)((u8 *)&g_00669D60 + (p) * 0x48 + 0x88))
 
-extern u8 g_0073DCA3[];                   /* player records, 0x290 bytes (+0: bit 2 a flag) */
-#define FOLLOW_OFF(player) UBIT(g_0073DCA3[(player) * 0x290], 2)
-
 /* The font state (0x0056CCA4): the four corners' colours, then the size. */
 extern struct {
     int colour[4];
     u8 unknown_10[0xC];
     float width, height;     /* 0x0056CCC0 */
     u8 unknown_c8[4];
-    int g_0056CCCC;          /* line spacing? */
+    u8 g_0056CCCC;           /* line spacing? */
 } s_0056CCA4;
 #define FONT_COLOUR(c) do {                                             \
         s_0056CCA4.colour[0] = (c);                                     \
@@ -868,93 +874,149 @@ void func_00283FA0(int player, u8 *grid, u8 *page)
     (*g_007725F4) = (*g_00772D54);
 }
 
-extern float g_004110A0[4][4];            /* the marker's matrix (3 rows, then a position) */
-void vu0_rotate(float out[4][4], float in[4][4], float angle);   /* stand-in for VU0 micro 0x70 */
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
+
+/* A 4 x 4 matrix, its rows and its 16 numbers. */
+typedef union {
+    float f[4] __attribute__((aligned(16)));
+    struct { float x, y, z, w; } s;
+    struct { float r, g, b, a; } c;
+} Row;
+typedef union {
+    float f[4][4] __attribute__((aligned(16)));
+    struct { Row x, y, z, w; } v;
+    struct {
+        float xx, xy, xz, xw, yx, yy, yz, yw;
+        float zx, zy, zz, zw, wx, wy, wz, ww;
+    } m;
+} Mat;
+
+/* t = m turned by `angle` about its own place. */
+static inline void turn_in_place(Mat *t, Mat *m, float angle)
+{
+    Mat r;
+    Row back = { { 0.0f } };
+
+    back.s.x = -m->m.wx;
+    back.s.y = -m->m.wy;
+    back.s.z = -m->m.wz;
+    back.s.w = -m->m.ww;
+    m4_move(t, m, &back);
+    m4_turn_y(&r, t, angle);
+    m4_move(t, &r, &m->v.w);
+}
+
+static inline void place(Mat *m, const float *at)
+{
+    m->m.wx = at[0];
+    m->m.wy = at[1];
+    m->m.wz = at[2];
+    m->m.ww = at[3];
+}
+
 void func_002CDB70(float time, int x, int y, int a, int layer, int col);
 
 /* Page 5's record `i` (0x110 bytes: +0 its time, +8 its position, +0x10 its text). */
 #define RECORD(records, i) ((records) + (i) * 0x110)
 
-/* 0x00283FD0, 0x974 bytes. Page 5, the battle records: the window frame, then (unless
+typedef enum { NO, YES } Flag;
+/* The two players' maps: the look byte. */
+typedef struct {
+    u8 unknown_0[0x283];
+    struct { u8 f0 : 1, f1 : 1, f2 : 1, f3 : 5; } flags;    /* +0x283 */
+    u8 unknown_284[0xC];
+} PlayerMap;
+extern PlayerMap g_0073DA20[];
+extern int g_007725E8_m[];               /* the player of page 5 */
+extern float g_007725E0_m[];             /* its marker's angle */
+static inline Flag map_hidden(int p) { return g_0073DA20[p].flags.f2 == 0 ? NO : YES; }
+
+#define RECORDS PS2_LOADP(u8 *, records)
+#define RECORD_COUNT (*(u32 *)(RECORDS + 0x1100))
+#define RECORD_HEAD (*(int *)(RECORDS + 0x1104))
+/* Record i's time at height y1, and its text. */
+#define SHOW_RECORD(i, y1) \
+    do { \
+        func_002CDB70((float)*(int *)RECORD(RECORDS, i), x + 0x10, y1, 0x0C, blend, 6); \
+        func_00147160(RECORD(RECORDS, i) + 0x10, (unsigned char *)text, 400, 0, 0); \
+    } while (0)
+
+#pragma push
+#pragma inline_depth(8)
+#pragma opt_propagation off
+/* 0x00283FD0, 0x974 bytes, matching. Page 5, the battle records: the window frame, then (unless
  * `hidden`) a turning marker at the chosen record's position, three records (the newest first
  * once there are 16) and a scroll bar. */
 void func_00283FD0(int x, int y, int z, int w, int h, int blend, int a, u8 **records, int one,
                    u8 cursor, int scroll, int hidden)
 {
-    float base[4][4];
-    char text[400];
-    u32 shown, n;
-    int i;
+    Mat base = { { { 1.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f },
+                   { 0.0f, 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 1.0f } } };
+    Mat t;
+    float pos[4];
+#ifndef SW2E_PC
+    char text[256];
+#else
+    char text[400];             /* (the size handed to 0x00147160) */
+#endif
+    u8 shown;
+    int i, j;
 
-    for (i = 0; i < 16; i++)
-        base[i / 4][i % 4] = g_004110A0[i / 4][i % 4];
     SET_BLEND(BLEND_NORMAL, blend);
     func_002C7310(x, y, z, w, h, 0x80, blend);
     if (hidden != 0)
         return;
-    n = *(u32 *)(PS2_LOADP(u8 *, records) + 0x1100);
-    shown = n < 3 ? n & 0xFF : 3;
-    if (shown != 0) {
-        u32 k = (*(int *)(PS2_LOADP(u8 *, records) + 0x1104) - cursor + 0x0F) & 0x0F;
-        u8 *rec = RECORD(PS2_LOADP(u8 *, records), k);
+    shown = RECORD_COUNT < 3 ? RECORD_COUNT : 3;
+    if (shown > 0) {
+        u8 k = (RECORD_HEAD - cursor + 0x0F) & 0x0F;
+        float *at = (float *)(RECORD(RECORDS, k) + 8);
 
-        if (0.0f < *(float *)(rec + 8) || 0.0f < *(float *)(rec + 0x0C)) {
-            float tmp[4];
-
-            func_0028EED0(tmp, (float *)(rec + 8));
-            if (!FOLLOW_OFF(g_007725E8)) {
-                float pos[4], m[4][4];
-
-                func_001911A0(pos, (float *)(RECORD(PS2_LOADP(u8 *, records), k) + 8));
-                base[3][0] = pos[0];
-                base[3][1] = pos[1];
-                base[3][2] = pos[2];
-                base[3][3] = pos[3];
-                vu0_rotate(m, base, g_007725E0[0]);       /* (VU0) turned by the angle */
-                for (i = 0; i < 4; i++)
-                    m[3][i] += pos[i];
-                func_001FCAA0(7, PS2_ADDR(m));
-                g_007725E0[0] += 0.05f;
+        if (at[0] > 0.0f || at[1] > 0.0f) {
+            func_0028EED0(pos, at);
+            if (!map_hidden(g_007725E8_m[0])) {
+                func_001911A0(pos, (float *)(RECORD(RECORDS, k) + 8));
+                place(&base, pos);
+                turn_in_place(&t, &base, g_007725E0_m[0]);
+                DRAW_MARK(7, &t);
+                g_007725E0_m[0] += 0.05f;
             }
         }
         func_002C99F0(x + 8, y + 0x38, 0, 0x1A0, 0x34, 0x80, blend);
     }
     s_0056CCA4.g_0056CCCC = 0x12;
     if (shown == 1) {
-        func_002CDB70((float)*(int *)*records, x + 0x10, y + 0x3A, 0x0C, blend, 6);
-        func_00147160(PS2_LOADP(u8 *, records) + 0x10, (unsigned char *)(text), 400, 0, 0);
+        func_002CDB70((float)*(int *)RECORDS, x + 0x10, y + 0x3A, 0x0C, blend, 6);
+        func_00147160(RECORDS + 0x10, (unsigned char *)(text), 400, 0, 0);
         DRAW_TEXT(text, x + 0x10, y + 0x48, blend);
-    } else if (*(u32 *)(PS2_LOADP(u8 *, records) + 0x1100) < 0x10) {
+    } else if (RECORD_COUNT < 0x10) {
         for (i = 0; i < 3; i++) {
-            u32 total = *(u32 *)(PS2_LOADP(u8 *, records) + 0x1100);
-            u32 j = total - ((cursor - 1) + i) - 1;
-
-            if ((int)j >= 0 && j < total) {
-                func_002CDB70((float)*(int *)RECORD(PS2_LOADP(u8 *, records), j), x + 0x10, y + 8 + (2 - i) * 0x32, 0x0C, blend, 6);
-                func_00147160(RECORD(PS2_LOADP(u8 *, records), j) + 0x10, (unsigned char *)(text), 400, 0, 0);
+            j = RECORD_COUNT - ((cursor - 1) + i) - 1;
+            if (j >= 0 && j < RECORD_COUNT) {
+                SHOW_RECORD(j, y + 8 + (2 - i) * 0x32);
                 DRAW_TEXT(text, x + 0x10, y + 0x16 + (2 - i) * 0x32, blend);
             }
         }
     } else {
         for (i = 0; i < 3; i++) {
-            u32 j = (cursor - 1) + i;
-
-            if ((int)j >= 0 && j < *(u32 *)(PS2_LOADP(u8 *, records) + 0x1100)) {
-                j = (*(int *)(PS2_LOADP(u8 *, records) + 0x1104) - j + 0x0F) & 0x0F;
-                func_002CDB70((float)*(int *)RECORD(PS2_LOADP(u8 *, records), j), x + 0x10, y + 8 + (2 - i) * 0x32, 0x0C, blend, 6);
-                func_00147160(RECORD(PS2_LOADP(u8 *, records), j) + 0x10, (unsigned char *)(text), 400, 0, 0);
+            j = (cursor - 1) + i;
+            if (j >= 0 && j < RECORD_COUNT) {
+                j = (RECORD_HEAD - j + 0x0F) & 0x0F;
+                SHOW_RECORD(j, y + 8 + (2 - i) * 0x32);
                 DRAW_TEXT(text, x + 0x10, y + 0x16 + (2 - i) * 0x32, blend);
             }
         }
     }
     s_0056CCA4.g_0056CCCC = 0x14;
-    n = *(u32 *)(PS2_LOADP(u8 *, records) + 0x1100);
-    if (n > 2) {
+    if (RECORD_COUNT > 2) {
+        u32 n = RECORD_COUNT;
+
         if (n == 0)
             n = 1;
         func_001A3460(x + 0x1A8, y + 8, 0, 0x10, 0x97, 0x80, n, 1, n - 1 - cursor, blend);
     }
 }
+#pragma pop
 
 /* 0x00284950, 0xC0 bytes, matching. Page 5's drawer. */
 void func_00284950(u8 **records)

@@ -14,6 +14,8 @@ int func_003241C0(int, int, int, int *, unsigned int *, unsigned int *, int, uns
 #endif
 #define SW2E_FILE_EMP_TURN_C
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
 typedef unsigned char u8;
@@ -1301,43 +1303,65 @@ int func_003246C0(int p, u32 *out)
 }
 #pragma pop
 
-/* Officer `o`'s level after a battle: the first table entry (0x00428348, 20 bounds) its points
- * fall below the next of, else 0x13. */
-static inline int turn_level(u32 v)
-{
-    u32 *t = (u32 *)PS2_PTR(0x00428348);
-    int k, lv = 0;
+/* The level (0-19) of an officer with `e` points: the table block at 0x00426620 holds the points of
+ * each level at +0x1D28. */
+extern u8 g_00426620[];
+typedef struct {
+    u8 unknown_0[0x1D28];
+    u32 exp[20];
+} LevelBlock;
 
-    for (k = 0; k < 0x13; k++) {
-        if (v >= t[k & 0xFF] && v < t[(k + 1) & 0xFF]) {
-            lv = k & 0xFF;
+static inline u8 turn_level(u32 e)
+{
+    int i;
+    u8 lv = 0;
+
+    for (i = 0; i < 19; i++) {
+        u32 *cur = &((LevelBlock *)g_00426620)->exp[(u8)i];
+        u32 *next = &((LevelBlock *)g_00426620)->exp[(u8)(i + 1)];
+
+        if (e >= *cur && e < *next) {
+            lv = i;
             break;
         }
     }
-    if (k >= 0x13)
-        lv = 0x13;
+    if (i >= 19)
+        lv = 19;
     return lv;
 }
 
-/* The officers `list` (n) after a battle won (`won`) or lost: their troops x 9/10 (won) or
- * 7/10 (at least 100 kept when they had 100), points + 10 (won) or 5 x the square root of the
- * other side's strength `other`, and their level from the points. */
-static inline void turn_after(u32 *list, int n, int won, int other)
-{
-    float s = (float)other;
-    int k;
-
-    for (k = 0; k < n; k++, list++) {
-        int t = func_002F3770(*list), c;
-
-        func_002F3660(*list, t * (won ? 9 : 7) / 10);
-        if (t >= 100 && func_002F3770(*list) < 100)
-            func_002F3660(*list, 100);
-        c = func_002F41E0(*list);
-        func_002F3550(*list, (won ? 10 : 5) * (int)sqrtf(s));
-        func_002F70A0(*list, turn_level(func_002F34E0(*list)), c);
+/* The officers `list` (n) after a battle: their troops x `keep` / 10 (at least 100 kept when they
+ * had 100), points + `gain` x the square root of the other side's strength `other`, and their level
+ * from the points. */
+#define TURN_AFTER(list, n, keep, gain, other)                              \
+    for (k = 0; k < (n); k++) {                                             \
+        t = func_002F3770((list)[k]);                                       \
+        func_002F3660((list)[k], t * (keep) / 10);                          \
+        if (t >= 100 && func_002F3770((list)[k]) <= 99)                     \
+            func_002F3660((list)[k], 100);                                  \
+        t = func_002F41E0((list)[k]);                                       \
+        func_002F3550((list)[k], (gain) * (int)v_sqrt((float)(other)));     \
+        func_002F70A0((list)[k], turn_level(func_002F34E0((list)[k])), t);  \
     }
+
+static inline void list_add(int *list, int *n, int v)
+{
+    list[*n] = v;
+    *n = *n + 1;
 }
+
+/* Whether `f` is a force's number. */
+static inline int is_force(int f)
+{
+    return f >= 0 && f < func_0030AB90();
+}
+
+/* The neighbours func_0030C4E0 lists (the original leaves room for 8). */
+#ifdef SW2E_PC
+#define NEAR_MAX 28
+#else
+#define NEAR_MAX 8
+#endif
 
 /* 0x00324910, 0x7FC bytes. A battle between the computer forces, settled without fighting:
  * province `from`'s force (officers `list`, n) attacks province `to` (its officers by
@@ -1349,15 +1373,23 @@ static inline void turn_after(u32 *list, int n, int won, int other)
 int func_00324910(int from, int to, u32 *list, int n, int *caught, int *ncaught, int *win,
                   int *lose, int *a9, int *a10)
 {
-    int fa = func_0030AFF0(from), fb = func_0030AFF0(to);
+    int one, taken[27];
+    int near[NEAR_MAX];
     u32 there[8], fled[8];
-    int na = 0, sa = 0, sb = 0, won = 1, nfled = 0, res = 0, w, l, k, all = 0;
-    int one = 0, taken[28];
+    int res, fa, fb, sa, sb, na, won, nfled, w, l, k, t, all;
 
+    res = 0;
+    fa = func_0030AFF0(from);
+    fb = func_0030AFF0(to);
+    won = 1;
     *ncaught = 0;
     *a10 = 0;
-    if (fb >= 0 && fb < func_0030AB90()) {
-        int near[28], nn, m;
+    na = 0;
+    sa = 0;
+    sb = 0;
+    one = 0;
+    if (is_force(fb)) {
+        int nn;
 
         na = func_003246C0(to, there);
         sa = func_003248A0((int *)list, n);
@@ -1367,8 +1399,7 @@ int func_00324910(int from, int to, u32 *list, int n, int *caught, int *ncaught,
             sa = sa * (func_002FA490(fa) * 5 + 10) / 10;
             sb = sb * (func_002FA490(fb) * 5 + 10) / 10;
         }
-        m = func_002FB2A0(fb) != 0 ? 10000 : 2000;
-        sb += func_0030B090(to) * m;
+        sb += (func_002FB2A0(fb) != 0 ? 10000 : 2000) * func_0030B090(to);
         nn = func_0030C4E0(to, near);
         if (func_003247E0(fa, near, nn) != 0)
             sa += 2000;
@@ -1377,28 +1408,34 @@ int func_00324910(int from, int to, u32 *list, int n, int *caught, int *ncaught,
         won = sb < sa;
     }
     if (sb != 0) {
-        func_0030B150(to, sa < 10000 ? 1 : 2);
-        turn_after(list, n, won, sb);
-        turn_after(there, na, !won, sa);
+        func_0030B150(to, sa >= 10000 ? 2 : 1);
+        TURN_AFTER(list, n, won ? 9 : 7, won ? 10 : 5, sb);
+        TURN_AFTER(there, na, won ? 7 : 9, won ? 5 : 10, sa);
     }
     if (won) {
         func_0030AF20(to, fa);
         func_00323840(to);
-        taken[0] = to;
-        one = 1;
-        if (fb >= 0 && fb < func_0030AB90() && func_002FB2D0(fb) == to)
+        one = 0;
+        list_add(taken, &one, to);
+        if (is_force(fb) && func_002FB2D0(fb) == to)
             func_00323F10(fa, fb, &one, (u8 *)taken);
     }
     w = won ? fa : fb;
     l = won ? fb : fa;
-    if (fb >= 0 && fb < func_0030AB90() && func_002FB2A0(fa) == 0)
-        func_002FB2A0(fb);
+    if (is_force(fb)) {
+        if (func_002FB2A0(fa) == 0)
+            func_002FB2A0(fb);
+    }
     func_00320F10();
     if (res == 0) {
         *ncaught = 0;
-        if (won && fb >= 0 && fb < func_0030AB90()) {
+        nfled = 0;
+        if (won && is_force(fb)) {
             int mode = func_003279B0();
 
+#ifdef SW2E_PC   /* the original leaves it unset */
+            all = 0;
+#endif
             if (func_002FB3B0(fb) == 0)
                 all = 1;
             else if (func_002FB2D0(fb) == fb && mode == 0)
@@ -1406,17 +1443,10 @@ int func_00324910(int from, int to, u32 *list, int n, int *caught, int *ncaught,
             else if (mode == 1 && func_0030C440(to, fb) == 0)
                 all = 1;
             for (k = 0; k < na; k++) {
-                int r = all;
-
-                if (r == 0) {
-                    r = func_002F3E70(there[k]) != 0 ? 1 : 2;
-                    r = func_0030CB00(10) < r;
-                }
-                if (r == 0) {
-                    if (func_002F5CC0(there[k]) == to)
-                        fled[nfled++] = there[k];
-                } else {
+                if (all != 0 || !((t = func_002F3E70(there[k]) != 0 ? 1 : 2) <= func_0030CB00(10))) {
                     caught[(*ncaught)++] = there[k];
+                } else if (func_002F5CC0(there[k]) == to) {
+                    fled[nfled++] = there[k];
                 }
             }
         }
@@ -1433,6 +1463,7 @@ int func_00324910(int from, int to, u32 *list, int n, int *caught, int *ncaught,
     *lose = l;
     return res;
 }
+
 
 /* 0x00325110, 0x9C bytes, matching. The forces of the battle's two sides (`a` the player's). */
 void func_00325110(int *a, int *b)

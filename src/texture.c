@@ -124,7 +124,7 @@ int func_001069C0(int psm, int width)
     return w / 64;
 }
 
-/* 0x00106AA0, 0x1AC bytes. Rounds a texture's size (*w, *h) up to what it takes in the GS
+/* 0x00106AA0, 0x1AC bytes, matching. Rounds a texture's size (*w, *h) up to what it takes in the GS
  * memory (blocks while it fits a page, else whole pages); the number of blocks. */
 int func_00106AA0(int psm, int *w, int *h)
 {
@@ -150,9 +150,11 @@ int func_00106AA0(int psm, int *w, int *h)
     block_h = 8 << (k / 2);
     page_w = 0x20 << ((k + 2) / 2);
     page_h = 0x20 << ((k + 1) / 2);
-    rw = rh = 0;
-    tw = th = 0;
-    while (!(page_w < tw || page_h < th)) {
+    rh = 0;
+    rw = 0;
+    th = 0;
+    tw = 0;
+    for (; tw <= page_w && th <= page_h; k++) {
         tw = 8 << ((k + 1) / 2);
         th = 8 << (k / 2);
         if (*w <= tw && *h <= th) {
@@ -160,9 +162,8 @@ int func_00106AA0(int psm, int *w, int *h)
             rh = th;
             break;
         }
-        k++;
     }
-    if (page_w < tw || page_h < th) {
+    if (tw > page_w || th > page_h) {
         rw = page_w * ((*w + page_w - 1) / page_w);
         rh = page_h * ((*h + page_h - 1) / page_h);
     }

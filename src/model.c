@@ -125,9 +125,9 @@ void func_001477C0(void *p)
 /* A track's value at time `t` (`p` on its first key). */
 static inline float track_value(const float *p, u32 size, float t)
 {
+    int n;
     const float *k;
     float prev, s, s2;
-    int n;
 
     if (size == 0)
         return 0.0f;
@@ -217,7 +217,22 @@ void func_001479C0(u32 *motion, MotionState *s)
     SW2E_PSET(s->motion, motion);
 }
 
-/* 0x001479D0, 0x1D4 bytes. The camera at time `t` (while the motion lasts): components 9-16
+/* Sets part `comp` (9-16) of a camera: eye, target, field of view (half), roll. */
+static inline void camera_part(float *out, u32 comp, float v)
+{
+    switch (comp) {
+    case 9: out[0] = v; break;
+    case 10: out[1] = v; break;
+    case 11: out[2] = v; break;
+    case 12: out[3] = v; break;
+    case 13: out[4] = v; break;
+    case 14: out[5] = v; break;
+    case 15: out[6] = v * 0.5f; break;
+    case 16: out[7] = v; break;
+    }
+}
+
+/* 0x001479D0, 0x1D4 bytes, matching. The camera at time `t` (while the motion lasts): components 9-16
  * into out[0-7] (component 15 halved: an angle?). */
 void func_001479D0(float t, MotionState *s, float *out)
 {
@@ -225,41 +240,22 @@ void func_001479D0(float t, MotionState *s, float *out)
     const float *p = (const float *)(m + 3);
     u32 i;
 
-    if (t < (float)(int)m[2]) {
-        func_001185E0((unsigned char *)(out), 0x20, 0);
-        for (i = 0; i < m[1]; i++) {
-            u32 w = *(const u32 *)p++;
-            u32 size = w >> 13 & 7;
-            float v = track_value(p, size, t);
+    if ((float)(int)m[2] <= t)
+        return;
+    func_001185E0((unsigned char *)(out), 0x20, 0);
+    for (i = 0; i < m[1]; i++) {
+        u32 count;
+        const float *k;
+        u32 size;
+        u32 comp;
+        u32 w = *(const u32 *)p;
 
-            switch (w >> 8 & 0x1F) {
-            case 9:
-                out[0] = v;
-                break;
-            case 10:
-                out[1] = v;
-                break;
-            case 11:
-                out[2] = v;
-                break;
-            case 12:
-                out[3] = v;
-                break;
-            case 13:
-                out[4] = v;
-                break;
-            case 14:
-                out[5] = v;
-                break;
-            case 15:
-                out[6] = v * 0.5f;
-                break;
-            case 16:
-                out[7] = v;
-                break;
-            }
-            p += size * (w >> 18);
-        }
+        comp = w >> 8 & 0x1F;
+        size = w >> 13 & 7;
+        count = w >> 18 & 0x3FFF;
+        k = p + 1;
+        camera_part(out, comp, track_value(k, size, t));
+        p = k + size * count;
     }
 }
 
@@ -351,13 +347,21 @@ void func_00147D20(u32 *p)
     p[1] = 0;
 }
 
-/* 0x00147D30, 0x208 bytes. Sets a tm3 texture up for GS buffers `tbp` (pixels, 8-bit) and `cbp`
+/* The GS buffer width (in 64-pixel units) of a picture `w` pixels wide. */
+static inline int buffer_width(short w)
+{
+    return (w + 0x3F) / 64;
+}
+
+/* 0x00147D30, 0x208 bytes, matching. Sets a tm3 texture up for GS buffers `tbp` (pixels, 8-bit) and `cbp`
  * (palettes); its TEX0 value. */
 u64 func_00147D30(u32 *file, Tm3 *t, u32 tbp, u32 cbp)
 {
     int i, tw, th;
     u32 n;
     int stride;
+    u64 *tag;
+    int w;
 
     SW2E_PSET(t->tfile, (u8 *)file);
     t->width = file[1];
@@ -368,29 +372,29 @@ u64 func_00147D30(u32 *file, Tm3 *t, u32 tbp, u32 cbp)
     t->b = file[6];
     SW2E_PSET(t->tdata, SW2E_PGET(u8 *, t->tfile) + 0x20);
     stride = file[7];
-    *(u64 *)(SW2E_PGET(u8 *, t->tfile) + 0x50) = (u64)tbp << 32 | (u64)((t->width + 0x3F) / 64) << 48
-                               | 0x1300000000000000;
+    tag = (u64 *)(SW2E_PGET(u8 *, t->tdata) + 0x30);
+    *tag = (u64)tbp << 32 | (u64)(long long)((t->width + 0x3F) / 64) << 48
+                               | (u64)0x13 << 56;
     for (i = 0; i < t->frames; i++) {
-        u8 *p;
-
         t->palette_qwc[i] = stride;
-        p = SW2E_PGET(u8 *, t->tdata) + (t->qwc + stride * i) * 16;
-        SW2E_PSET(t->palette[i], p);
-        *(u64 *)(p + 0x20) = (u64)cbp << 32 | 0x1000000000000;
+        SW2E_PSET(t->palette[i], SW2E_PGET(u8 *, t->tdata) + (t->qwc + t->palette_qwc[i] * i) * 16);
+        tag = (u64 *)(SW2E_PGET(u8 *, t->palette[i]) + 0x20);
+        *tag = (u64)cbp << 32 | (u64)1 << 48;
     }
     for (; i < 16; i++) {
         SW2E_PSET(t->palette[i], 0);
         t->palette_qwc[i] = 0;
     }
     tw = 0;
-    for (n = t->width - 1; n != 0; n >>= 1)
+    w = t->width;
+    for (n = w - 1; n != 0; n >>= 1)
         tw++;
     th = 0;
     for (n = t->height - 1; n != 0; n >>= 1)
         th++;
-    t->tex0 = (u64)cbp << 37 | (u64)th << 30 | (u64)tw << 26 | tbp
-              | (u64)((t->width + 0x3F) / 64) << 14 | 0x1300000 | 0x400000000
-              | 0x4000000000000000;
+    t->tex0 = (u64)tbp | (u64)(long long)buffer_width(w) << 14 | (u64)0x13 << 20
+              | (u64)(long long)tw << 26 | (u64)(long long)th << 30 | (u64)1 << 34 | (u64)cbp << 37
+              | (u64)2 << 61;
     return t->tex0;
 }
 
@@ -749,22 +753,6 @@ typedef struct {
 void func_00143268(void *m, void *a, void *b, void *c);           /* sceVu0NormalLightMatrix? */
 void func_00143328(void *m, void *a, void *b, void *c, void *d);  /* sceVu0LightColorMatrix? */
 
-/* A node's local matrix from its rotation and translation (VU0 micro subroutine 0x50). */
-#ifdef SW2E_PC
-#define NODE_MATRIX(n) sw2e_vu0_matrix((float *)((u8 *)(n) + 0x20), (const float *)((u8 *)(n) + 0x10), (const float *)(n))
-#else
-#define NODE_MATRIX(n)                                                  \
-    __asm__ volatile("lqc2 $vf1, 0x10(%0)\n"                            \
-                     "lqc2 $vf2, 0(%0)\n"                               \
-                     "vcallms 0x50\n"                                   \
-                     "qmfc2.i $9, $vf1\n"                               \
-                     "sqc2 $vf16, 0x20(%0)\n"                           \
-                     "sqc2 $vf17, 0x30(%0)\n"                           \
-                     "sqc2 $vf18, 0x40(%0)\n"                           \
-                     "sqc2 $vf19, 0x50(%0)\n"                           \
-                     : : "r"(n) : "$9", "memory")
-#endif
-
 /* Takes a node's rotation and translation from its 9 floats (rotation, ?, translation). */
 #define NODE_TRS(n, trs)                                                \
     do {                                                                \
@@ -778,19 +766,19 @@ void func_00143328(void *m, void *a, void *b, void *c, void *d);  /* sceVu0Light
         (n)->pos[3] = 1.0f;                                             \
     } while (0)
 
-/* 0x00148790, 0x258 bytes. Builds an object's nodes from its model (and the second node list
+/* 0x00148790, 0x258 bytes, matching. Builds an object's nodes from its model (and the second node list
  * from `m2`). */
 void func_00148790(Actor *a, Model *m, Model *m2)
 {
+    int i;
     Node *n = SW2E_PGET(Node *, a->nodes);
     u32 *trs = SW2E_PGET(u32 *, m->nodes_trs);
     int *parent = SW2E_PGET(int *, m->parents);
-    int i;
 
-    for (i = 0; i < m->node_count; i++, n++, parent++, trs += 9) {
+    for (i = 0; i < m->node_count; parent++, trs += 9, i++, n++) {
         func_00147780(n);
         NODE_TRS(n, trs);
-        NODE_MATRIX(n);
+        m4_rot_pos(n->matrix, n->rot, n->pos);
         n->index = i;
         SW2E_PSET(n->parent, *parent == -1 ? 0 : &SW2E_PGET(Node *, a->nodes)[*parent]);
         SW2E_PSET(n->slot, (float **)((u8 *)SW2E_PGET(float **, a->slots) + i * 0x10));
@@ -799,10 +787,10 @@ void func_00148790(Actor *a, Model *m, Model *m2)
     if (m2 != 0 && (n = SW2E_PGET(Node *, a->nodes2)) != 0) {
         trs = SW2E_PGET(u32 *, m2->nodes_trs);
         parent = SW2E_PGET(int *, m2->parents);
-        for (i = 0; i < m2->node_count; i++, n++, parent++, trs += 9) {
+        for (i = 0; i < m2->node_count; parent++, trs += 9, i++, n++) {
             func_00147780(n);
             NODE_TRS(n, trs);
-            NODE_MATRIX(n);
+            m4_rot_pos(n->matrix, n->rot, n->pos);
             n->index = i;
             SW2E_PSET(n->parent, *parent == -1 ? 0 : &SW2E_PGET(Node *, a->nodes2)[*parent]);
             SW2E_PSET(n->slot, (float **)((u8 *)SW2E_PGET(float **, a->slots) + i * 0x10));
@@ -1024,23 +1012,7 @@ void func_00149720(Actor *a)
     a->d = 0;
 }
 
-u32 func_0014E6F0(Actor *a, float base[4][4], float world[4][4], int frame);
-
-/* out = a * b (4 x 4, column vectors: out[j] = a * b[j]), as the VU0's vmulabc / vmaddabc
- * sequences do. */
-static inline void mat_mul(float out[4][4], float a[4][4], float b[4][4])
-{
-    float r[4][4];
-    int j, k;
-
-    for (j = 0; j < 4; j++)
-        for (k = 0; k < 4; k++)
-            r[j][k] = a[0][k] * b[j][0] + a[1][k] * b[j][1] + a[2][k] * b[j][2]
-                      + a[3][k] * b[j][3];
-    for (j = 0; j < 4; j++)
-        for (k = 0; k < 4; k++)
-            out[j][k] = r[j][k];
-}
+void func_0014E6F0(Actor *a, float base[4][4], float world[4][4], int frame);
 
 /* A node's matrix for frame `frame`, and whether it is up to date (the byte after the two
  * matrix pointers). */
@@ -1051,40 +1023,71 @@ typedef float (*Vec4p)[4];
 
 /* Brings a node's matrix up to date: its ancestors not yet done are done first, from the root
  * (the root's matrix is `base` times its local one, the others their parent's times theirs). */
-static inline void node_world(Node *n, float base[4][4], int frame)
+static inline void node_world(Node *n, float (*base)[4], int frame)
 {
     Node *chain[40];
-    int top = 0, done = 0;
-    Node *p;
+    int top, done;
 
-    for (p = n; p != 0; p = SW2E_PGET(struct Node *, p->parent))
-        chain[top++] = p;
+    top = 0;
+    while (n != 0) {
+        chain[top] = n;
+        top++;
+        n = SW2E_PGET(struct Node *, n->parent);
+    }
+    done = 0;
     top--;
-    while (top >= 0 && NODE_DONE(chain[top])) {
-        top--;
+    while (top >= 0) {
+        if (NODE_DONE(chain[top]) == 0)
+            break;
         done++;
+        top--;
     }
     if (done == 0) {
-        mat_mul(NODE_WORLD(chain[top], frame), base, chain[top]->matrix);
+        m4_mul_u(NODE_WORLD(chain[top], frame), base, chain[top]->matrix);
         NODE_DONE(chain[top]) = 1;
         top--;
     }
-    for (; top >= 0; top--) {
-        mat_mul(NODE_WORLD(chain[top], frame), NODE_WORLD(chain[top + 1], frame),
-                chain[top]->matrix);
+    while (top >= 0) {
+        Node *p = chain[top], *q = chain[top + 1];
+
+        m4_mul_u(NODE_WORLD(p, frame), NODE_WORLD(q, frame), p->matrix);
         NODE_DONE(chain[top]) = 1;
+        top--;
     }
 }
 
-/* The nodes done in mode 0 (body), with the hands' fingers when the model has more than 26
- * nodes (+0x29), and the ones done in mode 1. */
-static const u8 nodes_mode0_a[] = { 6, 7, 20, 21 };
-static const u8 nodes_mode0_b[] = { 24, 25, 22, 23 };
-static const u8 nodes_mode0_c[] = { 33, 27, 37, 31, 35, 29, 43, 39, 45, 41 };
-static const u8 nodes_mode1[] = { 8, 10, 11, 9, 14, 17, 1, 2 };
+#ifndef SW2E_PC
+/* m4_mul with another order of its arguments (it decides the registers). */
+static inline void m4_mul_to(const void *a, void *out, const void *b)
+{
+    asm {
+        .set noreorder
+        lqc2 vf4, 0(a)
+        lqc2 vf5, 16(a)
+        lqc2 vf6, 32(a)
+        lqc2 vf7, 48(a)
+        addi $7, $0, 4
+    @loop:
+        lqc2 vf8, 0(b)
+        vmulax.xyzw ACC, vf4, vf8x
+        vmadday.xyzw ACC, vf5, vf8y
+        vmaddaz.xyzw ACC, vf6, vf8z
+        vmaddw.xyzw vf9, vf7, vf8w
+        sqc2 vf9, 0(out)
+        addi $7, $7, -1
+        addi b, b, 16
+        addi out, out, 16
+        bne $0, $7, @loop
+        vnop
+        .set reorder
+    }
+}
+#else
+#define m4_mul_to(a, out, b) m4_mul(out, a, b)
+#endif
 
-/* 0x00149730, 0x3C58 bytes. Brings the matrices of an object's nodes up to date for frame
- * `frame` (the original inlines the chain walk for each node: 15 KB of VU0 code).
+/* 0x00149730, 0x3C58 bytes, matching. Brings the matrices of an object's nodes up to date for frame `frame`
+ * (the chain walk of node_world is inlined for each node, hence the size).
  *
  * The base matrix is the object's world matrix times the rotation at 0x70000080 (set up by
  * func_001181E0), or the matrix of the node it is attached to (+0x1FC, node +0x201). Mode 0
@@ -1094,69 +1097,88 @@ static const u8 nodes_mode1[] = { 8, 10, 11, 9, 14, 17, 1, 2 };
  * mode 2 nothing. */
 void func_00149730(Actor *a, char mode, int frame)
 {
-    Model *m = a->flags.b.f1 ? SW2E_PGET(Model *, a->model2) : SW2E_PGET(Model *, a->model);
-    Node *list = a->flags.b.f1 ? SW2E_PGET(Node *, a->nodes2) : SW2E_PGET(Node *, a->nodes);
-    float (*attached)[4] = 0;
     float base[4][4];
-    Node *n;
-    u32 i;
+    char second = a->flags.b.f1;
+    float (*attached)[4] = 0;
+    Model *m = second ? SW2E_PGET(Model *, a->model2) : SW2E_PGET(Model *, a->model);
+    Node *nodes, *n;
+    int i;
 
-    if (SW2E_PGET(Node *, a->e) != list)
-        return;
-    for (i = 0, n = SW2E_PGET(Node *, a->e); i < m->node_count; i++, n++)
-        NODE_DONE(n) = 0;
-    if (PS2_LOADP(Actor *, ((u8 *)a + 0x1FC)) == 0) {
-        mat_mul(base, a->world, (float (*)[4])PS2_PTR(0x70000080));
+    n = SW2E_PGET(Node *, a->e);
+    if (second) {
+        if (n != SW2E_PGET(Node *, a->nodes2))
+            return;
     } else {
-        Actor *parent = PS2_LOADP(Actor *, ((u8 *)a + 0x1FC));
-
-        attached = NODE_WORLD(&SW2E_PGET(Node *, parent->e)[a->a], frame);
-        for (i = 0; i < 4; i++) {
-            base[i][0] = attached[i][0];
-            base[i][1] = attached[i][1];
-            base[i][2] = attached[i][2];
-            base[i][3] = attached[i][3];
-        }
+        if (n != SW2E_PGET(Node *, a->nodes))
+            return;
     }
-    list = SW2E_PGET(Node *, a->e);
-    if (mode == 0) {
-        for (i = 0; i < sizeof(nodes_mode0_a); i++)
-            node_world(&list[nodes_mode0_a[i]], base, frame);
-        if (a->flags.b.f1 == 0) {
-            for (i = 0; i < sizeof(nodes_mode0_b); i++)
-                node_world(&list[nodes_mode0_b[i]], base, frame);
+    for (i = 0; i < m->node_count; i++, n++)
+        NODE_DONE(n) = 0;
+    if (PS2_LOADP(Actor *, (u8 *)a + 0x1FC) != 0) {
+        attached = NODE_WORLD(&SW2E_PGET(Node *, PS2_LOADP(Actor *, (u8 *)a + 0x1FC)->e)[a->a], frame);
+        m4_copy(base, attached);
+    } else {
+        m4_mul_to(a->world, base, PS2_PTR(0x70000080));
+    }
+    nodes = SW2E_PGET(Node *, a->e);
+    if ((u8)mode == 0) {
+        node_world(&nodes[6], base, frame);
+        node_world(&nodes[7], base, frame);
+        node_world(&nodes[20], base, frame);
+        node_world(&nodes[21], base, frame);
+        if (!a->flags.b.f1) {
+            node_world(&nodes[24], base, frame);
+            node_world(&nodes[25], base, frame);
+            node_world(&nodes[22], base, frame);
+            node_world(&nodes[23], base, frame);
             if (m->range[1] > 0x1A) {
-                for (i = 0; i < sizeof(nodes_mode0_c); i++)
-                    node_world(&list[nodes_mode0_c[i]], base, frame);
+                node_world(&nodes[33], base, frame);
+                node_world(&nodes[27], base, frame);
+                node_world(&nodes[37], base, frame);
+                node_world(&nodes[31], base, frame);
+                node_world(&nodes[35], base, frame);
+                node_world(&nodes[29], base, frame);
+                node_world(&nodes[43], base, frame);
+                node_world(&nodes[39], base, frame);
+                node_world(&nodes[45], base, frame);
+                node_world(&nodes[41], base, frame);
             }
         }
-        node_world(&list[11], base, frame);
-        if (m->range[5] != 0) {
-            n = &SW2E_PGET(Node *, a->e)[m->range[4]];
+        node_world(&nodes[11], base, frame);
+        if (m->range[5]) {
+            n = SW2E_PGET(Node *, a->e);
+            n += m->range[4];
             for (i = 0; i < m->range[5]; i++, n++)
                 node_world(n, base, frame);
         }
-        if (m->range[3] != 0) {
-            if (a->flags.b.f2 && a->flags.b.f1 == 0 && a->d > 1) {
-                if (attached == 0) {
-                    func_0014E6F0(a, base, a->world, frame);
-                } else {
+        if (m->range[3]) {
+            if (a->flags.b.f2 && !a->flags.b.f1 && a->d > 1) {
+                if (attached != 0) {
                     float t[4][4];
 
-                    mat_mul(t, attached, (float (*)[4])PS2_PTR(0x70000080));
+                    m4_mul(t, attached, PS2_PTR(0x70000080));
                     func_0014E6F0(a, base, t, frame);
+                } else {
+                    func_0014E6F0(a, base, a->world, frame);
                 }
             } else {
-                n = &SW2E_PGET(Node *, a->e)[m->range[2]];
+                n = SW2E_PGET(Node *, a->e);
+                n += m->range[2];
                 for (i = 0; i < m->range[3]; i++, n++)
                     node_world(n, base, frame);
             }
         }
-    } else if (mode == 1) {
-        for (i = 0; i < sizeof(nodes_mode1); i++)
-            node_world(&list[nodes_mode1[i]], base, frame);
-    } else if (mode != 2) {
-        n = &list[m->range[0]];
+    } else if ((u8)mode == 1) {
+        node_world(&nodes[8], base, frame);
+        node_world(&nodes[10], base, frame);
+        node_world(&nodes[11], base, frame);
+        node_world(&nodes[9], base, frame);
+        node_world(&nodes[14], base, frame);
+        node_world(&nodes[17], base, frame);
+        node_world(&nodes[1], base, frame);
+        node_world(&nodes[2], base, frame);
+    } else if ((u8)mode != 2) {
+        n = &nodes[m->range[0]];
         for (i = 0; i < m->range[1]; i++, n++)
             node_world(n, base, frame);
     }
@@ -1561,136 +1583,185 @@ typedef struct {
     float drop;              /* +0x1C */
 } Swing;
 
-extern float g_00406330[4];              /* the forward vector */
+typedef union {                          /* a vector and its views */
+#ifndef SW2E_PC
+    float f[4] __attribute__((aligned(16)));
+#else
+    float f[4];
+#endif
+    struct { float x, y, z, w; } s;
+    struct { float r, g, b, a; } c;
+} Row;
 
-/* A position's distance from another. */
-static inline float dist3(const float *a, const float *b)
+extern Row g_00406330;                   /* the forward vector */
+
+#ifndef SW2E_PC
+/* f_angle with its first argument evaluated last. */
+static inline float f_angle_x(float x, float z)
 {
-    float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2];
+    float r;
 
-    return sqrtf(x * x + y * y + z * z);
-}
-
-/* 0x0014E6F0, 0x9D0 bytes. The swing nodes (range[2] / range[3], a skirt?): each keeps last
- * frame's position, is pulled towards its parent at its length, pushed out of the body by its
- * kind (0-4: by the side, front, back or between the legs, nodes 4 and 5), and kept within its
- * limit. `base` is the root's base matrix, `world` the object's. */
-u32 func_0014E6F0(Actor *a, float base[4][4], float world[4][4], int frame)
-{
-    Model *m = ACTOR_MODEL(a);
-    float fwd[4];
-    float yaw;
-    u32 r = 0;
-    Node *n;
-    Swing *sw;
-    int i, c;
-
-    for (c = 0; c < 4; c++)
-        fwd[c] = world[0][c] * g_00406330[0] + world[1][c] * g_00406330[1]
-                 + world[2][c] * g_00406330[2] + world[3][c] * g_00406330[3];
-    yaw = vu0_angle(fwd[0], fwd[2]);
-    if ((u8 *)SW2E_PGET(Tm3 *, m->texture) == 0)
-        return r;
-    n = &SW2E_PGET(Node *, a->e)[m->range[2]];
-    for (i = 0; i < m->range[3]; i++, n++) {
-        float keep[4];
-
-        for (c = 0; c < 4; c++)
-            keep[c] = NODE_WORLD(n, frame ^ 1)[3][c];
-        node_world(n, base, frame);
-        for (c = 0; c < 4; c++)
-            NODE_WORLD(n, frame)[3][c] = keep[c];
+    asm {
+        .set noreorder
+        mfc1 $9, x
+        qmtc2 $9, vf1
+        mfc1 $9, z
+        qmtc2 $9, vf2
+        vcallms 0x30
+        qmfc2.i $9, vf1
+        mtc1 $9, r
+        .set reorder
     }
+    return r;
+}
+#else
+#define f_angle_x(x, z) f_angle(x, z)
+#endif
+
+/* 0x0014E6F0, 0x9D0 bytes, matching. The swing nodes (range[2] / range[3], a skirt?): each keeps last
+ * frame's position, hangs at its length from its point on its parent (+0 of its description) and
+ * is pushed out of the body by its kind (0-4: by the side, front, back or between the legs, nodes
+ * 4 and 5), then kept within its limit. `base` is the root's base matrix, `world` the object's. */
+void func_0014E6F0(Actor *a, float base[4][4], float world[4][4], int frame)
+{
+    float rel[4];                        /* the place kept, then from the root, then the push */
+    float parent[4], target[4], dir[4], step[4];
+    Row fwd;
+    const char *kinds;
+    int last;
+    Swing *sw;
+    Node *n;
+    float yaw;
+    int i;
+    Node *nodes;
+    Model *m = ACTOR_MODEL(a);
+
+    fwd = g_00406330;
+    m4_apply(fwd.f, world, fwd.f);
+    yaw = f_angle_x(fwd.f[0], fwd.f[2]);
+    if (SW2E_PGET(Tm3 *, m->texture) == 0)
+        return;
+    n = SW2E_PGET(Node *, a->e);
+    n += m->range[2];
+    for (i = 0, last = frame ^ 1; i < m->range[3]; i++, n++) {
+        float (*at)[4] = NODE_WORLD(n, last);
+
+        v4_copy(rel, at[3]);
+        node_world(n, base, frame);
+        at = NODE_WORLD(n, frame);
+        v4_copy(at[3], rel);
+    }
+    nodes = SW2E_PGET(Node *, a->e);
+    n = &nodes[m->range[2]];
     sw = (Swing *)SW2E_PGET(Tm3 *, m->texture);
-    n = &SW2E_PGET(Node *, a->e)[m->range[2]];
-    for (i = 0; i < m->range[3]; i++, n++, sw++) {
+    kinds = (const char *)sw + 0x8C;
+    for (i = 0; i < m->range[3]; i++, sw++, n++) {
         float (*cur)[4] = NODE_WORLD(n, frame);
-        float (*pm)[4] = NODE_WORLD(&SW2E_PGET(Node *, a->e)[SW2E_PGET(struct Node *, n->parent)->index], frame);
-        float parent[4], dir[4], target[4], len, limit, d;
-        s8 kind = ((u8 *)SW2E_PGET(Tm3 *, m->texture))[0x8C + i];
+        float (*pm)[4] = NODE_WORLD(&nodes[SW2E_PGET(struct Node *, n->parent)->index], frame);
+        float limit, len;
+        int kind;
 
-        for (c = 0; c < 4; c++)
-            parent[c] = pm[3][c] / pm[3][3];
-        for (c = 0; c < 4; c++)
-            dir[c] = parent[c] - cur[3][c];
-        len = SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]));
-        for (c = 0; c < 4; c++)
-            dir[c] = dir[c] / len;
-        for (c = 0; c < 4; c++)
-            target[c] = dir[c] * sw->length;
-        target[1] += sw->drop;
-        for (c = 0; c < 4; c++)
-            target[c] += cur[3][c];
+        m4_apply(parent, pm, sw->a);
+        v4_div(parent, parent, parent[3]);
+        v4_sub(dir, parent, cur[3]);
+        v4_normal(dir, dir);
+        v4_scale(step, dir, sw->length);
+        step[1] += sw->drop;
+        v4_add(target, step, cur[3]);
+        kind = kinds[i];
         if (kind < 5) {
-            float ang = yaw, rx, rz, s, co, s2, c2, push[3] = { 0.0f, 0.0f, 0.0f };
-            float *root = NODE_WORLD(&SW2E_PGET(Node *, a->e)[0], frame)[3];
-            float rel[3];
-            int pi = SW2E_PGET(struct Node *, n->parent)->index;
+            Node *nodes = SW2E_PGET(Node *, a->e);
+            float sn, cs, d, ang = yaw;
+#ifndef SW2E_PC
+            float spare[4];              /* (never used, but it has its place in the frame) */
+#endif
+            float rx, rz;
 
-            if (pi == 1)
-                ang = yaw + SW2E_PGET(Node *, a->e)[1].rot[0];
-            else if (pi == 9)
-                ang = yaw - SW2E_PGET(Node *, a->e)[8].rot[0];
-            ang = (ang + 0.0f) - (float)(int)(ang / TWO_PI) * TWO_PI;
-            ang = WRAP(ang);
-            for (c = 0; c < 3; c++)
-                rel[c] = target[c] - root[c];
-            vu0_sincos(-ang, &s, &co);
-            rx = rel[0] * co + rel[2] * s;
-            rz = -rel[0] * s + rel[2] * co;
-            vu0_sincos(ang, &s2, &c2);
-            if (kind == 4) {
-                if (rz < sw->min) {
-                    d = sw->min - rz;
-                    push[0] = d * s2;
-                    push[2] = d * c2;
+            if (SW2E_PGET(struct Node *, n->parent)->index == 1)
+                ang = yaw + nodes[1].rot[0];
+            else if (SW2E_PGET(struct Node *, n->parent)->index == 9)
+                ang = yaw - nodes[8].rot[0];
+            ang = 0.0f + ang - TWO_PI * (float)(int)(ang / TWO_PI);
+            ang = TURN(ang);
+            v4_sub(rel, target, NODE_WORLD(&nodes[0], frame)[3]);
+            f_sincos(-ang, &sn, &cs);
+#ifndef SW2E_PC
+            if (0)
+                spare[0] = 0.0f;
+#endif
+            rx = rel[0] * cs + rel[2] * sn;
+            rz = -rel[0] * sn + rel[2] * cs;
+            rel[0] = rel[1] = rel[2] = 0.0f;
+            switch (kind) {
+            case 0:
+                if (rx < sw->min) {
+                    d = sw->min - rx;
+                    f_sincos(ang, &sn, &cs);
+                    rel[0] = d * cs;
+                    rel[2] = -d * sn;
                 }
-            } else if (kind == 3) {
-                if (-rz < sw->min) {
-                    d = -sw->min - rz;
-                    push[0] = d * s2;
-                    push[2] = d * c2;
-                }
-            } else if (kind == 2) {
-                float *l4 = NODE_WORLD(&SW2E_PGET(Node *, a->e)[4], frame)[3];
-                float *l5 = NODE_WORLD(&SW2E_PGET(Node *, a->e)[5], frame)[3];
-                float d4 = dist3(root, l4), d5 = dist3(root, l5);
-                float mx = d5 < d4 ? d4 : d5;
-                float low;
-
-                mx = sw->min < mx ? mx : sw->min;
-                if (rz < mx) {
-                    d = mx - rz;
-                    push[0] = d * s2;
-                    push[2] = d * c2;
-                }
-                low = (l4[1] < l5[1] ? l4[1] : l5[1]) - 8.0f;
-                if (low < target[1])
-                    push[1] = low - target[1];
-            } else if (kind == 1) {
+                break;
+            case 1:
                 if (-rx < sw->min) {
                     d = -sw->min - rx;
-                    push[0] = d * c2;
-                    push[2] = -d * s2;
+                    f_sincos(ang, &sn, &cs);
+                    rel[0] = d * cs;
+                    rel[2] = -d * sn;
                 }
-            } else if (kind == 0 && rx < sw->min) {
-                d = sw->min - rx;
-                push[0] = d * c2;
-                push[2] = -d * s2;
+                break;
+            case 2: {
+                float l4[4], l5[4];
+                float d4, d5;
+                Mat4p foot;
+
+                v4_copy(l4, NODE_WORLD(&nodes[4], frame)[3]);
+                foot = NODE_WORLD(&nodes[5], frame);
+                v4_copy(l5, foot[3]);
+                d4 = v_distxz(l4, NODE_WORLD(&nodes[0], frame)[3]);
+                d5 = v_distxz(l5, NODE_WORLD(&nodes[0], frame)[3]);
+                d = f_max(f_max(d4, d5), sw->min);
+                if (rz < d) {
+                    d = d - rz;
+                    f_sincos(ang, &sn, &cs);
+                    rel[0] = d * sn;
+                    rel[2] = d * cs;
+                }
+                d = f_min(l4[1], l5[1]) - 8.0f;
+                if (target[1] > d)
+                    rel[1] = d - target[1];
+                break;
             }
-            target[1] += push[1];
-            target[0] += push[0];
-            target[2] += push[2];
+            case 3:
+                if (-rz < sw->min) {
+                    d = -sw->min - rz;
+                    f_sincos(ang, &sn, &cs);
+                    rel[0] = d * sn;
+                    rel[2] = d * cs;
+                }
+                break;
+            case 4:
+                if (rz < sw->min) {
+                    d = sw->min - rz;
+                    f_sincos(ang, &sn, &cs);
+                    rel[0] = d * sn;
+                    rel[2] = d * cs;
+                }
+                break;
+            }
+            target[0] += rel[0];
+            target[1] += rel[1];
+            target[2] += rel[2];
         }
-        limit = (sw->limit + 0.0f) - dist3(parent, target) * 0.5f;
-        d = dist3(target, parent);
-        if (limit < d) {
-            for (c = 0; c < 3; c++)
-                target[c] = parent[c] + limit * (target[c] - parent[c]) / d;
+        limit = 0.0f + sw->limit - 0.5f * v_distxz(target, parent);
+        v4_sub(step, target, parent);
+        len = SW2E_NZ(v_sqrt(0.0f + step[0] * step[0] + step[1] * step[1] + step[2] * step[2]));
+        if (len > limit) {
+            target[0] = parent[0] + limit * step[0] / len;
+            target[1] = parent[1] + limit * step[1] / len;
+            target[2] = parent[2] + limit * step[2] / len;
         }
         func_001436C8(cur[3], target);
     }
-    return r;
 }
 
 /* Writes a DMA tag (or any quadword) into the chain. */

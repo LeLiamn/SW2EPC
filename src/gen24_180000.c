@@ -96,6 +96,7 @@ void func_0022A120(int *, int *);
 #define LINK_LIST(l, e) func_0022A120(l, PS2_ADDR(e))
 #endif
 #include "sw2e_protos.h"
+#include "sw2e_asm.h"
 
 #define true 1
 #define false 0
@@ -1131,201 +1132,166 @@ void func_001E98E0(int param_1)
   return;
 }
 
-/* 0x001EAC90, 0x644 bytes. */
-int func_001EAC90(u8 *param_1, u8 *param_2)
-{
-    int bVar1;
-    int bVar2;
-    int bVar4;
-    float fVar12;
-    float fVar13;
-    float fVar15;
-    int iStack_4;
-    u8 * iVar10;
-    u8 * iVar11;
-    int iVar14;
-    int iVar5;
-    int iVar6;
-    int iVar8;
-    long long lVar7;
-    u32 uVar3;
-    u32 uVar9;
+#define GSET(o) (*(u32 *)(g_00669F60 + (o)))
 
-  
-  if (((*(u32 *)(g_00669F60 + 0x0)) & 0x14000008) == 0) {
-    iVar11 = param_1;
-    iVar14 = *(int *)(iVar11 + 100);
-    iVar5 = func_001F10D0(*(u8 *)(iVar11 + 0x7d));
-    if (iVar14 < iVar5) {
-      bVar4 = false;
+/* The worth of base `b`: its own points, or a fixed one outside the Empire modes. */
+static inline int base_worth(u32 b)
+{
+    u8 *e = g_00693970 + b * 0x68 + 0xE3E8;
+
+    if ((GSET(0) & 0xC) != 0)
+        return ((u8 *)PS2_PTR(*(int *)e))[0x79] == 0 ? 350 : 650;
+    return *(int *)(e + 0x4C);
+}
+
+static inline float worth_of(u32 b)
+{
+    return b < 0x47 ? (float)base_worth(b) : 1.0f;
+}
+
+/* The setting of side `s`. */
+static inline u32 side_gset(u32 s)
+{
+    int in = (s < GSET(0x14)) != 0;
+
+    if (in == 0)
+        return 0;
+    return ((u32 *)(g_00669F60 + 0x18))[s];
+}
+
+/* The larger one. */
+static inline float f_top(float a, float b)
+{
+    return a > b ? a : b;
+}
+
+/* Whether `v` is above `top`. */
+static inline u8 over(int v, int top)
+{
+    return v > top;
+}
+
+static inline int is_nonzero(int a)
+{
+    return a != 0;
+}
+
+/* 0x001EAC90, 0x644 bytes, matching. Hit of unit `a` on unit `b` once `a`'s time (+0x64) has reached
+ * its kind's: the damage follows `a`'s count (+0x74), both strengths, the worth of their bases,
+ * their kinds, the sides' settings and missions. Whether `b` still stands (0: no hit yet, or it
+ * fell). */
+int func_001EAC90(u8 *a, u8 *b)
+{
+#ifndef SW2E_PC
+    int func_001F10D0(u8);   /* the original passes the byte unsigned */
+#endif
+    int time, full, side, power, sa, sb, dead, hit;
+    int left;
+    float rate, hurt, mine, its, w;
+    int n;
+
+    if ((GSET(0) & 0x14000008) != 0)
+        return 0;
+    time = *(int *)(a + 0x64);
+    full = func_001F10D0(a[0x7D]);
+    if (time < full)
+        return 0;
+    *(int *)(a + 0x64) = 0;
+    side = b[0x79];
+    rate = (float)time / (float)full;
+    if ((*(u32 *)(b + 0x80) & 0x200) != 0 && side != 0)
+        return 1;
+    if ((*(u32 *)(b + 0x84) & 0x800) != 0)
+        return 1;
+    n = a[0x74];
+    left = n + 1;
+    w = 0.2f * (float)left;
+    w = f_max(w, 0.25f);
+    hurt = 8.0f * w * (float)func_00349B30(a);
+    w = hurt / (float)func_00349BE0(b);
+    hurt = w * rate;
+    mine = worth_of(*(u32 *)(a + 0x10));
+    its = worth_of(*(u32 *)(b + 0x10));
+    hurt *= 10.0f * mine / (mine + its);
+    switch (a[0x7C]) {
+    case 0:
+    case 1:
+    case 2:
+        hurt *= 2.0f;
+        break;
+    case 3:
+        hurt *= 1.5f;
+        break;
+    case 5:
+        hurt *= 0.75f;
+        break;
+    case 6:
+        hurt *= 0.5f;
+        break;
     }
-    else {
-      *(u32 *)(iVar11 + 100) = 0;
-      iVar10 = param_2;
-      uVar9 = (u32)*(u8 *)(iVar10 + 0x79);
-      if (((*(u32 *)(iVar10 + 0x80) & 0x200) == 0) || (uVar9 == 0)) {
-        if ((*(u32 *)(iVar10 + 0x84) & 0x800) == 0) {
-          iStack_4 = *(u8 *)(iVar11 + 0x74) + 1;
-          fVar12 = (float)iStack_4 * 0.2f;
-          fVar12 = (0.25f < fVar12 ? fVar12 : 0.25f);
-          iVar6 = func_00349B30(param_1);
-          fVar12 = fVar12 * 8.0f * (float)iVar6;
-          iVar6 = func_00349BE0(param_2);
-          uVar3 = (*(u32 *)(g_00669F60 + 0x14));
-          if (*(u32 *)(iVar11 + 0x10) < 0x47) {
-            iVar8 = *(u32 *)(iVar11 + 0x10) * 0x68;
-            if (((*(u32 *)(g_00669F60 + 0x0)) & 0xc) == 0) {
-              iVar8 = *(int *)(g_006A1DA4 + iVar8);
-            }
-            else if (*(char *)PS2_PTR((*(int *)(g_006A1D58 + iVar8) + 0x79)) == '\0') {
-              iVar8 = 0x15e;
-            }
-            else {
-              iVar8 = 0x28a;
-            }
-            fVar15 = (float)iVar8;
-          }
-          else {
-            fVar15 = 1.0f;
-          }
-          if (*(u32 *)(iVar10 + 0x10) < 0x47) {
-            iVar8 = *(u32 *)(iVar10 + 0x10) * 0x68;
-            if (((*(u32 *)(g_00669F60 + 0x0)) & 0xc) == 0) {
-              iVar8 = *(int *)(g_006A1DA4 + iVar8);
-            }
-            else if (*(char *)PS2_PTR((*(int *)(g_006A1D58 + iVar8) + 0x79)) == '\0') {
-              iVar8 = 0x15e;
-            }
-            else {
-              iVar8 = 0x28a;
-            }
-            fVar13 = (float)iVar8;
-          }
-          else {
-            fVar13 = 1.0f;
-          }
-          fVar12 = (fVar12 / (float)iVar6) * ((float)iVar14 / (float)iVar5) *
-                   ((fVar15 * 10.0f) / (fVar15 + fVar13));
-          switch(*(u8 *)(iVar11 + 0x7c)) {
-          case 0:
-          case 1:
-          case 2:
-            fVar12 = fVar12 * 2.0f;
-            break;
-          case 3:
-            fVar12 = fVar12 * 1.5f;
-            break;
-          case 5:
-            fVar12 = fVar12 * 0.75f;
-            break;
-          case 6:
-            fVar12 = fVar12 * 0.5f;
-          }
-          switch(*(u8 *)(iVar10 + 0x7c)) {
-          case 0:
-            if ((long long)((int)*(short *)(iVar10 + 0x52) << 1) < (long long)*(short *)(iVar10 + 0x50)) {
-              if ((long long)((int)*(short *)(iVar10 + 0x52) << 2) < (long long)*(short *)(iVar10 + 0x50)) {
-                fVar12 = fVar12 * 0.05f;
-              }
-              else {
-                fVar12 = fVar12 * 0.075f;
-              }
-            }
-            else {
-              fVar12 = fVar12 * 0.1f;
-            }
-            if (uVar9 < (*(u32 *)(g_00669F60 + 0x14))) {
-              iVar14 = *(int *)PS2_PTR((uVar9 * 4 + 0x669f78));
-            }
-            else {
-              iVar14 = 0;
-            }
-            iVar5 = func_001839D0();
-            fVar15 = (float)(int)(iVar14 * uVar3) / (float)iVar5;
-            if (1.4f <= fVar15) {
-              fVar12 = fVar12 * 0.4f;
-            }
-            else if (1.0f <= fVar15) {
-              fVar12 = fVar12 * 0.6f;
-            }
-            else if (0.6f <= fVar15) {
-              fVar12 = fVar12 * 0.8f;
-            }
-            break;
-          case 1:
-          case 2:
-            fVar12 = fVar12 * 0.1f;
-            break;
-          case 3:
-          case 4:
-          case 5:
-            fVar12 = fVar12 * 0.2f;
-            break;
-          case 6:
-            fVar12 = fVar12 * 0.4f;
-          }
-          bVar1 = *(u8 *)(iVar11 + 0x79);
-          bVar2 = *(u8 *)(iVar10 + 0x79);
-          if (bVar1 < 2) {
-            lVar7 = func_003F7780(bVar1,1);
-            if (lVar7 != 0) {
-              fVar12 = fVar12 * 2.0f;
-            }
-            lVar7 = func_003F7780(bVar1,2);
-            if (lVar7 != 0) {
-              fVar12 = fVar12 * 4.0f;
-            }
-            lVar7 = func_003F7780(bVar1,3);
-            if (lVar7 != 0) {
-              fVar12 = fVar12 * 6.0f;
-            }
-          }
-          if (bVar2 < 2) {
-            lVar7 = func_003F7780(bVar2,4);
-            if (lVar7 != 0) {
-              fVar12 = fVar12 * 0.5f;
-            }
-            lVar7 = func_003F7780(bVar2,5);
-            if (lVar7 != 0) {
-              fVar12 = fVar12 * 0.25f;
-            }
-            lVar7 = func_003F7780(bVar2,6);
-            if (lVar7 != 0) {
-              fVar12 = fVar12 * 0.16666667f;
-            }
-          }
-          fVar12 = fVar12 * *(float *)(iVar11 + 0x58) * *(float *)(iVar10 + 0x5c) * 10.0f;
-          if (1.0f < fVar12) {
-            iVar14 = (int)fVar12;
-          }
-          else {
-            iVar14 = 1;
-          }
-          func_001EA860(param_2,iVar14,1);
-          lVar7 = func_001EA680(param_2,(unsigned int *)(&iStack_4));
-          if (0 < iStack_4) {
-            func_0017E600((int *)(param_1),param_2,iStack_4,lVar7,1);
-          }
-          bVar4 = lVar7 == 0;
-          func_001ED160(PS2_ADDR(param_1),PS2_ADDR(param_2),bVar4);
-          if (lVar7 != 0) {
-            func_001D4C00(param_2);
-            func_001EE3B0(param_2);
-          }
-        }
-        else {
-          bVar4 = true;
-        }
-      }
-      else {
-        bVar4 = true;
-      }
+    switch (b[0x7C]) {
+    case 0:
+        if (!over(*(short *)(b + 0x50), *(short *)(b + 0x52) * 2))
+            hurt *= 0.1f;
+        else if (!over(*(short *)(b + 0x50), *(short *)(b + 0x52) * 4))
+            hurt *= 0.075f;
+        else
+            hurt *= 0.05f;
+        power = GSET(0x14);
+        n = side_gset(side);
+        rate = (float)(n * power) / (float)func_001839D0();
+        if (rate >= 1.4f)
+            hurt *= 0.4f;
+        else if (rate >= 1.0f)
+            hurt *= 0.6f;
+        else if (rate >= 0.6f)
+            hurt *= 0.8f;
+        break;
+    case 1:
+    case 2:
+        hurt *= 0.1f;
+        break;
+    case 3:
+    case 4:
+    case 5:
+        hurt *= 0.2f;
+        break;
+    case 6:
+        hurt *= 0.4f;
+        break;
     }
-  }
-  else {
-    bVar4 = false;
-  }
-  return bVar4;
+    sa = a[0x79];
+    sb = b[0x79];
+    if ((u32)sa < 2) {
+        if (func_003F7780(sa, 1) != 0)
+            hurt *= 2.0f;
+        if (func_003F7780(sa, 2) != 0)
+            hurt *= 4.0f;
+        if (func_003F7780(sa, 3) != 0)
+            hurt *= 6.0f;
+    }
+    if ((u32)sb < 2) {
+        if (func_003F7780(sb, 4) != 0)
+            hurt *= 0.5f;
+        if (func_003F7780(sb, 5) != 0)
+            hurt *= 0.25f;
+        if (func_003F7780(sb, 6) != 0)
+            hurt *= 0.16666667f;
+    }
+    hurt *= *(float *)(a + 0x58);
+    hurt *= *(float *)(b + 0x5C);
+    hurt *= 10.0f;
+    func_001EA860(b, (int)f_top(hurt, 1.0f), 1);
+    dead = func_001EA680(b, (unsigned int *)&left);
+    if (left > 0)
+        func_0017E600((int *)a, b, left, dead, 1);
+    hit = (dead != 0) ^ 1;
+    func_001ED160(PS2_ADDR(a), PS2_ADDR(b), hit);
+    if (dead != 0) {
+        func_001D4C00(b);
+        func_001EE3B0(b);
+    }
+    return hit;
 }
 
 /* 0x001EB8C0, 0xA4 bytes, matching. */
@@ -1975,9 +1941,27 @@ void func_00271A10(int param_1, int param_2)
     *(u32 *)(p + 0xBC) = *(u32 *)(p + 0xBC) | 0x4000;
     func_00271E70(p);
 }
-/* 0x00273B10, 0x1E4 bytes. Fills the menu's list of 24 entries (+0x247 of 0x0076F3D0, its
- * count +0x25F) with the entry ids 0-5, 7-11, 13-25, unless already filled; then 0x00273AB0. */
+#ifdef SW2E_PC
+#define FILE_LOCAL
+#else
+#define FILE_LOCAL static          /* the original's callers know it */
+#endif
 extern u8 g_0076F3D0[];
+/* 0x00273AB0, 0x58 bytes, matching. */
+FILE_LOCAL void func_00273AB0(void)
+{
+    u8 *o = g_0076F3D0;
+    u32 r;
+
+    if (g_0076F62F[0] != 0)
+        r = ((*(u32 *)PS2_PTR(0x7000015C) = *(u32 *)PS2_PTR(0x7000015C) * 0x41C64E6D + 0x3039) >> 0x10 & 0xFFFF) % g_0076F62F[0];
+    else
+        r = 0;
+    o[0x260] = r;                              /* g_0076F630 */
+}
+
+/* 0x00273B10, 0x1E4 bytes, matching. Fills the menu's list of 24 entries (+0x247 of 0x0076F3D0, its
+ * count +0x25F) with the entry ids 0-5, 7-11, 13-25, unless already filled; then 0x00273AB0. */
 void func_00273B10(void)
 {
     u8 *s = g_0076F3D0;
@@ -1992,6 +1976,7 @@ void func_00273B10(void)
             v = 0;
             switch (i) {
         case 0:
+            v = 0;
             break;
         case 1:
             v = 1;
@@ -2071,82 +2056,6 @@ void func_00273B10(void)
 }
 
 extern u8 g_0076F3D0[];                    /* the menu state object (g_0076F3D4 at +4) */
-
-/* 0x00278150, 0x16C bytes. Sets the menu mode (+4 of 0x0076F3D0) and runs its set-up; +5 a
- * timer, +6 a sub-step, +7 the selected entry. */
-void func_00278150(int param_1)
-{
-    u8 *s = g_0076F3D0;
-    u32 prev = g_0076F3D0[4];
-
-    g_0076F3D0[4] = param_1;
-    switch (g_0076F3D0[4]) {
-    case 0:
-        func_00273B10();
-        func_00276DD0();
-        return;
-    case 1:
-        s[5] = 0xc;
-        func_002771E0();
-        break;
-    case 2:
-        s[5] = 0xc;
-        break;
-    case 3:
-        s[5] = 0xc;
-        func_00277420();
-        func_00277C60();
-        break;
-    case 4:
-        func_00277670();
-        s[5] = 0;
-        s[6] = 3;
-        s[4] = s[7] + 6;
-        break;
-    case 5:
-        s[6] = 3;
-        s[5] = 0xc;
-        func_00277960();
-        func_00277C60();
-        break;
-    case 6:
-    case 7:
-    case 8:
-    case 9:
-    case 10:
-        #ifdef SW2E_PC
-        func_00277B90();
-#else
-        {
-            extern void func_00277B90(int);
-
-            func_00277B90(prev);   /* the original passes the old mode (unused) */
-        }
-#endif
-        break;
-    case 11:
-        s[5] = 0xc;
-        s[6] = 4;
-        break;
-    case 12:
-        s[5] = 0xc;
-        break;
-    case 13:
-        s[5] = 0x32;
-        func_00277E30();
-        break;
-    case 14:
-        s[5] = 0x19;
-        break;
-    case 15:
-        s[5] = 0xc;
-        func_001B8F60(0, 6, 8);
-        func_00277FB0();
-        break;
-    case 16:
-        break;
-    }
-}
 
 /* 0x002787E0, 0x88 bytes, matching. */
 void func_002787E0(void)

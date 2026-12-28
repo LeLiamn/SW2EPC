@@ -167,38 +167,39 @@ void func_001D8940(u8 *p)
         func_001C8A00();
 }
 
-/* 0x001D89C0, 0x288 bytes. Places event object `e` at part `d` of actor `a` with model `b`. */
+/* 0x001D89C0, 0x288 bytes, matching. Places event object `e` at part `d` of actor `a` with model `b`. */
 void func_001D89C0(u8 *p)
 {
-    u16 a, b, c, e;
-    u8 d[2];
-    short f;
-    u8 *o, *m;
+    u16 a, b, c, d, e;
+    u16 f;
+    u8 *o, *m, *part;
 
     ARG(p, &a);
     ARG(p, &b);
     ARG(p, &c);
-    ARG(p, d);
+    ARG(p, &d);
     ARG(p, &e);
     ARG(p, &f);
     o = func_001D78D0(e);
     m = (u8 *)PS2_PTR(func_001E17E0(a));
-    if (m != 0 && o != 0) {
-        u8 *part = func_0014F810(m, d[0]);
-        u32 *q = (u32 *)o;
+    if (m == 0 || o == 0)
+        return;
+    part = func_0014F810(m, (u8)d);
+    PS2_STOREP(u8 *, o + 0x10, part);
+    v4_copy(o, part + 0x30);
+    *(float *)(o + 4) = *(float *)(p + 0x34) - 1.0f;
+    SP_LIST = 0xB;
+    if (f != 0) {
+        u32 fl = g_0040C9F0[c];
 
-        q[4] = (u32)PS2_ADDR(part);
-        q[0] = *(u32 *)(part + 0x30);
-        q[1] = *(u32 *)(part + 0x34);
-        q[2] = *(u32 *)(part + 0x38);
-        q[3] = *(u32 *)(part + 0x3C);
-        ((float *)q)[1] = *(float *)(p + 0x34) - 1.0f;
-        SP_LIST = 0xB;
-        if (f == 0)
-            q[5] = (u32)PS2_ADDR(func_001C7F30(g_0040C940[b], (float *)o, 0, PLAYER_FLAGS(g_0040C9F0[c])));
-        else
-            q[7] = (u32)PS2_ADDR(func_001C8340(g_0040C940[b], o, 0, PLAYER_FLAGS(g_0040C9F0[c])));
+        ADD_PLAYER_FLAGS(fl);
+        PS2_STOREP(u8 *, o + 0x1C, func_001C8340(g_0040C940[b], o, 0, fl));
         o[0x27] = 2;
+    } else {
+        u32 fl = g_0040C9F0[c];
+
+        ADD_PLAYER_FLAGS(fl);
+        PS2_STOREP(u8 *, o + 0x14, func_001C7F30(g_0040C940[b], (float *)o, 0, fl));
     }
 }
 
@@ -991,19 +992,61 @@ extern u8 g_006CDF50[][0x150];           /* the unit set-up records */
 #define EV_LIST(o) (*(u32 *)(g_00730DE0[g_0045D3E0] + (o)))
 #define EV_AT(o, i, sz) ((u8 *)PS2_PTR(EV_LIST(o)) + (i) * (sz))
 
-/* Event actor `i` takes matrix `m` (+0x1A0) and its kind's expression record. */
-static void ev_put(u32 i, float m[4][4])
+/* Fields of event actor `j`: its address, expression record, flags, kind and linked actors. */
+static inline u32 *ev_actor(u16 j)
 {
-    u8 *a = (u8 *)PS2_PTR(*(u32 *)EV_AT(0, i, 4));
-    int r, c;
-
-    for (r = 0; r < 4; r++)
-        for (c = 0; c < 4; c++)
-            ((float *)(a + 0x1A0))[r * 4 + c] = m[r][c];
-    *(u32 *)EV_AT(0xC, i, 4) = *(u16 *)EV_AT(0x18, i, 2) * 0x150 + 0x006CE060;
+    return (u32 *)EV_AT(0, j, 4);
+}
+static inline u32 *ev_face(u16 j)
+{
+    return (u32 *)EV_AT(0xC, j, 4);
+}
+static inline u32 *ev_flags(u16 j)
+{
+    return (u32 *)EV_AT(0x24, j, 4);
+}
+static inline u16 ev_kind(u16 j)
+{
+    return *(u16 *)EV_AT(0x18, j, 2);
+}
+static inline u16 ev_link(u16 j, int k)
+{
+    return *(u16 *)(EV_AT(0x30, j, 8) + k * 2);
+}
+/* Whether actor `j` has linked actors. */
+static inline int ev_linked(u16 j)
+{
+    return ((1 << j) & *(u32 *)(g_00730A20[g_0045D3E0] + 0x68)) != 0;
+}
+/* Whether event actor `i` exists. */
+static inline int ev_on(u16 i)
+{
+    return (int)i < (int)EV_LIST(0x34) ? *(u32 *)EV_AT(0, i, 4) != 0 : 0;
 }
 
-/* 0x001DD830, 0x548 bytes. Event command: actor `i` with two values `a`, `b` (kept once per
+/* Actor `i` takes matrix `m` (+0x1A0) and its kind's expression record. */
+static inline void ev_place(u16 i, float m[4][4])
+{
+    u8 *a = (u8 *)PS2_PTR(*(u32 *)EV_AT(0, i, 4));
+
+    m4_copy(a + 0x1A0, m);
+    *(u32 *)EV_AT(0xC, i, 4) = PS2_ADDR(&g_006CDF50[*(u16 *)EV_AT(0x18, i, 2)][0x110]);
+}
+
+/* A player's event state. */
+typedef struct {
+    u8 unknown_0[0x68];
+    u32 linked;                          /* +0x68: the actors with linked ones */
+    u8 unknown_6c[0x84];
+    u32 kept;                            /* +0xF0: the actors with values */
+    u16 a[0x20], b[0x20];                /* +0xF4, +0x134 */
+} EvState;
+extern EvState g_00730A20_state[];
+#define STATE (&g_00730A20_state[g_0045D3E0])
+
+#pragma push
+#pragma inline_depth(8)
+/* 0x001DD830, 0x548 bytes, matching. Event command: actor `i` with two values `a`, `b` (kept once per
  * actor in the player's event state, without flag 0x10), or (flag 0x10) placed at (x, z)
  * facing `angle`, in the event's frame (its angle +0x2C, origin +0x30): its matrix, turned on
  * (flag 2), and copied to its up to four linked actors (+0x30 table) when it has them. */
@@ -1011,51 +1054,51 @@ void func_001DD830(u32 *e)
 {
     u8 *p = (u8 *)e;
     u16 i, a, b;
+    float angle, pos[4], m[4][4];
+    int k;
 
     ARG(p, &i);
     ARG(p, &a);
     ARG(p, &b);
     if ((*e & 0x10) == 0) {
-        u8 *st = g_00730A20[g_0045D3E0];
-        u32 bit = 1u << (i & 0x1F);
+        EvState *st = STATE;
+        int n = i;
+        u32 bit = 1 << n;
 
-        if ((bit & *(u32 *)(st + 0xF0)) == 0) {
-            *(u32 *)(st + 0xF0) |= bit;
-            *(u16 *)(st + i * 2 + 0xF4) = a;
-            *(u16 *)(st + i * 2 + 0x134) = b;
+        if ((bit & st->kept) == 0) {
+            st->kept |= bit;
+            st->a[(u16)n] = a;
+            st->b[(u16)n] = b;
         }
-    } else {
-        float pos[4], angle, m[4][4];
-        int r, c, k;
+        return;
+    }
+    ARG(p, &pos[0]);
+    ARG(p, &pos[2]);
+    pos[1] = 0.0f;
+    pos[3] = 1.0f;
+    ARG(p, &angle);
+    if (ev_on(i)) {
+        u8 *act = (u8 *)PS2_PTR(*ev_actor(i));
 
-        ARG(p, &pos[0]);
-        ARG(p, &pos[2]);
-        pos[1] = 0.0f;
-        pos[3] = 1.0f;
-        ARG(p, &angle);
-        if (!((int)i < (int)EV_LIST(0x34) && *(u32 *)EV_AT(0, i, 4) != 0))
-            return;
-        for (r = 0; r < 4; r++)
-            for (c = 0; c < 4; c++)
-                m[r][c] = r == c ? 1.0f : 0.0f;
-        vu0_rot_y(m, angle);
-        for (c = 0; c < 3; c++)
-            m[3][c] = m[3][c] + pos[c];
-        vu0_rot_y(m, ((float *)e)[0xB]);
-        for (c = 0; c < 3; c++)
-            m[3][c] = m[3][c] + ((float *)e)[0xC + c];
-        ev_put(i, m);
-        *(u32 *)EV_AT(0x24, i, 4) |= 2;
-        if (((1u << (i & 0x1F)) & *(u32 *)(g_00730A20[g_0045D3E0] + 0x68)) != 0) {
+        m4_unit(m);
+        m4_turn_y(m, m, angle);
+        m4_move(m, m, pos);
+        m4_turn_y(m, m, *(float *)(p + 0x2C));
+        m4_move(m, m, p + 0x30);
+        m4_copy(act + 0x1A0, m);
+        *(u32 *)EV_AT(0xC, i, 4) = PS2_ADDR(&g_006CDF50[ev_kind(i)][0x110]);
+        *ev_flags(i) |= 2;
+        if (ev_linked(i)) {
             for (k = 0; k < 4; k++) {
-                u32 j = *(u16 *)(EV_AT(0x30, i, 8) + k * 2);
+                u16 j = ev_link(i, k);
 
-                if ((int)j < (int)EV_LIST(0x34) && *(u32 *)EV_AT(0, j, 4) != 0)
-                    ev_put(j, m);
+                if (ev_on(j))
+                    ev_place(j, m);
             }
         }
     }
 }
+#pragma pop
 
 /* ---- Small event commands ---- */
 
@@ -1315,9 +1358,9 @@ void func_001DECA0(u8 *e)
     func_001477C0(ms);
     func_001477E0((unsigned int *)(hit + 4), (unsigned int *)ms);
     *(u32 *)EV_AT(0x10, i, 4) = 0;
-    if (((1 << i) & *(u32 *)(g_00730A20[g_0045D3E0] + 0x68)) != 0) {
+    if (ev_linked(i)) {
         for (k = 0; k < 4; k++) {
-            u32 j = *(u16 *)(EV_AT(0x30, i, 8) + k * 2);
+            u32 j = ev_link(i, k);
 
             if (ev_actor_on(j))
                 ev_motion(j, hit + 4);
@@ -1523,56 +1566,101 @@ void func_001E1380(u16 i)
     if (r == 0)
         return;
     c = func_002AD700(r[0x16]);
-    func_002AD920(g_006CDF50[*(u16 *)EV_AT(0x18, i, 2)] + 0x10, c);
-    func_0014F0C0((u8 *)PS2_PTR(*(u32 *)EV_AT(0, i, 4)));
+    func_002AD920(g_006CDF50[ev_kind(i)] + 0x10, c);
+    func_0014F0C0((u8 *)PS2_PTR(*ev_actor(i)));
     for (k = 0; k < 5; k++, r += 4) {
         if (*(u32 *)r != 0)
             func_0014F970((u8 *)PS2_PTR(*(u32 *)r));
     }
 }
 
-#pragma push
-#pragma opt_strength_reduction off
-/* Rope record `e`: its ropes laid between its actor (+0xC) and the item model record of actor
- * `k` (+8). */
-static inline void ev_rope_set(u8 *e, u16 k)
-{
-    u8 *a, *b, *r;
-    int i;
+/* A player's event run (0x00730DE0): its actors and their kinds. */
+typedef struct {
+    ps2ptr actors;                       /* the actors' addresses */
+    u8 unknown_4[0x14];
+    ps2ptr kinds;                        /* +0x18 */
+    u8 unknown_1c[0x18];
+    volatile int count;                  /* +0x34 */
+} EvRun;
+extern EvRun g_00730DE0_run[];
+#define RUN (&g_00730DE0_run[g_0045D3E0])
+#define RUN_ACTOR(r, j) (((u32 *)PS2_PTR((r)->actors))[j])
 
-    if (!ev_actor_on(*(u16 *)(e + 0xC)))
-        return;
-    *(u32 *)(e + 8) = PS2_ADDR(func_001DBA70(k));
-    e[0xE] = 1;
-    e[0xF] = 0;
-    func_001E01D0(0.0f, *(u16 *)(e + 0xC));
-    func_001E01D0(0.0f, *(u16 *)((u8 *)PS2_PTR(*(u32 *)(e + 8)) + 0x14));
-    a = func_0014F810((u8 *)PS2_PTR(*(u32 *)EV_AT(0, *(u16 *)(e + 0xC), 4)), 0x15);
-    b = func_0014F810((u8 *)PS2_PTR(*(u32 *)EV_AT(0, *(u16 *)((u8 *)PS2_PTR(*(u32 *)(e + 8)) + 0x14), 4)), 0x11);
-    func_002E9FA0((u8 *)PS2_PTR(*(u32 *)e), (u8 *)PS2_PTR(*(u32 *)(e + 4)), a, (float *)b);
-    for (i = 0; i < *(int *)((r = (u8 *)PS2_PTR(*(u32 *)e)) + 0x1C); i++)
-        ((EvQword *)PS2_PTR(*(u32 *)(r + 0x14)))[i] = ((EvQword *)PS2_PTR(*(u32 *)(r + 0x10)))[i];
-    for (i = 0; i < *(int *)((r = (u8 *)PS2_PTR(*(u32 *)(e + 4))) + 0x1C); i++)
-        ((EvQword *)PS2_PTR(*(u32 *)(r + 0x14)))[i] = ((EvQword *)PS2_PTR(*(u32 *)(r + 0x10)))[i];
-    func_001DC3C0();
+/* A rope: its points now and before. */
+typedef struct {
+    u8 unknown_0[0x10];
+    ps2ptr now, before;                  /* +0x10, +0x14 */
+    u8 unknown_18[4];
+    int count;                           /* +0x1C */
+} EvRope;
+
+/* A rope record. */
+typedef struct {
+    ps2ptr ropes[2];
+    ps2ptr item;                         /* +8 */
+    u16 actor;                           /* +0xC */
+    u8 on, unknown_f;
+} EvRopes;
+
+/* Whether actor `j` exists. */
+static inline int run_on(EvRun *r, int j)
+{
+    if (j < r->count) {
+        u32 *l = (u32 *)PS2_PTR(r->actors);
+
+        return l[j] != 0;
+    }
+    return 0;
+}
+/* The same, with the kind 0x3C. */
+static inline int run_holds(EvRun *r, int j)
+{
+    if (run_on(r, j)) {
+        u16 *l = (u16 *)PS2_PTR(r->kinds);
+
+        return l[(u16)j] == 0x3C;
+    }
+    return 0;
+}
+/* Actor `j` of the player. */
+static inline u8 *run_actor(u16 j)
+{
+    EvRun *r = RUN;
+
+    return (u8 *)PS2_PTR(((u32 *)PS2_PTR(r->actors))[j]);
 }
 
-/* 0x001DE980, 0x2AC bytes. Event command: rope record (0x001DBC60) between actor +0xC and the
+#pragma push
+#pragma opt_strength_reduction off
+/* 0x001DE980, 0x2AC bytes, matching. Event command: rope record (0x001DBC60) between actor +0xC and the
  * item model record of actor `k` (kind 0x3C, +8): both ropes (+0, +4) laid between node 0x15 of
  * the first actor and node 0x11 of the second (0x002E9FA0), their points copied to their
  * previous points (+0x10 -> +0x14, count +0x1C). (Moved here from gen48_180000.c: the original
  * calls 0x001DBA70 as a file-local function.) */
 void func_001DE980(u8 *p)
 {
-    u8 *e = func_001DBC60();
+    EvRopes *e = (EvRopes *)func_001DBC60();
     u16 k;
-    int ok;
+    u8 *hand, *foot;
+    EvRope *r;
+    int i;
 
-    ARG(p, e + 0xC);
+    ARG(p, &e->actor);
     ARG(p, &k);
-    ok = ev_actor_on(k);
-    ok = ok ? *(u16 *)EV_AT(0x18, (u16)k, 2) == 0x3C : 0;
-    if (ok && e != 0)
-        ev_rope_set(e, k);
+    if (!run_holds(RUN, k) || e == 0 || !run_on(RUN, e->actor))
+        return;
+    e->item = PS2_ADDR(func_001DBA70(k));
+    e->on = 1;
+    e->unknown_f = 0;
+    func_001E01D0(0.0f, e->actor);
+    func_001E01D0(0.0f, *(u16 *)((u8 *)PS2_PTR(e->item) + 0x14));
+    hand = func_0014F810(run_actor(e->actor), 0x15);
+    foot = func_0014F810(run_actor(*(u16 *)((u8 *)PS2_PTR(e->item) + 0x14)), 0x11);
+    func_002E9FA0((u8 *)PS2_PTR(e->ropes[0]), (u8 *)PS2_PTR(e->ropes[1]), hand, (float *)foot);
+    for (i = 0; i < ((EvRope *)PS2_PTR(e->ropes[0]))->count; i++)
+        v4_copy(&((EvQword *)PS2_PTR(((EvRope *)PS2_PTR(e->ropes[0]))->before))[i], &((EvQword *)PS2_PTR(((EvRope *)PS2_PTR(e->ropes[0]))->now))[i]);
+    for (i = 0; i < ((EvRope *)PS2_PTR(e->ropes[1]))->count; i++)
+        v4_copy(&((EvQword *)PS2_PTR(((EvRope *)PS2_PTR(e->ropes[1]))->before))[i], &((EvQword *)PS2_PTR(((EvRope *)PS2_PTR(e->ropes[1]))->now))[i]);
+    func_001DC3C0();
 }
 #pragma pop
