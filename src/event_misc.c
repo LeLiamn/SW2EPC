@@ -469,7 +469,7 @@ void func_001D8590(u8 *p)
 }
 
 static inline u8 *ev_actor(int k) { return EV_ACTOR(k); }
-/* 0x001DBD50, 0x2F0 bytes. Pushes the points of rope `o` (+0x10 the points, +0x1C their count)
+/* 0x001DBD50, 0x2F0 bytes, matching. Pushes the points of rope `o` (+0x10 the points, +0x1C their count)
  * out of the capsule (radius 17.4) along the actor's bone from node 0x11 to twice the way to
  * node 0x10; the actor is the event actor of record `r`'s second end (+8, its +0x14). */
 void func_001DBD50(u8 *r, u8 *o)
@@ -496,10 +496,10 @@ void func_001DBD50(u8 *r, u8 *o)
     v4_add(b, b, d);
     v4_scale(d, d, 2.0f);
     for (k = 0; k < *(int *)(o + 0x1C); k++) {
-        u8 *p = PS2_LOADP(u8 *, o + 0x10) + k * 16;
+        u8 *p;
         float t;
 
-        v4_sub(c, p, a);
+        v4_sub(c, p = PS2_LOADP(u8 *, o + 0x10) + k * 16, a);
         t = v_dot(c, d) / v_dot(d, d);
         if (0.0f < t && t < one) {
             v4_scale(c, d, t);
@@ -534,21 +534,21 @@ typedef union {
 } Offset;
 extern Offset g_0040CB90, g_0040CBA0, g_0040CBB0;
 
-/* 0x001DC040, 0x268 bytes. Rope `o`'s ends each frame: owner record `r` (+0x28); the last point
+/* 0x001DC040, 0x268 bytes, matching. Rope `o`'s ends each frame: owner record `r` (+0x28); the last point
  * at node 0x15 of `r`'s actor (+0xC) with offset 0x0040CBB0 (y negated for actor kind 0x14),
  * after the capsule push (func_001DBD50); the first point at node 0x11 of the other end's actor
  * with offset 0x0040CBA0 when `o` is `r`'s first rope, else 0x0040CB90. */
 void func_001DC040(u8 *o)
 {
-    Offset va, vb, vc;
-    u8 *r, *m;
+    int bone = 0x15;
+    Offset va = g_0040CB90;
+    Offset vb = g_0040CBA0;
+    Offset vc = g_0040CBB0;
+    u8 *r = PS2_LOADP(u8 *, o + 0x28);
+    u8 *m;
     float *v;
 
-    r = PS2_LOADP(u8 *, o + 0x28);
-    va = g_0040CB90;
-    vb = g_0040CBA0;
-    vc = g_0040CBB0;
-    m = func_0014F810(ev_actor(*(u16 *)(r + 0xC)), 0x15);
+    m = func_0014F810(ev_actor(*(u16 *)(r + 0xC)), bone);
     func_001DBD50(r, o);
     if (ev_kind(*(u16 *)(r + 0xC)) == 0x14)
         vc.f[1] = -vc.f[1];

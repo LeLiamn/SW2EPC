@@ -18,6 +18,7 @@
 #define SW2E_FILE_PAD_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#include "sw2e_asm.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -147,25 +148,32 @@ static void func_00103260(Pad *p)
             p->raw[i] = 0;
 }
 
-/* 0x001032A0, 0x18C bytes. The sticks: centred inside a radius of 64 (VU0: a dot product), and
+/* The flags byte (+0x64): bit 4, the right stick also presses the directions. */
+typedef struct { u8 low : 4, stick_as_pad : 1, high : 3; } PadFlags;
+
+/* 0x001032A0, 0x18C bytes, matching. The sticks: centred inside a radius of 64 (VU0: a dot product), and
  * the left stick as the D-pad unless bit 4 is set. */
 static void func_001032A0(Pad *p)
 {
-    float x, y;
+    float v[4];
 
-    x = (float)(p->raw[4] - 0x80);
-    y = (float)(p->raw[5] - 0x80);
-    if ((int)(x * x + y * y + 0.0f) < 0x1000) {
+    v[0] = (float)(p->raw[4] - 0x80);
+    v[1] = (float)(p->raw[5] - 0x80);
+    v[2] = 0.0f;
+    v[3] = 1.0f;
+    if ((int)v_dot(v, v) < 0x1000) {
         p->raw[4] = 0x80;
         p->raw[5] = 0x80;
     }
-    x = (float)(p->raw[6] - 0x80);
-    y = (float)(p->raw[7] - 0x80);
-    if ((int)(x * x + y * y + 0.0f) < 0x1000) {
+    v[0] = (float)(p->raw[6] - 0x80);
+    v[1] = (float)(p->raw[7] - 0x80);
+    v[2] = 0.0f;
+    v[3] = 1.0f;
+    if ((int)v_dot(v, v) < 0x1000) {
         p->raw[6] = 0x80;
         p->raw[7] = 0x80;
     }
-    if ((p->flags & 0x1F) >> 4 == 1) {
+    if (((PadFlags *)&p->flags)->stick_as_pad == 1) {
         if (p->raw[6] < 0x40)
             p->now |= 0x8000;
         else if (p->raw[6] > 0xC0)

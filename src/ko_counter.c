@@ -295,7 +295,7 @@ void func_00266370(int p)
 /* 0x00271C40, 0xA8 bytes, matching. Range test between soldier `s` and its target (+8, PS2 address; each
  * has its unit at +0x14, position at unit +0x90), on the ground plane (x, z): with `outside` 0,
  * 1 when the target is within `r`; otherwise 1 when it is at `r` or farther. 1 without target. */
-int func_00271C40(float r, u8 *s, int outside)
+static int func_00271C40(float r, u8 *s, int outside)
 {
     int in = PS2_LOADP(u8 *, s + 8) != 0;
 
@@ -307,6 +307,70 @@ int func_00271C40(float r, u8 *s, int outside)
         in = 1;
     }
     return in;
+}
+
+/* A flag byte tested as signed bit fields. */
+typedef struct {
+    signed char b0 : 1, b1 : 1, : 6;
+} GuardBits8;
+
+#define KO_PTR(p, o) PS2_LOADP(u8 *, (p) + (o))
+
+/* Whether the unit's guard (+0x27C bit 1) has run its time (+0x224). */
+static inline int guard_over(u8 *u)
+{
+    int r;
+
+    if (((GuardBits8 *)(u + 0x27C))->b1 != 0)
+        r = !(*(float *)(u + 0x224) <= 0.0f) ? 0 : 1;
+    else
+        r = 0;
+    return r;
+}
+
+/* Whether the soldier's target is behind its unit's facing (+0x70). */
+static inline int target_behind(u8 *s)
+{
+    ScrPoint d;
+    float zero, dot;
+
+    v4_sub(&d, KO_PTR(KO_PTR(s, 8), 0x14) + 0x90, KO_PTR(s, 0x14) + 0x90);
+    zero = 0.0f;
+    dot = v_dot(KO_PTR(s, 0x14) + 0x70, &d);
+    return dot < zero ? 1 : 0;
+}
+
+/* 0x00271CF0, 0x174 bytes, matching. Whether soldier `s`'s order `cmd` (bit 23 aside) is over: 0x80001 its
+ * unit's guard (+0x27C bit 1) has run its time (+0x224); 0x80002-0x80004 the target is at least
+ * 500 / 200 / 150 away; 0x80005 it is within 150, or behind the unit; 1 for the others. */
+int func_00271CF0(u8 *s, int cmd)
+{
+    u8 *u = KO_PTR(s, 0x14);
+    int over;
+
+    switch (cmd & 0xFF7FFFFF) {
+    case 0x80001:
+        over = guard_over(u);
+        break;
+    case 0x80002:
+        over = func_00271C40(500.0f, s, 1);
+        break;
+    case 0x80003:
+        over = func_00271C40(200.0f, s, 1);
+        break;
+    case 0x80004:
+        over = func_00271C40(150.0f, s, 1);
+        break;
+    case 0x80005:
+        over = func_00271C40(150.0f, s, 0);
+        if (over == 0)
+            over = target_behind(s);
+        break;
+    default:
+        over = 1;
+        break;
+    }
+    return over;
 }
 
 /* A screen corner (x 12.4, y in lines x 16) at depth 0xFFFE. */

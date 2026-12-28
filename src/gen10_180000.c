@@ -32,6 +32,7 @@ void func_002D8730(unsigned char *, int, char *);
 #endif
 
 #include "sw2e_mem.h"
+#define SW2E_ASM_OUT_LAST
 #include "sw2e_asm.h"
 #include "sw2e_protos.h"
 
@@ -1565,6 +1566,8 @@ void func_0020EAA0(int param_1, int param_2)
 #pragma opt_propagation off
 #pragma push
 #pragma opt_strength_reduction off
+static void func_00215850(int i, u32 src, u32 over, int tint);
+
 /* 0x00215790, 0xB4 bytes, matching. */
 void func_00215790(void)
 {
@@ -1644,55 +1647,61 @@ int func_0022B890(u8 *param_1, u32 *param_2)
     return 0;
 }
 
-/* 0x0022EF90, 0x190 bytes. */
-void func_0022EF90(u8 *param_1, int param_2, int param_3)
+/* 0x0022EF90, 0x190 bytes, matching. Starts sound `n` of a kind (1: 0x0023A4F0 with the volumes of the settings; 0: one of the
+ * four of the 3, 0, 1, 2 round; 2: as it is; 3: none) and keeps its number at 0x005BC028; the state's
+ * bit 5 when it plays, else bit 3. */
+void func_0022EF90(u8 *state, int n, int kind)
 {
-    long long lVar1;
-    u32 uVar2;
+    int ok;
 
-    if (param_3 == 3) {
-        lVar1 = 0;
-    }
-    else if (param_3 == 2) {
-        lVar1 = func_0023A5C0(param_2);
-        *(u32 *)(g_005BC028) = (int)param_2;
-    }
-    else if (param_3 == 0) {
-        uVar2 = 2;
-        if (param_2 != 3) {
-            if (param_2 == 2) {
-                uVar2 = 1;
-            }
-            else {
-                uVar2 = 3;
-                if (param_2 == 1) {
-                    uVar2 = 0;
-                }
-            }
+    switch (kind) {
+    default:
+        ok = 0;
+        break;
+    case 1:
+        if (n >= 0) {
+            ok = func_0023A4F0(n);
+            *(int *)g_005BC028 = n;
+            func_0017E110((u8)(g_00669DB2[0] * 3 / 4));
+            func_0023B530((u8)(g_00669DB2[1] * 4 / 5));
+        } else {
+            ok = 0;
         }
-        lVar1 = func_0023A5C0(uVar2);
-        *(u32 *)(g_005BC028) = uVar2;
-    }
-    else if (param_3 == 1) {
-        if (param_2 < 0) {
-            lVar1 = 0;
+        break;
+    case 0:
+        switch (n) {
+        default:
+            n = 3;
+            break;
+        case 0:
+            n = 3;
+            break;
+        case 1:
+            n = 0;
+            break;
+        case 2:
+            n = 1;
+            break;
+        case 3:
+            n = 2;
+            break;
         }
-        else {
-            lVar1 = func_0023A4F0(param_2);
-            *(u32 *)(g_005BC028) = (int)param_2;
-            func_0017E110((int)((u32)(*(u8 *)g_00669DB2) * 3) >> 2);
-            func_0023B530(((u32)(*(u8 *)(g_00669DB2 + 0x1)) << 2) / 5);
-        }
+        ok = func_0023A5C0(n);
+        *(int *)g_005BC028 = n;
+        break;
+    case 2:
+        ok = func_0023A5C0(n);
+        *(int *)g_005BC028 = n;
+        break;
+    case 3:
+        ok = 0;
+        break;
     }
-    else {
-        lVar1 = 0;
-    }
-    if (lVar1 == 0) {
+    if (ok != 0) {
+        *state |= 0x20;
+    } else {
         func_0022F730(0);
-        *param_1 = *param_1 | 8;
-    }
-    else {
-        *param_1 = *param_1 | 0x20;
+        *state |= 8;
     }
 }
 
@@ -1722,32 +1731,21 @@ void func_00236ED0(u8 *param_1)
     func_00204CD0(param_1, 0x40000);
 }
 
-/* 0x00236F30, 0x84 bytes. */
-int func_00236F30(u8 *param_1)
+/* 0x00236F30, 0x84 bytes, matching. Whether soldier `s` sees its target (0x001F45E0 between the two units'
+ * places); if not it stops (speed +0x13C, +0x1D0) and takes another order (0x00207930). */
+int func_00236F30(u8 *s)
 {
-    u8 * iVar1;
-    u8 * iVar6;
-    long long lVar5;
-    u32 uVar2;
-    u32 uVar3;
-    u32 uVar4;
+    u8 *unit = PS2_LOADP(u8 *, s + 0x14);
 
-    iVar6 = param_1;
-    iVar1 = (u8 *)PS2_PTR(*(int *)(iVar6 + 0x14));
-    lVar5 = func_001F45E0((float *)(iVar1 + 0x40), (float *)PS2_PTR(*(int *)PS2_PTR((*(int *)(iVar6 + 8) + 0x14)) + 0x40));
-    if (lVar5 == 0) {
-        *(u32 *)(iVar1 + 0x13C) = 0;
-        uVar4 = g_700000CC;
-        uVar3 = g_700000C8;
-        uVar2 = g_700000C4;
-        *(u32 *)(iVar1 + 0x1D0) = g_700000C0;
-        *(u32 *)(iVar1 + 0x1D4) = uVar2;
-        *(u32 *)(iVar1 + 0x1D8) = uVar3;
-        *(u32 *)(iVar1 + 0x1DC) = uVar4;
-        *(u32 *)(iVar6 + 0xBC) = *(u32 *)(iVar6 + 0xBC) & 0xFFFFFFFE;
-        func_00207930(param_1);
+    if (func_001F45E0((float *)(unit + 0x40),
+                      (float *)(PS2_LOADP(u8 *, PS2_LOADP(u8 *, s + 8) + 0x14) + 0x40)) == 0) {
+        *(u32 *)(unit + 0x13C) = 0;
+        v4_copy(unit + 0x1D0, PS2_PTR(0x700000C0));
+        *(u32 *)(s + 0xBC) &= ~1;
+        func_00207930(s);
+        return 0;
     }
-    return lVar5 != 0;
+    return 1;
 }
 
 /* 0x00238930, 0x1AC bytes, matching. */
@@ -2129,35 +2127,6 @@ void func_00245D60(void)
 
     g_0075294C_s[0] ^= 1;
     func_001185B0(g_00751020_s + g_0075294C_s[0] * 0x100 + 0x1930, 0x10);
-#endif
-}
-
-/* 0x00245F20, 0x68 bytes. */
-int func_00245F20(int param_1, u8 *param_2)
-{
-#ifdef SW2E_PC
-    u32 uVar1;
-    u32 uVar2;
-    u32 uVar3;
-
-    uVar1 = 1;
-    uVar2 = (u32)(*(u16 *)(param_2 + 0x58) >> 3);
-    uVar3 = 1 << (*(u16 *)(param_2 + 0x58) & 7) & 0xFF;
-    if (((*(u8 *)PS2_PTR(uVar2 + param_1 * 0x40 + 0x752950) & uVar3) == 0) &&
-          ((*(u8 *)PS2_PTR(uVar2 + param_1 * 0x40 + 0x752A50) & uVar3) == 0)) {
-        uVar1 = 0;
-    }
-    return uVar1;
-#else
-    extern u8 g_00752950_s[], g_00752A50_s[];
-    int r = 1;
-    u32 v = *(u16 *)(param_2 + 0x58);
-    u8 m = 1 << (v & 7);
-    u32 k = v >> 3;
-
-    if (((g_00752950_s + param_1 * 0x40)[k] & m) == 0 && ((g_00752A50_s + param_1 * 0x40)[k] & m) == 0)
-        r = 0;
-    return r;
 #endif
 }
 
@@ -2892,59 +2861,42 @@ int func_002A6550(int param_1, int param_2, int param_3)
     return func_002A59F0(param_1, param_2);
 }
 
-/* 0x002A7F20, 0x110 bytes. */
-int func_002A7F20(int param_1, u8 *param_2)
-{
-    int iVar1;
-    u32 * puVar2;
-    u32 uVar3;
-    u32 uVar4;
-    u32 uVar5;
-    u32 uVar6;
+/* A trail of the pool at 0x0077CFA0: up to 16 past places. */
+typedef struct {
+    int id;
+    int used;
+    u8 at, len, count;
+    u8 _B[5];
+    u8 place[16][16];
+} TrailSlot;
+extern TrailSlot g_0077CFA0[0x30];
 
-    uVar3 = 0x30;
-    if (g_0045D578 < 0x30) {
-        iVar1 = g_0045D578 * 0x110;
-        puVar2 = (u32 *)PS2_PTR((iVar1 + 0x77CFA0));
-        *(u32 *)(g_0077CFA4 + iVar1) = 1;
-        if (param_1 < 0x10) {
-            if (param_1 == 0) {
-                param_1 = 1;
-            }
-            *(u8 *)(g_0077CFA9 + iVar1) = param_1;
-        }
-        else {
-            *(u8 *)(g_0077CFA9 + iVar1) = 0x10;
-        }
-        uVar6 = 0;
-        *(u8 *)(g_0077CFA8 + iVar1) = 0;
-        *(u8 *)(g_0077CFAA + iVar1) = 0;
-        g_0045D574 = g_0045D574 + -1;
-        if (*(char *)(g_0077CFA9 + iVar1) != 0) {
-            do {
-                uVar3 = *(u32 *)(param_2 + 0x34);
-                uVar4 = *(u32 *)(param_2 + 0x38);
-                uVar5 = *(u32 *)(param_2 + 0x3C);
-                puVar2[uVar6 * 4 + 4] = *(u32 *)(param_2 + 0x30);
-                puVar2[uVar6 * 4 + 5] = uVar3;
-                puVar2[uVar6 * 4 + 6] = uVar4;
-                puVar2[uVar6 * 4 + 7] = uVar5;
-                uVar6 = uVar6 + 1;
-            } while (uVar6 < *(u8 *)(g_0077CFA9 + iVar1));
-        }
-        uVar3 = *puVar2;
-        if (g_0045D578 < 0x30) {
-            iVar1 = g_0045D578 * 0x110 + 0x77CFA0;
-            do {
-                if (*(int *)((u8 *)PS2_PTR(iVar1) + 4) == 0) {
-                    return uVar3;
-                }
-                g_0045D578 = g_0045D578 + 1;
-                iVar1 = iVar1 + 0x110;
-            } while (g_0045D578 < 0x30);
+/* 0x002A7F20, 0x110 bytes, matching. Takes the first free trail (0x0045D578; 0x30 when none) of `length` places
+ * (1 to 16), all set to the translation of matrix `m`; returns its id. */
+int func_002A7F20(int length, u8 *m)
+{
+    int id = 0x30;
+
+    if ((u32)g_0045D578 < 0x30) {
+        TrailSlot *t = &g_0077CFA0[g_0045D578];
+        u8 len = length;
+        u32 i;
+
+        t->used = 1;
+        t->len = len = (len <= 0 ? 1 : len) < 16 ? (len <= 0 ? 1 : len) : 16;
+        t->at = 0;
+        t->count = 0;
+        g_0045D574--;
+        for (i = 0; i < t->len; i++)
+            v4_copy(t->place[i], m + 0x30);
+        id = t->id;
+        while ((u32)g_0045D578 < 0x30) {
+            if (g_0077CFA0[g_0045D578].used == 0)
+                break;
+            g_0045D578++;
         }
     }
-    return uVar3;
+    return id;
 }
 
 #ifdef SW2E_PC
@@ -3182,29 +3134,36 @@ void func_002DB9A0(void)
     }
 }
 
-/* 0x0032C940, 0x90 bytes. */
+/* The tail of a two-list window's state: marks per list (+0x4EC0 cleared, +0x4EC8 how the
+ * choice changes: 0-3, +0x4ED0 the choice, +0x4ED8 the last caller's value). */
+typedef struct {
+    u8 pad_0000[0x4EC0];
+    int a[2], c[2], o[2], v[2];
+} TwoLists;
+
+/* 0x0032C940, 0x90 bytes, matching. */
 void func_0032C940(int param_1, int param_2, int param_3, int param_4, int param_5)
 {
-    int g = g_0045D6EC;
+    TwoLists *l = (TwoLists *)PS2_PTR(g_0045D6EC);
 
     if (param_4 != 0) {
-        int cur = *(int *)PS2_PTR((param_3 << 2) + g + 0x4ED0);
+        int cur = l->o[param_3];
 
         if (cur == param_2)
             return;
         if (param_5 != 0)
-            *(u32 *)PS2_PTR((param_3 << 2) + g + 0x4EC8) = 1;
+            l->c[param_3] = 1;
         else
-            *(u32 *)PS2_PTR((param_3 << 2) + g + 0x4EC8) = 0;
-        *(int *)PS2_PTR((param_3 << 2) + g + 0x4ED0) = param_2;
+            l->c[param_3] = 0;
+        l->o[param_3] = param_2;
     } else if (param_5 != 0) {
-        *(u32 *)PS2_PTR((param_3 << 2) + g + 0x4EC8) = 3;
+        l->c[param_3] = 3;
     } else {
-        if (*(int *)PS2_PTR((param_3 << 2) + g + 0x4EC8) != 3)
-            *(int *)PS2_PTR((param_3 << 2) + g + 0x4EC8) = 2;
+        if (l->c[param_3] != 3)
+            l->c[param_3] = 2;
     }
-    *(u32 *)PS2_PTR((param_3 << 2) + g + 0x4EC0) = 0;
-    *(u32 *)PS2_PTR((param_3 << 2) + g + 0x4ED8) = param_1;
+    l->a[param_3] = 0;
+    l->v[param_3] = param_1;
 }
 
 /* 0x003701E0, 0x1C0 bytes, matching. */
@@ -4343,30 +4302,70 @@ void func_003F0EC0(int param_1, int param_2, u8 *param_3)
 /* ---- the scrolling band behind the main menu (0x00273E40) and its sprite helpers ---- */
 
 #define SP_YSCALE (*(int *)PS2_PTR(0x70000154))   /* (scratchpad) the vertical scale */
-#define FTOI4(v) ((int)((v) * 16.0f))             /* VU0 vftoi4: 12.4 fixed point (MWCC substitutes a parameter named f inside 16.0f) */
 
-/* 0x002CBD80, 0xD8 bytes. A 4-vertex sprite's texture coordinates: (u0, v0) - (u1, v1), in
+/* A UV value from 12.4 coordinates. */
+static inline u64 band_uv(const int *i)
+{
+    long long uv = (long long)i[0] | (long long)i[1] << 16;
+
+    return uv;
+}
+
+/* 0x002CBD80, 0xD8 bytes, matching. A 4-vertex sprite's texture coordinates: (u0, v0) - (u1, v1), in
  * pixels. */
 void func_002CBD80(float u0, float v0, float u1, float v1, u8 *s)
 {
-    *(u64 *)(s + 0x28) = (u64)(long long)FTOI4(u0) | (u64)(long long)FTOI4(v0) << 16;
-    *(u64 *)(s + 0x40) = (u64)(long long)FTOI4(u1) | (u64)(long long)FTOI4(v0) << 16;
-    *(u64 *)(s + 0x58) = (u64)(long long)FTOI4(u0) | (u64)(long long)FTOI4(v1) << 16;
-    *(u64 *)(s + 0x70) = (u64)(long long)FTOI4(u1) | (u64)(long long)FTOI4(v1) << 16;
+    int i[4] __attribute__((aligned(16)));
+    float p[4] __attribute__((aligned(16)));
+
+#define BAND_UV(o, u, v) \
+    p[0] = u; \
+    p[1] = v; \
+    p[2] = 0.0f; \
+    p[3] = 0.0f; \
+    v4_ftoi4(i, p); \
+    *(u64 *)(s + (o)) = band_uv(i)
+
+    BAND_UV(0x28, u0, v0);
+    BAND_UV(0x40, u1, v0);
+    BAND_UV(0x58, u0, v1);
+    BAND_UV(0x70, u1, v1);
 }
 
-/* One vertex of func_002CBA50: x, y on the 640 x 480 layout, y scaled to the 448-line screen. */
-#define BAND_XYZ(x, y, z) \
-    ((u64)(long long)(0xFFFE - (z)) << 32 | (u64)(long long)(FTOI4(x) + 0x7000) | \
-     (u64)(long long)((FTOI4(y) * 0x280 / 0x1E0 * 0x1C0 / 0x200 - 0xE00) / SP_YSCALE + 0x8000) << 16)
+/* A 480 line y on the 448 lines of the picture. */
+static inline int band_y(int y)
+{
+    return y * 0x280 / 0x1E0 * 0x1C0 / 0x200;
+}
 
-/* 0x002CBA50, 0x328 bytes. A 4-vertex sprite's corners (x0, y0) - (x1, y1) at depth z. */
+/* The GS XYZ2 value of a screen corner (12.4) at depth z. */
+static inline u64 band_xyz(int x, int y, int z)
+{
+    long long r = (long long)(x + 0x7000)
+                  | (long long)((band_y(y) - 0xE00) / *(int *)PS2_PTR(0x70000154) + 0x7FFF + 1) << 16
+                  | (long long)(0xFFFE - z) << 32;
+
+    return r;
+}
+
+/* 0x002CBA50, 0x328 bytes, matching. A 4-vertex sprite's corners (x0, y0) - (x1, y1) at depth z. */
 void func_002CBA50(u8 *s, float x0, float y0, float x1, float y1, int z)
 {
-    *(u64 *)(s + 0x30) = BAND_XYZ(x0, y0, z);
-    *(u64 *)(s + 0x48) = BAND_XYZ(x1, y0, z);
-    *(u64 *)(s + 0x60) = BAND_XYZ(x0, y1, z);
-    *(u64 *)(s + 0x78) = BAND_XYZ(x1, y1, z);
+    int i[4] __attribute__((aligned(16)));
+    float p[4] __attribute__((aligned(16)));
+
+#define BAND_CORNER(o, x, y) \
+    p[0] = x; \
+    p[1] = y; \
+    p[2] = 0.0f; \
+    p[3] = 0.0f; \
+    v4_ftoi4(i, p); \
+    *(u64 *)(s + (o)) = band_xyz(i[0], i[1], z)
+
+    BAND_CORNER(0x30, x0, y0);
+    BAND_CORNER(0x48, x1, y0);
+    BAND_CORNER(0x60, x0, y1);
+    BAND_CORNER(0x78, x1, y1);
 }
 
 extern u8 g_0076F3A0[], g_0076F3D0[];
@@ -4464,66 +4463,107 @@ extern int g_0045D1C8;                   /* (small data) the display mode (1: fi
 #endif
 float vu0_cos(float angle);              /* VU0 micro subroutine 0x10 */
 
-/* 0x00275450, 0x4C bytes. Eases from a to b as t goes 0 to 1 (1 - cos(t pi / 2)). */
+/* 0x00275450, 0x4C bytes, matching. Eases from a to b as t goes 0 to 1 (1 - cos(t pi / 2)). */
 float func_00275450(float a, float b, float t)
 {
-    return (b - a) * (1.0f - vu0_cos(t * 1.5707964f)) + a + 0.0f;
+    return a + (b - a) * (1.0f - f_cos(t * 1.5707964f));
 }
 
-/* One corner of the cursor glow: screen x, y (640 x 480 layout) to GS coordinates, depth 65534. */
-#define GLOW_XYZ(x, y) \
-    ((u64)(long long)(FTOI4(65534.0f) >> 4) << 32 | (u64)(long long)FTOI4((x) + 1792.0f) | \
-     (u64)(long long)FTOI4(g_0045D1C8 == 1 ? (y) * 1.1666666f * 0.5f + 1936.0f \
-                                           : (y) * 1.1666666f + 1824.0f) << 16)
+/* A point of the menu's screen (640 x 480). */
+typedef struct {
+    float x, y, z, w;
+} __attribute__((aligned(16))) GlowPoint;
 
-/* 0x00274C90, 0x7B8 bytes. The glow around the selected entry, centred on (x, y): picture 0x1F of
+/* The GS XYZ2 value of a point, moved by (1792, dy) into the GS window. */
+static inline u64 glow_gs(const GlowPoint *at, float dy)
+{
+    int i[4] __attribute__((aligned(16)));
+    GlowPoint v;
+
+    v4_copy(&v, at);
+    v.x += 1792.0f;
+    v.y += dy;
+    v.z = 65534.0f - v.z;
+    v4_ftoi4(i, &v);
+    i[2] >>= 4;
+    return (u64)(long long)i[0] | (u64)(long long)i[1] << 16 | (u64)(long long)i[2] << 32;
+}
+
+/* 480 lines on the GS's 560. */
+static inline float glow_sq(float y)
+{
+    return 1.1666666f * y;
+}
+
+/* The same for a screen point, its 480 lines squeezed to the picture's (half as many in field mode). */
+static inline u64 glow_xyz(const GlowPoint *at)
+{
+    GlowPoint v;
+
+    v4_copy(&v, at);
+    if (g_0045D1C8 == 1) {
+        v.y = 0.5f * (1.1666666f * v.y);
+        return glow_gs(&v, 1936.0f);
+    }
+    v.y = glow_sq(v.y);
+    return glow_gs(&v, 1824.0f);
+}
+
+/* 0x00274C90, 0x7B8 bytes, matching. The glow around the selected entry, centred on (x, y): picture 0x1F of
  * the menu's pack at twice its size, scaled by 2k (at least 1) and fading in then out as k goes
  * from 0 to 1; drawn on layer 2 between two writes of register 0x43 (0x48, then 0x8000000044). */
 void func_00274C90(float k, int x, int y)
 {
-    u8 *p = func_001050F0(), *s;
-    unsigned int w, h;
-    int iw, ih;
-    u64 tex0, c, u, v;
-    float a, fx, fy;
+    u8 *p;
+    u8 *s;
+    int w, h;
+    int al;
+    u64 tex0, c;
+    long long u, v;
+    float a, size;
+    GlowPoint at;
 
+    p = func_001050F0();
     *(u64 *)(p + 0x10) = 0x48;
     *(u64 *)(p + 0x18) = 0x43;
     func_00105230(p, 2);
     tex0 = func_002790E0(0x1F, 2);
-    func_001AC0A0((u8 *)PS2_PTR(*(u32 *)(g_0076F3AC + 0x0)), 0x1F, &w, &h);
-    iw = (int)w - 1;
-    ih = (int)h - 1;
+    func_001AC0A0((u8 *)PS2_PTR(*(u32 *)(g_0076F3AC + 0x0)), 0x1F, (u32 *)&w, (u32 *)&h);
+    w--;
+    h--;
     s = func_00105B40(tex0, 0);
-    k = k * 2.0f;
-    a = k;
-    if (1.0f < k)
-        a = 2.0f - k;
+    size = 2.0f * k;
+    a = size;
+    if (1.0f < size)
+        a = 2.0f - size;
+    al = (int)(128.0f * a);
     *(u64 *)(s + 0x28) = 0x80008;
-    u = (u64)(long long)(iw << 4 | 8);
+    u = w << 4 | 8;
     *(u64 *)(s + 0x40) = u | 0x80000;
-    c = (u64)(long long)(int)(a * 128.0f) << 24 | 0x3F80000000808080ULL;
-    v = (u64)(long long)(ih << 4 | 8) << 16;
+    v = (long long)(h << 4 | 8) << 16;
     *(u64 *)(s + 0x58) = v | 8;
     *(u64 *)(s + 0x70) = u | v;
+    c = 0x808080 | (u64)0x3F800000 << 32 | (u64)(long long)al << 24;
     *(u64 *)(s + 0x20) = c;
     *(u64 *)(s + 0x38) = c;
     *(u64 *)(s + 0x50) = c;
     *(u64 *)(s + 0x68) = c;
-    if (k < 1.0f)
-        k = 1.0f;
-    iw = (int)((float)iw * 2.0f);
-    ih = (int)((float)ih * 2.0f);
-    fx = ((float)x + 0.0f) - (float)iw * k * 0.5f;
-    fy = ((float)y + 0.0f) - (float)ih * k * 0.5f;
-    *(u64 *)(s + 0x30) = GLOW_XYZ(fx, fy);
-    fx = (float)iw * k + fx + 0.0f;
-    *(u64 *)(s + 0x48) = GLOW_XYZ(fx, fy);
-    fx = (fx + 0.0f) - (float)iw * k;
-    fy = (float)ih * k + fy + 0.0f;
-    *(u64 *)(s + 0x60) = GLOW_XYZ(fx, fy);
-    fx = (float)iw * k + fx + 0.0f;
-    *(u64 *)(s + 0x78) = GLOW_XYZ(fx, fy);
+    if (1.0f > size)
+        size = 1.0f;
+    w *= 2.0f;
+    h *= 2.0f;
+    at.x = 0.0f + (float)x - 0.5f * ((float)w * size);
+    at.y = 0.0f + (float)y - 0.5f * ((float)h * size);
+    at.z = 0.0f;
+    at.w = 0.0f;
+    *(u64 *)(s + 0x30) = glow_xyz(&at);
+    at.x = 0.0f + at.x + (float)w * size;
+    *(u64 *)(s + 0x48) = glow_xyz(&at);
+    at.x = 0.0f + at.x - (float)w * size;
+    at.y = 0.0f + at.y + (float)h * size;
+    *(u64 *)(s + 0x60) = glow_xyz(&at);
+    at.x = 0.0f + at.x + (float)w * size;
+    *(u64 *)(s + 0x78) = glow_xyz(&at);
     func_00105BE0(s, 2);
     p = func_001050F0();
     *(u64 *)(p + 0x10) = 0x8000000044ULL;
@@ -4531,106 +4571,156 @@ void func_00274C90(float k, int x, int y)
     func_00105230(p, 2);
 }
 
-/* The menu's path: a closed curve of 4 cubic Bezier segments through 13 control points (s16 x, y
- * at 0x0043FA40, each segment sharing its last point with the next), t in [0, 4). On the PS2 the
- * sum is done with VU0 multiply-adds. */
-#define MENU_PT(i, c) ((float)(int)((short *)PS2_PTR(0x0043FA40))[(i) * 2 + (c)])
+/* The curve of the menu's entries: four cubic Bezier segments over 13 screen points (x, y as
+ * shorts), each segment sharing its last point with the next. */
+typedef struct {
+    short x, y;
+} MenuPoint;
+extern MenuPoint g_0043FA40[13];
+extern float g_00410D10[5][3];        /* the entries on the curve: place, alpha, scale */
 
-static void menu_path(float t, float *x, float *y)
+#define MENU_ROW(i, p) \
+    m[i][0] = (float)g_0043FA40[p].x; \
+    m[i][1] = (float)g_0043FA40[p].y; \
+    m[i][2] = 0.0f; \
+    m[i][3] = 0.0f
+#define MENU_SEGMENT(p) \
+    MENU_ROW(0, p); \
+    MENU_ROW(1, p + 1); \
+    MENU_ROW(2, p + 2); \
+    MENU_ROW(3, p + 3)
+
+/* out = the vector v through a copy of m. */
+static inline void menu_apply(float *out, float (*m)[4], const float *v)
 {
-    int seg = 0;
-    float u, w0, w1, w2, w3;
+    float c[4][4] __attribute__((aligned(16)));
 
-    if (t < 0.0f)
-        t = t + 4.0f;
-    if (4.0f <= t)
-        t = t - 4.0f;
-    if (t <= 1.0f) {
-        seg = 0;
-    } else if (t <= 2.0f) {
-        seg = 1;
-        t = t - 1.0f;
-    } else if (t <= 3.0f) {
-        seg = 2;
-        t = t - 2.0f;
-    } else {
-        seg = 3;
-        t = t - 3.0f;
-    }
-    u = 1.0f - t;
-    w0 = u * u * u;
-    w1 = u * 3.0f * t * u;
-    w2 = u * 3.0f * t * t;
-    w3 = t * t * t;
-    *x = MENU_PT(seg * 3, 0) * w0 + MENU_PT(seg * 3 + 1, 0) * w1 + MENU_PT(seg * 3 + 2, 0) * w2
-       + MENU_PT(seg * 3 + 3, 0) * w3;
-    *y = MENU_PT(seg * 3, 1) * w0 + MENU_PT(seg * 3 + 1, 1) * w1 + MENU_PT(seg * 3 + 2, 1) * w2
-       + MENU_PT(seg * 3 + 3, 1) * w3;
+    m4_copy(c, m);
+    m4_apply(out, c, v);
 }
 
-/* 0x002754A0, 0x167C bytes. Draws the main menu's five entries (pictures 0x20-0x25, 0x24 left
+/* The screen point at `t` (0 to 4, round) of the curve. */
+static inline void menu_path(float t, int *x, int *y)
+{
+    float w[4] __attribute__((aligned(16)));
+    float at[4] __attribute__((aligned(16)));
+    float m[4][4] __attribute__((aligned(16)));
+    float u;
+
+    if (0.0f > t)
+        t += 4.0f;
+    if (4.0f <= t)
+        t -= 4.0f;
+    if (1.0f >= t) {
+        MENU_SEGMENT(0);
+    } else if (2.0f >= t) {
+        t -= 1.0f;
+        MENU_SEGMENT(3);
+    } else if (3.0f >= t) {
+        t -= 2.0f;
+        MENU_SEGMENT(6);
+    } else if (4.0f >= t) {
+        t -= 3.0f;
+        MENU_SEGMENT(9);
+    }
+    u = 1.0f - t;
+    w[0] = u * u * u;
+    w[1] = 3.0f * t * u * u;
+    w[2] = 3.0f * t * t * u;
+    w[3] = t * t * t;
+    menu_apply(at, m, w);
+    if (x != 0)
+        *x = (int)at[0];
+    if (y != 0)
+        *y = (int)at[1];
+}
+
+typedef struct {
+    char id[5];
+} MenuCaptions;
+extern MenuCaptions g_0045CE28;    /* the entries' caption pictures */
+
+/* 0x002754A0, 0x167C bytes, matching. Draws the main menu's five entries (pictures 0x20-0x25, 0x24 left
  * out): each entry's name (picture 0x26 beside it) at its place on the path (func_00274A20: path
  * position, alpha, scale), the selected one also big along the path, then the cursor glow and the
  * entry's caption, cross-faded with the previous one while the menu turns (state 1 or 2). The
- * menu state at 0x0076F3D4: step, timer (12 frames), state (1, 2 turning; 3, 4 chosen), the
- * selected entry. */
+ * menu state at 0x0076F3D0: +4 step, +5 timer (12 frames), +6 state (1, 2 turning; 3, 4 chosen),
+ * +7 the selected entry. */
+#pragma push
+#pragma always_inline on
 void func_002754A0(void)
 {
-    u8 *st = g_0076F3D4;
-    float e[3], x, y, k;
+    u8 *m = g_0076F3D0;
+    u8 alpha;
     short pos[4];
-    u8 ids[5], alpha;
-    int i, item;
-    u32 n;
+    float e[3];
+    MenuCaptions ids;
+    int i, n, item;
+    float k;
+    int num = 5;
 
-    pos[2] = -1;
-    pos[3] = -1;
     pos[0] = 0;
     pos[1] = 0;
-    n = (st[3] + 4) % 5;
-    for (i = 0; i < 5; i++) {
-        item = (int)n < 4 ? (int)n : (int)n + 1;
+    pos[2] = -1;
+    pos[3] = -1;
+    n = (g_0076F3D0[7] + 4) % num;
+    for (i = 0; num > i; i++) {
+        int x, y;
+
+        item = n >= 4 ? n + 1 : n;
         func_00274A20(e, i);
         menu_path(e[0], &x, &y);
+        pos[1] = y;
         pos[0] = 0x94;
-        pos[1] = (short)(int)y;
         func_00279070(e[2], e[2], item + 0x20, 0x26, pos, (int)e[1], 1, 1);
-        if (n == st[3]) {
-            if (st[2] == 3)
-                menu_path(e[0], &x, &y);
-            else
-                menu_path(*(float *)PS2_PTR(0x00410D10 + i * 0xC), &x, &y);
-            pos[0] = (short)(int)x;
-            pos[1] = (short)(int)y;
-            func_00279010(1.0f - e[2], 1.0f - e[2], item + 0x20, pos, (int)(128.0f - e[1]), 1, 2);
+        if (n == m[7]) {
+            if (m[6] == 3) {
+                int bx, by;
+
+                menu_path(e[0], &bx, &by);
+                pos[0] = bx;
+                pos[1] = by;
+                func_00279010(1.0f - e[2], 1.0f - e[2], item + 0x20, pos, (int)(128.0f - e[1]), 1, 2);
+            } else {
+                int bx, by;
+
+                menu_path(g_00410D10[i][0], &bx, &by);
+                pos[0] = bx;
+                pos[1] = by;
+                func_00279010(1.0f - e[2], 1.0f - e[2], item + 0x20, pos, (int)(128.0f - e[1]), 1, 2);
+            }
         }
-        n = (n + 1) % 5;
+        n = (n + 1) % num;
     }
-    if (st[2] == 3) {
-        k = 1.0f - (float)st[1] / 12.0f;
+    if (m[6] == 3) {
+        k = 1.0f - (float)(u32)m[5] / 12.0f;
         k = k * k;
-    } else if (st[2] == 4) {
-        k = 1.0f - (float)st[1] / 12.0f;
+    } else if (m[6] == 4) {
+        k = 1.0f - (float)(u32)m[5] / 12.0f;
     } else {
-        k = func_00275450(1.0f, 0.0f, (float)st[1] / 12.0f);
+        k = func_00275450(1.0f, 0.0f, (float)(u32)m[5] / 12.0f);
     }
-    if (0xB < st[0])
+    if (m[4] >= 12)
         k = 1.0f;
-    menu_path(*(float *)PS2_PTR(0x00410D1C), &x, &y);
-    pos[0] = (short)(int)x;
-    pos[1] = (short)(int)y;
-    func_00274C90(k, (u16)pos[0], (u16)pos[1]);
+    {
+        int gx, gy;
+
+        menu_path(g_00410D10[1][0], &gx, &gy);
+        pos[0] = gx;
+        pos[1] = gy;
+        func_00274C90(k, pos[0], pos[1]);
+    }
     alpha = 0x80;
-    for (i = 0; i < 5; i++)
-        ids[i] = ((u8 *)PS2_PTR(0x0045CE28))[i];
-    func_001AE550(1.0f, PS2_PTR(0x0076F484), pos, &alpha, 0);
+    ids = *(const MenuCaptions *)&g_0045CE28;
+    func_001AE550(1.0f, m + 0xB4, pos, &alpha, 0);
     func_00278FC0(0x30, (u16 *)pos, 0x80, 1, 1);
-    if (st[2] == 1)
-        func_00278FC0(ids[(st[3] + 1) % 5], (u16 *)pos, 0x80 - alpha, 1, 1);
-    else if (st[2] == 2)
-        func_00278FC0(ids[(st[3] + 4) % 5], (u16 *)pos, 0x80 - alpha, 1, 1);
-    func_00278FC0(ids[st[3]], (u16 *)pos, alpha, 1, 1);
+    if (m[6] == 1)
+        func_00278FC0(((u8 *)ids.id)[(m[7] + 1) % num], (u16 *)pos, 0x80 - alpha, 1, 1);
+    else if (m[6] == 2)
+        func_00278FC0(((u8 *)ids.id)[(m[7] + num - 1) % num], (u16 *)pos, 0x80 - alpha, 1, 1);
+    func_00278FC0(((u8 *)ids.id)[m[7]], (u16 *)pos, alpha, 1, 1);
 }
+#pragma pop
 
 /* 0x00276B20, 0xC bytes, matching. The selected main menu entry. */
 u8 func_00276B20(void)
@@ -4803,91 +4893,6 @@ extern u8 g_00793D70[0x10];
 #define SEED STRIP_SEED
 #define NEXT_RANDOM() STRIP_RANDOM()
 
-/* 0x002ADA00, 0x3D4 bytes, matching. Sets the five distant-scenery strips up (0x1A0 bytes from 0x00793D70):
- * a VIF / GIF header, a random grey (0.75-1.0) per strip, then eight corners: colour, alpha by height
- * row (scenery kind 0x13 at +2 of the stage record: 0, 0x60, 0xC; else 0x46, 0x46, 9), x +-300,
- * height by row with a random reach, ST by row and side. */
-void func_002ADA00(void)
-{
-    int stage;
-    float c;
-    Strip8 *s;
-    u32 k;
-    u32 i;
-    float reach;
-    u16 kind;
-
-    if (((int *)g_00669D60)[0x16] == 2)
-        stage = ((int *)(g_00669D60 + 0x60))[*(int *)(g_00669D60 + 0x238) % 5];
-    else
-        stage = *(int *)(g_00669D60 + 0x60);
-    if (*(int *)(g_00669D60 + 0x58) == 2)
-        stage = 0x54;
-    else if (*(int *)(g_00669D60 + 0x58) == 3)
-        stage = 0x55;
-    kind = *(u16 *)((u8 *)PS2_PTR(*(u32 *)g_005BA694) + stage * 100 + 2);
-    for (i = 0; i < 5; i++) {
-        s = (Strip8 *)g_00793D70 + i;
-        s->dma[0] = 0;
-        s->dma[1] = 0;
-        s->flush = 0x11000000;
-        s->unpack = 0x6C190018;
-        s->tag = 0x303E400000008008ULL;
-        s->regs = 0x412;
-        c = 0.125f - (float)(int)(STRIP_RANDOM() % 25) / 100.0f;
-        s->v[0].r = (int)(128.0f * (0.75f + c));
-        c = 0.125f - (float)(int)(STRIP_RANDOM() % 25) / 100.0f;
-        s->v[0].g = (int)(128.0f * (0.75f + c));
-        c = 0.125f - (float)(int)(STRIP_RANDOM() % 25) / 100.0f;
-        s->v[0].b = (int)(128.0f * (0.75f + c));
-        s->v[0].a = 0x80;
-        reach = (-3250.0f + (250.0f - (float)(int)(STRIP_RANDOM() % 500))) / 3.0f;
-        for (k = 0; k < 8; k++) {
-            s->v[k].r = s->v[0].r;
-            s->v[k].g = s->v[0].g;
-            s->v[k].b = s->v[0].b;
-            switch (k) {
-            case 0:
-            case 1:
-            case 2:
-            case 3:
-                if (kind == 0x13)
-                    s->v[k].a = 0;
-                else
-                    s->v[k].a = 0x46;
-                break;
-            case 4:
-            case 5:
-                if (kind == 0x13)
-                    s->v[k].a = 0x60;
-                else
-                    s->v[k].a = 0x46;
-                break;
-            case 6:
-            case 7:
-                if (kind == 0x13)
-                    s->v[k].a = 0xC;
-                else
-                    s->v[k].a = 9;
-                break;
-            }
-            s->v[k].y = reach * (float)(int)(k / 2);
-            s->v[k].s = (float)(int)(k / 2) * (1.0f / 3.0f);
-            if (k % 2 == 0) {
-                s->v[k].x = -300.0f;
-                s->v[k].t = 0.0f;
-            } else {
-                s->v[k].x = 300.0f;
-                s->v[k].t = 1.0f;
-            }
-            s->v[k].q = 1.0f;
-            s->v[k].z = 0.0f;
-            s->v[k].zz = 0.0f;
-            s->v[k].w = 1.0f;
-        }
-    }
-}
-
 /* A corner as the packet holds it: floats kept as their bits. */
 typedef struct {
     u32 s, t, q, z;
@@ -4909,205 +4914,194 @@ typedef union {
     u32 i;
 } FloatBits;
 
-/* 0x002ADDE0, 0x2A8 bytes, matching. Sets four mist strips up (0x140 bytes from 0x00793870, 250 apart in
- * x from -460): header, six vertices of blue-grey (0x40, 0x4C, 0x60) with a faint random alpha
- * (stronger on 1 and 3), ST and corner positions. */
-void func_002ADDE0(void)
-{
-    u32 k, i;
-    Strip6 *s;
-    float c;
-    FloatBits a, b, y, z;
-
-    a.f = -460.0f;
-    b.f = -270.0f;
-    y.f = -310.0f;
-    z.f = -450.0f;
-    for (i = 0; i < 4; i++) {
-        s = (Strip6 *)g_00793870 + i;
-        s->dma[0] = 0;
-        s->dma[1] = 0;
-        s->flush = 0x11000000;
-        s->unpack = 0x6C130018;
-        s->tag = 0x303E400000008006ULL;
-        s->regs = 0x412;
-        for (k = 0; k < 6; k++) {
-            s->v[k].r = 0x40;
-            s->v[k].g = 0x4C;
-            s->v[k].b = 0x60;
-            switch (k) {
-            case 0:
-            case 2:
-            case 4:
-            case 5:
-                c = 0.025f - (float)(int)(STRIP_RANDOM() % 5) / 100.0f;
-                s->v[k].a = (int)(128.0f * (0.05f + c));
-                break;
-            default:
-                c = 0.025f - (float)(int)(STRIP_RANDOM() % 5) / 100.0f;
-                s->v[k].a = (int)(128.0f * (0.1f + c));
-                break;
-            }
-            s->v[k].q = 0x3F800000;
-            s->v[k].z = 0;
-            s->v[k].w = 0x3F800000;
-        }
-        STRIP_ST(0, 0, 0);
-        STRIP_ST(1, 0, 0x3F800000);
-        STRIP_ST(2, 0x3F800000, 0x3F800000);
-        STRIP_ST(3, 0, 0);
-        STRIP_ST(4, 0x3F800000, 0);
-        STRIP_ST(5, 0, 0x3F800000);
-        STRIP_AT(0, a.i, 0, 0);
-        STRIP_AT(1, a.i, y.i, 0);
-        STRIP_AT(2, a.i, 0, z.i);
-        STRIP_AT(3, b.i, y.i, 0);
-        STRIP_AT(4, b.i, 0, z.i);
-        STRIP_AT(5, b.i, 0, 0);
-        a.f += 250.0f;
-        b.f += 250.0f;
-    }
-}
-
 float sqrtf(float x);
 
-/* 0x00216B40, 0x218 bytes. The battle's ambient set: kind (0x0045D464, by stage from 0x0040D8A0,
+extern int g_00669DB8_m[], g_00669DC0_m[], g_00669F98_m[];   /* the settings: mode, stages, round */
+extern int g_0040D8A0[];                 /* the ambient kind by ambient number */
+extern float g_0040DB20[4];              /* the light's direction */
+extern u32 g_0073DF80[6];                /* (PS2 addresses) */
+extern int g_0045D464;                   /* (small data) */
+extern char g_00429B98[];                /* "StgAmbient.c" */
+
+/* 0x00216B40, 0x218 bytes, matching. The battle's ambient set: kind (0x0045D464, by stage from 0x0040D8A0,
  * else 7) and its file (0xBE5 + the stage's ambient number; 0xC06 / 0xC00 in modes 2 / 3, the
  * latter six files 0xC00-0xC05 at 0x0073DF80), loaded once (0x0045D460); the light direction at
- * 0x0040DB20 normalised (VU0), then func_00216990. */
+ * 0x0040DB20 normalised, then func_00216990. */
 void func_00216B40(void)
 {
-    u32 mode = *(u32 *)PS2_PTR(0x00669DB8), k;
     int file;
-    float *l = (float *)PS2_PTR(0x0040DB20), len;
+    u32 i;
 
-    if (mode < 2) {
-        u32 n = *(u16 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA694) + *(int *)PS2_PTR(0x00669DC0) * 100 + 2);
+    if ((u32)g_00669DB8_m[0] < 2) {
+        int stage = g_00669DB8_m[0] == 2 ? g_00669DC0_m[g_00669F98_m[0] % 5] : g_00669DC0_m[0];
+        int n;
 
-        file = (int)n + 0xBE5;
-        *(u32 *)PS2_PTR(0x0045D464) = *(u32 *)PS2_PTR(0x0040D8A0 + n * 4);
-    } else if (mode == 2) {
+        if (g_00669DB8_m[0] == 2)
+            stage = 0x54;
+        else if (g_00669DB8_m[0] == 3)
+            stage = 0x55;
+        n = *(u16 *)(PS2_LOADP(u8 *, g_005BA694) + stage * 100 + 2);
+        file = n + 0xBE5;
+        g_0045D464 = g_0040D8A0[n];
+    } else if (g_00669DB8_m[0] == 2) {
         file = 0xC06;
-        *(u32 *)PS2_PTR(0x0045D464) = 7;
-    } else if (mode == 3) {
+        g_0045D464 = 7;
+    } else if (g_00669DB8_m[0] == 3) {
         file = 0xC00;
-        *(u32 *)PS2_PTR(0x0045D464) = 7;
+        g_0045D464 = 7;
     } else {
         file = 0xBE5;
-        *(u32 *)PS2_PTR(0x0045D464) = 7;
+        g_0045D464 = 7;
     }
-    if (*(int *)PS2_PTR(0x0045D460) == 0) {
+    if (g_0045D460 == 0) {
         func_00103000(1);
         if (file == 0xC00) {
-            for (k = 0; k < 6; k++)
-                *(u32 *)PS2_PTR(0x0073DF80 + k * 4) =
-                    PS2_ADDR(func_001026D0(1, (int)(k + 0xC00), 0, 1, 0, 0, (const char *)PS2_PTR(0x00429B98), 0x380));
-            *(u32 *)PS2_PTR(0x0045D460) = *(u32 *)PS2_PTR(0x0073DF80);
+            for (i = 0; i < 6; i++)
+                g_0073DF80[i] = PS2_ADDR(func_001026D0(1, file + (int)i, 0, 1, 0, 0, g_00429B98, 0x380));
+            g_0045D460 = g_0073DF80[0];
         } else {
-            *(u32 *)PS2_PTR(0x0045D460) =
-                PS2_ADDR(func_001026D0(1, file, 0, 1, 0, 0, (const char *)PS2_PTR(0x00429B98), 0x386));
+            g_0045D460 = PS2_ADDR(func_001026D0(1, file, 0, 1, 0, 0, g_00429B98, 0x386));
         }
     }
-    len = SW2E_NZ(sqrtf(l[0] * l[0] + l[1] * l[1] + l[2] * l[2]));
-    l[0] = l[0] * (1.0f / len);
-    l[1] = l[1] * (1.0f / len);
-    l[2] = l[2] * (1.0f / len);
+    v4_normal(g_0040DB20, g_0040DB20);
     func_00216990();
 }
 
-/* One light slot's six rows (16 bytes each, 0x1E0 apart from 0x0073EDB0). */
-#define LIGHT_ROW(i, j) ((float *)PS2_PTR(0x0073EDB0 + (j) * 0x1E0 + (i) * 0x10))
+/* The battle's light slots: rows of 30 vectors each. */
+extern float g_0073EDB0[6][30][4];       /* the rows in use */
+extern float g_0073E270[6][30][4];       /* their copy */
+extern u8 g_0073E020[30];                /* the slots with the ambient file's tint added */
+extern int g_0073E0E0[30];
+extern float g_0073E160[30];
+extern u8 g_0073E1F0[30][4];             /* row 3 as colour bytes */
+extern int g_00740430[30];
 
-static void light_copy(int i, u32 src)
+/* Row r of slot i. */
+#define LIGHT_AT(r) g_0073EDB0[r][i]
+#define LIGHT_FROM(a) ((u8 *)PS2_PTR(a))
+
+/* Vector copy and sum with the destination read first (one more inline level: it decides the registers). */
+static inline void row_copy(void *out, const void *a)
 {
-    int j;
-
-    for (j = 0; j < 6; j++) {
-        u32 *d = (u32 *)LIGHT_ROW(i, j), *s = (u32 *)PS2_PTR(src + 0x10 + j * 0x10);
-
-        d[0] = s[0];
-        d[1] = s[1];
-        d[2] = s[2];
-        d[3] = s[3];
-    }
+    v4_copy(out, a);
 }
 
-/* Rows 0-3 plus the ambient file's tint (+0x20), rows 4-5 plus 128 times it. */
-static void light_add(int i, u32 src)
+static inline void row_add(void *out, const void *a, const void *b)
 {
-    float *t = (float *)PS2_PTR(*(u32 *)PS2_PTR(0x0045D460) + 0x20);
-    int j, c;
-
-    for (j = 0; j < 6; j++) {
-        float *d = LIGHT_ROW(i, j), *s = (float *)PS2_PTR(src + 0x10 + j * 0x10);
-
-        for (c = 0; c < 4; c++)
-            d[c] = s[c] + (j < 4 ? t[c] : t[c] * 128.0f);
-    }
+    v4_add(out, a, b);
 }
 
-/* 0x00215850, 0x71C bytes. Sets light slot i (0x30 of them?): from block `src` (cases 0-4,
+/* Slot i from the six rows at a + d (+0x10). */
+#define LIGHT_COPY(a, d) \
+    row_copy(LIGHT_AT(0), LIGHT_FROM(a) + ((d) + 0x10)); \
+    row_copy(LIGHT_AT(1), LIGHT_FROM(a) + ((d) + 0x20)); \
+    row_copy(LIGHT_AT(2), LIGHT_FROM(a) + ((d) + 0x30)); \
+    row_copy(LIGHT_AT(4), LIGHT_FROM(a) + ((d) + 0x50)); \
+    row_copy(LIGHT_AT(5), LIGHT_FROM(a) + ((d) + 0x60)); \
+    row_copy(LIGHT_AT(3), LIGHT_FROM(a) + ((d) + 0x40))
+
+/* The same with the tint added (rows 4 and 5: 128 times it). */
+#define LIGHT_ADD(a, d) \
+    row_add(LIGHT_AT(0), LIGHT_FROM(a) + ((d) + 0x10), tint_of); \
+    row_add(LIGHT_AT(1), LIGHT_FROM(a) + ((d) + 0x20), tint_of); \
+    row_add(LIGHT_AT(2), LIGHT_FROM(a) + ((d) + 0x30), tint_of); \
+    row_add(LIGHT_AT(3), LIGHT_FROM(a) + ((d) + 0x40), tint_of); \
+    v4_scale(t, tint_of, 128.0f); \
+    row_add(LIGHT_AT(4), LIGHT_FROM(a) + ((d) + 0x50), t); \
+    row_add(LIGHT_AT(5), LIGHT_FROM(a) + ((d) + 0x60), t)
+
+/* Rows 0-3 from `over`, rows 4 and 5 from the block at a + d. */
+#define LIGHT_OVER(a, d) \
+    row_copy(LIGHT_AT(0), LIGHT_FROM(over)); \
+    row_copy(LIGHT_AT(1), LIGHT_FROM(over) + 0x10); \
+    row_copy(LIGHT_AT(2), LIGHT_FROM(over) + 0x20); \
+    row_copy(LIGHT_AT(4), LIGHT_FROM(a) + ((d) + 0x50)); \
+    row_copy(LIGHT_AT(5), LIGHT_FROM(a) + ((d) + 0x60)); \
+    row_copy(LIGHT_AT(3), LIGHT_FROM(over) + 0x30)
+
+/* 0x00215850, 0x71C bytes, matching. Sets light slot i (30 of them): from block `src` (cases 0-4,
  * 10-14, 20-24) or from the ambient file (+0x30; cases 5-9, 15-19, 25-29); slots 1-8 may add the
  * file's tint (`tint`, flag at 0x0073E020); slots 10+ take rows 0-3 from `over` when given; then
  * the copy at 0x0073E270 and the colour bytes (row 3 x 128) at 0x0073E1F0. */
-void func_00215850(int i, u32 src, u32 over, int tint)
+static void func_00215850(int i, u32 src, u32 over, int tint)
 {
-    u32 file = *(u32 *)PS2_PTR(0x0045D460) + 0x30;
-    int j;
+    float t[4] __attribute__((aligned(16)));
+    u32 j;
 
-    *(u32 *)PS2_PTR(0x0073E160 + i * 4) = 0x3F800000;
-    *(u32 *)PS2_PTR(0x0073E0E0 + i * 4) = 0;
+    g_0073E160[i] = 1.0f;
+    g_0073E0E0[i] = 0;
     switch (i) {
     case 0:
-        light_copy(i, src);
-        *(u8 *)PS2_PTR(0x0073E020 + i) = 0;
+        LIGHT_COPY(src, 0);
+        g_0073E020[i] = 0;
         break;
     case 1: case 2: case 3: case 4:
-        if (tint == 0)
-            light_copy(i, src);
-        else
-            light_add(i, src);
-        *(u8 *)PS2_PTR(0x0073E020 + i) = tint != 0;
-        break;
-    case 5: case 6: case 7: case 8:
-        if (tint == 0)
-            light_copy(i, file);
-        else
-            light_add(i, file);
-        *(u8 *)PS2_PTR(0x0073E020 + i) = tint != 0;
+        if (tint != 0) {
+            u8 *tint_of = LIGHT_FROM(g_0045D460) + 0x20;
+
+            LIGHT_ADD(src, 0);
+            g_0073E020[i] = 1;
+        } else {
+            LIGHT_COPY(src, 0);
+            g_0073E020[i] = 0;
+        }
         break;
     case 9:
-        light_copy(i, file);
-        *(u8 *)PS2_PTR(0x0073E020 + i) = 0;
+        LIGHT_COPY(g_0045D460, 0x30);
+        g_0073E020[i] = 0;
+        break;
+    case 5: case 6: case 7: case 8:
+        if (tint != 0) {
+            u8 *tint_of = LIGHT_FROM(g_0045D460) + 0x20;
+
+            LIGHT_ADD(g_0045D460, 0x30);
+            g_0073E020[i] = 1;
+        } else {
+            LIGHT_COPY(g_0045D460, 0x30);
+            g_0073E020[i] = 0;
+        }
         break;
     case 10: case 11: case 12: case 13: case 14:
     case 20: case 21: case 22: case 23: case 24:
-    case 15: case 16: case 17: case 18: case 19:
-    case 25: case 26: case 27: case 28: case 29: {
-        u32 s = (i >= 10 && i <= 14) || (i >= 20 && i <= 24) ? src : file;
-
-        light_copy(i, s);
         if (over != 0) {
-            for (j = 0; j < 4; j++) {
-                u32 *d = (u32 *)LIGHT_ROW(i, j), *o = (u32 *)PS2_PTR(over + j * 0x10);
-                int c;
-
-                for (c = 0; c < 4; c++)
-                    d[c] = o[c];
-            }
+            LIGHT_OVER(src, 0);
+        } else {
+            LIGHT_COPY(src, 0);
+        }
+        break;
+    case 15: case 16: case 17: case 18: case 19:
+    case 25: case 26: case 27: case 28: case 29:
+        if (over != 0) {
+            LIGHT_OVER(g_0045D460, 0x30);
+        } else {
+            LIGHT_COPY(g_0045D460, 0x30);
         }
         break;
     }
-    }
-    for (j = 0; j < 6; j++) {
-        u32 *d = (u32 *)PS2_PTR(0x0073E270 + j * 0x1E0 + i * 0x10), *s = (u32 *)LIGHT_ROW(i, j);
+    for (j = 0; j < 6; j++)
+        v4_copy(g_0073E270[j][i], g_0073EDB0[j][i]);
+    g_0073E1F0[i][0] = (int)(128.0f * g_0073EDB0[3][i][0]);
+    g_0073E1F0[i][1] = (int)(128.0f * g_0073EDB0[3][i][1]);
+    g_0073E1F0[i][2] = (int)(128.0f * g_0073EDB0[3][i][2]);
+    g_0073E1F0[i][3] = (int)(128.0f * g_0073EDB0[3][i][3]);
+    g_00740430[i] = 0;
+}
 
-        d[0] = s[0];
-        d[1] = s[1];
-        d[2] = s[2];
-        d[3] = s[3];
-    }
-    *(u32 *)PS2_PTR(0x00740430 + i * 4) = 0;
-    for (j = 0; j < 4; j++)
-        *(u8 *)PS2_PTR(0x0073E1F0 + i * 4 + j) = (u8)(int)(LIGHT_ROW(i, 3)[j] * 128.0f);
+/* The light set at 0x0045D460: two lights of 0x70 bytes, then three of 0x40. */
+typedef struct { u8 b[0x70]; } LightA;
+typedef struct { u8 b[0x40]; } LightB;
+typedef struct { u8 head[0xA0]; LightA a[2]; LightB c[3]; } LightSet;
+
+/* 0x00218670, 0x68 bytes, matching. */
+void func_00218670(int i, int src, int over, int tint)
+{
+    if (src < 2)
+        src = PS2_ADDR(&((LightSet *)PS2_PTR(g_0045D460))->a[src]);
+    else
+        src = 0;
+    if (over < 3)
+        over = PS2_ADDR(&((LightSet *)PS2_PTR(g_0045D460))->c[over]);
+    else
+        over = 0;
+    func_00215850(i, src, over, tint);
 }

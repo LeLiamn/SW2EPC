@@ -67,6 +67,10 @@ extern u8 g_007BBE80[0x18];
 #define SW2E_OWN_PROTO_func_002D8730   /* the original callers here see it this way */
 void func_002D8730(unsigned char *, int, char *);
 #endif
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_001FF290 /* (the original passes the byte unmasked here) */
+int func_001FF290(unsigned short *, unsigned char);
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_asm.h"
 #ifndef SW2E_PC
@@ -1065,10 +1069,24 @@ typedef struct {
     float x0, y0, z0, w0;
     float x1, y1, z1, w1;
 } GroundBox;
+/* Whether `a` is past `b`. */
+static inline int beyond(float a, float b)
+{
+    return a > b;
+}
+
 /* Whether `pos` is over the box (0.1 wider). */
 static inline int box_under(const float *pos, const GroundBox *b)
 {
-    return 0.1f + b->x1 > pos[0] && 0.1f + b->z1 > pos[2] && pos[0] > b->x0 - 0.1f && pos[2] > b->z0 - 0.1f;
+    int over = 0, west = 0, ok = 0;
+
+    if (0.1f + b->x1 > pos[0] && 0.1f + b->z1 > pos[2])
+        ok = 1;
+    if (ok && pos[0] > b->x0 - 0.1f)
+        west = 1;
+    if (west && beyond(pos[2], b->z0 - 0.1f))
+        over = 1;
+    return over;
 }
 /* The flat box `b`, when it is lower than the ground found so far. */
 static inline int box_flat(GroundQuery *q, const GroundBox *b, u8 mode)
@@ -1088,7 +1106,7 @@ static inline int box_flat(GroundQuery *q, const GroundBox *b, u8 mode)
     }
     return 0;
 }
-/* 0x002095D0, 0x304 bytes. Tests the ground boxes of map part `part` under the point of `query`:
+/* 0x002095D0, 0x304 bytes, matching. Tests the ground boxes of map part `part` under the point of `query`:
  * flat boxes (kind 4) here, slopes by func_002093E0; +4 takes the part's step kind. */
 void func_002095D0(int query, u8 *part)
 {
@@ -1098,18 +1116,19 @@ void func_002095D0(int query, u8 *part)
     GroundBox *box = (GroundBox *)PS2_PTR(g_700001D4) + *(u16 *)(part + 0x56);
     u32 shown = *(u32 *)(part + 0x5C);
     u8 kind = part[0x64];
-    u8 lod[9], first, mode;
+    u8 mode;
+    u8 lod;
     u32 k, i;
     u8 *e;
 
-    lod[0] = func_001FF100(id, 0);
+    lod = func_001FF100(id, 0);
     e = group + 0x30;
     for (k = 0; k < *(u16 *)(group + 4); k++, e = func_001FF230(e)) {
         if (shown & (1 << k)) {
             u32 n = func_00207D80(*(u16 *)e);
 
             mode = kind & 2;
-            if ((kind & 1) != 0 && func_001FF290((u16 *)e, lod[0]) == 1)
+            if ((kind & 1) != 0 && func_001FF290((u16 *)e, lod) == 1)
                 mode |= 1;
             if (mode == 0) {
                 box += n;
@@ -3587,27 +3606,31 @@ int func_003A3F20(void)
 }
 #pragma pop
 
-/* 0x003AC7E0, 0x18C bytes. A time score from the battle clock (0x00669FA0, frames) and its limit
+#define BATTLE_MAX(a, b) ((a) > (b) ? (a) : (b))
+typedef struct {
+    int limit, now;
+} BattleTimes;                               /* the battle's time limit and clock (frames) */
+#define BATTLE_TIMES (*(BattleTimes *)g_00669F9C)
+
+/* 0x003AC7E0, 0x18C bytes, matching. A time score from the battle clock (0x00669FA0, frames) and its limit
  * (0x00669F9C): 100 per 15000 frames, minus 50 per 3000 frames of the limit past that; 0 when
  * the record from func_0021A630 has no +0x1664; at most 9999. */
 int func_003AC7E0(void)
 {
     u8 *o = func_0021A630();
-    int clock = g_00669FA0[0];
-    int limit = g_00669F9C[0];
-    int t = clock / 60 / 50 / 5;
+    int t = BATTLE_TIMES.now / 60 / 50 / 5;
     int score = t * 100;
+    int held = BATTLE_TIMES.now < BATTLE_MAX(BATTLE_TIMES.limit, 0) ? BATTLE_TIMES.now
+                                                                     : BATTLE_MAX(BATTLE_TIMES.limit, 0);
+    int now = held / 60 / 50;
 
-    limit = g_00669F9C[0];
-    clock = clock < (limit > 0 ? limit : 0) ? clock : limit > 0 ? limit : 0;
-    clock = clock / 60 / 50;
-    if (t < clock)
-        score -= (clock - t) * 50;
+    if (t < now)
+        score -= (now - t) * 50;
     if (*(int *)(o + 0x1664) == 0)
         score = 0;
-    score = (score > 0 ? score : 0) > 9999 ? 9999 : score > 0 ? score : 0;
-    return score;
+    return BATTLE_MAX(score, 0) > 9999 ? 9999 : BATTLE_MAX(score, 0);
 }
+
 
 /* 0x003AFE50, 0x120 bytes, matching. */
 float func_003AFE50(u8 *o)

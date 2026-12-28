@@ -31,9 +31,7 @@ void func_002C4F40(char *s, int x, int y, int a, int b, int c, float size);
 extern u8 g_004124E0[0x80];
 extern u8 g_0056CCA4[0x24];
 extern u8 g_0056CCC8[0x4];
-extern u8 g_005B4DF0[0x1];
-extern u8 g_005B5030[0x1];
-extern u8 g_00669F60[0x4];
+extern u8 g_00669F60[];
 extern u8 g_0068F0F8[0x8];
 extern u8 g_00730DE0[0x4];
 extern u8 g_00730E04[0x4];
@@ -58,35 +56,66 @@ extern int g_0045D810;   /* (small data) */
 int func_001204B0();
 void *func_00120928();
 
-/* 0x001D1D10, 0x170 bytes. */
-void func_001D1D10(u8 *param_1)
-{
-    int bVar1;
-    int bVar3;
-    u32 uVar2;
+/* A signed byte of one-bit flags, and the parts of a unit and of a camera used here. */
+typedef struct { signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1; } FlagByte;
+typedef struct {
+    u8 pad_0[0x12C];
+    u16 h_12C;
+    u16 h_12E;
+    u8 pad_130[0x48];
+    short officer;                       /* +0x178 */
+    u8 pad_17A[0x22];
+    FlagByte b_19C;
+    u8 pad_19D[2];
+    FlagByte b_19F;
+    u8 pad_1A0[0xE0];
+    int p_280, p_284, p_288, p_28C;
+} UnitView;
+typedef struct {
+    u8 pad[0x230];
+    FlagByte b_230;
+    u8 end[0xF];
+} CameraView;
+extern u8 g_00693970[];                  /* the game state (officer records at +0x100C0) */
+extern CameraView g_005B4BC0[];          /* the cameras */
 
-    uVar2 = *(u32 *)PS2_PTR((*(short *)(param_1 + 0x178) * 0xC0 + 0x6A3AE8));
-    if ((((uVar2 & 0x200) == 0) && ((uVar2 & 2) != 0)) &&
-          (-1 < (long long)*(char *)(param_1 + 0x19F) << 0x3F)) {
-        if (((*(int *)(param_1 + 0x288) == 0) && (*(int *)(param_1 + 0x28C) == 0)) &&
-              ((*(int *)(param_1 + 0x280) == 0 && (*(int *)(param_1 + 0x284) == 0)))) {
-            bVar3 = false;
-        }
-        else {
-            bVar3 = true;
-        }
-        if ((((!bVar3) && (-1 < (long long)*(char *)(param_1 + 0x19C) << 0x3A)) &&
-                (((*(u32 *)g_00669F60 & 0x2800000) == 0 &&
-                  ((-1 < (long long)(*(char *)g_005B4DF0) << 0x3F || (-1 < (long long)(*(char *)g_005B4DF0) << 0x3E)))))) &&
-              ((-1 < (long long)(*(char *)g_005B5030) << 0x3F || (-1 < (long long)(*(char *)g_005B5030) << 0x3E)))) {
-            bVar1 = *(u8 *)(param_1 + 0x19C);
-            *(u8 *)(param_1 + 0x19C) = bVar1 & 0xF7;
-            *(u8 *)(param_1 + 0x19C) = bVar1 & 0xF3;
-            *(u16 *)(param_1 + 300) = 0;
-            *(u16 *)(param_1 + 0x12E) = 0;
-            func_001CEBC0(param_1);
-        }
-    }
+static inline int unit_linked(UnitView *u)
+{
+    if (u->p_288 != 0 || u->p_28C != 0 || u->p_280 != 0 || u->p_284 != 0)
+        return 1;
+    return 0;
+}
+
+/* 0x001D1D10, 0x170 bytes, matching. Starts 0x001CEBC0 on a unit of an officer with
+ * flag 2 (not 0x200), free of links, while no camera holds bits 0 and 1 of its +0x230. */
+void func_001D1D10(u8 *unit)
+{
+    UnitView *u = (UnitView *)unit;
+    CameraView *cam = &g_005B4BC0[0];
+    CameraView *cam2 = &g_005B4BC0[1];
+    u32 flags = *(u32 *)(g_00693970 + u->officer * 0xC0 + 0x10178);
+
+    if (flags & 0x200)
+        return;
+    if ((flags & 2) == 0)
+        return;
+    if (u->b_19F.f0)
+        return;
+    if (unit_linked(u))
+        return;
+    if (u->b_19C.f5)
+        return;
+    if (*(u32 *)g_00669F60 & 0x2800000)
+        return;
+    if (cam->b_230.f0 && cam->b_230.f1)
+        return;
+    if (cam2->b_230.f0 && cam2->b_230.f1)
+        return;
+    u->b_19C.f3 = 0;
+    u->b_19C.f2 = 0;
+    u->h_12C = 0;
+    u->h_12E = 0;
+    func_001CEBC0(unit);
 }
 
 /* A list of event objects (0x38 bytes, 0x00730DE0) and the flags of an event (0x174 bytes). */

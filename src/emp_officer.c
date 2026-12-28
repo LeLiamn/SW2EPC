@@ -61,6 +61,23 @@ static inline u8 *ofc(int i)
     return func_0030CCB0() + i * 0x9C;
 }
 
+/* Record `i` again, with the table in a local (the setters' form). */
+static inline u8 *ofc_rec(int i)
+{
+    u8 *t;
+
+    if (!ofc_ok(i))
+        i = 0x19F;
+    t = func_0030CCB0();
+    return t + i * 0x9C;
+}
+
+/* Officer `i`'s flag byte. */
+static inline u8 ofc_bits(u32 i)
+{
+    return ofc(i)[0x50];
+}
+
 /* The record number of record `p`. */
 #define OFC_NUM(p) (((p) - func_0030CCB0()) / 0x9C)
 
@@ -428,12 +445,12 @@ u32 func_002F3C20(u8 *p)
     return p[0x50] & 0x80;
 }
 
-/* 0x002F3C30, 0xB8 bytes. Sets officer `i`'s bit 7. */
+/* 0x002F3C30, 0xB8 bytes, matching. Sets officer `i`'s bit 7. */
 void func_002F3C30(u32 i)
 {
-    u32 b = ofc(i)[0x50] | 0x80;
+    u8 b = ofc_bits((int)i);
 
-    ofc(i)[0x50] = b;
+    ofc_rec((int)i)[0x50] = b | 0x80;
 }
 
 int func_002F3F20(u32 i);
@@ -1365,10 +1382,10 @@ int func_002F68E0(u32 i)
     return ofc(i)[0x15];
 }
 
-/* 0x002F6BB0, 0x70 bytes. */
+/* 0x002F6BB0, 0x70 bytes, matching. */
 void func_002F6BB0(u32 i, u16 v)
 {
-    *(u16 *)(ofc(i) + 0x40) = v & 0xFF;
+    *(u16 *)(ofc_rec(i) + 0x40) = v & 0xFF;
 }
 
 /* Officer `i`'s byte `k` of a small array at `off`. */

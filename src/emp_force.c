@@ -225,7 +225,7 @@ void func_002F94C0(int f, u16 p)
     *(u16 *)(frc(f) + 0x10) = p;
 }
 
-int func_002F9550(u32 f);
+int func_002F9550(int f);
 
 /* 0x002F95C0, 0x5C bytes, matching. Force `f`'s policy kind (0xFFFF without). */
 short func_002F95C0(int f)
@@ -271,7 +271,7 @@ int func_002F9690(int kind, int *out)
 
 #pragma push
 #pragma opt_propagation on
-/* 0x002F9730, 0xEC bytes. The best policy from `k` on of the same kind, free and costing at
+/* 0x002F9730, 0xEC bytes, matching. The best policy from `k` on of the same kind, free and costing at
  * most `gold`, better than force `f`'s (100 for none). */
 int func_002F9730(int f, int k, int gold)
 {
@@ -492,7 +492,7 @@ int func_002F9260(u32 i)
 }
 
 /* 0x002F9550, 0x64 bytes, matching. */
-int func_002F9550(u32 i)
+int func_002F9550(int i)
 {
     return *(u16 *)(frc(i) + 0x10);
 }

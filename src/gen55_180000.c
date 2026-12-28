@@ -2752,63 +2752,64 @@ void func_003D6F90(void)
 
 
 
-/* 0x003EBE60, 0x194 bytes. */
+/* 0x003EBE60, 0x194 bytes, matching. */
 void func_003EBE60(void)
 {
-  int f;
-  int g;
-  int *q;
-  int j;
-  int k;
-  u32 *r;
-  u32 *p;
-  int n;
-  int list[28];
-  int ok;
+    int f;
+    int g;
+    int *q;
+    int j;
+    int k;
+    u32 *r;
+    u32 *p;
+    int n;
+    int n2;
+    int list[28];
+    int ok;
 
-  f = func_003EA0C0();
-  g = func_003EA140();
+    f = func_003EA0C0();
+    g = func_003EA140();
 #ifdef SW2E_PC
-  n = func_002F7D90(0, 0x2f8160, f, 0, 0, 0);
+    n = func_002F7D90(0, 0x2f8160, f, 0, 0, 0);
 #else
-  n = func_002F7D90(0, func_002F8160, f, 0, 0, 0);
+    n = func_002F7D90(0, func_002F8160, f, 0, 0, 0);
 #endif
-  r = func_002F7B10();
-  k = 0;
-  if (0 < n) {
-    p = r;
-    do {
-      if (*p == 2)
-        func_002F7610(*p);
-      else if (*p == 10)
-        func_002F7610(*p);
-      else if (*p == 0xC)
-        func_002F7610(*p);
-      else
-        func_002F7410(*p);
-      k++;
-      p++;
-    } while (k < n);
-  }
-  func_002FAFC0(f);
-  func_002FB7C0(f);
-  n = func_002FB320(f, list);
-  j = 0;
-  if (0 < n) {
-    q = list;
-    do {
-      ok = g >= 0;
-      if (ok)
-        ok = g < func_0030AB90();
-      if (ok && func_002F8CB0(g) != 0)
-        func_0030AF20(*q, g);
-      func_00323840(*q);
-      j++;
-      q++;
-    } while (j < n);
-  }
-  func_002F8D20(f);
-  func_002F8E80(f, 0x19f);
+    r = func_002F7B10();
+    k = 0;
+    if (0 < n) {
+        p = r;
+        do {
+            if (*p == 2)
+                func_002F7610(*p);
+            else if (*p == 10)
+                func_002F7610(*p);
+            else if (*p == 0xC)
+                func_002F7610(*p);
+            else
+                func_002F7410(*p);
+            k++;
+            p++;
+        } while (k < n);
+    }
+    func_002FAFC0(f);
+    func_002FB7C0(f);
+    n2 = func_002FB320(f, list);
+    j = 0;
+    if (0 < n2) {
+        q = list;
+        do {
+            ok = g >= 0;
+            if (ok)
+                ok = g < func_0030AB90();
+            if (ok && func_002F8CB0(g) != 0)
+                func_0030AF20(*q, g);
+            func_00323840(*q);
+            j++;
+            q++;
+        } while (j < (int)n2);
+    }
+    func_002F8D20(f);
+    func_002F8E80(f, 0x19f);
 }
 
 

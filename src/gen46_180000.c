@@ -1256,609 +1256,287 @@ int func_002EC150(void);
 
 
 
-/* 0x00202F60, 0x38C bytes. */
+/* ---- 0x00202F60: a soldier's guard against its target. ---- */
 
-void func_00202F60(u8 *param_1)
+/* Vectors kept as four floats. */
+extern u8 g_00669D60[];
 
+typedef struct {
+    float x, y, z, w;
+} GuardVec;
+
+#define G_U8(p, o)  (*(u8 *)((p) + (o)))
+#define G_U32(p, o) (*(u32 *)((p) + (o)))
+#define G_F32(p, o) (*(float *)((p) + (o)))
+#define G_PTR(p, o) PS2_LOADP(u8 *, (p) + (o))
+#define SIDE_BYTE(s) G_U8(G_PTR(s, 0x10), 0x79)
+
+/* A flag byte tested as a signed bit field. */
+typedef struct {
+    signed char b0 : 1, b1 : 1, : 6;
+} GuardBits;
+
+static inline u8 side_of_g(u8 *a)
 {
-
-    vec4 auVar13;
-
-    vec4 auVar14;
-
-    int bVar1;
-
-    int bVar10;
-
-    float fVar12;
-
-    int iVar2;
-
-    u8 * iVar3;
-
-    u8 * iVar4;
-
-    int iVar5;
-
-    float uStack_10;
-
-    float uStack_8;
-
-    u32 uVar11;
-
-    u32 uVar6;
-
-    u32 uVar7;
-
-    u32 uVar8;
-
-    u32 uVar9;
-
-
-
-  
-
-  iVar2 = *(int *)(param_1 + 8);
-
-  iVar3 = (u8 *)PS2_PTR(*(int *)(param_1 + 0x14));
-
-  if (((iVar2 == 0) || ((*(u32 *)((u8 *)PS2_PTR(iVar2) + 0xb8) & 1) == 0)) ||
-
-     (*(char *)PS2_PTR((*(int *)(param_1 + 0x10) + 0x79)) == *(char *)PS2_PTR((*(int *)((u8 *)PS2_PTR(iVar2) + 0x10) + 0x79)))) {
-
-    *(u32 *)(iVar3 + 0x13c) = 0;
-
-    uVar8 = g_700000CC;
-
-    uVar7 = g_700000C8;
-
-    uVar6 = g_700000C4;
-
-    *(u32 *)(iVar3 + 0x1d0) = g_700000C0;
-
-    *(u32 *)(iVar3 + 0x1d4) = uVar6;
-
-    *(u32 *)(iVar3 + 0x1d8) = uVar7;
-
-    *(u32 *)(iVar3 + 0x1dc) = uVar8;
-
-    *(u32 *)(param_1 + 0xbc) = *(u32 *)(param_1 + 0xbc) & 0xfff8003f;
-
-    *(u8 *)(param_1 + 0x7d) = 0;
-
-    return;
-
-  }
-
-  uVar11 = *(u32 *)(param_1 + 0xb8) & 0x60;
-
-  iVar4 = (u8 *)PS2_PTR(*(int *)((u8 *)PS2_PTR(iVar2) + 0x14));
-
-  if (uVar11 == 0) {
-
-    bVar1 = *(u8 *)PS2_PTR((*(int *)(param_1 + 0x68) + 0x1c));
-
-    bVar10 = false;
-
-    if ((7 < bVar1) && (bVar1 < 0xc)) {
-
-      bVar10 = true;
-
-    }
-
-    if (bVar10) goto LAB_0020300c;
-
-  }
-
-  else {
-
-LAB_0020300c:
-
-    if ((*(u32 *)PS2_PTR((*(int *)(iVar3 + 0x210) + 0x18)) & 4) != 0) {
-
-      iVar5 = *(int *)PS2_PTR((*(int *)(iVar4 + 0x210) + 0x14));
-
-      if (iVar5 == 0) {
-
-        uVar9 = 0;
-
-      }
-
-      else {
-
-        uVar9 = *(u32 *)((u8 *)PS2_PTR(iVar5) + 0x2c) & 0x8000000;
-
-      }
-
-      if (uVar9 != 0) {
-
-        if (uVar11 == 0) {
-
-          uVar11 = (u32)(*(u8 *)(g_00669D81 + 0x0)) * 2 + 4;
-
-        }
-
-        else {
-
-          uVar11 = 6;
-
-        }
-
-        g_7000015C = g_7000015C * 0x41c64e6d + 0x3039;
-
-        if ((g_7000015C >> 0x10) % 100 < uVar11) {
-
-          *(u32 *)(iVar3 + 0x13c) = 0;
-
-          uVar8 = g_700000CC;
-
-          uVar7 = g_700000C8;
-
-          uVar6 = g_700000C4;
-
-          *(u32 *)(iVar3 + 0x1d0) = g_700000C0;
-
-          *(u32 *)(iVar3 + 0x1d4) = uVar6;
-
-          *(u32 *)(iVar3 + 0x1d8) = uVar7;
-
-          *(u32 *)(iVar3 + 0x1dc) = uVar8;
-
-          func_00201F80(param_1);
-
-          return;
-
-        }
-
-      }
-
-    }
-
-  }
-
-  VU_LQ(1, &(*(u8 *)(iVar4 + 0x40))); auVar13 = VF(1);
-
-  VU_LQ(2, &(*(u8 *)(iVar3 + 0x40))); auVar14 = VF(2);
-
-  VF(3).x = VF(1).x - VF(2).x; VF(3).y = VF(1).y - VF(2).y; VF(3).z = VF(1).z - VF(2).z; VF(3).w = VF(1).w - VF(2).w;
-
-  auVar13 = VF(3);
-
-  uStack_8 = auVar13.z;
-
-  uStack_10 = auVar13.x;
-
-  sw2e_vu0_qmtc2_f(1, (float)(uStack_10)); auVar13 = VF(1);
-
-  sw2e_vu0_qmtc2_f(2, (float)(uStack_8));
-
-  sw2e_vcallms(0x30);
-
-  auVar13 = VF(1);
-
-  if ((long long)*(char *)(iVar4 + 0x19c) << 0x3e < 0) {
-
-LAB_002032d8:
-
-    func_00204CD0(param_1,0x80000);
-
-  }
-
-  else {
-
-    if ((*(u32 *)((u8 *)PS2_PTR(iVar2) + 0xb8) & 2) == 0) {
-
-      iVar2 = *(int *)PS2_PTR((*(int *)(iVar4 + 0x210) + 0x14));
-
-      if (iVar2 == 0) {
-
-        uVar11 = 0;
-
-      }
-
-      else {
-
-        uVar11 = *(u32 *)((u8 *)PS2_PTR(iVar2) + 0x28) & 0x4000000;
-
-      }
-
-      if ((uVar11 == 0) && (iVar2 = *(int *)PS2_PTR((*(int *)(iVar4 + 0x210) + 0x14)), iVar2 != 0)) {
-
-        if ((iVar2 == 0) ||
-
-           ((*(float *)(iVar4 + 0x21c) < (float)*(u8 *)((u8 *)PS2_PTR(iVar2) + 5) ||
-
-            ((float)*(u8 *)((u8 *)PS2_PTR(iVar2) + 6) < *(float *)(iVar4 + 0x21c))))) {
-
-          bVar10 = false;
-
-        }
-
-        else {
-
-          bVar10 = true;
-
-        }
-
-        if (!bVar10) {
-
-          iVar2 = *(int *)PS2_PTR((*(int *)(iVar4 + 0x210) + 0x14));
-
-          if ((iVar2 == 0) || ((float)(int)*(short *)((u8 *)PS2_PTR(iVar2) + 0x22) < *(float *)(iVar4 + 0x21c))) {
-
-            bVar10 = false;
-
-          }
-
-          else {
-
-            bVar10 = true;
-
-          }
-
-          if (!bVar10) goto LAB_002032a4;
-
-        }
-
-        fVar12 = auVar13.x - *(float *)(iVar3 + 0x54);
-
-        if (3.1415927f < fVar12) {
-
-          fVar12 = fVar12 - 6.2831855f;
-
-        }
-
-        else if (fVar12 <= -3.1415927f) {
-
-          fVar12 = fVar12 + 6.2831855f;
-
-        }
-
-        if (ABS(fVar12) <= 1.4835298f) goto LAB_002032d8;
-
-      }
-
-    }
-
-LAB_002032a4:
-
-    *(u32 *)(iVar3 + 0x13c) = 0;
-
-    uVar8 = g_700000CC;
-
-    uVar7 = g_700000C8;
-
-    uVar6 = g_700000C4;
-
-    *(u32 *)(iVar3 + 0x1d0) = g_700000C0;
-
-    *(u32 *)(iVar3 + 0x1d4) = uVar6;
-
-    *(u32 *)(iVar3 + 0x1d8) = uVar7;
-
-    *(u32 *)(iVar3 + 0x1dc) = uVar8;
-
-    *(u32 *)(param_1 + 0xbc) = *(u32 *)(param_1 + 0xbc) & 0xfff8003f;
-
-    *(u8 *)(param_1 + 0x7d) = 0;
-
-  }
-
-  return;
-
+    return SIDE_BYTE(a);
 }
 
-/* 0x00238AE0, 0x1A8 bytes. */
-
-void func_00238AE0(u8 *param_1, int param_2)
-
+/* Whether the weapon kind is one of the four long ones (8-0xB). */
+static inline int long_weapon(u8 *s)
 {
+    int k = G_U8(G_PTR(s, 0x68), 0x1C);
+    int r = 0;
 
-    vec4 auVar5;
-
-    vec4 auVar6;
-
-    float fVar4;
-
-    u8 * iVar3;
-
-    float uStack_10;
-
-    float uStack_8;
-
-    u32 uVar1;
-
-    int uVar2;
-
-
-
-  
-
-  iVar3 = param_1;
-
-  VU_LQ(1, &(*(u8 *)PS2_PTR((*(int *)PS2_PTR((*(int *)(iVar3 + 8) + 0x14)) + 0x40)))); auVar5 = VF(1);
-
-  VU_LQ(2, &(*(u8 *)PS2_PTR((*(int *)(iVar3 + 0x14) + 0x40)))); auVar6 = VF(2);
-
-  VF(3).x = VF(1).x - VF(2).x; VF(3).y = VF(1).y - VF(2).y; VF(3).z = VF(1).z - VF(2).z; VF(3).w = VF(1).w - VF(2).w;
-
-  auVar5 = VF(3);
-
-  uStack_8 = auVar5.z;
-
-  uStack_10 = auVar5.x;
-
-  sw2e_vu0_qmtc2_f(1, (float)(uStack_10)); auVar5 = VF(1);
-
-  sw2e_vu0_qmtc2_f(2, (float)(uStack_8));
-
-  sw2e_vcallms(0x30);
-
-  auVar5 = VF(1);
-
-  fVar4 = auVar5.x - *(float *)PS2_PTR((*(int *)(iVar3 + 0x14) + 0x54));
-
-  if (3.1415927f < fVar4) {
-
-    fVar4 = fVar4 - 6.2831855f;
-
-  }
-
-  else if (fVar4 < -3.1415927f) {
-
-    fVar4 = fVar4 + 6.2831855f;
-
-  }
-
-  if (0.08726647f < ABS(fVar4)) {
-
-    func_00206080(param_1);
-
-  }
-
-  else {
-
-    *(u32 *)(iVar3 + 0xbc) = *(u32 *)(iVar3 + 0xbc) & 0xfff8003f;
-
-    *(u8 *)(iVar3 + 0x7d) = 2;
-
-    func_00204CD0(param_1,0x80000);
-
-    if ((param_2 & 0xffff) == 0) {
-
-      *(u16 *)(iVar3 + 0x78) = 0;
-
-    }
-
-    else {
-
-      uVar1 = ((param_2 & 0xffff) * 0x32) / 0x3c;
-
-      uVar2 = (u16)uVar1;
-
-      if ((uVar1 & 0xffff) == 0) {
-
-        uVar2 = 1;
-
-      }
-
-      *(u16 *)(iVar3 + 0x78) = uVar2;
-
-    }
-
-    *(u32 *)(iVar3 + 0xbc) = *(u32 *)(iVar3 + 0xbc) | 0x200;
-
-  }
-
-  return;
-
+    if (k >= 8 && k < 0xC)
+        r = 1;
+    return r;
 }
 
-
-
-/* 0x00271CF0, 0x174 bytes. */
-
-int func_00271CF0(u8 *param_1, int param_2)
-
+/* Flags (+0x28 / +0x2C) of the attack of the action entry +0x210, 0 without an attack. */
+static inline u32 attack_flags2(u8 *u, u32 m)
 {
+    u8 *a = G_PTR(G_PTR(u, 0x210), 0x14);
 
-    float *pa;
-
-    float *pb;
-
-    float *pd;
-
-    float dot;
-
-    u8 * iVar1;
-
-    long long lVar2;
-
-
-
-  
-
-  param_2 = param_2 & 0xffffffffff7fffff;
-
-  iVar1 = (u8 *)PS2_PTR(*(int *)(param_1 + 0x14));
-
-  if (param_2 == 0x80005) {
-
-    lVar2 = func_00271C40(150.0f,param_1,0);
-
-    if (lVar2 == 0) {
-      /* a0 = param_1 is kept across 0x271C40: facing test, dot(dir +0x70, other pos - own pos) */
-      pa = (float *)((u8 *)PS2_PTR(*(int *)((u8 *)PS2_PTR(*(int *)(param_1 + 8)) + 0x14)) + 0x90);
-      pb = (float *)((u8 *)PS2_PTR(*(int *)(param_1 + 0x14)) + 0x90);
-      pd = (float *)((u8 *)PS2_PTR(*(int *)(param_1 + 0x14)) + 0x70);
-      dot = pd[0] * (pa[0] - pb[0]) + pd[1] * (pa[1] - pb[1]) + pd[2] * (pa[2] - pb[2]);
-      lVar2 = 1;
-      if (0.0f <= dot) {
-        lVar2 = 0;
-      }
-    }
-  }
-  else if (param_2 == 0x80004) {
-
-    lVar2 = func_00271C40(150.0f,param_1,1);
-
-  }
-
-  else if (param_2 == 0x80003) {
-
-    lVar2 = func_00271C40(200.0f,param_1,1);
-
-  }
-
-  else if (param_2 == 0x80002) {
-
-    lVar2 = func_00271C40(500.0f,param_1,1);
-
-  }
-
-  else if (param_2 == 0x80001) {
-
-    if ((-1 < (long long)*(char *)(iVar1 + 0x27c) << 0x3e) ||
-
-       (lVar2 = 1, 0.0f < *(float *)(iVar1 + 0x224))) {
-
-      lVar2 = 0;
-
-    }
-
-  }
-
-  else {
-
-    lVar2 = 1;
-
-  }
-
-  return lVar2;
-
+    return a != 0 ? G_U32(a, 0x2C) & m : 0;
 }
 
-
-
-/* 0x002B3940, 0x1BC bytes. */
-
-void func_002B3940(u8 *param_1)
-
+static inline u32 attack_flags(u8 *u, u32 m)
 {
+    u8 *a = G_PTR(G_PTR(u, 0x210), 0x14);
 
-    vec4 auVar5;
-
-    vec4 auVar6;
-
-    float fVar2;
-
-    float fVar3;
-
-    float fVar4;
-
-    u8 * iVar1;
-
-    float uStack_10;
-
-    float uStack_8;
-
-
-
-  
-
-  if (*(int *)(param_1 + 8) != 0) {
-
-    iVar1 = (u8 *)PS2_PTR(*(int *)(param_1 + 0x14));
-
-    VU_LQ(1, &(*(u8 *)PS2_PTR((*(int *)PS2_PTR((*(int *)(param_1 + 8) + 0x14)) + 0x40)))); auVar5 = VF(1);
-
-    VU_LQ(2, iVar1 + 0x40); auVar6 = VF(2);
-
-    VF(3).x = VF(1).x - VF(2).x; VF(3).y = VF(1).y - VF(2).y; VF(3).z = VF(1).z - VF(2).z; VF(3).w = VF(1).w - VF(2).w;
-
-    auVar5 = VF(3);
-
-    uStack_8 = auVar5.z;
-
-    uStack_10 = auVar5.x;
-
-    sw2e_vu0_qmtc2_f(1, (float)(uStack_10)); auVar5 = VF(1);
-
-    sw2e_vu0_qmtc2_f(2, (float)(uStack_8));
-
-    sw2e_vcallms(0x30);
-
-    auVar5 = VF(1);
-
-    fVar2 = auVar5.x;
-
-    fVar3 = fVar2 - *(float *)(iVar1 + 0x54);
-
-    if (3.1415927f < fVar3) {
-
-      fVar3 = fVar3 - 6.2831855f;
-
-    }
-
-    else if (fVar3 <= -3.1415927f) {
-
-      fVar3 = fVar3 + 6.2831855f;
-
-    }
-
-    if (ABS(fVar3) <= 0.7853982f) {
-
-      fVar4 = *(float *)PS2_PTR((*(int *)(param_1 + 0x14) + 0x24c)) * 0.004363323f;
-
-      if (fVar4 < ABS(fVar3)) {
-
-        if (0.0f <= fVar3) {
-
-          fVar2 = *(float *)(iVar1 + 0x54);
-
-        }
-
-        else {
-
-          fVar4 = -fVar4;
-
-          fVar2 = *(float *)(iVar1 + 0x54);
-
-        }
-
-        fVar2 = fVar2 + fVar4;
-
-        if (3.1415927f < fVar2) {
-
-          fVar2 = fVar2 - 6.2831855f;
-
-        }
-
-        else if (fVar2 <= -3.1415927f) {
-
-          fVar2 = fVar2 + 6.2831855f;
-
-        }
-
-      }
-
-      iVar1 = (u8 *)PS2_PTR(*(int *)(param_1 + 0x14));
-
-      *(float *)(iVar1 + 0x238) = fVar2;
-
-      *(u8 *)(iVar1 + 0x27c) = *(u8 *)(iVar1 + 0x27c) & 0xfe;
-
-      *(float *)(iVar1 + 0x54) = fVar2;
-
-    }
-
-  }
-
-  return;
-
+    return a != 0 ? G_U32(a, 0x28) & m : 0;
 }
 
+/* Whether unit `u`'s attack is in its hitting frames (+5 to +6 of the attack), or before its end (+0x22). */
+static inline int attack_hits(u8 *u, float t)
+{
+    u8 *a = G_PTR(G_PTR(u, 0x210), 0x14);
 
+    if (a != 0 && (float)(int)G_U8(a, 5) <= t && !((float)(int)G_U8(a, 6) < t))
+        return 1;
+    return 0;
+}
+
+static inline int attack_runs(u8 *u)
+{
+    u8 *a = G_PTR(G_PTR(u, 0x210), 0x14);
+
+    if (a != 0) {
+        float t = G_F32(u, 0x21C);
+
+        if (!((float)*(short *)(a + 0x22) < t))
+            return 1;
+    }
+    return 0;
+}
+
+static inline u32 guard_random(void)
+{
+    g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
+    return g_7000015C >> 16 & 0xFFFF;
+}
+
+static inline int guard_chance(int percent)
+{
+    if (guard_random() % 100 < (u32)percent)
+        return 1;
+    return 0;
+}
+
+#ifndef SW2E_PC
+static inline float guard_abs(float a)
+{
+    float r;
+
+    asm volatile { abs.s r, a }
+    return r;
+}
+#else
+#define guard_abs(a) ((a) < 0.0f ? -(a) : (a))
+#endif
+
+/* The angle a brought back to half a turn. */
+static inline float guard_turn(float a)
+{
+    return 3.1415927f < a ? a - 6.2831855f : -3.1415927f >= a ? 6.2831855f + a : a;
+}
+
+#ifndef SW2E_PC
+/* f_angle with its two operands read in the other order (as without SW2E_ASM_OUT_LAST). */
+static inline float guard_heading(float x, float z)
+{
+    float r;
+
+    asm {
+        .set noreorder
+        mfc1 $9, x
+        qmtc2 $9, vf1
+        mfc1 $9, z
+        qmtc2 $9, vf2
+        vcallms 0x30
+        qmfc2.i $9, vf1
+        mtc1 $9, r
+        .set reorder
+    }
+    return r;
+}
+#else
+#define guard_heading(x, z) f_angle(x, z)
+#endif
+
+/* Stops the unit's move. */
+static inline void stand_still(u8 *u)
+{
+    G_U32(u, 0x13C) = 0;
+    v4_copy(u + 0x1D0, PS2_PTR(0x700000C0));
+}
+
+/* Lets the guard down. */
+static inline void guard_end(u8 *s, u8 *u)
+{
+    stand_still(u);
+    G_U32(s, 0xBC) &= 0xFFF8003F;
+    G_U8(s, 0x7D) = 0;
+}
+
+#pragma push
+#pragma always_inline on
+/* 0x00202F60, 0x38C bytes, matching. Soldier `s` (its unit +0x14) in guard before its target (+8): without
+ * an enemy target the guard ends; an archer or a soldier with order bits 5-6 may step aside when
+ * the target's attack is a heavy one (0x00201F80); the guard stays (0x00204CD0) while the
+ * target can hit it from the front, else it ends. */
+void func_00202F60(u8 *s)
+{
+    u8 *t = G_PTR(s, 8);
+    u8 *u = G_PTR(s, 0x14);
+    u8 *tu;
+    u32 held;
+    GuardVec d;
+    float angle;
+
+    if (t == 0 || (G_U32(t, 0xB8) & 1) == 0 || side_of_g(s) == side_of_g(t)) {
+        guard_end(s, u);
+        return;
+    }
+    tu = G_PTR(t, 0x14);
+    held = G_U32(s, 0xB8) & 0x60;
+    if (held != 0 || long_weapon(s)) {
+        if ((G_U32(G_PTR(u, 0x210), 0x18) & 4) && attack_flags2(tu, 0x8000000)) {
+            if (guard_chance(held != 0 ? 6 : G_U8(g_00669D60, 0x21) * 2 + 4)) {
+                stand_still(u);
+                func_00201F80(s);
+                return;
+            }
+        }
+    }
+    v4_sub(&d, tu + 0x40, u + 0x40);
+    angle = guard_heading(d.x, d.z);
+    if (((GuardBits *)(tu + 0x19C))->b1 == 0) {
+        if ((G_U32(t, 0xB8) & 2) != 0 || attack_flags(tu, 0x4000000) != 0 || G_PTR(G_PTR(tu, 0x210), 0x14) == 0
+            || (!attack_hits(tu, G_F32(tu, 0x21C)) && !attack_runs(tu))
+            || guard_abs(guard_turn(angle - G_F32(u, 0x54))) > 1.4835298f) {
+            guard_end(s, u);
+            return;
+        }
+    }
+    func_00204CD0(s, 0x80000);
+}
+#pragma pop
+
+#ifndef SW2E_PC
+/* v4_sub with its operands taken from the output on (as without SW2E_ASM_OUT_LAST). */
+static inline void guard_way(void *out, const void *to, const void *from)
+{
+    asm {
+        .set noreorder
+        lqc2 vf1, 0(to)
+        lqc2 vf2, 0(from)
+        vsub.xyzw vf3, vf1, vf2
+        sqc2 vf3, 0(out)
+        .set reorder
+    }
+}
+#else
+#define guard_way(out, to, from) v4_sub(out, to, from)
+#endif
+
+/* 0x00238AE0, 0x1A8 bytes, matching. Soldier `s` faces its target (+8): beyond 5 degrees it turns first
+ * (0x00206080), else its guard starts (0x00204CD0) for `frames` 1/60 s (+0x78, in 1/50 s, at least 1). */
+void func_00238AE0(u8 *s, int frames)
+{
+    GuardVec d;
+    float *turn;
+    float diff;
+    u8 *u = G_PTR(s, 0x14);
+    u16 n;
+    int v;
+
+    guard_way(&d, G_PTR(G_PTR(s, 8), 0x14) + 0x40, u + 0x40);
+    turn = (float *)(u + 0x50);
+    diff = guard_heading(d.x, d.z) - turn[1];
+    if (diff > 3.1415927f)
+        diff -= 6.2831855f;
+    else if (diff < -3.1415927f)
+        diff += 6.2831855f;
+    if (guard_abs(diff) > 0.08726647f) {
+        func_00206080(s);
+    } else {
+        G_U32(s, 0xBC) &= 0xFFF8003F;
+        G_U8(s, 0x7D) = 2;
+        func_00204CD0(s, 0x80000);
+        n = frames;
+        if (n == 0) {
+            *(u16 *)(s + 0x78) = 0;
+        } else {
+            v = (u16)(n * 50 / 60);
+            if (v <= 0)
+                v = 1;
+            *(u16 *)(s + 0x78) = v;
+        }
+        G_U32(s, 0xBC) |= 0x200;
+    }
+}
+
+static inline float turn_step(float dt)
+{
+    return 0.004363323f * dt;
+}
+
+/* 0x002B3940, 0x1BC bytes, matching. Soldier `s` keeps turning toward its target (+8) by at most a quarter
+ * of a degree per frame of its unit, once the target is within 45 degrees of its facing: the
+ * new heading goes to the unit's +0x54 and +0x238 (+0x27C bit 0 cleared). */
+void func_002B3940(u8 *s)
+{
+    int has;
+    u8 *u;
+    float *turn;
+    GuardVec d;
+    float angle, diff, off, step;
+
+    has = G_PTR(s, 8) != 0;
+    if (has) {
+        u = G_PTR(s, 0x14);
+        guard_way(&d, G_PTR(G_PTR(s, 8), 0x14) + 0x40, u + 0x40);
+        angle = guard_heading(d.x, d.z);
+        turn = (float *)(u + 0x50);
+        diff = guard_turn(angle - turn[1]);
+        off = guard_abs(diff);
+        if (off <= 0.7853982f) {
+            step = turn_step(G_F32(G_PTR(s, 0x14), 0x24C));
+            if (!(off <= step)) {
+                if (!(diff < 0.0f))
+                    step = step;
+                else
+                    step = -step;
+                angle = guard_turn(turn[1] + step);
+            }
+            u = G_PTR(s, 0x14);
+            G_F32(u, 0x238) = angle;
+            ((GuardBits *)(u + 0x27C))->b0 = 0;
+            G_F32(u, 0x54) = angle;
+        }
+    }
+}
 
 /* 0x002D7AD0, 0x190 bytes. */
 

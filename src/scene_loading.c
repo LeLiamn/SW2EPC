@@ -147,7 +147,30 @@ static inline float layer_progress(const LoadLayer *layer, float start)
     return (layer->time - start) / (layer->end - start);
 }
 
-/* 0x002F08F0, 0x818 bytes. Fills the sprite packet of `layer` at its current time (four corners:
+/* The square root of that progress (v_sqrt written in place: the root is declared before its operand). */
+static inline float layer_progress_root(const LoadLayer *layer, float start)
+{
+#ifndef SW2E_PC
+    float r, x;
+
+    x = layer_progress(layer, start);
+    asm {
+        .set noreorder
+        mfc1 $8, x
+        qmtc2 $8, vf1
+        vsqrt Q, vf1x
+        vwaitq
+        cfc2 $8, $vi22
+        mtc1 $8, r
+        .set reorder
+    }
+    return r;
+#else
+    return v_sqrt(layer_progress(layer, start));
+#endif
+}
+
+/* 0x002F08F0, 0x818 bytes, matching. Fills the sprite packet of `layer` at its current time (four corners:
  * colour, texture coordinates and position); `mirrored` draws the right-hand copy of a 256-wide
  * layer, with the texture flipped. Returns 0 before the layer's window. */
 int func_002F08F0(u8 *packet, LoadLayer *layer, int mirrored)
@@ -169,7 +192,7 @@ int func_002F08F0(u8 *packet, LoadLayer *layer, int mirrored)
     if (t < 0.0f)
         return 0;
     if (layer->flags & LAYER_EASE)
-        t = UP_TO_1(v_sqrt(layer_progress(layer, start)));
+        t = UP_TO_1(layer_progress_root(layer, start));
     scale = LERP(t, layer->scale_from, layer->scale_to);
     alpha = (int)LERP(t, layer->alpha_from, layer->alpha_to);
     if (alpha > 0x80)

@@ -561,7 +561,14 @@ typedef struct { u32 w[4]; } Q16_2015A0;
 typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16_2015A0;   /* a quadword (lq/sq copies) */
 #endif
 
-/* 0x002015A0, 0x1DC bytes. Soldier `u` with no attack wait (+0x78) ends its attack: unless the
+/* The side whose officer soldier `u` fights (+0xB8 bit 0x20: the first one's). */
+typedef enum { SIDE_FIRST, SIDE_SECOND } FoeSide;
+static inline FoeSide foe_side(u8 *u)
+{
+    return (*(u32 *)(u + 0xB8) & 0x20) ? SIDE_FIRST : SIDE_SECOND;
+}
+
+/* 0x002015A0, 0x1DC bytes, matching. Soldier `u` with no attack wait (+0x78) ends its attack: unless the
  * enemy side's (+0xB8 bit 0x20) officer is out (bit 2), the officer may shout (8-0xC at random,
  * none below a quarter of its life, 50 at most); then the attack bits are cleared and its unit's
  * aim (+0x13C, +0x1D0) reset. */
@@ -575,7 +582,7 @@ void func_002015A0(u8 *u)
 
     if (*(u16 *)(u + 0x78) > 0)
         return;
-    r = g_00693970 + ((*(u32 *)(u + 0xB8) & 0x20) ? 0 : 1) * 0xC0 + 0x100C0;
+    r = g_00693970 + foe_side(u) * 0xC0 + 0x100C0;
     if (*(u32 *)(r + 0xB8) & 2) {
         *(u32 *)(u + 0xBC) = *(u32 *)(u + 0xBC) & 0xFFFBFFFF;
         o = PS2_LOADP(u8 *, u + 0x14);
@@ -587,9 +594,9 @@ void func_002015A0(u8 *u)
     }
     l = (short *)(r + 0x80);
     m = l[0] / 4;
-    if (m >= 0x32)
-        m = 0x32;
-    if (l[1] < m) {
+    m = m < 0x32 ? m : 0x32;
+    k = l[1] < m;
+    if (k) {
         k = 0;
     } else {
         g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;

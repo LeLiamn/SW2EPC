@@ -318,11 +318,44 @@ static int func_002BFF70(u8 *param_1)
 }
 
 
-/* 0x002BC2B0, 0xFC bytes. Whether the moving object `b` has covered the distance of switch `a`
+/* The absolute value (inline assembly in the original). */
+#ifndef SW2E_PC
+static inline float f_abs(float a)
+{
+    float r;
+
+    asm {
+        abs.s r, a
+    }
+    return r;
+}
+
+/* The same, not moved by the scheduler. */
+static inline float f_abn(float a)
+{
+    float r;
+
+    asm {
+        .set noreorder
+        abs.s r, a
+        .set reorder
+    }
+    return r;
+}
+#else
+float fabsf(float x);
+#define f_abs(a) fabsf(a)
+#define f_abn(a) fabsf(a)
+#endif
+
+/* 0x002BC2B0, 0xFC bytes, matching. Whether the moving object `b` has covered the distance of switch `a`
  * (s = v t + a t / 2 per frame count). */
 int func_002BC2B0(u8 *a, int *b)
 {
-    float d, v, acc, t;
+    float d;
+    float t;
+    float v;
+    float acc;
     int fwd;
     int obj = b[0];
 
@@ -349,8 +382,7 @@ int func_002BC2B0(u8 *a, int *b)
     }
     v = fwd ? *(float *)(a + 0x10) : *(float *)(a + 0x18);
     acc = fwd ? *(float *)(a + 0x14) : *(float *)(a + 0x1C);
-    v = t * (0.0f + v + 0.5f * acc * t);
-    return fabsf(v) >= fabsf(d);
+    return f_abn(t * (0.0f + v + 0.5f * acc * t)) >= f_abn(d);
 }
 
 /* 0x002BC660, 0x1C bytes, matching. */
@@ -1133,7 +1165,54 @@ int func_002C1830(u8 *data, u32 fn, u32 arg)
 
 #define how_opens(how) state_on(how)
 
-/* 0x002C3EF0, 0x98 bytes. Before: opening takes a record, closing clears its flag. */
+#ifdef SW2E_PC
+extern ps2ptr g_0045D5A8_a;                   /* (small data) the free list */
+#define g_0045D5A8 ((u8 *)PS2_PTR(g_0045D5A8_a))
+#define g_0045D5A8_SET(v) (g_0045D5A8_a = PS2_ADDR(v))
+#else
+extern u8 *g_0045D5A8;
+#define g_0045D5A8_a (*(ps2ptr *)&g_0045D5A8)
+#define g_0045D5A8_SET(v) (g_0045D5A8 = (v))
+#endif
+extern u8 g_0045D5B0[8];
+
+/* 0x002C3DC0, 0x3C bytes, matching. The record of kind `k` (0: none). */
+static u8 *func_002C3DC0(int k)
+{
+    int n = 1;
+    u8 *p = g_0045D5B0;
+
+    while (n--) {
+        if (*p == k)
+            return p;
+    }
+    return 0;
+}
+
+/* 0x002C3D90, 0x2C bytes, matching. Takes an entry for `v` (0 when none is left). */
+static u8 *func_002C3D90(u8 v)
+{
+    u8 *p = g_0045D5A8;
+
+    if (p == 0)
+        return 0;
+    g_0045D5A8_SET(PS2_LOADP(u8 *, (p + 4)));
+    p[0] = v;
+    p[1] = 0;
+    return p;
+}
+
+/* 0x002C3E00, 0x20 bytes, matching. Gives entry `p` back. */
+static void func_002C3E00(u8 *p)
+{
+    if (p != 0) {
+        p[0] = 0;
+        PS2_STOREP(u8 *, (p + 4), g_0045D5A8);
+        g_0045D5A8_SET(p);
+    }
+}
+
+/* 0x002C3EF0, 0x98 bytes, matching. Before: opening takes a record, closing clears its flag. */
 int func_002C3EF0(int k, u8 *data, int how)
 {
     u8 *r = func_002C3DC0(data[0]);
@@ -1147,13 +1226,17 @@ int func_002C3EF0(int k, u8 *data, int how)
     return r != 0;
 }
 
-/* 0x002C3F90, 0x98 bytes. After: a record left in state 0 is freed; whether the record is there
+/* 0x002C3F90, 0x98 bytes, matching. After: a record left in state 0 is freed; whether the record is there
  * (opening) or gone (closing). */
 int func_002C3F90(int k, u8 *data, int how)
 {
     u8 *r = func_002C3DC0(data[0]);
 
+#ifdef SW2E_PC
     if (r != 0 && r[1] == 0) {          /* (the original reads r[1] even for none) */
+#else
+    if (r[1] == 0) {
+#endif
         func_002C3E00(r);
         r = 0;
     }
@@ -1162,7 +1245,79 @@ int func_002C3F90(int k, u8 *data, int how)
     return r == 0;
 }
 
-/* 0x002C4250, 0x68 bytes. Reset: state `v` (0 frees the record). */
+/* 0x002C4030, 0x1E8 bytes, matching. */
+int func_002C4030(u8 *u, int param_2)
+{
+    u8 k = param_2;
+    u8 *c = func_002C3DC0((u8)func_001FF100(*(u16 *)(u + 0x54), 10));
+    int side;
+    int d;
+
+    switch (k) {
+    case 0:
+    case 2:
+        side = 1;
+        break;
+    case 1:
+    case 3:
+        side = 0;
+        break;
+    default:
+        side = 0;
+        break;
+    }
+    if (side) {
+        if ((u[0x69] & 1) != 0)
+            return 0;
+    } else if ((u[0x69] & 1) == 0) {
+        return 0;
+    }
+    switch (k) {
+    case 0:
+    case 2:
+        if (func_002C33C0(u, 2) != 0) {
+            c[1]++;
+            return 1;
+        }
+        return 0;
+    case 1:
+        d = c[1] - c[2];
+        if (d < 0)
+            return 0;
+        if (d == 0)
+            return 0;
+        if (d != 0) {
+            g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
+            d = (g_7000015C >> 0x10 & 0xFFFF) % d;
+        } else {
+            d = 0;
+        }
+        if (d != 0) {
+            c[2]++;
+            return 0;
+        }
+    case 3:
+        if (func_002C33C0(u, 3) != 0) {
+            c[1]--;
+            c[2] = c[1];
+            return 1;
+        }
+        return 0;
+    }
+    return 0;
+}
+
+/* 0x002C4220, 0x30 bytes, matching. */
+u8 func_002C4220(int a, u8 *p)
+{
+    u8 *r = func_002C3DC0(*p);
+
+    if (r == 0)
+        return 0;
+    return r[1];
+}
+
+/* 0x002C4250, 0x68 bytes, matching. Reset: state `v` (0 frees the record). */
 void func_002C4250(int k, u8 *data, u8 v)
 {
     u8 *r = func_002C3DC0(data[0]);
@@ -1689,35 +1844,6 @@ typedef struct {
     int f12c;
 } FallBody;
 
-/* The absolute value (inline assembly in the original). */
-#ifndef SW2E_PC
-static inline float f_abs(float a)
-{
-    float r;
-
-    asm {
-        abs.s r, a
-    }
-    return r;
-}
-
-/* The same, not moved by the scheduler. */
-static inline float f_abn(float a)
-{
-    float r;
-
-    asm {
-        .set noreorder
-        abs.s r, a
-        .set reorder
-    }
-    return r;
-}
-#else
-float fabsf(float x);
-#define f_abs(a) fabsf(a)
-#define f_abn(a) fabsf(a)
-#endif
 
 static inline float back(float a, float lim)
 {
@@ -1968,7 +2094,18 @@ int func_002BE620(u8 *o, u32 how)
     return 1;
 }
 
-/* 0x002BE980, 0x158 bytes. Map object draw handler (table 0x00412490 slot 8): a lift. Object `o`
+/* |x| (inline assembly in the original, not moved by the scheduler). */
+#ifndef SW2E_PC
+static inline float f_abs_v(float x)
+{
+    asm volatile { abs.s x, x }
+    return x;
+}
+#else
+#define f_abs_v(x) fabsf(x)
+#endif
+
+/* 0x002BE980, 0x158 bytes, matching. Map object draw handler (table 0x00412490 slot 8): a lift. Object `o`
  * is drawn (0x002BBDB0, strength `f`) raised by y: from record 0x00799410 (+4 the travel, +8 the
  * up speed, +0xC the down speed) and the action's time; open without an action: the full travel;
  * closed without one: 0 (and o[0x68] cleared). */
@@ -1989,11 +2126,11 @@ void func_002BE980(float f, u8 *o)
         }
     } else if (open) {
         y = *(float *)(r + 4) * *(float *)(d + 8);
-        if (!(f_abn(y) <= f_abs(*(float *)(d + 4))))
+        if (!(f_abs_v(y) <= f_abs_v(*(float *)(d + 4))))
             y = *(float *)(d + 4);
     } else {
         a = *(float *)(r + 4) * *(float *)(d + 0xC);
-        if (!(f_abn(a) <= f_abs(*(float *)(d + 4))))
+        if (!(f_abs_v(a) <= f_abs_v(*(float *)(d + 4))))
             y = 0.0f;
         else
             y = a + *(float *)(d + 4);

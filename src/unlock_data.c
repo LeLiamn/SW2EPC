@@ -75,10 +75,10 @@ void func_003A09F0(int k, int v);
 u32 func_003A0A30(int k);
 void func_003A0A70(int k, int v);
 u8 func_003A0AB0(int k);
-void func_003A0AF0(u8 *r, int k, int v);
+static void func_003A0AF0(u8 *r, int k, int v);
 void func_003A0B20(int o, int k, int v);
 u32 func_003A0BA0(int o, int k);
-void func_003A0C10(u8 *r, int k, int on);
+static void func_003A0C10(u8 *r, int k, int on);
 void func_003A0C50(int o, int k, int on);
 int func_003A0CB0(int o, int k);
 void func_003A0D10(int k, int v);
@@ -597,7 +597,7 @@ u8 func_003A0AB0(int k)
 }
 
 /* 0x003A0AF0, 0x24 bytes, matching. */
-void func_003A0AF0(u8 *r, int k, int v)
+static void func_003A0AF0(u8 *r, int k, int v)
 {
     r[k + 0x12] &= 0x80;
     r[k + 0x12] |= v & 0x7F;
@@ -633,7 +633,7 @@ u32 func_003A0BA0(int o, int k)
 }
 
 /* 0x003A0C10, 0x34 bytes, matching. */
-void func_003A0C10(u8 *r, int k, int on)
+static void func_003A0C10(u8 *r, int k, int on)
 {
     if (on != 0)
         r[k + 0x12] |= 0x80;
@@ -1875,4 +1875,35 @@ void func_003A5290(int o)
         if (o == t.v[k])
             func_003A1410(k, 1);
     }
+}
+
+/* 0x003A53A0, 0x30 bytes, matching. Sets an edit entry's motion (0x003A0AF0) and its second value (0x003A0C10). */
+void func_003A53A0(u8 *a, int b, int c, int d)
+{
+    func_003A0AF0(a, b, c);
+    func_003A0C10(a, b, d);
+}
+
+typedef enum { EDIT_FLAG_0, EDIT_FLAGS = 0x35 } EditFlag;
+
+/* 0x003A53D0, 0xCC bytes, matching. Clears the 0x48-byte record `p` and fills it from entry `k`
+ * (0x0039EE80-0x0039EF60), then marks its 0x35 flags (0x003A0C10). */
+void func_003A53D0(u8 *p, int k)
+{
+    EditFlag i;
+
+    func_00118850(p, 0x48);
+    *(u32 *)p = 0;
+    *(u16 *)(p + 6) = func_0039EE80(k);
+    *(u16 *)(p + 8) = func_0039EEA0(k);
+    p[0xA] = func_0039EEC0(k);
+    p[0xB] = func_0039EEE0(k);
+    p[0xC] = func_0039EF00(k);
+    p[0xD] = func_0039EF20(k);
+    p[0xE] = func_0039EF40(k);
+    p[0xF] = func_0039EF60(k);
+    p[0x10] = 0;
+    p[0x11] = 0;
+    for (i = EDIT_FLAG_0; i < EDIT_FLAGS; i++)
+        func_003A0C10(p, i, 1);
 }

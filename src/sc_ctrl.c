@@ -24,7 +24,17 @@ void func_003DD710(char *, unsigned char *);
 #define NAME_ARG(n) PS2_ADDR(n)
 #endif
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
+#ifndef SW2E_PC
+#define func_002075A0 func_002075A0_shared /* (its angle is taken last by the original caller here) */
 #include "sw2e_protos.h"
+#undef func_002075A0
+void func_002075A0(unsigned char *, float *, int, float);
+#define PLACE_UNIT(yaw, r, at, turn) func_002075A0(r, at, turn, yaw)
+#else
+#include "sw2e_protos.h"
+#define PLACE_UNIT(yaw, r, at, turn) func_002075A0(yaw, r, at, turn)
+#endif
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -310,74 +320,106 @@ extern u8 g_006A3A30[][0xC0];            /* the battle officers (game state +0x1
 
 void func_001EE3A0(u8 *o);
 void func_001EE9C0(u8 *o, u8 a);
-void func_002075A0(float yaw, u8 *r, float *out, int a);
 void func_001EE3B0(u8 *o);
 
-/* 0x001864B0, 0x2C8 bytes. Moves officer record `o` to `pos` facing `yaw` (wrapped to -pi..pi):
+/* A place on the ground, copied whole, and a map cell. */
+typedef union {
+    unsigned long long all;
+    float at[2];
+} FieldPos;
+
+typedef union {
+    u16 both;
+    u8 at[2];
+} FieldCell;
+
+typedef struct {
+    u8 pad_0[0x18];
+    u32 leader;              /* +0x18 PS2 address */
+    u32 target;              /* +0x1C PS2 address */
+    float yaw;
+    u8 pad_24[4];
+    FieldPos at, to;         /* +0x28, +0x30 */
+    u8 pad_38[8];
+    FieldCell cell;          /* +0x40 */
+    u8 f_42, f_43, pad_44[2];
+    FieldCell small;         /* +0x46 */
+    u8 pad_48[0x7A - 0x48], f_7A, side;
+    u8 pad_7C[4];
+    u32 flags, state;        /* +0x80, +0x84 */
+} FieldOfficer;
+
+/* Angle `a` brought into (-pi, pi]. */
+static inline float half_turn(float a)
+{
+    return 3.1415927f < a ? a - 6.2831855f : -3.1415927f >= a ? 6.2831855f + a : a;
+}
+
+typedef struct {
+    signed char b0 : 1, : 7;
+} LowBit;
+
+/* 0x001864B0, 0x2C8 bytes, matching. Moves officer record `o` to `pos` facing `yaw` (wrapped to -pi..pi):
  * its map cells (5000 and 1000 units), its links reset; an officer on the field (flag 0x20000)
  * places its units, and their companions, around the point. `keep`: keep its state. */
 void func_001864B0(u8 *o, float *pos, int keep, float yaw)
 {
-    float x, y, a;
+    FieldOfficer *f = (FieldOfficer *)o;
+    u8 *r, *u, *n;
+    int has, x, z;
+    unsigned long long q, q2;
+    FieldCell d, c;
 
-    if (keep == 0) {
-        if ((U32(o, 0x80) & 2) == 0) {
-            if (U32(o, 0x80) & 0x40000)
-                func_001EEBF0(PS2_ADDR(o));
-            func_001F1910(o);
-        } else {
-            func_001EE3A0(o);
-        }
+    if (keep != 0) {
+        func_001F1910(o);
+    } else if (f->flags & 2) {
+        func_001EE3A0(o);
     } else {
+        if (f->flags & 0x40000)
+            func_001EEBF0(PS2_ADDR(o));
         func_001F1910(o);
     }
-    x = pos[0];
-    y = pos[1];
-    *(float *)(o + 0x28) = pos[0];
-    *(float *)(o + 0x2C) = pos[1];
-    *(float *)(o + 0x30) = pos[0];
-    *(float *)(o + 0x34) = pos[1];
-    U8(o, 0x40) = (u8)((int)x / 5000);
-    U8(o, 0x41) = (u8)((int)y / 5000);
-    U8(o, 0x46) = (u8)((int)x / 1000);
-    U8(o, 0x47) = (u8)((int)y / 1000);
-    if (3.1415927f < yaw)
-        a = yaw - 6.2831855f;
-    else if (yaw <= -3.1415927f)
-        a = yaw + 6.2831855f;
-    else
-        a = yaw;
-    *(float *)(o + 0x20) = a;
-    func_001EE9C0(o, U8(o, 0x7B));
-    if (PTR(o, 0x18) != 0) {
-        func_001ED160(PS2_ADDR(o), PS2_ADDR(PTR(o, 0x18)), 0);
-        PTR_SET(o, 0x18, 0);
-        U32(o, 0x84) |= 0x10;
+    x = (int)pos[0];
+    c.at[0] = x / 5000;
+    z = (int)pos[1];
+    c.at[1] = z / 5000;
+    d.at[0] = x / 1000;
+    q = *(unsigned long long *)pos;
+    f->at.all = q;
+    q2 = *(unsigned long long *)pos;
+    f->to.all = q2;
+    f->cell.both = c.both;
+    d.at[1] = z / 1000;
+    f->small.both = d.both;
+    f->yaw = half_turn(yaw);
+    func_001EE9C0(o, f->side);
+    has = f->leader != 0;
+    if (has) {
+        func_001ED160(PS2_ADDR(o), f->leader, 0);
+        f->leader = 0;
+        f->state |= 0x10;
     }
-    PTR_SET(o, 0x1C, 0);
-    U32(o, 0x84) |= 0x10;
-    U8(o, 0x42) = 0;
-    U8(o, 0x43) = 0;
-    U8(o, 0x7A) = 0;
-    if (U32(o, 0x80) & 0x20000) {
-        u8 *r;
-
-        for (r = g_006A3A30[U32(o, 0x14)]; r != 0; r = PTR(r, 4)) {
-            u8 *u;
+    f->target = 0;
+    f->state |= 0x10;
+    f->f_42 = 0;
+    f->f_43 = 0;
+    f->f_7A = 0;
+    if (f->flags & 0x20000) {
+        for (r = g_00693970[0] + U32(o, 0x14) * 0xC0 + 0x100C0; r != 0; r = PTR(r, 4)) {
             float p[4];
-            int k;
 
-            func_00207260(r, (unsigned char *)(pos));
+            func_00207260(r, (u8 *)pos);
             u = PTR(r, 0x14);
             *(float *)(u + 0x238) = yaw;
-            U8(u, 0x27C) &= ~1;
+            ((LowBit *)(u + 0x27C))->b0 = 0;
             *(float *)(u + 0x54) = yaw;
-            for (k = 0; k < 4; k++)
-                p[k] = *(float *)(r + 0x20 + k * 4);
-            func_002075A0(yaw, r, p, 0);
+            v4_copy(p, r + 0x20);
+            PLACE_UNIT(yaw, r, p, 0);
             func_001660C0(u, p);
-            if (PTR(r, 0xC) != 0)
-                func_001660C0(PTR(PTR(r, 0xC), 0x14), p);
+            n = PTR(r, 0xC);
+            has = n != 0;
+            if (has)
+                func_001660C0(PTR(n, 0x14), p);
         }
     }
     func_001F1A30(o);
@@ -1927,9 +1969,6 @@ typedef struct {
     u32 time;                           /* the frames it was shown */
 } Objectives;
 extern u8 g_0073DA20_b[];               /* the two players' mini-map blocks */
-#define MAP_XYZ(x, y) ((unsigned long long)(long long)((int)(x) * 0x10 + 0x7000) \
-                       | (unsigned long long)(long long)((int)((y) * 1.1666666f) * 8 + 0x7900) << 16 \
-                       | 0xFFFB00000000ULL)
 #define SP_FIELD (*(int *)PS2_PTR(0x70000150))   /* (scratchpad) the frame's packet, 0 or 1 */
 
 /* Takes map marker `s` off player `p`'s map. */
@@ -2210,12 +2249,37 @@ float fabsf(float x);
 #pragma push
 #pragma inline_depth(8)
 #pragma opt_unroll_loops off
+/* A 480 line `y` on the 448 lines of the picture (and the 512 of the frame). */
+static inline float blink_line(float y)
+{
+    return 1.1666666f * y;
+}
+
+/* A GS vertex: pixel (x, y) at depth `z`. */
+static inline unsigned long long blink_xyz(int x, int y, unsigned long long z)
+{
+    return (unsigned long long)(long long)(x * 0x10 + 0x7000) | (unsigned long long)(long long)(y * 8 + 0x7900) << 16 | z << 32;
+}
+
+/* |a|, the FPU instruction. */
+#ifndef SW2E_PC
+static inline float blink_abs(float a)
+{
+    float r;
+
+    asm volatile { abs.s r, a }
+    return r;
+}
+#else
+#define blink_abs(a) fabsf(a)
+#endif
+
 /* A blinking point at (x, z) on player `p`'s map `b`, in the first free of its 8 sprites. */
 static inline void map_blink(u8 *b, int p, float x, float z)
 {
     u8 flags = U8(b, 0x283);
     u8 *s = (u8 *)PS2_PTR(((MapBlock *)b)->sprites[SP_FIELD]) + 0xB300;
-    float px, py, t;
+    float px, py, t, line;
     int i;
 
     if ((g_00669F60[0] & 2) || p != 1) {
@@ -2235,28 +2299,14 @@ static inline void map_blink(u8 *b, int p, float x, float z)
         }
         px = x * *(float *)(b + 0x244) + (0.0f + *(float *)(b + 0x250));
         py = (0.0f + *(float *)(b + 0x254)) - z * *(float *)(b + 0x244);
-        t = (float)(int)((u32)func_001020C0() % 75) * 2.0f / 75.0f - 1.0f;
-        t = fabsf(t);
-        *(unsigned long long *)(s + 0x30) = MAP_XYZ(px - 7.5f, py - 7.5f);
-        *(unsigned long long *)(s + 0x40) = MAP_XYZ(px + 7.5f, py + 7.5f);
+        t = blink_abs(2.0f * (float)(int)((u32)func_001020C0() % 75) / 75.0f - 1.0f);
+        line = py - 7.5f;
+        line = blink_line(line);
+        *(unsigned long long *)(s + 0x30) = blink_xyz((int)(px - 7.5f), (int)line, 0xFFFB);
+        line = py + 7.5f;
+        line = blink_line(line);
+        *(unsigned long long *)(s + 0x40) = blink_xyz((int)(px + 7.5f), (int)line, 0xFFFB);
         *(unsigned long long *)(s + 0x20) = 0x3F80000000DDDDDDULL | (unsigned long long)(u8)(84.0f * t) << 24;
-    }
-}
-
-/* The field point `q` blinks on both players' maps. */
-static inline void map_point(float *q)
-{
-    float x, z;
-    int p;
-
-    func_001F0960(q, &x, &z);
-    for (p = 0; p < 2; p++) {
-        u8 *b = g_0073DA20_b + p * 0x290;
-
-        if (U8(b, 0x283) & 1)
-            map_blink(b, p, q[0], q[1]);
-        else
-            map_blink(b, p, x, z);
     }
 }
 
@@ -2274,24 +2324,7 @@ static inline void marker_move(u8 *b, int p, int s, float x, float z, u32 side)
     }
 }
 
-/* Marker `s` follows the field point `q` on both players' maps. */
-static inline void map_follow(int s, float *q, u32 side)
-{
-    float x, z;
-    int p;
-
-    func_001F0960(q, &x, &z);
-    for (p = 0; p < 2; p++) {
-        u8 *b = g_0073DA20_b + p * 0x290;
-
-        if (U8(b, 0x283) & 1)
-            marker_move(b, p, s, q[0], q[1], side);
-        else
-            marker_move(b, p, s, x, z, side);
-    }
-}
-
-/* 0x0018AF30, 0x8D4 bytes. The objectives' markers on the map, per frame: the current one
+/* 0x0018AF30, 0x8D4 bytes, matching. The objectives' markers on the map, per frame: the current one
  * (moving on to the next one when it is finished or after 100 frames), its points blinking on
  * both players' maps, its officers followed. */
 void func_0018AF30(void)
@@ -2299,6 +2332,8 @@ void func_0018AF30(void)
     Objectives *m = (Objectives *)sc_objs();
     Objective *r;
     u32 k, n;
+    float x, z;
+    int h;
     float *p;
 
     if ((u8)(m->current < 0x10)) {
@@ -2316,12 +2351,21 @@ void func_0018AF30(void)
         }
         n = r->points;
         p = r->point[0];
-        for (k = 0; k < n; k++, p += 2)
-            map_point(p);
+        for (k = 0; k < n; k++, p += 2) {
+            func_001F0960(p, &x, &z);
+            for (h = 0; h < 2; h++) {
+                u8 *b = g_0073DA20_b + h * 0x290;
+
+                if (U8(b, 0x283) & 1)
+                    map_blink(b, h, p[0], p[1]);
+                else
+                    map_blink(b, h, x, z);
+            }
+        }
         n = r->officers;
         for (k = 0; k < n; k++) {
-            u8 *o = REC88(r->officer[k]);
             int s = m->marker[k];
+            u8 *o = REC88(r->officer[k]);
             u32 f = U32(o, 0x80);
 
             if (is_shown(f) && !(f & 4)) {
@@ -2332,7 +2376,15 @@ void func_0018AF30(void)
                     q = (float *)(o + 0x30);
                 else
                     q = (float *)(o + 0x28);
-                map_follow(s, q, side);
+                func_001F0960(q, &x, &z);
+                for (h = 0; h < 2; h++) {
+                    u8 *b = g_0073DA20_b + h * 0x290;
+
+                    if (U8(b, 0x283) & 1)
+                        marker_move(b, h, s, q[0], q[1], side);
+                    else
+                        marker_move(b, h, s, x, z, side);
+                }
             } else if ((u8)(~s != 0)) {
                 marker_off(0, s);
                 marker_off(1, s);
@@ -2341,6 +2393,7 @@ void func_0018AF30(void)
         }
     }
 }
+
 #pragma pop
 
 /* Two officer lists shown in messages (0x005BC068 and 0x005BC104, 0x9C bytes): six ids, +0x18

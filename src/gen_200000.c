@@ -1082,33 +1082,6 @@ int func_002185B0(int param_1, int param_2)
 }
 /* MISSING ['0x45d470'] */
 
-/* 0x00218670, 0x68 bytes. */
-void func_00218670(int param_1, int param_2, int param_3, int param_4)
-{
-    int base;
-
-    if (param_2 < 2) {
-        param_2 *= 0x70;
-        base = *(u32 *)g_0045D460;
-        base += param_2;
-        param_2 = base + 0xA0;
-    }
-    else {
-        param_2 = 0;
-    }
-    if (param_3 < 3) {
-        param_3 *= 0x40;
-        base = *(u32 *)g_0045D460;
-        base += param_3;
-        param_3 = base + 0x180;
-    }
-    else {
-        param_3 = 0;
-    }
-    func_00215850(param_1, param_2, param_3, param_4);
-}
-/* MISSING ['0x45d460'] */
-
 /* 0x002186E0, 0x2C bytes, matching. */
 void func_002186E0(u32 *param_1, u32 *param_2, u32 *param_3, u32 *param_4)
 {
@@ -1547,42 +1520,41 @@ void func_00236D90(int param_1)
     func_00204D00((u8 *)PS2_PTR(param_1), 1);
 }
 
-/* 0x00236DD0, 0xFC bytes. */
-void func_00236DD0(int param_1)
+/* Stores a delay of `n` 60ths of a second as frames at 50 a second (1 at least, 0 stays 0). */
+static inline void set_frames_00236DD0(u8 *p, u16 n)
 {
-    int iVar6;
-    u32 uVar1;
-    u32 uVar2;
-    u32 uVar3;
-    u32 uVar4;
-    int uVar5;
+    if (n == 0) {
+        *(u16 *)p = 0;
+    } else {
+        int f = (u16)(n * 50 / 60);
 
-    *(u32 *)PS2_PTR((param_1 + 0xBC)) = *(u32 *)PS2_PTR((param_1 + 0xBC)) & 0xFFF8003F;
-    *(u8 *)PS2_PTR((param_1 + 0x7D)) = 1;
-    *(u32 *)PS2_PTR((param_1 + 0xBC)) = *(u32 *)PS2_PTR((param_1 + 0xBC)) & 0xFFFFFFFE;
-    iVar6 = *(int *)PS2_PTR((param_1 + 0x14));
-    *(u32 *)PS2_PTR((iVar6 + 0x13C)) = 0;
-    uVar4 = g_700000CC;
-    uVar3 = g_700000C8;
-    uVar2 = g_700000C4;
-    *(u32 *)PS2_PTR((iVar6 + 0x1D0)) = g_700000C0;
-    *(u32 *)PS2_PTR((iVar6 + 0x1D4)) = uVar2;
-    *(u32 *)PS2_PTR((iVar6 + 0x1D8)) = uVar3;
-    *(u32 *)PS2_PTR((iVar6 + 0x1DC)) = uVar4;
-    func_00204C50((u8 *)PS2_PTR(param_1));
+        if (f <= 0)
+            f = 1;
+        *(u16 *)p = f;
+    }
+}
+
+static inline u32 random_00236DD0(void)
+{
     g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-    iVar6 = (g_7000015C >> 0x10 & 7) * 8 + 0x50;
-    if (iVar6 == 0) {
-        *(u16 *)PS2_PTR((param_1 + 0x78)) = 0;
-    }
-    else {
-        uVar1 = (u32)(iVar6 * 0x32) / 0x3C;
-        uVar5 = (u16)uVar1;
-        if (uVar1 == 0) {
-            uVar5 = 1;
-        }
-        *(u16 *)PS2_PTR((param_1 + 0x78)) = uVar5;
-    }
+    return g_7000015C >> 16;
+}
+
+/* 0x00236DD0, 0xFC bytes, matching. Clears a unit's bits 6-18 and 0 of +0xBC and its actor's speed, with a
+ * random delay (+0x78) of 0x50 to 0x88 60ths of a second. */
+void func_00236DD0(int unit)
+{
+    u8 *u = (u8 *)PS2_PTR(unit);
+    u8 *o;
+
+    *(u32 *)(u + 0xBC) &= 0xFFF8003F;
+    u[0x7D] = 1;
+    *(u32 *)(u + 0xBC) &= ~1;
+    o = (u8 *)PS2_PTR(*(int *)(u + 0x14));
+    *(u32 *)(o + 0x13C) = 0;
+    v4_copy(o + 0x1D0, PS2_PTR(0x700000C0));
+    func_00204C50(u);
+    set_frames_00236DD0(u + 0x78, (random_00236DD0() & 7) * 8 + 0x50);
 }
 
 /* 0x002374B0, 0x94 bytes, matching. */
@@ -1755,7 +1727,7 @@ void func_002396B0(int param_1, int param_2)
 
 typedef struct { u32 w[4]; } __attribute__((aligned(16))) Q16_239;   /* a quadword (lq/sq copies) */
 
-/* 0x002399E0, 0xEC bytes. */
+/* 0x002399E0, 0xEC bytes, matching. */
 void func_002399E0(int param_1)
 {
     u8 *o = (u8 *)PS2_PTR(param_1);
@@ -1775,7 +1747,9 @@ void func_002399E0(int param_1)
         *(u16 *)(o + 0x78) = 0;
     } else {
         f = (u16)((int)(t * 50) / 60);
-        *(u16 *)(o + 0x78) = f > 0 ? f : 1;
+        if (f <= 0)
+            f = 1;
+        *(u16 *)(o + 0x78) = f;
     }
 }
 
@@ -1991,20 +1965,6 @@ void func_00245E60(int param_1, int param_2, int param_3)
 
     *p &= ~(3 << (k % 8));
     *p |= param_3 << (k % 8);
-}
-
-/* 0x00245F90, 0x30 bytes, matching. */
-int func_00245F90(int param_1)
-{
-    u16 * puVar1;
-
-    if (*(u16 *)PS2_PTR((param_1 + 0x58)) == 0xFFFF) {
-        puVar1 = (u16 *)0;
-    }
-    else {
-        puVar1 = (u16 *)PS2_PTR((*(u32 *)g_00752940 + (u32)*(u16 *)PS2_PTR((param_1 + 0x58)) * 2));
-    }
-    return *puVar1;
 }
 
 /* 0x00246470, 0x100 bytes, matching. */

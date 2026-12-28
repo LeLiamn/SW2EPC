@@ -105,7 +105,18 @@ void func_00246C40(u8 *o)
 
 extern u8 g_00799410[];                  /* the map's path records, 0x10 bytes each */
 
-/* 0x002BEBC0, 0x94 bytes. Step of map object kind 5 (kind record 0x0043FF30, +0x18), the one
+/* |x| (inline assembly in the original, not moved by the scheduler). */
+#ifndef SW2E_PC
+static inline float f_abs_v(float x)
+{
+    asm volatile { abs.s x, x }
+    return x;
+}
+#else
+#define f_abs_v(x) fabsf(x)
+#endif
+
+/* 0x002BEBC0, 0x94 bytes, matching. Step of map object kind 5 (kind record 0x0043FF30, +0x18), the one
  * moving along the map's path records (0x00799410, 0x10 bytes each, loaded by 0x002BEAE0).
  * `a` is a running action (obj_action.c: +4 time, +9 argument, +0xA path record): arguments 0
  * and 2 use the record's +8 speed, 1 and 3 (and others) its +0xC; done (1) once |time x speed|
@@ -134,7 +145,7 @@ int func_002BEBC0(u8 *a)
         speed = F32(rec, 8);
     else
         speed = F32(rec, 0xC);
-    return fabsf(F32(a, 4) * speed) >= fabsf(F32(rec, 4));
+    return f_abs_v(F32(a, 4) * speed) >= f_abs_v(F32(rec, 4));
 }
 
 /* 0x002DBCC0, 0x14 bytes, matching. Class release (record 0x00442880, tumbling pieces): the piece record
@@ -253,14 +264,25 @@ int func_00341F90(u8 **g)
     return 0;
 }
 
-/* 0x0034AF30, 0x68 bytes. Unit test of 0x0034AFA0 (through 0x0034AE20): unit `u` (records of
+extern u8 g_00693970[];                  /* the units, 0x88 bytes each */
+typedef struct { u8 b[0x88]; } Unit88;
+
+static inline int in_group_range(u32 i)
+{
+    int ok = 0;
+
+    if (i >= 0x170 && i < 0x184)
+        ok = 1;
+    return ok;
+}
+
+/* 0x0034AF30, 0x68 bytes, matching. Unit test of 0x0034AFA0 (through 0x0034AE20): unit `u` (records of
  * 0x88 bytes from 0x00693970) is one of units 0x170-0x183 and its byte +0x79 equals `a`. */
 int func_0034AF30(u8 *u, int a, int b)
 {
-    u32 i = (u32)(((int)PS2_ADDR(u) - 0x00693970) / 0x88);
+    int ret = 0;
 
-    (void)b;
-    if (i >= 0x170 && i < 0x184 && u[0x79] == a)
-        return 1;
-    return 0;
+    if (in_group_range((Unit88 *)u - (Unit88 *)g_00693970) && a == u[0x79])
+        ret = 1;
+    return ret;
 }

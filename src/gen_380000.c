@@ -3741,38 +3741,33 @@ void func_003ACC90(void)
 }
 #pragma pop
 
-/* 0x003AE2D0, 0x14C bytes. */
+/* 0x003AE2D0, 0x14C bytes, matching. */
 #define MAX_F(x, lo) ((x) > (lo) ? (x) : (lo))
-#define CLAMP_F(x, lo, hi) (MAX_F(x, lo) < (hi) + 1 ? MAX_F(x, lo) : (hi))
-#pragma push
-#pragma opt_propagation off
-#pragma opt_strength_reduction off
-#pragma opt_loop_invariants off
+typedef enum { LINE_FIRST, LINE_LAST = 0x7FFFFFFF } LineIndex;
 void func_003AE2D0(void)
 {
     u8 *m;
-    int i;
+    LineIndex i;
     int o;
     u32 g;
     u8 *t;
     int v;
 
     m = func_0021A630();
-    for (i = 0; i < *(int *)(m + 0x1668); i++) {
+    for (i = LINE_FIRST; i < *(int *)(m + 0x1668); i++) {
         *(u32 *)(m + i * 4 + 0x1BA0) = 0;
         g = func_003620E0(0, func_00362320(i));
         o = func_003294A0(i);
         if (*(int *)(m + i * 4 + 0x1BF0) != 0) {
             t = func_0019FBC0(o);
             v = *(int *)t + *(int *)(m + i * 4 + 0x1B08);
-            *(u32 *)(m + i * 4 + 0x1BA0) = func_001A11F0(g, o, (!(MAX_F(v, 0) < 100000) ? 99999 : MAX_F(v, 0)), *(int *)t,
+            *(u32 *)(m + i * 4 + 0x1BA0) = func_001A11F0(g, o, MAX_F(v, 0) > 99999 ? 99999 : MAX_F(v, 0), *(int *)t,
                                                          m + i * 0x24 + 0x1B10);
             func_0011EB80(m + i * 0x24 + 0x1B58, func_0019FBC0(o), 0x24);
         }
     }
 }
 
-#pragma pop
 
 /* 0x003AE420, 0x368 bytes, matching. */
 #define MAX_E(x, lo) ((x) > (lo) ? (x) : (lo))

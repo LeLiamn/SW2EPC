@@ -564,36 +564,6 @@ void func_001C51A0(int param_1, int param_2)
 
 
 
-/* 0x001C5F50, 0xB4 bytes. */
-
-void func_001C5F50(int *param_1)
-
-{
-
-    int iVar1;
-
-
-
-    if ((param_1[0xE] & 0xcU) == 0) {
-
-        for (iVar1 = *param_1; iVar1 != 0; iVar1 = *(int *)PS2_PTR((iVar1 + 0x14))) {
-
-            func_001C5E20((u8 *)PS2_PTR(iVar1 + 0x20) + g_70000150 * 0x130, (u8 *)PS2_PTR(iVar1 + 0x20));
-
-        }
-
-        for (iVar1 = param_1[2]; iVar1 != 0; iVar1 = *(int *)PS2_PTR((iVar1 + 0x18))) {
-
-            func_001C5E20((u8 *)PS2_PTR(iVar1 + 0x30) + g_70000150 * 0x130, (u8 *)PS2_PTR(iVar1 + 0x30));
-
-        }
-
-    }
-
-}
-
-
-
 extern char g_00425F20[];               /* the source file name (for the loader's messages) */
 extern u32 g_0072C760[];
 extern u32 g_0072C860[];               /* 4 words, for indexes 0xD-0x10 */

@@ -149,23 +149,33 @@ void func_00240B30(u8 *param_1)
     }
 }
 
-/* 0x0024B940, 0xCC bytes. Resets both players' 0x3D effect slots (func_0024B790, 0x5D0 bytes
+typedef struct {
+    u32 used;
+    u32 count[2];
+} GlowPacks;
+typedef struct {
+    u8 unknown_000[0x2E0];
+    ps2ptr packs[2];
+} GlowPool;
+
+/* 0x0024B940, 0xCC bytes, matching. Resets both players' 0x3D effect slots (func_0024B790, 0x5D0 bytes
  * each, from the block at 0x00732220 + 0x2E0) and the packet after them. */
 void func_0024B940(void)
 {
+    GlowPool *pool = (GlowPool *)g_00732220;
+    GlowPacks *st = (GlowPacks *)g_00732508;
     int i;
 
-    *(u32 *)g_00732508 = 0;
+    st->used = 0;
     for (i = 0; i < 2; i++) {
         u8 *buf;
-        u8 *e;
         u8 *pk;
         int k;
 
-        ((u32 *)g_00732508)[i + 1] = 0;
-        buf = (u8 *)PS2_PTR(((int *)(g_00732220 + 0x2E0))[i]);
-        for (k = 0, e = buf; k < 0x3D; k++, e += 0x5D0)
-            func_0024B790(e);
+        st->count[i] = 0;
+        buf = (u8 *)PS2_PTR(pool->packs[i]);
+        for (k = 0; k < 0x3D; k++)
+            func_0024B790(buf + k * 0x5D0);
         pk = buf + 0x18AD0;
         func_001050B0(pk);
         ((unsigned long long *)pk)[2] = 0xDF000001FF0000;

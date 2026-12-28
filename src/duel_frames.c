@@ -241,7 +241,7 @@ int func_002540A0(void)
 /* 0x00254330, 0x134 bytes, matching. Puts camera `cam`'s two points (+0x1C0 eye?, +0x1D0 target?) into
  * the space of matrix `mat` placed at `pos` (the inverse of 0x00254470): out[0..2] and out[3..5],
  * then the camera's +0x224 and +0x220 into out[6] and out[7]. */
-void func_00254330(u8 *out, u8 *cam, u8 *mat, u8 *pos)
+static void func_00254330(u8 *out, u8 *cam, u8 *mat, u8 *pos)
 {
     float *o = (float *)out;
     float inv[4][4], v[4];
@@ -1039,7 +1039,7 @@ void func_00255B00(u8 *s)
     }
 }
 
-/* 0x00255D00, 0xF8 bytes. Starts a duel frame of kind 3: the view through the camera motion of the
+/* 0x00255D00, 0xF8 bytes, matching. Starts a duel frame of kind 3: the view through the camera motion of the
  * place file (+0x48, block +0xC), the camera's places saved (0x0076EC60) and brought into the
  * unit's space (0x0076EC40). */
 void func_00255D00(u8 *param_1)

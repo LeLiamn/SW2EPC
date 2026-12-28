@@ -25,6 +25,7 @@ void func_001153F0(int);
 #endif
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#include "sw2e_asm.h"
 #ifndef SW2E_PC
 #undef func_00114DB0
 int func_00114DB0(void);
@@ -44,82 +45,66 @@ extern int g_0045D2D4;   /* (small data) */
 extern int g_0045D2D8;   /* (small data) */
 
 
-/* 0x00178AC0, 0x1F4 bytes. */
-void func_00178AC0(u8 *param_1)
+typedef struct { signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1; } SignedBits;
+#define SBIT(p, n) (((SignedBits *)(p))->f##n)
+extern u8 g_005B49E0[][0xF0];
+/* Chooses what a unit does when it comes down (its +0x278, 0xFFFF: nothing); 1: it stays in the
+ * air for it, 0: it is put on the ground. */
+static inline int landing_action(u8 *u)
+{
+    u8 *body = u + 0x1E0;
+    u32 st;
+    u8 *owner = (u8 *)PS2_PTR(*(int *)(body + 0x30));
+
+    *(u16 *)(body + 0x98) = 0xFFFF;
+    st = *(u32 *)(owner + 0x18);
+    if (st & 0x40000020)
+        return 0;
+    if (*(int *)(u + 0x288) != 0)
+        return 1;
+    if (*(float *)(u + 0xE0) - *(float *)(u + 0x44) < 50.0f)
+        return 0;
+    if (st & 0x440) {
+        if (st & 0x1000000)
+            *(u16 *)(body + 0x98) = 0x33;
+        else
+            *(u16 *)(body + 0x98) = 0x32;
+        return 1;
+    }
+    if (*(int *)(u + 0x11C) != 0 && *(u32 *)PS2_PTR(*(int *)(u + 0x11C) + 0x204) < 2)
+        return 0;
+    if (*(int *)(u + 0x118) == 0x3C)
+        *(u16 *)(body + 0x98) = 0x11;
+    else
+        *(u16 *)(body + 0x98) = 0xD;
+    return 1;
+}
+
+/* 0x00178AC0, 0x1F4 bytes, matching. */
+void func_00178AC0(u8 *u)
 {
 #ifdef SW2E_PC
-    static int zb_10[4];        /* its address stays in the unit (+0xD0), see func_00178CC0 */
+    static float p[4];          /* its address stays in the unit (+0xD0), see func_00178CC0 */
 #else
-    int zb_10[4];
+    float p[4];
 #endif
-    int bVar2;
-    float fVar4;
-    float fVar5;
-    int iVar3;
-    u32 uVar1;
+    float was = *(float *)(u + 0xE0);
+    float now;
 
-    fVar5 = *(float *)(param_1 + 0xE0);
-    (*(u32 *)((u8 *)zb_10 + 0)) = *(u32 *)(param_1 + 0x90);
-    (*(u32 *)((u8 *)zb_10 + 0x8)) = *(u32 *)(param_1 + 0x98);
-    (*(u32 *)((u8 *)zb_10 + 0xc)) = *(u32 *)(param_1 + 0x9C);
-    (*(float *)((u8 *)zb_10 + 4)) = *(float *)(param_1 + 0x44) - *(float *)PS2_PTR((*(int *)(param_1 + 0x114) + 0x80));
-    *(ps2ptr *)(param_1 + 0xD0) = PS2_ADDR(((void *)((u8 *)zb_10 + 0)));
-    func_001F2BF0(param_1 + 0xD0);
-    fVar4 = *(float *)(param_1 + 0xE0);
-    if ((*(u8 *)(param_1 + 0x14E) < 2) && (400.0f < fVar4 - fVar5)) {
-        iVar3 = (u32)*(u8 *)(param_1 + 0x14E) * 0xF0;
-        *(u8 *)(g_005B4A1C + iVar3) = *(u8 *)(g_005B4A1C + iVar3) & 0xFD | 2;
-    }
-    if (-1 < (long long)*(char *)(param_1 + 0x19E) << 0x39) {
-        if ((long long)*(char *)(param_1 + 0x27C) << 0x3E < 0) {
-            if (fVar4 < *(float *)(param_1 + 0x44)) {
-                *(float *)(param_1 + 0x44) = fVar4;
-            }
-        }
-        else {
-            *(u16 *)(param_1 + 0x278) = 0xFFFF;
-            uVar1 = *(u32 *)PS2_PTR((*(int *)(param_1 + 0x210) + 0x18));
-            if ((uVar1 & 0x40000020) == 0) {
-                if (*(int *)(param_1 + 0x288) == 0) {
-                    if (*(float *)(param_1 + 0xE0) - *(float *)(param_1 + 0x44) < 50.0f) {
-                        bVar2 = false;
-                    }
-                    else if ((uVar1 & 0x440) == 0) {
-                        if ((*(int *)(param_1 + 0x11C) == 0) ||
-                              (1 < *(u32 *)PS2_PTR((*(int *)(param_1 + 0x11C) + 0x204)))) {
-                            if (*(int *)(param_1 + 0x118) == 0x3C) {
-                                *(u16 *)(param_1 + 0x278) = 0x11;
-                            }
-                            else {
-                                *(u16 *)(param_1 + 0x278) = 0xD;
-                            }
-                            bVar2 = true;
-                        }
-                        else {
-                            bVar2 = false;
-                        }
-                    }
-                    else {
-                        if ((uVar1 & 0x1000000) == 0) {
-                            *(u16 *)(param_1 + 0x278) = 0x32;
-                        }
-                        else {
-                            *(u16 *)(param_1 + 0x278) = 0x33;
-                        }
-                        bVar2 = true;
-                    }
-                }
-                else {
-                    bVar2 = true;
-                }
-            }
-            else {
-                bVar2 = false;
-            }
-            if (!bVar2) {
-                *(float *)(param_1 + 0x44) = fVar4;
-            }
-        }
+    v4_copy(p, u + 0x90);
+    p[1] = *(float *)(u + 0x44) - *(float *)PS2_PTR(*(int *)(u + 0x114) + 0x80);
+    *(ps2ptr *)(u + 0xD0) = PS2_ADDR(p);
+    func_001F2BF0(u + 0xD0);
+    now = *(float *)(u + 0xE0);
+    if (u[0x14E] < 2 && 400.0f < now - was)
+        SBIT(&g_005B49E0[u[0x14E]][0x3C], 1) = 1;
+    if (SBIT(u + 0x19E, 6))
+        return;
+    if (SBIT(u + 0x27C, 1)) {
+        if (now < *(float *)(u + 0x44))
+            *(float *)(u + 0x44) = now;
+    } else if (!landing_action(u)) {
+        *(float *)(u + 0x44) = now;
     }
 }
 

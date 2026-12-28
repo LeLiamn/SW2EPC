@@ -57,29 +57,6 @@ extern u8 *g_005BA6A0[];
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
 
-/* 0x002C3DC0, 0x3C bytes, matching. The record of kind `k` (0: none). */
-u8 *func_002C3DC0(int k)
-{
-    int n = 1;
-    u8 *p = g_0045D5B0;
-
-    while (n--) {
-        if (*p == k)
-            return p;
-    }
-    return 0;
-}
-
-/* 0x002C4220, 0x30 bytes, matching. */
-u8 func_002C4220(int a, u8 *p)
-{
-    u8 *r = func_002C3DC0(*p);
-
-    if (r == 0)
-        return 0;
-    return r[1];
-}
-
 /* 0x002C44F0, 0xC bytes, matching. */
 u8 *func_002C44F0(void)
 {

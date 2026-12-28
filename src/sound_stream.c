@@ -644,7 +644,20 @@ static inline int pitch_of(float octave)
     return (int)(x > 0 ? 4096.0f * f : 4096.0f / f);
 }
 
-/* 0x001148D0, 0x244 bytes. A sound's voice values from its settings `s` (floats +0 volume,
+/* The square root, never reordered with another one (the original's inline instruction). */
+static inline float root(float x)
+{
+#ifndef SW2E_PC
+    float r;
+
+    asm volatile { sqrt.s r, x }
+    return r;
+#else
+    return sqrtf(x);
+#endif
+}
+
+/* 0x001148D0, 0x244 bytes, matching. A sound's voice values from its settings `s` (floats +0 volume,
  * +4 pan -1..1, +8 pitch in octaves): the pitch (+0x20, when +0x28 says it changed: 0x1000
  * for none, 0x800 / 0x2000 at an octave or more down / up, else 0x1000 scaled by the factors
  * 0x004013C0 of each bit of the pitch x 4096), then the left / right volumes (+0xC / +0x10, of
@@ -683,8 +696,8 @@ void func_001148D0(float *s, u8 *p)
         if (v->pan_changed != 0) {
             float half = v->pan / 2.0f;
 
-            v->gain_l = sqrtf(0.5f - half);
-            v->gain_r = sqrtf(0.5f + half);
+            v->gain_l = root(0.5f - half);
+            v->gain_r = root(0.5f + half);
             v->pan_changed = 0;
         }
         l = v->gain_l;

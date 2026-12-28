@@ -373,34 +373,36 @@ void func_002729E0(u8 *p)
     }
 }
 
-/* 0x00272B60, 0xA0 bytes. The listener's frame (on the camera or its target). */
+/* A player's camera (0x240 bytes): the view kept for the listener. */
+typedef struct {
+    u8 other[0x1C0];
+    float eye[4];
+    float target[4];
+    u8 rest[0x60];
+} PlayerCam;
+extern PlayerCam g_00730570[2];
+
+static inline void place_copy(void *out, const void *at)
+{
+    v4_copy(out, at);
+}
+
+/* 0x00272B60, 0xA0 bytes, matching. The listener's frame (on the camera or its target). */
 void func_00272B60(u8 *p)
 {
     u8 *l = LISTENER();
-    u32 *t, *s = 0;
 
 #ifdef SW2E_PC
-    if (l == 0) {                        /* (no event scene: see 0x00272260) */
+    /* (no event scene, see 0x00272260, or no listener target: the original writes low memory) */
+    if (l == 0 || *(u32 *)(l + 0x10) == 0) {
         func_00272260();
         return;
     }
 #endif
-    t = PS2_LOADP(u32 *, (l + 0x10));
-
-    if (*(short *)(l + 0x14) == 0)
-        s = (u32 *)(g_00730730[g_0045D3E0] + 0);
-    else if (*(short *)(l + 0x14) == 1)
-        s = (u32 *)(g_00730730[g_0045D3E0] + 0x10);
-#ifdef SW2E_PC
-    if (t == 0)                          /* (no listener target: the original writes low memory) */
-        s = 0;
-#endif
-    if (s != 0) {
-        t[0] = s[0];
-        t[1] = s[1];
-        t[2] = s[2];
-        t[3] = s[3];
-    }
+    if (*(u16 *)(l + 0x14) == 0)
+        place_copy(PS2_LOADP(u8 *, l + 0x10), g_00730570[g_0045D3E0].eye);
+    else if (*(u16 *)(l + 0x14) == 1)
+        place_copy(PS2_LOADP(u8 *, l + 0x10), g_00730570[g_0045D3E0].target);
     func_00272260();
 }
 
@@ -434,21 +436,22 @@ void func_00272C60(float dt, u8 *e)
     func_002722C0(dt);
 }
 
-/* 0x00272C80, 0x7C bytes. Starts them (keeping the player's place). */
+/* 0x00272C80, 0x7C bytes, matching. Starts them (keeping the player's place): the listener, when it
+ * follows nothing yet, takes the player's unit (its position, +0x40). */
 void func_00272C80(u8 *e)
 {
-    u32 *l, *t;
+    u8 *l;
 
     func_00272110();
-    l = (u32 *)LISTENER();
-    *(short *)(l + 5) = 0;
-    if (l[4] == 0)
-        l[4] = (u32)PS2_ADDR((PS2_LOADP(u8 *, (g_006A3A30[g_0045D3E0 == 0 ? 0 : 1] + 0x14)) + 0x40));
-    t = (u32 *)PS2_PTR(l[4]);
-    l[0] = t[0];
-    l[1] = t[1];
-    l[2] = t[2];
-    l[3] = t[3];
+    l = LISTENER();
+    *(short *)(l + 0x14) = 0;
+    if (*(u32 *)(l + 0x10) == 0) {
+        if (g_0045D3E0 == 0)
+            *(u32 *)(l + 0x10) = PS2_ADDR(PS2_LOADP(u8 *, g_006A3A30[0] + 0x14) + 0x40);
+        else
+            *(u32 *)(l + 0x10) = PS2_ADDR(PS2_LOADP(u8 *, g_006A3A30[1] + 0x14) + 0x40);
+        v4_copy(l, PS2_LOADP(u8 *, l + 0x10));
+    }
 }
 
 /* 0x00272D00, 0x4C bytes, matching. Runs the event command by its kind. */

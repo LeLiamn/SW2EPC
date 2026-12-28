@@ -376,7 +376,7 @@ extern u8 *g_0045D7C4;
 #define g_0045D7C4_SET(v) (g_0045D7C4 = (v))
 #endif
 void func_00120928(char *to, const char *from);
-void func_003A53D0(u8 *a, u8 b);
+void func_003A53D0(u8 *a, int b);
 void func_003A53A0(u8 *a, int b, int c, int d);
 int func_0011EAE8(const void *a, const void *b, int size);
 void func_0011ED38(void *to, int value, int size);
@@ -538,7 +538,7 @@ void func_00376DA0(u8 *cursor)
 }
 
 /* 0x00376DE0, 0x1C bytes, matching. */
-void func_00376DE0(u8 *extra, u8 value)
+void func_00376DE0(u8 *extra, int value)
 {
     func_003A53D0(extra, value);
 }

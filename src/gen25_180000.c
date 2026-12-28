@@ -1117,8 +1117,23 @@ static inline void qcopy25(void *d, void *s)
     *(Q16_25 *)d = *(Q16_25 *)s;
 }
 
-/* 0x002D7970, 0x160 bytes. The quadword copy is Sony's inline-asm vector copy in the original
- * (its destination address is kept in a register). */
+/* Sony's vector copy (inline assembly in the original). */
+#ifndef SW2E_PC
+static inline void v4_copy_to(const void *a, void *out)
+{
+    asm {
+        .set noreorder
+        lq $6, 0(a)
+        sq $6, 0(out)
+        .set reorder
+    }
+}
+#else
+#define v4_copy_to(a, out) qcopy25(out, a)
+#endif
+
+/* 0x002D7970, 0x160 bytes, matching. A map object's step: clears its unit's +0x13C and its vector +0x1D0,
+ * then starts (flag 0x10000 clear) or, once flag 0x200000 is set, hands over to func_0027F160. */
 void func_002D7970(u8 *param_1)
 {
     u8 *q;
@@ -1132,7 +1147,7 @@ void func_002D7970(u8 *param_1)
     }
     q = (u8 *)PS2_PTR(*(int *)(param_1 + 0x14));
     *(u32 *)(q + 0x13C) = 0;
-    qcopy25(q + 0x1D0, PS2_PTR(0x700000C0));
+    v4_copy_to(PS2_PTR(0x700000C0), q + 0x1D0);
     f = *(u32 *)(param_1 + 0xBC);
     if ((f & 0x10000) == 0) {
         func_00204D00(param_1, 1);

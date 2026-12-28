@@ -24,6 +24,10 @@ extern u8 g_00794F70[0x18];
 extern u8 g_00794F84[0x18];
 extern u8 g_00794FAC[0x18];
 extern u8 g_00794FC4[0x18];
+#ifndef SW2E_PC
+#define SW2E_OWN_PROTO_func_00246E70     /* the caller here passes a third argument */
+void func_00246E70(u8 *, float *, u8 *);
+#endif
 #include "sw2e_mem.h"
 #include "sw2e_asm.h"
 #include "sw2e_protos.h"
@@ -785,98 +789,138 @@ int func_002450D0(u8 *param_1)
 #endif
 }
 
-/* 0x00247530, 0x274 bytes. */
-void func_00247530(u8 *param_1, int param_2, int param_3, int param_4)
-{
-    int bVar1;
-    int bVar3;
-    int bVar4;
-    int bVar5;
-    u8 * iVar13;
-    long long lVar12;
-    long long lVar9;
-    int sVar7;
-    unsigned long long uVar10;
-    int uVar11;
-    int uVar2;
-    int uVar6;
-    u32 uVar8;
+/* The map objects' state (0x752940): the parts left of each object, then the seen bits. */
+extern ps2ptr g_00752940_left[];
+extern u8 g_00752950_seen[];             /* a bit per object, 0x40 bytes per player, 0x100 per page */
+extern u8 g_00752A50_seen[];             /* the second page */
+extern u32 g_00412C60_kind[];            /* the kinds' flags */
 
-  
-  uVar2 = *(u16 *)(param_1 + 0x54);
-  bVar5 = func_001FF100(uVar2,0xc);
-  uVar8 = func_001FF100(uVar2,0xb);
-  lVar12 = 0;
-  uVar8 = *(u32 *)((g_00412C60 + 0x0) + (uVar8 & 0xff) * 4);
-  bVar3 = false;
-  if (((*(u8 *)(param_1 + 0x69) & 1) == 0) &&
-     ((((uVar8 & 1) == 0 || ((uVar8 & 0x10) != 0)) || (sVar7 = func_00245F90(PS2_ADDR(param_1)), sVar7 != 0))))
-  {
-    iVar13 = (u8 *)PS2_PTR((int)param_3);
-    if (param_3 == 0) {
-      lVar12 = 1;
-    }
-    else {
-      if (*(int *)(iVar13 + 0x118) == 0x3c) {
-        if (*(int *)(iVar13 + 0x28c) == 0) {
-          return;
+/* 0x00245ED0, 0x4C bytes, matching. Sets the bit of object `obj` (its id at +0x58) in player `player`'s
+ * 0x40-byte bit array of the current page (0x75294C) of the table at 0x752950. */
+static void func_00245ED0(int player, u8 *obj)
+{
+    u32 id = *(u16 *)(obj + 0x58);
+    int page = *(int *)PS2_PTR(0x0075294C);
+
+    (g_00752950_seen + page * 0x100 + player * 0x40)[id >> 3] |= (u8)(1 << (id & 7));
+}
+
+/* The bit of object `id` in the bit array `bits`. */
+static inline int object_bit(const u8 *bits, u32 id)
+{
+    u8 m = 1 << (id & 7);
+    const u8 *p = bits + (id >> 3);
+
+    return *p & m;
+}
+
+/* 0x00245F20, 0x68 bytes, matching. Whether object `obj`'s bit is set for player `player` in either page. */
+static int func_00245F20(int player, u8 *obj)
+{
+    u32 id = *(u16 *)(obj + 0x58);
+    int r = 1;
+
+    if (!object_bit(g_00752950_seen + player * 0x40, id) && !object_bit(g_00752A50_seen + player * 0x40, id))
+        r = 0;
+    return r;
+}
+
+/* 0x00245F90, 0x30 bytes, matching. The parts left of object `obj`. */
+static u16 func_00245F90(u8 *obj)
+{
+    u16 *p;
+
+    if (*(u16 *)(obj + 0x58) == 0xFFFF)
+        p = 0;
+    else
+        p = (u16 *)PS2_PTR(g_00752940_left[0] + (u32)*(u16 *)(obj + 0x58) * 2);
+    return *p;
+}
+
+/* 0x00247530, 0x274 bytes, matching. Map object `obj` is hit at `pos` by unit `by` (0: by nothing), `how`
+ * giving the way the damage is counted (0x004106C0). Objects of flag 1 of +0x69 and breakable ones
+ * without parts left are skipped. A player (or its mount, players 2 and 3) hits an object once per
+ * page; the damage may break it (0x00245FC0), or leave at most half of its parts. Then the hit's
+ * sound and effect, and the break (0x002470E0) or the after-break tests. */
+void func_00247530(u8 *obj, int pos, int by, int how)
+{
+    u32 flags;
+    u8 level;
+    int done;
+    int half;
+    u8 *unit;
+    u32 id;
+
+    unit = (u8 *)PS2_PTR(by);
+    id = *(u16 *)(obj + 0x54);
+    level = func_001FF100(id, 0xC);
+    flags = g_00412C60_kind[(u8)func_001FF100(id, 0xB)];
+    done = 0;
+    half = 0;
+    if (obj[0x69] & 1)
+        return;
+    if ((flags & 1) == 0 || (flags & 0x10) != 0 || func_00245F90(obj) != 0) {
+        if (unit == 0) {
+            done = 1;
+        } else {
+            u32 player;
+            int mount;
+
+            if (*(int *)(unit + 0x118) == 0x3C) {
+                u8 *rider = PS2_LOADP(u8 *, unit + 0x28C);
+
+                if (rider == 0)
+                    return;
+                player = rider[0x14E];
+                mount = 1;
+            } else {
+                player = unit[0x14E];
+                mount = 0;
+            }
+            if (player < 2) {
+                int seen;
+
+                if (mount)
+                    player += 2;
+                seen = func_00245F20(player, obj);
+                func_00245ED0(player, obj);
+                if (seen)
+                    return;
+                if (flags & 1) {
+                    u32 n;
+
+                    if (level < 2)
+                        n = func_00245F90(obj);
+                    else
+                        n = ((u32 (*)(u32, u8 *))PS2_FUNC(((ps2ptr *)g_004106C0)[how]))(level, unit);
+                    done = func_00245FC0(obj, n);
+                    if (done == 0) {
+                        u16 full = (u8)func_001FF100(id, 0xD);
+
+                        half = func_00245F90(obj) * 2 <= full;
+                    }
+                }
+            } else {
+                done = 1;
+            }
         }
-        bVar1 = *(u8 *)PS2_PTR((*(int *)(iVar13 + 0x28c) + 0x14e));
-        bVar4 = true;
-      }
-      else {
-        bVar1 = *(u8 *)(iVar13 + 0x14e);
-        bVar4 = false;
-      }
-      uVar11 = (u32)bVar1;
-      if (uVar11 < 2) {
-        if (bVar4) {
-          uVar11 = bVar1 + 2;
+        if (flags & 2)
+            func_00246470(id, pos);
+        if (flags & 4)
+            func_00246570(id, pos);
+        if (done) {
+            func_002470E0(obj, by, pos);
+        } else {
+            if ((flags & 0x4000) && half)
+#ifdef SW2E_PC
+                func_00246E70(obj, (float *)PS2_PTR(pos));
+#else   /* (the original passes a third argument that is not read) */
+                func_00246E70(obj, (float *)pos, unit + 0x90);
+#endif
+            if (flags & 8)
+                func_00246710(PS2_ADDR(obj));
         }
-        lVar9 = func_00245F20(uVar11,param_1);
-        func_00245ED0(uVar11,param_1);
-        if (lVar9 != 0) {
-          return;
-        }
-        if ((uVar8 & 1) != 0) {   /* t1 = flags & 1, kept across the calls */
-          if (bVar5 < 2) {
-            uVar10 = func_00245F90(PS2_ADDR(param_1));
-            uVar10 = uVar10 & 0xffff;
-          }
-          else {
-            uVar10 = ((u32 (*)(u32, u8 *))PS2_FUNC(((ps2ptr *)g_004106C0)[param_4]))(bVar5, (u8 *)PS2_PTR(param_3));
-          }
-          lVar12 = func_00245FC0(param_1,uVar10);
-          if (lVar12 == 0) {
-            uVar6 = func_001FF100(uVar2,0xd);
-            uVar11 = func_00245F90(PS2_ADDR(param_1));
-            bVar3 = (int)((uVar11 & 0xffff) << 1) <= (int)(uVar6 & 0xff);   /* a1 = result of 0x1FF100(.., 0xD) */
-          }
-        }
-      }
-      else {
-        lVar12 = 1;
-      }
     }
-    if ((uVar8 & 2) != 0) {
-      func_00246470(uVar2,param_2);
-    }
-    if ((uVar8 & 4) != 0) {
-      func_00246570(uVar2,param_2);
-    }
-    if (lVar12 == 0) {
-      if (((uVar8 & 0x4000) != 0) && (bVar3)) {
-        func_00246E70(param_1,(float *)PS2_PTR(param_2));
-      }
-      if ((uVar8 & 8) != 0) {
-        func_00246710(PS2_ADDR(param_1));
-      }
-    }
-    else {
-      func_002470E0(param_1,param_3,param_2);
-    }
-  }
-  return;
 }
 
 /* MISSING ['0x669de8', '0x669e30'] */
@@ -1366,28 +1410,6 @@ void func_0039C490(int param_1)
         v = 0x16c;
     }
     func_00376100(func_003760C0(), 10, v);
-}
-
-/* 0x003A53D0, 0xCC bytes. Clears the 0x48-byte record `p` and fills it from entry `k`
- * (0x0039EE80-0x0039EF60), then marks its 0x35 flags (0x003A0C10). */
-void func_003A53D0(u8 *p, u8 k)
-{
-    int i;
-
-    func_00118850(p, 0x48);
-    *(u32 *)p = 0;
-    *(u16 *)(p + 6) = func_0039EE80(k);
-    *(u16 *)(p + 8) = func_0039EEA0(k);
-    p[0xA] = func_0039EEC0(k);
-    p[0xB] = func_0039EEE0(k);
-    p[0xC] = func_0039EF00(k);
-    p[0xD] = func_0039EF20(k);
-    p[0xE] = func_0039EF40(k);
-    p[0xF] = func_0039EF60(k);
-    p[0x10] = 0;
-    p[0x11] = 0;
-    for (i = 0; i < 0x35; i++)
-        func_003A0C10(p, i, 1);
 }
 
 /* 0x003B79D0, 0x58 bytes, matching. */

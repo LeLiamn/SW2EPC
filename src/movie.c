@@ -436,10 +436,12 @@ u16 func_00116FA0(u16 volume)
     return old;
 }
 
-/* 0x00116FB0, 0x1EC bytes. Sets the movie's double buffer up: 640 x 512, frames at 0 and 0xA0,
+/* 0x00116FB0, 0x1EC bytes, matching. Sets the movie's double buffer up: 640 x 512, frames at 0 and 0xA0,
  * Z at 0x140, both circuits on with alpha 0x80. */
 void func_00116FB0(void)
 {
+    DispEnv *d;
+
     func_001256D0(1, 1, 3, 0);
     *(u16 *)(func_00125860() + 4) = 0;
     func_00126260(&g_00562830, 0, 0x280, 0x200, 0, 0x3A, 1);
@@ -450,15 +452,17 @@ void func_00116FB0(void)
     g_00562830.draw[0].zbuf.zbp = 0x140;
     g_00562830.draw[1].zbuf.zbp = 0x140;
     func_00100E10((unsigned char *)(&g_00562830));
+    d = g_00562830.disp;
+    d->pmode.en1 = 1;
+    d->pmode.en2 = 1;
+    d->pmode.mmod = 1;
+    d->pmode.slbg = 0;
+    d->pmode.alp = 0x80;
+    d = &g_00562830.disp[1];
+    d->pmode.en1 = 1;
+    d->pmode.en2 = 1;
+    d->pmode.mmod = 1;
+    d->pmode.slbg = 0;
     g_00562830.disp[1].pmode.alp = 0x80;
-    g_00562830.disp[0].pmode.alp = 0x80;
-    g_00562830.disp[0].pmode.en1 = 1;
-    g_00562830.disp[0].pmode.en2 = 1;
-    g_00562830.disp[0].pmode.mmod = 1;
-    g_00562830.disp[0].pmode.slbg = 0;
-    g_00562830.disp[1].pmode.en1 = 1;
-    g_00562830.disp[1].pmode.en2 = 1;
-    g_00562830.disp[1].pmode.mmod = 1;
-    g_00562830.disp[1].pmode.slbg = 0;
     FlushCache(0);
 }

@@ -73,7 +73,7 @@ u32 *func_002BD770(float t, u8 *rec, float *pos, float *dir);
 #ifndef SW2E_PC
 static inline float f_abs(float x)
 {
-    asm { abs.s x, x }
+    asm volatile { abs.s x, x }
     return x;
 }
 #else
@@ -269,34 +269,38 @@ u8 *func_002BA8B0(u8 *o)
     return o + 0xD0;
 }
 
-/* 0x002BA9E0, 0x460 bytes. Collision response at contact offset `r` with ground normal `n`
+/* One plus the restitution of `o`'s material. */
+static inline float bounce(u8 *o)
+{
+    return 1.0f + MATERIAL(o)[3];
+}
+
+/* 0x002BA9E0, 0x460 bytes, matching. Collision response at contact offset `r` with ground normal `n`
  * over step `dt`: bounce impulse (restitution), friction impulse along the sliding direction,
  * spin damping about `r`, then the impulse applied (0x002BB270). */
 void func_002BA9E0(float dt, u8 *o, float *r, float *n)
 {
     float v[4], vn_n[4], vt[4], j[4], tj[4], t[4], jt[4], dw[4], ia[4], a[4];
-    float inv_dt = 1.0f / dt;
-    float vn, slide, jn, k, w;
+    float vn, slide, jn, inv_dt, k, w, e, zero;
 
+    inv_dt = 1.0f / dt;
     func_002BA6E0(o);
     func_002BA5A0(STATE(o), r, v);
+    zero = 0.0f;
     vn = v_dot(v, n);
     v4_scale(vn_n, n, vn);
     v4_sub(vt, v, vn_n);
-    if (vn < 0.0f) {
+    if (vn < zero) {
         k = func_002BA5E0(o, r, n);
-        {
-            float e = 1.0f;
-
-            e += MATERIAL(o)[3];
-            v4_scale(j, vn_n, inv_dt * (-e * k));
-        }
+        e = -bounce(o);
+        v4_scale(j, vn_n, inv_dt * (e * k));
     } else {
         v4_copy(j, V_ZERO);
     }
     slide = v_dist(vt, V_ZERO);
+    zero = 0.0f;
     jn = v_dot(j, n);
-    if (jn > 0.0f) {
+    if (jn > zero) {
         float *inertia = (float *)func_002BA790(o);
 
         v4_normal(t, vt);
@@ -310,8 +314,9 @@ void func_002BA9E0(float dt, u8 *o, float *r, float *n)
 
         /* spin about the contact direction, damped by friction */
         v4_normal(a, r);
+        zero = 0.0f;
         w = v_dot(STATE(o) + 12, a);
-        if (w < 0.0f) {
+        if (w < zero) {
             v4_scale(a, a, -1.0f);
             w = -w;
         }
@@ -504,7 +509,7 @@ float func_002BB6A0(u8 *o, float *pl, float *out)
     return v_dot(pl, p) - pl[3];
 }
 
-/* 0x002BB7E0, 0xC8 bytes. Squared distance of point `d` outside a box of half sizes `half`
+/* 0x002BB7E0, 0xC8 bytes, matching. Squared distance of point `d` outside a box of half sizes `half`
  * (0 inside). */
 float func_002BB7E0(float *half, float *d)
 {

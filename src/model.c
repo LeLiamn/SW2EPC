@@ -1815,6 +1815,23 @@ void func_0014F0C0(Actor *a)
 #define DMA_PUT_EACH(a, b, c, d) dma_put(a, b, c, d)
 #endif
 
+/* A REF tag: `qwc` quadwords at `at`, the last two words written one at a time. */
+static inline void dma_ref_w(u32 at, u32 qwc)
+{
+#ifndef SW2E_PC
+    u32 *p = g_70000158;
+    u32 **cur = (u32 **)0x70000158;
+
+    p[0] = qwc | 0x30000000;
+    p[1] = at;
+    *cur = p + 2;
+    *(*cur)++ = 0;
+    *(*cur)++ = 0;
+#else
+    dma_put(qwc | 0x30000000, at, 0, 0);
+#endif
+}
+
 /* The same as actor_begin, the cursor's last words written one at a time. */
 static inline void actor_begin_w(Actor *a, u32 alpha, char second)
 {
@@ -1845,7 +1862,7 @@ static inline void actor_begin_w(Actor *a, u32 alpha, char second)
     }
     *buf = at | (n & 0xFF) << 16 | 0x6C000000;
     dma_put_w(0x3000000D, (u32)PS2_ADDR(packet), 0, 0);
-    dma_put_w(qwc | 0x30000000, (u32)PS2_ADDR(SW2E_PGET(u8 *, a->matrices[g_70000150])), 0, 0);
+    dma_ref_w((u32)PS2_ADDR(SW2E_PGET(u8 *, a->matrices[g_70000150])), qwc);
 }
 
 /* 0x0014F0E0, 0x268 bytes, matching. Draws an object with alpha `alpha`: its packet and matrices, the
@@ -1899,7 +1916,7 @@ static inline void plane_through(float *plane, const float *normal, const float 
     plane[3] = z + (x + y);
 }
 
-/* 0x0014F4B0, 0x354 bytes. Draws an object's shadow on the plane through `point` with normal
+/* 0x0014F4B0, 0x354 bytes, matching. Draws an object's shadow on the plane through `point` with normal
  * `normal`, along `light`, in colour `colour` (RGBA; its alpha for the packet). */
 void func_0014F4B0(Actor *a, const float *light, const float *normal, const float *point,
                    const u8 *colour)
@@ -2122,65 +2139,79 @@ void func_001501C0(void)
     gs_test_alpha_zbuf(0x5C00D);
 }
 
-/* The direction code of an angle (eight sectors, from behind round to the left). */
-static inline u32 direction_code(float a)
+/* The absolute value; the code before and after it stays on its side (inline assembly in the
+ * original). */
+#ifndef SW2E_PC
+static inline float f_abs_kept(float a)
 {
-    if (-2.7576203f < a && a <= -1.9896754f)
-        return 0x18000000;
-    if (-1.9896754f < a && a < -1.1519173f)
-        return 0x10000000;
-    if (-1.1519173f <= a && a < -0.38397247f)
-        return 0x14000000;
-    if (-0.38397247f <= a && a <= 0.38397247f)
-        return 0x04000000;
-    if (0.38397247f < a && a <= 1.1519173f)
-        return 0x24000000;
-    if (1.1519173f < a && a < 1.9896754f)
-        return 0x20000000;
-    if (1.9896754f <= a && a < 2.7576203f)
-        return 0x28000000;
-    return 0x08000000;
-}
+    float r = fabsf(a);
 
-/* A direction's code relative to the camera's yaw (+0x54), 0 for a vertical one. */
+    asm {
+        .set noreorder
+        .set reorder
+    }
+    return r;
+}
+#else
+#define f_abs_kept(a) fabsf(a)
+#endif
+
+/* A direction's code relative to the camera's yaw (+0x54): eight sectors, 0x10000000 /
+ * 0x20000000 for the two sides, 0x04000000 / 0x08000000 for the two ends; 0 for a vertical
+ * direction. */
 static inline u32 camera_direction(u8 *cam, const float *dir)
 {
-    float a;
+    float a, yaw, x;
+    u32 code;
+    u32 none;                            /* always 0 */
 
-    if (!(0.0001f < fabsf(dir[0]) || 0.0001f < fabsf(dir[2])))
-        return 0;
-    a = vu0_angle(dir[0], dir[2]) - *(float *)(cam + 0x54);
-    if (PI < a)
-        a -= TWO_PI;
-    else if (a < -PI)
-        a += TWO_PI;
-    return direction_code(a);
+    x = dir[0];
+    code = 0;
+    none = code;
+    yaw = *(float *)(cam + 0x54);
+    if (f_abs_kept(x) > 0.0001f || f_abs_kept(dir[2]) > 0.0001f) {
+        a = f_angle_x(dir[0], dir[2]) - yaw;
+        if (a > PI)
+            a -= TWO_PI;
+        else if (a < -PI)
+            a += TWO_PI;
+        if (-2.7576203f < a && -1.9896754f >= a) {
+            code |= 0x08000000;
+            code |= 0x10000000;
+        } else if (-1.9896754f < a && -1.1519173f > a) {
+            code |= 0x10000000;
+        } else if (-1.1519173f <= a && -0.38397247f > a) {
+            code |= 0x04000000;
+            code |= 0x10000000;
+        } else if (-0.38397247f <= a && 0.38397247f >= a) {
+            code |= 0x04000000;
+        } else if (0.38397247f < a && 1.1519173f >= a) {
+            code |= 0x04000000;
+            code |= 0x20000000;
+        } else if (1.1519173f < a && 1.9896754f > a) {
+            code |= 0x20000000;
+        } else if (1.9896754f <= a && 2.7576203f > a) {
+            code |= 0x08000000;
+            code |= 0x20000000;
+        } else {
+            code |= 0x08000000;
+        }
+    }
+    return none | code;
 }
 
-/* Stores a direction, normalised, at +0x1D0. */
-static inline void camera_store_dir(u8 *cam, const float *dir)
-{
-    float len = SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]));
-    float *to = (float *)(cam + 0x1D0);
-    int i;
-
-    for (i = 0; i < 3; i++)
-        to[i] = dir[i] / len;
-    to[3] = 0.0f;
-}
-
-/* 0x00150290, 0x320 bytes. Sets a camera's light direction: its code relative to the camera
+/* 0x00150290, 0x320 bytes, matching. Sets a camera's light direction: its code relative to the camera
  * (with `flags`) at +0x13C, the direction normalised at +0x1D0. */
 void func_00150290(u8 *cam, const float *dir, u32 flags)
 {
     *(u32 *)(cam + 0x13C) = flags | camera_direction(cam, dir);
-    camera_store_dir(cam, dir);
+    v4_normal(cam + 0x1D0, dir);
 }
 
-/* 0x001505B0, 0x334 bytes. The same, keeping the flags already there. */
+/* 0x001505B0, 0x334 bytes, matching. The same, keeping the flags already there. */
 void func_001505B0(u8 *cam, const float *dir)
 {
     *(u32 *)(cam + 0x13C) &= 0x3FFFFFF;
     *(u32 *)(cam + 0x13C) |= camera_direction(cam, dir);
-    camera_store_dir(cam, dir);
+    v4_normal(cam + 0x1D0, dir);
 }

@@ -23,8 +23,18 @@ void func_00253B50(unsigned char *, unsigned char);
 int func_001F0540(unsigned char);
 #define SW2E_OWN_PROTO_func_001656E0
 int func_001656E0(void *, int, int, unsigned char, int, unsigned char, unsigned char, int);
+#define SW2E_OWN_PROTO_func_0034A4D0
+#define func_0034A4D0 func_0034A4D0_masked
+#define SW2E_OWN_PROTO_func_003DD3C0
+#define func_003DD3C0 func_003DD3C0_int
 #endif
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+#undef func_0034A4D0
+#undef func_003DD3C0
+int func_0034A4D0(unsigned char *);      /* its result is kept as it comes */
+unsigned char *func_003DD3C0(unsigned char);
+#endif
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -37,8 +47,8 @@ typedef unsigned long long u64;
 extern u8 g_006A3A30[][0xC0];            /* the battle officers */
 extern u8 g_006A95B0[15][0xC0];          /* the spare battle officers */
 extern u8 *g_006AA580[6];                /* records that can be picked */
-extern u32 g_006AA598;                   /* their count */
-extern int g_006AA5C8[2], g_006AA5D0[2]; /* per player: a timer and a record */
+extern int g_006AA598[];                 /* their count */
+extern int g_006AA5C8[], g_006AA5D0[];   /* per player: a timer and a record */
 extern u8 g_00693970[][0x88];
 
 void func_001BA3D0(u8 *b);
@@ -49,16 +59,6 @@ void func_00180D10(u8 *o);
 
 #define U32(o, off) (*(u32 *)((u8 *)(o) + (off)))
 #define S16(o, off) (*(short *)((u8 *)(o) + (off)))
-
-/* `v` kept within 1-`max`. */
-#define CLAMP1(v, max) ((v) > (max) ? (max) : (v) < 2 ? 1 : (v))
-
-/* `v` / 10 kept within 1-24. */
-static inline float speed_of(float f)
-{
-    f = f < 24.0f ? f : 24.0f;
-    return f > 1.0f ? f : 1.0f;
-}
 
 /* 0x001B92B0, 0x40 bytes, matching. The number of free spare battle officers. */
 int func_001B92B0(void)
@@ -120,77 +120,191 @@ u8 *func_001B9330(u32 side)
     return 0;
 }
 
-/* 0x001B9430, 0x3A8 bytes. Brings in a spare battle officer for record `o` (at its point) or as
+#define MAX_OF(a, b) ((a) > (b) ? (a) : (b))
+#define MIN_OF(a, b) ((a) > (b) ? (b) : (a))
+typedef struct {
+    float x, z;
+} __attribute__((aligned(8))) Point;
+typedef struct { signed char f0 : 1, f1 : 7; } SBits8;
+
+/* A battle officer's stats (+0x80). */
+typedef struct {
+    short max, life, shown;     /* +0, +2, +4 */
+    short musou_max, musou;     /* +6, +8 */
+    short attack, defence;      /* +0xA, +0xC */
+    short range;                /* +0xE */
+    float speed[2];             /* +0x10 */
+} Stats;
+
+typedef struct { u8 unknown_0[0xA]; u8 count; u8 unknown_B[0x15]; float rate; u8 unknown_24[0xC]; } Think;
+
+/* A battle officer, a record and a table record: the fields used here (PS2 addresses). */
+typedef struct {
+    ps2ptr prev, next, host;    /* +0, +4, +8 */
+    u32 unknown_C;
+    ps2ptr rec, unit;           /* +0x10, +0x14 */
+    Point goal;                 /* +0x18 */
+    u8 unknown_20[0x10];
+    Point at;                   /* +0x30 */
+    Think think;                /* +0x38 */
+    ps2ptr def;                 /* +0x68 */
+    int unknown_6C, unknown_70, unknown_74;
+    u16 unknown_78;
+    u8 kind, level;             /* +0x7A, +0x7B */
+    u8 unknown_7C, unknown_7D, unknown_7E, troop;
+    u8 unknown_80[0x38];
+    u32 flags, state;           /* +0xB8, +0xBC */
+} Bo;
+#define HOST_SET(b, h) \
+    do { \
+        if ((b)->host != (h)) \
+            (b)->state &= ~2; \
+        (b)->host = (h); \
+    } while (0)
+
+static inline void unit_turn(u8 *u, float yaw, int f)
+{
+    *(float *)(u + 0x238) = yaw;
+    ((SBits8 *)(u + 0x27C))->f0 = f;
+    *(float *)(u + 0x54) = yaw;
+}
+
+static inline void officer_free(Bo *b)
+{
+    b->state = 0;
+    b->flags = 0;
+}
+
+/* The setters keep each value within its range. */
+static inline void musou_set(Stats *s, short v)
+{
+    s->musou = MAX_OF(MIN_OF(v, s->musou_max), 0);
+}
+
+static inline void max_set(Stats *s, short max)
+{
+    s->max = max;
+}
+
+static inline void life_set(Stats *s, short v, short max)
+{
+    s->life = MAX_OF(MIN_OF(v, max), 0);
+    if (s->shown < s->life)
+        s->shown = s->life;
+}
+
+static inline void shown_set(Stats *s, short v)
+{
+    s->shown = MAX_OF(MIN_OF(v, s->max), 0);
+}
+
+static inline void attack_set(Stats *s, short v)
+{
+    s->attack = MAX_OF(MIN_OF(v, 1000), 1);
+}
+
+static inline void defence_set(Stats *s, short v)
+{
+    s->defence = MAX_OF(MIN_OF(v, 1000), 1);
+}
+
+static inline void range_set(Stats *s, short v)
+{
+    s->range = MAX_OF(MIN_OF(v, 0x15E), 1);
+}
+
+/* f_min that keeps its first operand in a register of its own. */
+#ifndef SW2E_PC
+static inline float f_min_first(float a, float b)
+{
+    register float p = a, q = b, r;
+
+    asm {
+        min.s r, p, q
+    }
+    return r;
+}
+#else
+#define f_min_first(a, b) f_min(a, b)
+#endif
+
+/* Speed `k`, kept within 1-24. */
+static inline void speed_set(Stats *s, int k, float v)
+{
+    s->speed[k] = f_max(f_min_first(v, 24.0f), 1.0f);
+}
+
+/* 0x001B9430, 0x3A8 bytes, matching. Brings in a spare battle officer for record `o` (at its point) or as
  * a copy of battle officer `from` (at its unit's point): its stats from its troop kind, its unit
  * placed and set up. 0 when none is free or the place is blocked. */
 u8 *func_001B9430(u8 *o, u8 *from)
 {
-    u8 cell[8], *at, *b, *t, *u;
-    u32 busy, add;
+    Bo *B;
+    u32 add;
+    u8 *u;
+    Bo *F;
+    Stats *s;
+    int busy;
+    int hit;
+    u8 cell[16];
+    u8 *at;
+    u8 *t;
     u8 kind;
-    short v;
 
-    if (from == 0) {
-        func_001911A0((float *)(cell), (float *)((U32(o, 0x80) & 0x20000) ? o + 0x30 : o + 0x28));
+    F = (Bo *)from;
+    if (from != 0) {
+        at = PS2_LOADP(u8 *, from + 0x14) + 0x40;
+        busy = F->flags & 0xC;
+    } else {
+        func_001911A0((float *)cell, (float *)((U32(o, 0x80) & 0x20000) ? o + 0x30 : o + 0x28));
         at = cell;
         busy = 0;
-    } else {
-        at = PS2_LOADP(u8 *, (from + 0x14)) + 0x40;
-        busy = U32(from, 0xB8) & 0xC;
     }
-    if (func_00190610(at, 8) != 0 && busy == 0)
+    hit = func_00190610(at, 8);
+    if (hit != 0 && busy == 0)
         return 0;
-    b = func_001B92F0();
-    if (b == 0)
+    B = (Bo *)func_001B92F0();
+    if (B == 0)
         return 0;
-    U32(b, 0xBC) = 0;
+    officer_free(B);
     add = 0x401;
-    U32(b, 0xB8) = 0;
-    if (from == 0)
-        kind = PS2_LOADP(u8 *, (o + 8)) == 0 ? 0 : (PS2_LOADP(u8 *, (o + 8)))[8];
+    if (from != 0)
+        kind = ((u8 *)PS2_PTR(F->def))[8];
+    else if (PS2_LOADP(u8 *, o + 8) != 0)
+        kind = PS2_LOADP(u8 *, o + 8)[8];
     else
-        kind = (PS2_LOADP(u8 *, (from + 0x68)))[8];
+        kind = 0;
     t = func_003DD3C0(kind);
-    PS2_STOREP(u8 *, (b + 0x68), t);
-    S16(b, 0x80) = S16(t, 0xC);
-    S16(b, 0x84) = S16(t, 0xC);
-    S16(b, 0x82) = S16(t, 0xC);
-    v = S16(t, 0xE);
-    S16(b, 0x86) = v;
-    S16(b, 0x88) = 0;          /* (min(v, 0) clamped at 0 in the original) */
-    v = S16(t, 0x10);
-    S16(b, 0x8A) = CLAMP1(v, 1000);
-    v = S16(t, 0x12);
-    S16(b, 0x8C) = CLAMP1(v, 1000);
-    v = S16(t, 0x14);
-    S16(b, 0x8E) = CLAMP1(v, 0x15E);
-    *(float *)(b + 0x90) = speed_of((float)S16(t, 0x16) * 0.1f);
-    *(float *)(b + 0x94) = speed_of((float)S16(t, 0x18) * 0.1f);
-    func_001BA3D0(b);
-    U32(b, 0xBC) &= 0xFFF8003F;
-    b[0x7D] = 0;
-    u = PS2_LOADP(u8 *, (b + 0x14));
+    B->def = PS2_ADDR(t);
+    s = (Stats *)((u8 *)B + 0x80);
+    s->life = s->shown = s->max = S16(t, 0xC);
+    s->musou_max = S16(t, 0xE);
+    musou_set(s, 0);
+    attack_set(s, S16(t, 0x10));
+    defence_set(s, S16(t, 0x12));
+    range_set(s, S16(t, 0x14));
+    speed_set(s, 0, 0.1f * S16(t, 0x16));
+    speed_set(s, 1, 0.1f * S16(t, 0x18));
+    func_001BA3D0((u8 *)B);
+    B->state &= 0xFFF8003F;
+    B->unknown_7D = 0;
+    u = (u8 *)PS2_PTR(B->unit);
     func_00166080(u, o[0x79], kind);
-    U32(u, 0x238) = U32(o, 0x20);
-    u[0x27C] &= 0xFE;
-    U32(u, 0x54) = U32(o, 0x20);
-    func_001660C0(u, (float *)(at));
-    func_002071F0(b, (float *)(at));
-    *(u32 *)(b + 0x30) = *(u32 *)(b + 0x18);
-    *(u32 *)(b + 0x34) = *(u32 *)(b + 0x1C);
-    if (from == 0) {
-        if (*(u32 *)(b + 8) != 0)
-            U32(b, 0xBC) &= ~2u;
-        *(u32 *)(b + 8) = 0;
-        U32(b, 0xB8) |= 0x401;
+    unit_turn(u, *(float *)(o + 0x20), 0);
+    func_001660C0(u, (float *)at);
+    func_002071F0((u8 *)B, (float *)at);
+    B->at = B->goal;
+    if (from != 0) {
+        if (F->flags & 0x800)
+            add |= 0x800;
+        B->flags |= add;
+        if (hit == 0)
+            func_0016BD80((u8 *)PS2_PTR(F->unit), u, 1);
     } else {
-        if (U32(from, 0xB8) & 0x800)
-            add = 0xC01;
-        U32(b, 0xB8) |= add;
-        if (func_00190610(at, 8) == 0)
-            func_0016BD80(PS2_LOADP(u8 *, (from + 0x14)), u, 1);
+        HOST_SET(B, 0);
+        B->flags |= 0x401;
     }
-    return b;
+    return (u8 *)B;
 }
 
 extern struct {                          /* the players' helpers */
@@ -288,74 +402,70 @@ void func_001B9A40(u8 *u)
 }
 #pragma pop
 
-/* 0x001B9BE0, 0x7EC bytes. Battle officer `b`'s stats for record `o` (kind `t` for troops):
+/* 0x001B9BE0, 0x7EC bytes, matching. Battle officer `b`'s stats for record `o` (kind `t` for troops):
  * life `max` / `cur`, musou, attack and defence (scaled by the battle's modifiers and its kind's
  * factor), the rest, kept within their ranges. */
 void func_001B9BE0(u8 *b, u8 *o, u8 *t, short max, short cur)
 {
-    int troop = b[0x7F] != 0;
+    Stats *s = (Stats *)(b + 0x80);
+    Bo *B = (Bo *)b;
+    int lead = B->troop == 0;
     float ka, kd, kk, sp1, sp2;
     int at, df;
-    short v, c, m;
+    int v;
 
-    if ((U32(b, 0xB8) & 0x6C) == 0) {
+    if (B->flags & 0x6C) {
+        kd = ka = 1.0f;
+    } else {
         ka = func_001ECC10(o, 2);
         kd = func_001ECC10(o, 3);
-    } else {
-        ka = 1.0f;
-        kd = 1.0f;
     }
-    kk = 1.0f;
-    if (U32(b, 0xB8) & 0x80)
+    if (B->flags & 0x80)
         func_001F11E0(o[0x7E], &kk);
-    if (U32(b, 0xB8) & 0x8000) {
+    else
+        kk = 1.0f;
+    if (B->flags & 0x8000) {
         at = S16(o, 0x54);
         df = S16(o, 0x56);
-    } else if (troop) {
-        at = (int)(kk * ka * (float)func_0034A570(o));
-        df = (int)(kk * kd * (float)func_0034A590(o));
+    } else if (lead) {
+        at = kk * (ka * func_0034A490(o));
+        df = kk * (kd * func_0034A4B0(o));
     } else {
-        at = (int)(kk * ka * (float)func_0034A490(o));
-        df = (int)(kk * kd * (float)func_0034A4B0(o));
+        at = kk * (ka * func_0034A570(o));
+        df = kk * (kd * func_0034A590(o));
     }
     if (at > 1000)
         at = 1000;
     if (df > 1000)
         df = 1000;
-    if (troop) {
-        v = S16(t, 0x14);
-        sp1 = (float)S16(t, 0x16) * 0.1f;
-        sp2 = (float)S16(t, 0x18);
-    } else {
+    if (lead) {
         v = func_0034A4D0(o);
-        sp1 = (float)func_0034A4F0(o) * 0.1f;
-        sp2 = (float)func_0034A510(o);
+        sp1 = 0.1f * func_0034A4F0(o);
+        sp2 = 0.1f * func_0034A510(o);
+    } else {
+        v = S16(t, 0x14);
+        sp1 = 0.1f * S16(t, 0x16);
+        sp2 = 0.1f * S16(t, 0x18);
     }
-    sp2 = sp2 * 0.1f;
-    S16(b, 0x80) = max;
-    c = cur < max ? cur : max;
-    S16(b, 0x82) = c < 2 ? 1 : c;
-    if (S16(b, 0x84) < S16(b, 0x82))
-        S16(b, 0x84) = S16(b, 0x82);
-    m = S16(b, 0x82) < S16(b, 0x80) ? S16(b, 0x82) : S16(b, 0x80);
-    S16(b, 0x84) = m < 1 ? 0 : m;
-    S16(b, 0x86) = troop ? S16(t, 0xE) : func_0034A470(o);
-    S16(b, 0x88) = 0;          /* (min(musou, 0) clamped at 0 in the original) */
-    if ((U32(o, 0x80) & 0x800) && (U32(b, 0xB8) & 0x80)) {
+    max_set(s, max);
+    life_set(s, MAX_OF(MIN_OF(cur, max), 1), s->max);
+    shown_set(s, s->life);
+    if (lead)
+        s->musou_max = func_0034A470(o);
+    else
+        s->musou_max = S16(t, 0xE);
+    musou_set(s, 0);
+    if ((U32(o, 0x80) & 0x800) && (B->flags & 0x80)) {
         u8 *base = func_0034A740(o);
 
-        if (func_0033B050((unsigned char **)(base)) != 0) {
-            short s = *(short *)(func_00338410((base - (g_00693970[0] + 0xE3E8)) / 0x68) + 0x20);
-
-            s = s < S16(b, 0x86) ? s : S16(b, 0x86);
-            S16(b, 0x88) = s < 1 ? 0 : s;
-        }
+        if (func_0033B050((unsigned char **)(base)) != 0)
+            musou_set(s, *(short *)(func_00338410((base - (g_00693970[0] + 0xE3E8)) / 0x68) + 0x20));
     }
-    S16(b, 0x8A) = CLAMP1((short)at, 1000);
-    S16(b, 0x8C) = CLAMP1((short)df, 1000);
-    S16(b, 0x8E) = CLAMP1(v, 0x15E);
-    *(float *)(b + 0x90) = speed_of(sp1);
-    *(float *)(b + 0x94) = speed_of(sp2);
+    attack_set(s, at);
+    defence_set(s, df);
+    range_set(s, v);
+    s->speed[0] = f_max(f_min(sp1, 24.0f), 1.0f);
+    s->speed[1] = f_max(f_min(sp2, 24.0f), 1.0f);
 }
 
 #pragma push
@@ -415,13 +525,6 @@ extern ps2ptr g_006AA59C[];                 /* the two sides' leading reinforcem
 
 
 #define PTR(o, off) PS2_LOADP(u8 *, (u8 *)(o) + (off))
-#define MAX_OF(a, b) ((a) > (b) ? (a) : (b))
-#define MIN_OF(a, b) ((a) > (b) ? (b) : (a))
-typedef struct {
-    float x, z;
-} __attribute__((aligned(8))) Point;
-typedef struct { signed char f0 : 1, f1 : 7; } SBits8;
-
 /* The worth word of the base: the original reads address 2 (its base pointer is null there). */
 #ifdef SW2E_PC
 #define BASE_WORTH(o) (*(short *)(PTR(o, 4) + 2))
@@ -429,25 +532,6 @@ typedef struct { signed char f0 : 1, f1 : 7; } SBits8;
 #define BASE_WORTH(o) (((short *)0)[1])
 #endif
 
-typedef struct { u8 unknown_0[0xA]; u8 count; u8 unknown_B[0x15]; float rate; u8 unknown_24[0xC]; } Think;
-
-/* A battle officer, a record and a table record: the fields used here (PS2 addresses). */
-typedef struct {
-    ps2ptr prev, next, host;    /* +0, +4, +8 */
-    u32 unknown_C;
-    ps2ptr rec, unit;           /* +0x10, +0x14 */
-    Point goal;                 /* +0x18 */
-    u8 unknown_20[0x10];
-    Point at;                   /* +0x30 */
-    Think think;                /* +0x38 */
-    ps2ptr def;                 /* +0x68 */
-    int unknown_6C, unknown_70, unknown_74;
-    u16 unknown_78;
-    u8 kind, level;             /* +0x7A, +0x7B */
-    u8 unknown_7C, unknown_7D, unknown_7E, troop;
-    u8 unknown_80[0x38];
-    u32 flags, state;           /* +0xB8, +0xBC */
-} Bo;
 typedef struct {
     u8 unknown_0[0x1C];
     u8 kind, level;             /* +0x1C, +0x1D */
@@ -463,13 +547,6 @@ static inline int model_kind(u32 flags, u8 side)
         return func_001F0540(side);
     return 0x11;
 }
-
-#define HOST_SET(b, h) \
-    do { \
-        if ((b)->host != (h)) \
-            (b)->state &= ~2; \
-        (b)->host = (h); \
-    } while (0)
 
 /* How often a battle officer thinks: 0 always, 1, 2. */
 static inline int think_kind(Bo *b)
@@ -536,13 +613,6 @@ static inline int look_of(int v)
     else if (v >= 0x5D && v <= 0x67)
         v = 0x21;
     return v;
-}
-
-static inline void unit_turn(u8 *u, float yaw, int f)
-{
-    *(float *)(u + 0x238) = yaw;
-    ((SBits8 *)(u + 0x27C))->f0 = f;
-    *(float *)(u + 0x54) = yaw;
 }
 
 /* Side `k`'s leading reinforcement: none, then `b`. */
@@ -738,12 +808,6 @@ typedef struct {
     u32 flags;                              /* +0x80 */
 } Record;
 
-static inline void officer_free(Bo *b)
-{
-    b->state = 0;
-    b->flags = 0;
-}
-
 #pragma push
 #pragma opt_unroll_loops on
 /* 0x001BAF20, 0x5C8 bytes, matching. Brings record `o`'s group into the battle: its leader (the record's
@@ -875,11 +939,11 @@ void func_001BAF20(u8 *o)
 #define g_7000016C (*(float *)PS2_PTR(0x7000016C))  /* (scratchpad) the drawing distance */
 #define g_70000170 (*(float *)PS2_PTR(0x70000170))  /* (scratchpad) its square */
 
-extern u32 g_006AA5A0, g_006AA5A4, g_006AA5A8, g_006AA5AC, g_006AA5B0, g_006AA5B4, g_006AA5B8;
-extern int g_006AA5D8;
-extern float g_006AA5DC;                 /* a difficulty factor */
-extern u32 g_006AA5E0;
-extern u32 g_00669F84;
+extern int g_006AA5A4[], g_006AA5B0[];   /* three pairs of counters */
+extern int g_006AA5D8[];
+extern float g_006AA5DC[];               /* a difficulty factor */
+extern int g_006AA5E0[];
+extern int g_00669F84[];
 extern int g_00669F98[4];
 
 /* A slot keyed by an id (0xFFFF: free). */
@@ -986,61 +1050,70 @@ void func_001BC280(void)
     func_0034B980();
 }
 
-/* 0x001BC2C0, 0x274 bytes. Resets the battle's officers: the drawing distance (7500), the
+/* 0x001BC2C0, 0x274 bytes, matching. Resets the battle's officers: the drawing distance (7500), the
  * pickable records, reinforcements and helpers, and by the game mode the number of units in
  * battle and a difficulty factor (Empire stages: more with the stage, at most 5). */
 void func_001BC2C0(void)
 {
+    float f;
+
     func_00182350();
     func_001D5DC0();
     func_00182C30();
     func_0034B8B0();
     func_001BB6E0(7500.0f, 0);
-    g_006AA598 = 0;
+    g_006AA598[0] = 0;
     g_006AA59C[0] = 0;
     g_006AA5C8[0] = 0;
     g_006AA5D0[0] = 0x1AD;
-    g_006AA5A0 = 0;
+    g_006AA59C[1] = 0;
     g_006AA5C8[1] = 0;
     g_006AA5D0[1] = 0x1AD;
-    g_006AA5D8 = 0x1AD;
-    g_006AA5A4 = 0;
-    g_006AA5B0 = 0;
-    g_006AA5A8 = 0;
-    g_006AA5B4 = 0;
-    g_006AA5AC = 0;
-    g_006AA5B8 = 0;
+    g_006AA5D8[0] = 0x1AD;
+    g_006AA5A4[0] = 0;
+    g_006AA5B0[0] = 0;
+    g_006AA5A4[1] = 0;
+    g_006AA5B0[1] = 0;
+    g_006AA5A4[2] = 0;
+    g_006AA5B0[2] = 0;
     if (g_00669F60[0] & 4) {
-        float s = (float)(g_00669F98[0] - 0x3C);
-
         g_70000164 = 0x8F;
-        s = (float)(int)(s >= 0.0f ? s : 0.0f) * 0.01f + 1.0f;
-        g_006AA5DC = s > 5.0f ? 5.0f : s;
+        f = f_min_first(5.0f, 0.01f * f_max(0.0f, (float)(g_00669F98[0] - 0x3C)) + 1.0f);
     } else if (g_00669F60[0] & 8) {
         g_70000164 = 0x8F;
-        g_006AA5DC = 1.0f;
-    } else if (g_00669D81[0] == 4) {
-        float s = (float)g_00669F84 * 0.5f + 1.0f;
-
-        g_70000164 = 0x8F;
-        g_006AA5DC = s < 1.0f ? 1.0f : s;
-    } else if (g_00669D81[0] == 3) {
-        g_70000164 = 0x47;
-        g_006AA5DC = 1.0f;
-    } else if (g_00669D81[0] == 2) {
-        g_70000164 = 0x2F;
-        g_006AA5DC = 1.0f;
-    } else if (g_00669D81[0] == 1) {
-        g_70000164 = 0x23;
-        g_006AA5DC = 0.5f;
-    } else if (g_00669D81[0] == 0) {
-        g_70000164 = 0x23;
-        g_006AA5DC = 0.3f;
+        f = 1.0f;
     } else {
-        g_70000164 = 0x8F;
-        g_006AA5DC = 1.0f;
+        switch (g_00669D81[0]) {
+        case 0:
+            g_70000164 = 0x23;
+            f = 0.3f;
+            break;
+        case 1:
+            g_70000164 = 0x23;
+            f = 0.5f;
+            break;
+        case 2:
+            g_70000164 = 0x2F;
+            f = 1.0f;
+            break;
+        case 3:
+            g_70000164 = 0x47;
+            f = 1.0f;
+            break;
+        case 4:
+            g_70000164 = 0x8F;
+            f = (float)g_00669F84[0];
+            f *= 0.5f;
+            f = f_max(1.0f, 1.0f + f);
+            break;
+        default:
+            g_70000164 = 0x8F;
+            f = 1.0f;
+            break;
+        }
     }
-    g_006AA5E0 = 1;
+    g_006AA5DC[0] = f;
+    g_006AA5E0[0] = 1;
 }
 
 #pragma push

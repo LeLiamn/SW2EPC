@@ -133,8 +133,36 @@ static inline void m4_mul_s(void *out, const void *a, const void *b)
         .set reorder
     }
 }
+
+/* m4_mul with the output evaluated first, then b, then a. */
+static inline void m4_mul_o_(const void *a, const void *b, void *out)
+{
+    asm {
+        .set noreorder
+        lqc2 vf4, 0(a)
+        lqc2 vf5, 16(a)
+        lqc2 vf6, 32(a)
+        lqc2 vf7, 48(a)
+        addi $7, $0, 4
+    @loop:
+        lqc2 vf8, 0(b)
+        vmulax.xyzw ACC, vf4, vf8x
+        vmadday.xyzw ACC, vf5, vf8y
+        vmaddaz.xyzw ACC, vf6, vf8z
+        vmaddw.xyzw vf9, vf7, vf8w
+        sqc2 vf9, 0(out)
+        addi $7, $7, -1
+        addi b, b, 16
+        addi out, out, 16
+        bne $0, $7, @loop
+        vnop
+        .set reorder
+    }
+}
+#define m4_mul_o(out, a, b) m4_mul_o_(a, b, out)
 #else
 #define m4_mul_s(out, a, b) m4_mul(out, a, b)
+#define m4_mul_o(out, a, b) m4_mul(out, a, b)
 #endif
 
 extern u8 g_00693970[];                    /* the game state */
@@ -701,7 +729,38 @@ void func_001FC020(void)
 
 extern u8 g_00574DE0[];                  /* the units (0x630 bytes each) */
 
-/* 0x001FF760, 0x184 bytes. Draws map object `obj`'s sub-models on the nodes of its unit (+0x6B;
+/* 0x001FF6E0, 0x80 bytes, matching. Sorts the `n` node addresses of `list` by the nodes' first
+ * halfword (an insertion sort). */
+static void func_001FF6E0(int n, u32 *list)
+{
+    u16 *node;
+    int i, k;
+    u32 *next, *at;
+
+    i = 1;
+    if (1 < n) {
+        next = list + 1;
+        do {
+            k = i - 1;
+            node = (u16 *)PS2_PTR(*next);
+            if (k >= 0) {
+                at = list + k;
+                do {
+                    at[1] = *at;
+                    if (*(u16 *)PS2_PTR(*at) <= *node)
+                        break;
+                    k--;
+                    at--;
+                } while (k >= 0);
+            }
+            i++;
+            list[k + 1] = PS2_ADDR(node);
+            next++;
+        } while (i < n);
+    }
+}
+
+/* 0x001FF760, 0x184 bytes, matching. Draws map object `obj`'s sub-models on the nodes of its unit (+0x6B;
  * when it has a model): each node's matrix (0x0016A190) turned half a turn about Y, times the
  * unit's matrix, strength `f` (0x001FD4B0). */
 void func_001FF760(float f, u8 *obj)
@@ -730,14 +789,14 @@ void func_001FF760(float f, u8 *obj)
     }
 }
 
-/* 0x001FF8F0, 0x164 bytes. Draws map object `obj`'s sub-models on the nodes of model `u`
+/* 0x001FF8F0, 0x164 bytes, matching. Draws map object `obj`'s sub-models on the nodes of model `u`
  * (+0x208: nodes of 0x70 bytes, matrix at +0x20) turned half a turn about Y, times u's matrix
  * (+0x1A0), at full strength. */
 void func_001FF8F0(u8 *obj, u8 *u)
 {
     float m[4][4];
     u32 list[16], n, k;
-    u8 *e, *node, *mat;
+    u8 *e, *node;
     u32 i;
 
     e = func_001FF140(*(u16 *)(obj + 0x54));
@@ -751,8 +810,7 @@ void func_001FF8F0(u8 *obj, u8 *u)
     node = (u8 *)PS2_PTR(*(u32 *)(u + 0x208));
     for (i = 0; i < n; i++, node += 0x70) {
         m4_turn_y(m, node + 0x20, PI);
-        mat = u + 0x1A0;
-        m4_mul(m, mat, m);
+        m4_mul_o(m, u + 0x1A0, m);
         e = (u8 *)PS2_PTR(list[i]);
         OBJ_DRAW(1.0f, obj, *(u16 *)e, m);
     }

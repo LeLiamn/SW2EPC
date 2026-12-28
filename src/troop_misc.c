@@ -11,7 +11,16 @@
 #define SW2E_FILE_TROOP_MISC_C
 #include "sw2e_mem.h"
 #include "sw2e_asm.h"
+#ifndef SW2E_PC
+#define func_0020DDF0 func_0020DDF0_shared /* (the shared declaration takes the address as an int) */
 #include "sw2e_protos.h"
+#undef func_0020DDF0
+void func_0020DDF0(unsigned char *rec, int kind);
+#define WAY_OBJECTS(rec, kind) func_0020DDF0(rec, kind)
+#else
+#include "sw2e_protos.h"
+#define WAY_OBJECTS(rec, kind) func_0020DDF0(PS2_ADDR(rec), kind)
+#endif
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -277,51 +286,50 @@ void func_001F3340(int a, int b)
 #define RAY_F(o) (*(float *)(RAY + (o)))
 #define RAY_W(o) (*(u32 *)(RAY + (o)))
 
-/* 0x001F3FC0, 0x2B4 bytes. Whether a sphere of radius `r` moves from `a` to `b` without
+/* The ray's step: its two ends read from the first, `to` last (one more inline level: it decides the registers). */
+static inline void way_step(void *out, const void *from, const void *to)
+{
+    v4_sub(out, to, from);
+}
+
+#pragma push
+#pragma always_inline on     /* the vector helpers are inlined whatever their size */
+/* 0x001F3FC0, 0x2B4 bytes, matching. Whether a sphere of radius `r` moves from `a` to `b` without
  * stopping: the way is walked in steps of about 1000 units, each tested against the terrain
  * cells it crosses (0x002E49A0 lists them, 0x002E41F0 tests their walls by `mode`, 3 also by
  * mode 0, then the stage objects 0x0020DDF0). */
 int func_001F3FC0(float r, float *a, float *b, int mode)
 {
-    float cur[4], next[4], d[3], l;
-    int n, i, c;
+    float cur[4] __attribute__((aligned(16)));
+    float next[4] __attribute__((aligned(16)));
+    int n, i;
 
-    for (c = 0; c < 3; c++)
-        d[c] = b[c] - a[c];
-    RAY_F(0) = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-    if (RAY_F(0) < 0.1f)
+    RAY_F(0) = v_dist(a, b);
+    if (0.1f > RAY_F(0))
         return 1;
-    for (c = 0; c < 4; c++)
-        next[c] = a[c];
+    v4_copy(next, a);
     RAY_W(0x20) = PS2_ADDR(cur);
     RAY_W(0x24) = PS2_ADDR(next);
     RAY_W(0x28) = 0;
     RAY_F(0x2C) = r;
     RAY_W(0x30) = 0;
     RAY[8] = 0;
-    n = (int)(RAY_F(0) * 0.001f) + 1;
+    n = (int)(0.0009999999f * RAY_F(0)) + 1;
     for (i = 0; i < n; i++) {
-        float t = (float)(i + 1) / (float)n, *dir = (float *)(RAY - 0x20), *u = (float *)(RAY - 0x10);
-        float q;
+        u8 *step;
 
-        for (c = 0; c < 4; c++)
-            cur[c] = next[c];
-        for (c = 0; c < 4; c++)
-            next[c] = b[c] * t + a[c] * (1.0f - t);
+        v4_copy(cur, next);
+        v4_lerp(next, b, a, (float)(i + 1) / (float)n);
         RAY_W(0x38) = 0;
         RAY_F(0x34) = 1.0f;
-        for (c = 0; c < 4; c++)
-            dir[c] = next[c] - cur[c];
-        RAY_F(0) = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-        q = 1.0f / SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]));
-        u[0] = dir[0] * q;
-        u[1] = dir[1] * q;
-        u[2] = dir[2] * q;
-        u[3] = 0.0f;
+        step = RAY - 0x20;
+        way_step(step, PS2_PTR(RAY_W(0x20)), PS2_PTR(RAY_W(0x24)));
+        RAY_F(0) = v_dist(step, PS2_PTR(0x700000C0));
+        v4_normal(RAY - 0x10, step);
         RAY[9] = (u8)func_002E49A0(RAY + 0x20);
         if (RAY[9] != 0) {
             func_002E41F0(RAY + 0x20, mode);
-            func_0020DDF0(PS2_ADDR(RAY + 0x20), 4);
+            WAY_OBJECTS(RAY + 0x20, 4);
             if (mode == 3)
                 func_002E41F0(RAY + 0x20, 0);
             if (RAY[0x38] != 0)
@@ -330,86 +338,91 @@ int func_001F3FC0(float r, float *a, float *b, int mode)
     }
     return i == n;
 }
+#pragma pop
 
-/* 0x001F3930, 0x3C0 bytes. Walks record `r`'s way (from, to, its +8 / +0xC / +0x10 copied) in
+/* The step of the ray in the test record (from +0x20 to +0x24): its vector, length and direction. */
+#define step_measure(a, b)                                              \
+    do {                                                                \
+        v4_sub(RAY - 0x20, b, a);                                       \
+        RAY_F(0) = v_dist(RAY - 0x20, PS2_PTR(0x700000C0));             \
+        v4_normal(RAY - 0x10, RAY - 0x20);                              \
+    } while (0)
+
+/* The same for the point at `t` of the way. */
+static inline void way_point(const void *from, const void *to, float t, void *out)
+{
+    v4_lerp(out, to, from, t);
+}
+
+#pragma push
+#pragma always_inline on     /* the vector helpers are inlined whatever their size */
+/* 0x001F3930, 0x3C0 bytes, matching. Walks record `r`'s way (from, to, its +8 / +0xC / +0x10 copied) in
  * steps of about 1250 units against the terrain (0x002E41F0, mode 1) and the stage objects
  * (0x0020DDF0 kinds 6, then 1), stopping at a hit: its result (+0x14, +0x18, point, normal)
  * copied back, a soft hit's value (+0x1C, flag 0x100) kept. A way shorter than 0.1 only tests
  * where it starts (0x8000 when nothing is there). */
 void func_001F3930(u8 *r)
 {
-    float *a = (float *)PS2_PTR(*(u32 *)r), *b = (float *)PS2_PTR(*(u32 *)(r + 4));
-    float cur[4], next[4], *dir = (float *)(RAY - 0x20), *u = (float *)(RAY - 0x10);
-    float soft = 0.0f, q;
-    int n, i, c;
+    float cur[4] __attribute__((aligned(16)));
+    float next[4] __attribute__((aligned(16)));
+    float soft;
+    int n, i;
 
-    for (c = 0; c < 4; c++)
-        dir[c] = b[c] - a[c];
-    RAY_F(0) = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-    q = 1.0f / SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]));
-    for (c = 0; c < 3; c++)
-        u[c] = dir[c] * q;
-    u[3] = 0.0f;
+    step_measure(PS2_LOADP(u8 *, r), PS2_LOADP(u8 *, r + 4));
     RAY[8] = 0;
     *(u32 *)(r + 0x18) = 0;
     *(float *)(r + 0x14) = 1.0f;
-    if (RAY_F(0) < 0.1f) {
+    if (0.1f > RAY_F(0)) {
         RAY[9] = (u8)func_002E49A0(r);
         if (RAY[9] != 0)
-            func_0020DDF0(PS2_ADDR(r), 6);
+            WAY_OBJECTS(r, 6);
         if (r[0x18] == 0)
             *(u32 *)(r + 0x18) |= 0x8000;
-        return;
-    }
-    for (c = 0; c < 4; c++)
-        next[c] = a[c];
-    RAY_W(0x20) = PS2_ADDR(cur);
-    RAY_W(0x24) = PS2_ADDR(next);
-    RAY_W(0x28) = *(u32 *)(r + 8);
-    RAY_W(0x2C) = *(u32 *)(r + 0xC);
-    RAY_W(0x30) = *(u32 *)(r + 0x10);
-    n = (int)(RAY_F(0) * 0.0008f) + 1;
-    for (i = 0; i < n; i++) {
-        float t = (float)(i + 1) / (float)n;
+    } else {
+        v4_copy(next, PS2_LOADP(u8 *, r));
+        RAY_W(0x20) = PS2_ADDR(cur);
+        RAY_W(0x24) = PS2_ADDR(next);
+        RAY_W(0x28) = *(u32 *)(r + 8);
+        RAY_F(0x2C) = *(float *)(r + 0xC);
+        RAY_F(0x30) = *(float *)(r + 0x10);
+        soft = 0.0f;
+        n = (int)(0.0008f * RAY_F(0)) + 1;
+        for (i = 0; i < n; i++) {
+            u8 *step;
 
-        for (c = 0; c < 4; c++)
-            cur[c] = next[c];
-        for (c = 0; c < 4; c++)
-            next[c] = b[c] * t + a[c] * (1.0f - t);
-        RAY_W(0x38) = 0;
-        RAY_F(0x34) = 1.0f;
-        for (c = 0; c < 4; c++)
-            dir[c] = next[c] - cur[c];
-        RAY_F(0) = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-        q = 1.0f / SW2E_NZ(sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]));
-        for (c = 0; c < 3; c++)
-            u[c] = dir[c] * q;
-        u[3] = 0.0f;
-        RAY[9] = (u8)func_002E49A0(RAY + 0x20);
-        if (RAY[9] != 0) {
-            func_002E41F0(RAY + 0x20, 1);
-            func_0020DDF0(PS2_ADDR(RAY + 0x20), 6);
-            if ((RAY_W(0x38) & 0x100) != 0) {
-                soft = RAY_F(0x3C);
-                RAY_W(0x38) = 0;
-                RAY_F(0x34) = 1.0f;
+            v4_copy(cur, next);
+            way_point(PS2_LOADP(u8 *, r), PS2_LOADP(u8 *, r + 4), (float)(i + 1) / (float)n, next);
+            RAY_W(0x38) = 0;
+            RAY_F(0x34) = 1.0f;
+            step = RAY - 0x20;
+            way_step(step, PS2_PTR(RAY_W(0x20)), PS2_PTR(RAY_W(0x24)));
+            RAY_F(0) = v_dist(step, PS2_PTR(0x700000C0));
+            v4_normal(RAY - 0x10, step);
+            RAY[9] = (u8)func_002E49A0(RAY + 0x20);
+            if (RAY[9] != 0) {
+                func_002E41F0(RAY + 0x20, 1);
+                WAY_OBJECTS(RAY + 0x20, 6);
+                if (RAY_W(0x38) & 0x100) {
+                    soft = RAY_F(0x3C);
+                    RAY_W(0x38) = 0;
+                    RAY_F(0x34) = 1.0f;
+                }
+                WAY_OBJECTS(RAY + 0x20, 1);
+                if (RAY[0x38] != 0)
+                    break;
             }
-            func_0020DDF0(PS2_ADDR(RAY + 0x20), 1);
-            if (RAY[0x38] != 0)
-                break;
+        }
+        *(u32 *)(r + 0x18) = RAY_W(0x38);
+        *(float *)(r + 0x14) = RAY_F(0x34);
+        v4_copy(r + 0x20, RAY + 0x40);
+        v4_copy(r + 0x30, RAY + 0x50);
+        if (soft != 0.0f) {
+            *(u32 *)(r + 0x18) |= 0x100;
+            *(float *)(r + 0x1C) = soft;
         }
     }
-    *(u32 *)(r + 0x18) = RAY_W(0x38);
-    *(float *)(r + 0x14) = RAY_F(0x34);
-    for (c = 0; c < 4; c++) {
-        ((u32 *)(r + 0x20))[c] = RAY_W(0x40 + c * 4);
-        ((u32 *)(r + 0x30))[c] = RAY_W(0x50 + c * 4);
-    }
-    if (soft != 0.0f) {
-        *(u32 *)(r + 0x18) |= 0x100;
-        *(float *)(r + 0x1C) = soft;
-    }
 }
+#pragma pop
 
 /* ---- Sight tests between two units ---- */
 
@@ -497,30 +510,46 @@ void func_001F2EF0(u8 *r)
     }
 }
 
-/* 0x001F3700, 0x224 bytes. Whether `pos` is within `radius` (x, z) of a blocked area cell
+/* The ground box of cell `c` (5000 units), grown by `k`, then whether a point is inside it. */
+typedef struct {
+    float lo[4], hi[4];
+} CellBox;
+
+/* 0x001F3700, 0x224 bytes, matching. Whether `pos` is within `radius` (x, z) of a blocked area cell
  * (0x00190590 kind 2): its own cell, else the ones right, below, left and above it. */
 int func_001F3700(float radius, float *pos)
 {
-    static const signed char step[5][2] = {{0, 0}, {1, 0}, {-1, 1}, {-1, -1}, {1, -1}};
     u8 cell[2];
-    int i;
-    float x0, z0, x1, z1;
+    float at[2];
+    CellBox box __attribute__((aligned(16)));
 
-    cell[0] = (u8)((int)pos[0] / 5000);
-    cell[1] = (u8)((int)pos[2] / 5000);
-    for (i = 0; i < 5; i++) {
-        cell[0] += step[i][0];
-        cell[1] += step[i][1];
-        if (func_00190590(cell, 2) != 0)
-            break;
+    at[0] = pos[0];
+    at[1] = pos[2];
+    cell[0] = (int)at[0] / 5000;
+    cell[1] = (int)at[1] / 5000;
+    if (func_00190590(cell, 2) == 0) {
+        cell[0]++;
+        if (func_00190590(cell, 2) == 0) {
+            cell[0]--;
+            cell[1]++;
+            if (func_00190590(cell, 2) == 0) {
+                cell[0]--;
+                cell[1]--;
+                if (func_00190590(cell, 2) == 0) {
+                    cell[0]++;
+                    cell[1]--;
+                    if (func_00190590(cell, 2) == 0)
+                        return 0;
+                }
+            }
+        }
     }
-    if (i == 5)
-        return 0;
-    x0 = (float)cell[0] * 5000.0f - radius;
-    z0 = (float)cell[1] * 5000.0f - radius;
-    x1 = (float)cell[0] * 5000.0f + 5000.0f + radius;
-    z1 = (float)cell[1] * 5000.0f + 5000.0f + radius;
-    return pos[0] < x1 && pos[2] < z1 && x0 < pos[0] && z0 < pos[2];
+    box.lo[0] = 5000.0f * (float)(int)cell[0];
+    box.lo[2] = 5000.0f * (float)(int)cell[1];
+    box.hi[0] = 5000.0f + box.lo[0];
+    box.hi[2] = 5000.0f + box.lo[2];
+    box_grow(&box, &box, radius);
+    return box.hi[0] > pos[0] && box.hi[2] > pos[2] && pos[0] > box.lo[0] && pos[2] > box.lo[2];
 }
 
 /* 0x001F4580, 0x24 bytes, matching. */
@@ -1030,22 +1059,35 @@ u8 *func_001F14E0(u8 *t)
     return g_0043E740[k][r];
 }
 
-/* 0x001F1640, 0x128 bytes. A free cell of the 5x5 block `c`, from a random one. */
+static inline void cell_add(u8 *cell, const u8 *block)
+{
+    cell[0] += (u8)(block[0] * 5);
+    cell[1] += (u8)(block[1] * 5);
+}
+
+/* 0x001F1640, 0x128 bytes, matching. A free cell of the 5x5 block `c`, from a random one. */
 void func_001F1640(u8 *c, short *out)
 {
-    u32 r = RANDOM() % 0x19, j;
-    u8 v[2];
+    union {
+        u8 c[2];
+        u16 both;
+    } v;
+    u32 j, r;
+    int taken;
 
-    for (j = 0; j < 0x19; j++) {
-        v[0] = r % 5 + c[0] * 5;
-        v[1] = r / 5 + c[1] * 5;
-        if (func_0018C160(v) != 0) {
-            *out = *(short *)v;
+    r = RANDOM() % 25;
+    for (j = 0; j < 25; j++) {
+        v.c[0] = r % 5;
+        v.c[1] = r / 5;
+        cell_add(v.c, c);
+        taken = !func_0018C160(v.c);
+        if (!taken) {
+            *(u16 *)out = v.both;
             return;
         }
-        r = (int)(r + 1) % 0x19;
+        r = (r + 1) % 25;
     }
-    *out = *(short *)v;
+    *(u16 *)out = v.both;
 }
 
 /* 0x001F17D0, 0x94 bytes, matching. Removes `n` soldiers of side slot `k` from cell `c`. */

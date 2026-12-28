@@ -103,6 +103,7 @@ extern u8 g_007BBC80[0x18];
 extern u8 g_007BBE80[0x18];
 
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 
 #include "sw2e_protos.h"
 extern u8 g_0073DA30[];
@@ -1007,306 +1008,166 @@ int func_0017E1A0(int *k, int node, float *pos)
 
 
 
-/* 0x001887A0, 0x460 bytes. */
+/* A map mark that fades (time from 200 down) and a player's HUD block (0x290 bytes each). */
+typedef struct {
+    int time;
+    int unknown_04[3];
+    float x, y;
+    int unknown_18;
+} MapMark;
+
+typedef struct {
+    u8 unknown_000[0x10];
+    MapMark mark[12];
+    u8 unknown_160[0x120];
+    u8 flash;                           /* +0x280 */
+    u8 unknown_281[2];
+    u8 on : 1;                          /* +0x283 bit 0 */
+    u8 unknown_284[12];
+} MapHud;
+
+typedef struct {
+    u8 bit0 : 1;
+    u8 mode : 3;
+} MapSettings;
+
+extern MapHud g_0073DA20_h[2];
+
+/* Takes the free mark (else the oldest) of the HUD `h` of player `p`, set up by the caller, and
+ * restarts the map's flash. */
+extern u8 g_00669DB0_s[];
+extern u32 g_00669F60_s[];
+extern int g_00669DB8_s[], g_00669DD4_s[], g_00669F98_s[];
+extern char g_00669FAE_s[];
+extern ps2ptr g_005BD724_s[];            /* the battlefield's record */
+
+#define ADD_MAP_MARK(p) \
+    for (i = 0; i < 12; i++, m++) { \
+        if (m->time == 0) { \
+            best = m; \
+            break; \
+        } \
+        if (m->time < low) { \
+            low = m->time; \
+            best = m; \
+        } \
+    } \
+    if (best != 0) { \
+        best->time = 200; \
+        best->x = px; \
+        best->y = py; \
+        best->unknown_04[0] = 0; \
+        best->unknown_04[1] = 0; \
+        best->unknown_04[2] = 0; \
+        if (g_0073DA20_h[p].on) { \
+            h->flash = 200; \
+            if (((MapSettings *)g_00669DB0_s)->mode == 0) \
+                func_00210ED0(p, 0); \
+        } else if (h->flash > 0) { \
+            h->flash = 200; \
+        } \
+    }
+
+/* A mark at map position `v` on player `p`'s map. */
+static inline void map_mark(int p, float *v)
+{
+    float px, py;
+    MapHud *h;
+    MapMark *m, *best;
+    int i, low;
+
+    py = v[1];
+    h = &g_0073DA20_h[p];
+    px = v[0];
+    m = h->mark;
+    best = 0;
+    low = 200;
+    if (p == 0 || (g_00669F60_s[0] & 2)) {
+        ADD_MAP_MARK(p)
+    }
+}
+
+/* The battlefield's number (in the mode of five in a row, by the turn). */
+static inline int field_no(void)
+{
+    if (g_00669DB8_s[0] != 2)
+        return g_00669DD4_s[0];
+    return g_00669DD4_s[g_00669F98_s[0] % 5];
+}
+
+/* The map position of point `p`. */
+static inline void to_map(float *out, void *p)
+{
+    float v[4] __attribute__((aligned(16)));
+
+    v4_copy(v, p);
+    func_00191200(out, v);
+}
+
+/* The object of gate `i` (from 1) of the battlefield's record. */
+#define FIELD_GATE(i) (*((u8 *)PS2_PTR((i) + (int)g_005BD724_s[0]) + 0x2C))
+
+/* 0x001887A0, 0x460 bytes, matching. Runs the event command `param_1` (a number, then its arguments): 0 / 1 / 2 set
+ * a battle state, 3 opens the battlefield's castle gates, 4 one of its numbered gates, 5 0x0018F080,
+ * 6 marks the enemy bases left on the players' maps. */
 
 void func_001887A0(u16 *param_1)
-
 {
-
-    int zb_8[4];
-
-    int iVar2;
-
-    int iVar4;
-
-    int iVar5;
-
-    int * piVar6;
-
-    int * piVar7;
-
-    int * piVar8;
-
-    int sVar1;
-
-    u32 uVar10;
-
-    unsigned long long uVar3;
-
-    u32 uVar9;
-
-
-
-  
-
-  switch(*param_1) {
-
-  case 0:
-
-    func_001EE970(*(u8 *)(param_1 + 1),*(u8 *)(param_1 + 2));
-
-    break;
-
-  case 1:
-
-    *(char *)PS2_PTR((short)param_1[1] + 0x669fae) = (char)param_1[2];
-
-    break;
-
-  case 2:
-
-    func_00217E80(1);
-
-    break;
-
-  case 3:
-
-    if ((*(u32 *)(g_00669DB0 + 0x8)) == 2) {
-
-      iVar4 = *(int *)PS2_PTR(((*(u32 *)(g_00669F60 + 0x38)) % 5) * 4 + 0x669dd4);
-
-    }
-
-    else {
-
-      iVar4 = (*(u32 *)(g_00669DB0 + 0x24));
-
-    }
-
-    if (iVar4 == 0xe) {
-
-      func_0027E220(0,(short)param_1[1]);
-
-    }
-
-    else if (((iVar4 == 0x10) || (iVar4 == 6)) || ((iVar4 == 3 || (iVar4 == 0x14)))) {
-
-      func_0027E220(1,(short)param_1[1]);
-
-    }
-
-    break;
-
-  case 4:
-
-    if ((*(u32 *)(g_00669DB0 + 0x8)) == 2) {
-
-      iVar4 = *(int *)PS2_PTR(((*(u32 *)(g_00669F60 + 0x38)) % 5) * 4 + 0x669dd4);
-
-    }
-
-    else {
-
-      iVar4 = (*(u32 *)(g_00669DB0 + 0x24));
-
-    }
-
-    if (iVar4 == 0xc) {
-
-      sVar1 = (short)param_1[1];
-
-      if ((0 < sVar1) && (sVar1 < 5)) {
-
-        func_0027F250(*(u8 *)((u8 *)PS2_PTR(sVar1) + (*(u32 *)(g_005BD724 + 0x0)) + 0x2c),(short)param_1[2]);
-
-      }
-
-    }
-
-    else if ((((iVar4 == 0x10) || (iVar4 == 0x14)) && (sVar1 = (short)param_1[1], 0 < sVar1)) &&
-
-            (sVar1 < 3)) {
-
-      func_0027F250(*(u8 *)((u8 *)PS2_PTR(sVar1) + (*(u32 *)(g_005BD724 + 0x0)) + 0x2c),(short)param_1[2]);
-
-    }
-
-    break;
-
-  case 5:
-
-    func_0018F080();
-
-    break;
-
-  case 6:
-
-    uVar3 = func_00190C30();
-
-    if (uVar3 < 3) {
-
-      uVar9 = 0;
-
-    }
-
-    else {
-
-      uVar9 = (int)uVar3 - 2;
-
-    }
-
-    uVar10 = 0;
-
-    if (uVar9 != 0) {
-
-      do {
-
-        func_00191200((float *)(((void *)((u8 *)zb_8 + 0))), func_00197050(uVar10));
-
-        piVar8 = (int *)g_0073DA30;
-
-        piVar6 = (int *)0x0;
-
-        iVar4 = 200;
-
-        iVar5 = 0;
-
-        do {
-
-          iVar2 = *piVar8;
-
-          piVar7 = piVar8;
-
-          if (iVar2 == 0) break;
-
-          if (iVar2 < iVar4) {
-
-            iVar4 = iVar2;
-
-            piVar6 = piVar8;
-
-          }
-
-          iVar5 = iVar5 + 1;
-
-          piVar8 = piVar8 + 7;
-
-          piVar7 = piVar6;
-
-        } while (iVar5 < 0xc);
-
-        if (piVar7 != (int *)0x0) {
-
-          *piVar7 = 200;
-
-          piVar7[4] = (*(int *)((u8 *)zb_8 + 0));
-
-          piVar7[5] = (*(int *)((u8 *)zb_8 + 4));
-
-          piVar7[1] = 0;
-
-          piVar7[2] = 0;
-
-          piVar7[3] = 0;
-
-          if (((*(u8 *)(g_0073DCA0 + 0x3)) & 1) == 0) {
-
-            if ((*(char *)(g_0073DCA0 + 0x0)) != '\0') {
-
-              (*(char *)(g_0073DCA0 + 0x0)) = -0x38;
-
-            }
-
-          }
-
-          else {
-
-            (*(char *)(g_0073DCA0 + 0x0)) = -0x38;
-
-            if (((unsigned long long)(*(u8 *)(g_00669DB0 + 0x0)) & 0xf) >> 1 == 0) {
-
-              func_00210ED0(0,0);
-
-            }
-
-          }
-
+    short *arg = (short *)param_1;
+
+    switch (param_1[0]) {
+    case 0:
+        func_001EE970(((u8 *)param_1)[2], ((u8 *)param_1)[4]);
+        return;
+    case 1:
+        g_00669FAE_s[arg[1]] = arg[2];
+        break;
+    case 2:
+        func_00217E80(1);
+        break;
+    case 3:
+        switch (field_no()) {
+        case 0x14:
+        case 3:
+        case 6:
+        case 0x10:
+            func_0027E220(1, arg[1]);
+            break;
+        case 0xE:
+            func_0027E220(0, arg[1]);
+            break;
         }
-
-        piVar6 = (int *)0x0;
-
-        piVar8 = (int *)g_0073DCC0;
-
-        iVar4 = 200;
-
-        if (((*(u32 *)(g_00669F60 + 0x0)) & 2) != 0) {
-
-          iVar5 = 0;
-
-          do {
-
-            iVar2 = *piVar8;
-
-            piVar7 = piVar8;
-
-            if (iVar2 == 0) break;
-
-            if (iVar2 < iVar4) {
-
-              iVar4 = iVar2;
-
-              piVar6 = piVar8;
-
-            }
-
-            iVar5 = iVar5 + 1;
-
-            piVar8 = piVar8 + 7;
-
-            piVar7 = piVar6;
-
-          } while (iVar5 < 0xc);
-
-          if (piVar7 != (int *)0x0) {
-
-            *piVar7 = 200;
-
-            piVar7[4] = (*(int *)((u8 *)zb_8 + 0));
-
-            piVar7[5] = (*(int *)((u8 *)zb_8 + 4));
-
-            piVar7[1] = 0;
-
-            piVar7[2] = 0;
-
-            piVar7[3] = 0;
-
-            if (((*(u8 *)(g_0073DF30 + 0x3)) & 1) == 0) {
-
-              if ((*(char *)(g_0073DF30 + 0x0)) != '\0') {
-
-                (*(char *)(g_0073DF30 + 0x0)) = -0x38;
-
-              }
-
-            }
-
-            else {
-
-              (*(char *)(g_0073DF30 + 0x0)) = -0x38;
-
-              if (((unsigned long long)(*(u8 *)(g_00669DB0 + 0x0)) & 0xf) >> 1 == 0) {
-
-                func_00210ED0(1,0);
-
-              }
-
-            }
-
-          }
-
+        break;
+    case 4:
+        switch (field_no()) {
+        case 0x14:
+        case 0x10:
+            if (arg[1] > 0 && arg[1] < 3)
+                func_0027F250(FIELD_GATE(arg[1]), arg[2]);
+            break;
+        case 0xC:
+            if (arg[1] > 0 && arg[1] < 5)
+                func_0027F250(FIELD_GATE(arg[1]), arg[2]);
+            break;
         }
+        break;
+    case 5:
+        func_0018F080();
+        break;
+    case 6: {
+        u32 k = func_00190C30(), n, i;
 
-        uVar10 = uVar10 + 1;
+        n = k > 2 ? k - 2 : 0;
+        for (i = 0; i < n; i++) {
+            float at[2];
 
-      } while (uVar10 < uVar9);
-
+            to_map(at, func_00197050(i));
+            map_mark(0, at);
+            map_mark(1, at);
+        }
+        break;
     }
-
-  }
-
-  return;
-
+    }
 }
 
 

@@ -1088,24 +1088,24 @@ void func_00195390(u8 *v, u8 *r, u32 *rows, float h, float far2)
     }
 }
 
-/* 0x001956A0, 0x278 bytes. The 5000-wide areas view `v` sees (five around the eye, shifted
+/* 0x001956A0, 0x278 bytes, matching. The 5000-wide areas view `v` sees (five around the eye, shifted
  * along the view): their corners on screen and within 20000 of the eye. */
 void func_001956A0(u8 *v, u32 *rows)
 {
     float q[4], p[4];
-    int x0 = (int)(0.5f + (0.00019999998f * *(float *)(v + 0x1C0) + 2.5f * (*(float *)(v + 0x1E0) - 1.0f)));
-    int z0 = (int)(0.5f + (0.00019999998f * *(float *)(v + 0x1C8) + 2.5f * (*(float *)(v + 0x1E8) - 1.0f)));
-    int w = (*SPAD(0x840) + 9) / 10, hgt = (*SPAD(0x841) + 9) / 10;
     float tol = 0.5f * *(float *)(v + 0x1F8);
     int x1, z1, col, row;
+    int x0 = (int)(0.5f + (2.5f * (*(float *)(v + 0x1E0) - 1.0f) + 0.00019999998f * *(float *)(v + 0x1C0)));
+    int z0 = (int)(0.5f + (2.5f * (*(float *)(v + 0x1E8) - 1.0f) + 0.00019999998f * *(float *)(v + 0x1C8)));
+    int w = (*SPAD(0x840) + 9) / 10, hgt = (*SPAD(0x841) + 9) / 10;
 
     x1 = x0 + 5 < w ? x0 + 5 : w;
     z1 = z0 + 5 < hgt ? z0 + 5 : hgt;
     x0 = x0 < 0 ? 0 : x0;
     z0 = z0 < 0 ? 0 : z0;
-    p[3] = 1.0f;
     p[1] = 0.0f;
     p[2] = 5000.0f * (float)z0;
+    p[3] = 1.0f;
     for (row = z0; row < z1 - 1; row++) {
         p[0] = 5000.0f * (float)x0;
         p[2] += 5000.0f;

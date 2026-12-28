@@ -1423,7 +1423,7 @@ void func_001E2100(void)
 
 /* 0x001D6CE0, 0x100 bytes, matching. Moves the camera's eye and target into event `e`'s frame (turned by
  * its angle +0x2C, moved to its origin +0x30). */
-void func_001D6CE0(u32 *e)
+static void func_001D6CE0(u32 *e)
 {
     float m[16];
     u8 *cam, *eye, *at;
@@ -1439,7 +1439,7 @@ void func_001D6CE0(u32 *e)
     v4_add(at, at, e + 0xC);
 }
 
-/* 0x001D7470, 0x160 bytes. The event camera at time +0x44 (+= dt): from its motion file (+0x1C,
+/* 0x001D7470, 0x160 bytes, matching. The event camera at time +0x44 (+= dt): from its motion file (+0x1C,
  * while it lasts: 0x001479D0) eye, target, roll and field of view (scaled 224/160 unless flag
  * 4), in the event's frame (0x001D6CE0); unless flag 0x20 the camera point follows the eye. */
 void func_001D7470(float dt, u32 *e)

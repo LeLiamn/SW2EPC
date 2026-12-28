@@ -141,12 +141,12 @@ static inline float f_min_ba(float b, float a)
 #define f_min_l(a, b) f_min(a, b)
 #endif
 
-/* a < b as 1 or 0. */
-static inline int less(float a, float b)
+typedef enum { ANSWER_NO, ANSWER_YES } Answer;
+
+/* Whether a < b. */
+static inline Answer less(float a, float b)
 {
-    if (!(a < b))
-        return 0;
-    return 1;
+    return !(a >= b) ? ANSWER_YES : ANSWER_NO;
 }
 
 /* Copies `n` floats from PS2 memory `a` (the scratchpad's identity matrix 0x70000000 or zero
@@ -570,7 +570,7 @@ int func_002D7630(u8 *o)
  * (degrees per time unit). */
 extern u32 g_0045D614;                   /* (small data) PS2 address of the first free piece record */
 
-/* 0x002DBBB0, 0x104 bytes. Class start: takes a free piece record for the arguments at `arg`
+/* 0x002DBBB0, 0x104 bytes, matching. Class start: takes a free piece record for the arguments at `arg`
  * (+0 parameters, +4 address of the model id) sized by the model's box (func_00207DC0); returns
  * its address, 0 when none is free or the model has no box. */
 int func_002DBBB0(u8 *o, int arg)

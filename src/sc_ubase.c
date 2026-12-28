@@ -2373,7 +2373,6 @@ extern const int g_00425910[4][5][4];    /* the same for +11 */
 extern const int g_00425A50[4][5][5];    /* the same for +12 */
 extern const int g_00425BE0[10][5];      /* per horse level: its five values (+0xE) */
 extern const int g_00425CB0[5];          /* the five values with trick 2 */
-extern const int g_00406BD0[10];         /* the experience at which each horse level starts */
 
 /* `v`, kept within 0-`max`. */
 #define NOT_NEGATIVE(v) ((v) > 0 ? (v) : 0)
@@ -2468,41 +2467,65 @@ void func_001A09F0(u32 id, int k, u8 kind, int temper)
 }
 
 
+#pragma push
+#pragma always_inline on
+/* The experience at which horse level `i` starts. */
+static inline int level_start(int i)
+{
+    int start[10] = {0, 3000, 7500, 14000, 22500, 33000, 45500, 60000, 76500, 95000};
+
+    return start[i];
+}
+
 /* The horse level of experience `e` (9 past the table). */
 static inline int horse_level(int e)
 {
-    int t[10], i;
+    int i = 0, level = 0;
 
-    for (i = 0; i < 10; i++)
-        t[i] = g_00406BD0[i];
-    for (i = 0; i < 9; i++) {
-        if (t[i] <= e && e < t[i + 1])
-            return i;
+    for (; i < 9; i++) {
+        if (e >= level_start(i) && e < level_start(i + 1)) {
+            level = i;
+            break;
+        }
     }
-    return 9;
+    if (i >= 9)
+        level = 9;
+    return level;
 }
 
-/* 0x001A11F0, 0x648 bytes. Officer `id`'s horse `k` goes from `before` to `now` experience
+/* Sets the level of horse `k` from its experience. */
+static inline void horse_set_level(int k, int e)
+{
+    u8 level = horse_level(e);
+
+    func_0019FBC0(k)[8] = level;
+}
+
+/* 0x001A11F0, 0x648 bytes, matching. Officer `id`'s horse `k` goes from `before` to `now` experience
  * (kept within 0-99999; the horse as it was copied to `old`): for each level gained it grows
  * (func_001A09F0). Whether it gained one. */
 int func_001A11F0(u32 id, int k, int now, int before, u8 *old)
 {
-    u8 kind, temper;
-    int n;
+    int exp, n, up = 0;
 
     func_0011EB80(old, func_0019FBC0(k), 0x24);
-    *(int *)func_0019FBC0(k) = (now < 1 ? 0 : now) < 100000 ? (now < 1 ? 0 : now) : 99999;
-    if (horse_level(now) <= horse_level(before))
-        return 0;
-    kind = func_0019FBC0(k)[6];
-    temper = func_0019FBC0(k)[7];
-    func_0019FBC0(k)[8] = (u8)horse_level(now);
-    for (n = 0;; n++) {
-        if (horse_level(now) - horse_level(before) <= n)
-            return 1;
-        func_001A09F0(id, k, kind, temper);
+    exp = (now > 0 ? now : 0) > 99999 ? 99999 : now > 0 ? now : 0;
+    *(int *)func_0019FBC0(k) = exp;
+    if (horse_level(before) < horse_level(now)) {
+        int temper;
+        u8 kind;
+
+        up = 1;
+        kind = func_0019FBC0(k)[6];
+        temper = func_0019FBC0(k)[7];
+        horse_set_level(k, now);
+        for (n = 0; n < horse_level(now) - horse_level(before); n++)
+            func_001A09F0(id, k, kind, temper);
     }
+    return up;
 }
+#pragma pop
+
 
 /* The save image (0x96C90 bytes): +0 the settings' first 8 bytes and +8 their next 0x50, +0x58
  * the 0x348-byte records, +0x3A0 three slots of the 0x1280-byte state, +0x3B20 their records,

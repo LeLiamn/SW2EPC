@@ -16,6 +16,8 @@ int func_002E6800(int, int, int, float *);
 #define SW2E_FILE_MISC_PARTS37_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#define SW2E_ASM_OUT_LAST
+#include "sw2e_asm.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -114,16 +116,57 @@ void func_002EFA70(u8 *base, u32 *fns)
 #endif
 }
 
-/* out = m (4 columns of 4 floats) times v, as the VU0 vmula/vmadda chain computes it. */
-static void mat_vec(float *out, const float *m, const float *v)
-{
-    int i;
+#ifdef SW2E_PC
+#define g_006A3D30 ((u8 *)PS2_PTR(0x006A3D30))   /* the battle officers */
+#define g_00574DE0 ((u8 *)PS2_PTR(0x00574DE0))   /* the players' units */
+#define g_005B4CC0 ((float *)PS2_PTR(0x005B4CC0))   /* each player's screen matrix */
+#define g_005B4F00 ((float *)PS2_PTR(0x005B4F00))
+#else
+extern u8 g_006A3D30[], g_00574DE0[];
+extern float g_005B4CC0[], g_005B4F00[];
+#endif
+/* The effects of the markers: 4 per kind (0x00413EC0, 0x18B = none), and the first of each kind. */
+#ifdef SW2E_PC
+#define g_00413EC0 ((int (*)[4])PS2_PTR(0x00413EC0))
+#define g_00413F10 ((int *)PS2_PTR(0x00413F10))
+#define g_0045CFE0 ((u8 *)PS2_PTR(0x0045CFE0))
+#else
+extern int g_00413EC0[][4];
+extern int g_00413F10[];
+extern u8 g_0045CFE0[8];
+#endif
 
-    for (i = 0; i < 4; i++)
-        out[i] = m[i] * v[0] + m[4 + i] * v[1] + m[8 + i] * v[2] + m[12 + i] * v[3];
+static inline int marker_effect(int kind, u8 i)
+{
+    return g_00413EC0[kind][i];
 }
 
-/* 0x002EFC80, 0x410 bytes. Steps a flying marker record (8 records of 0x70 at 0x007A22C0):
+/* The Bezier control points of the markers: the first and second ones, alone on the screen and for each
+ * of two players; and where each player's markers end (x, and y in half lines). */
+#ifdef SW2E_PC
+#define MARKER_PATHS(a) ((float (*)[4])PS2_PTR(a))
+#define g_00413F30 MARKER_PATHS(0x00413F30)
+#define g_00413F70 MARKER_PATHS(0x00413F70)
+#define g_00413FB0 MARKER_PATHS(0x00413FB0)
+#define g_00413FF0 MARKER_PATHS(0x00413FF0)
+#define g_00414030 MARKER_PATHS(0x00414030)
+#define g_00414070 MARKER_PATHS(0x00414070)
+#define g_0076F380 ((int (*)[4])PS2_PTR(0x0076F380))
+#define g_0076F360 ((int (*)[4])PS2_PTR(0x0076F360))
+#define g_00669F60 ((u32 *)PS2_PTR(0x00669F60))
+#else
+extern float g_00413F30[][4], g_00413F70[][4], g_00413FB0[][4], g_00413FF0[][4], g_00414030[][4], g_00414070[][4];
+extern int g_0076F380[][4], g_0076F360[][4];
+extern u32 g_00669F60[];
+#endif
+
+/* The smaller of `a` and `b`. */
+static inline float at_most(float a, float b)
+{
+    return !(b > a) ? b : a;
+}
+
+/* 0x002EFC80, 0x410 bytes, matching. Steps a flying marker record (8 records of 0x70 at 0x007A22C0):
  * each of its 4 markers moves on a cubic Bezier curve from the start point (+0x60) through two
  * control points (tables 0x413F30/0x413F70, or per player 0x413FB0.. / 0x414030.. with settings
  * flag 2 of 0x00669F60) to its slot on the screen (0x0076F380 / 0x0076F360 halved), written at
@@ -132,87 +175,68 @@ static void mat_vec(float *out, const float *m, const float *v)
  * record is freed (func_002EFC40). */
 void func_002EFC80(u8 *o)
 {
-    float ctl1[4] = { 0.0f, 0.0f, 0.0f, 0.0f }, ctl2[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+    float pos[4], w[4], curve[4][4], m[4][4];
     u32 k;
 
     for (k = 0; k < 4; k++) {
-        float t, s, w[4], m[16], end[4];
-        int i, half;
+        if (marker_effect(o[0x1D], k) != 0x18B) {
+            float t = *(float *)(o + 4);
+            float s;
 
-        if (W32(0x00413EC0 + o[0x1D] * 0x10 + (k & 0xFF) * 4) == 0x18B)
-            continue;
-        t = *(float *)(o + 4);
-        if (1.0f <= t) {
-            t = 1.0f;
-            s = 0.0f;
-        } else {
+            t = at_most(t, 1.0f);
             s = 1.0f - t;
-        }
-        w[0] = s * s * s;
-        w[1] = s * (3.0f * t * s);
-        w[2] = s * (3.0f * t * t);
-        w[3] = t * t * t;
-        /* the control points stay from the previous marker when no table applies */
-        if ((U32(0x00669F60) & 2) == 0) {
-            for (i = 0; i < 4; i++) {
-                ctl1[i] = *(float *)PS2_PTR(0x00413F30 + k * 0x10 + i * 4);
-                ctl2[i] = *(float *)PS2_PTR(0x00413F70 + k * 0x10 + i * 4);
+            w[0] = s * (s * s);
+            w[1] = s * (3.0f * t * s);
+            w[2] = s * (3.0f * t * t);
+            w[3] = t * (t * t);
+            v4_copy(curve[0], o + 0x60);
+            if ((g_00669F60[0] & 2) == 0) {
+                v4_copy(curve[1], g_00413F30[k]);
+                v4_copy(curve[2], g_00413F70[k]);
+            } else if (o[0x1C] == 0) {
+                v4_copy(curve[1], g_00413FB0[k]);
+                v4_copy(curve[2], g_00413FF0[k]);
+            } else if (o[0x1C] == 1) {
+                v4_copy(curve[1], g_00414030[k]);
+                v4_copy(curve[2], g_00414070[k]);
             }
-        } else if (o[0x1C] == 0) {
-            for (i = 0; i < 4; i++) {
-                ctl1[i] = *(float *)PS2_PTR(0x00413FB0 + k * 0x10 + i * 4);
-                ctl2[i] = *(float *)PS2_PTR(0x00413FF0 + k * 0x10 + i * 4);
-            }
-        } else if (o[0x1C] == 1) {
-            for (i = 0; i < 4; i++) {
-                ctl1[i] = *(float *)PS2_PTR(0x00414030 + k * 0x10 + i * 4);
-                ctl2[i] = *(float *)PS2_PTR(0x00414070 + k * 0x10 + i * 4);
-            }
-        }
-        half = W32(0x0076F360 + o[0x1C] * 0x10 + k * 4) / 2;
-        end[0] = (float)W32(0x0076F380 + o[0x1C] * 0x10 + k * 4);
-        end[1] = (float)half;
-        end[2] = 0.0f;
-        end[3] = 1.0f;
-        for (i = 0; i < 4; i++) {
-            m[i] = *(float *)(o + 0x60 + i * 4);
-            m[4 + i] = ctl1[i];
-            m[8 + i] = ctl2[i];
-            m[12 + i] = end[i];
-        }
-        mat_vec((float *)(o + 0x20 + k * 0x10), m, w);
-    }
-    *(float *)(o + 4) = *(float *)(o + 4) + 0.06666667f;
-    if (*(float *)(o + 4) < 1.0f)
-        return;
-    W32(0x70000D60) = 6;
-    for (k = 0; k < 4; k++) {
-        u32 fx = *(u32 *)(o + 0xC + k * 4);
-        int kind;
-
-        if (fx == 0)
-            continue;
-        if (!(*(float *)(o + 4) < 1.1333333f)) {
-            *(u32 *)((u8 *)PS2_PTR(fx) + 0x34) |= 0x400;
-            *(u32 *)(o + 0xC + k * 4) = 0;
-        }
-        kind = W32(0x00413EC0 + o[0x1D] * 0x10 + (k & 0xFF) * 4);
-        if (kind != 0x18B) {
-            float pos[4];
-
-            pos[0] = (float)W32(0x0076F380 + o[0x1C] * 0x10 + k * 4);
-            pos[1] = (float)(W32(0x0076F360 + o[0x1C] * 0x10 + k * 4) / 2);
-            pos[2] = 0.0f;
-            pos[3] = 1.0f;
-            func_001C7F30(kind + 1, pos, 0, 0x200);
+            curve[3][0] = g_0076F380[o[0x1C]][k];
+            curve[3][1] = g_0076F360[o[0x1C]][k] / 2;
+            curve[3][2] = 0.0f;
+            curve[3][3] = 1.0f;
+            m4_copy(m, curve);
+            m4_apply(o + 0x20 + k * 0x10, m, w);
         }
     }
-    W32(0x70000D60) = 0;
-    if (!(*(float *)(o + 4) < 1.4666667f))
-        func_002EFC40((int)PS2_ADDR(o));
+    *(float *)(o + 4) += 0.06666666f;
+    if (*(float *)(o + 4) >= 1.0f) {
+        W32(0x70000D60) = 6;
+        for (k = 0; k < 4; k++) {
+            u8 *fx = (u8 *)PS2_PTR(*(u32 *)(o + 0xC + k * 4));
+            int kind;
+
+            if (fx != 0) {
+                if (*(float *)(o + 4) >= 1.1333333f) {
+                    *(u32 *)(fx + 0x34) |= 0x400;
+                    *(u32 *)(o + 0xC + k * 4) = 0;
+                }
+                kind = marker_effect(o[0x1D], k);
+                if (kind != 0x18B) {
+                    pos[0] = g_0076F380[o[0x1C]][k];
+                    pos[1] = g_0076F360[o[0x1C]][k] / 2;
+                    pos[2] = 0.0f;
+                    pos[3] = 1.0f;
+                    func_001C7F30(kind + 1, pos, 0, 0x200);
+                }
+            }
+        }
+        W32(0x70000D60) = 0;
+        if (*(float *)(o + 4) >= 1.4666667f)
+            func_002EFC40((int)PS2_ADDR(o));
+    }
 }
 
-/* 0x002F00F0, 0x2B4 bytes. Starts a flying marker set `k` (0-4?) for player `who`: takes a free
+/* 0x002F00F0, 0x2B4 bytes, matching. Starts a flying marker set `k` (0-4?) for player `who`: takes a free
  * record (func_002EFBC0), plays the unit's sounds/effects (func_001C8780 x 9, table 0x413F10),
  * then for each of the 4 markers of the kind (table 0x413EC0, 0x18B = none) projects the unit's
  * node 10 to the screen (player 0 matrix 0x005B4CC0, player 1 0x005B4F00), moves it by
@@ -220,49 +244,48 @@ void func_002EFC80(u8 *o)
  * (func_001C8340) whose handle goes to +0xC + k * 4. */
 void func_002F00F0(int who, int k)
 {
-    u32 unit = 0x00574DE0 + who * 0x630;
+    u8 *unit;
     u8 *o;
     u32 i;
+    int fx;
+    int kind;
+    float *p;
+    float *second;
+    u8 *node;
 
+    unit = g_00574DE0 + who * 0x630;
     o = (u8 *)PS2_PTR(func_002EFBC0());
-    if (PS2_ADDR(o) == 0)
-        return;
-    o[0x1C] = (u8)who;
-    o[0x1D] = (u8)k;
-    *(float *)(o + 4) = 0.0f;
-    if (W32(unit + 0x11C) != 0) {
-        int fx = W32(0x00413F10 + k * 4);
-
-        W32(0x70000D60) = 0;
-        for (i = 0; i < 7; i++)
-            func_001C8780(fx, (int)unit, *(u8 *)PS2_PTR(0x0045CFE0 + i), 0x208);
-        func_001C8780(fx + 1, (int)unit, 0, 0x208);
-        func_001C8780(fx + 2, (int)unit, 0xB, 0x208);
-        for (i = 0; i < 4; i++) {
-            int kind = W32(0x00413EC0 + k * 0x10 + (i & 0xFF) * 4);
-            float *p, *node, inv;
-            int c;
-
-            if (kind == 0x18B) {
-                *(u32 *)(o + 0xC + i * 4) = 0;
-                continue;
+    if (o != 0) {
+        o[0x1C] = who;
+        o[0x1D] = k;
+        *(float *)(o + 4) = 0.0f;
+        if (*(int *)(unit + 0x11C) != 0) {
+            fx = g_00413F10[k];
+            W32(0x70000D60) = 0;
+            for (i = 0; i < 7; i++)
+                func_001C8780(fx, (int)PS2_ADDR(unit), g_0045CFE0[i], 0x208);
+            func_001C8780(fx + 1, (int)PS2_ADDR(unit), 0, 0x208);
+            func_001C8780(fx + 2, (int)PS2_ADDR(unit), 0xB, 0x208);
+            for (i = 0, second = g_005B4F00; i < 4; i++) {
+                kind = marker_effect(k, i);
+                if (kind != 0x18B) {
+                    p = (float *)(o + 0x20 + i * 0x10);
+                    node = (u8 *)func_0016A170(unit, 10);
+                    if (who == 1)
+                        m4_apply(p, second, node + 0x30);
+                    else
+                        m4_apply(p, g_005B4CC0, node + 0x30);
+                    v4_scale(p, p, 1.0f / p[3]);
+                    p[0] -= 1792.0f;
+                    p[1] -= 1936.0f;
+                    p[2] = 0.0f;
+                    v4_copy(o + 0x60, p);
+                    W32(0x70000D60) = 0xE;
+                    *(u32 *)(o + 0xC + i * 4) = PS2_ADDR(func_001C8340(kind, (u8 *)p, 0, 0x201));
+                } else {
+                    *(u32 *)(o + 0xC + i * 4) = 0;
+                }
             }
-            p = (float *)(o + 0x20 + i * 0x10);
-            node = func_0016A170(PS2_PTR(unit), 10);
-            if (who == 1)
-                mat_vec(p, (float *)PS2_PTR(0x005B4F00), node + 12);
-            else
-                mat_vec(p, (float *)PS2_PTR(0x005B4CC0), node + 12);
-            inv = 1.0f / p[3];
-            for (c = 0; c < 4; c++)
-                p[c] = p[c] * inv;
-            p[0] = p[0] - 1792.0f;
-            p[1] = p[1] - 1936.0f;
-            p[2] = 0.0f;
-            for (c = 0; c < 4; c++)
-                *(float *)(o + 0x60 + c * 4) = p[c];
-            W32(0x70000D60) = 0xE;
-            *(u32 *)(o + 0xC + i * 4) = PS2_ADDR(func_001C8340(kind, (u8 *)p, 0, 0x201));
         }
     }
 }
@@ -308,7 +331,15 @@ int func_002F0490(u8 *o)
 }
 #pragma pop
 
-/* 0x002F04D0, 0x33C bytes. Escort choice of a troop (o: its record, +8 the officer it follows,
+#define g_7000015C U32(0x7000015C)   /* (scratchpad) the random seed */
+#define RANDOM() (g_7000015C = g_7000015C * 0x41C64E6D + 0x3039, g_7000015C >> 0x10 & 0xFFFF)
+
+#ifndef SW2E_PC
+#pragma push
+#pragma opt_propagation off
+#pragma opt_loop_invariants off
+#endif
+/* 0x002F04D0, 0x33C bytes, matching. Escort choice of a troop (o: its record, +8 the officer it follows,
  * +0x10 its group, +0x14 its actor): clears its actor's state (+0x13C, vector +0x1D0) and looks
  * for the first battle officer (0x006A3D30.., ids 4-0x8E) with flag 0x8000. If found and that
  * officer's group is not flagged 2, follows it (func_00206290); within 600 units (flat
@@ -316,69 +347,69 @@ int func_002F0490(u8 *o)
  * near it (func_00207930). Otherwise drops the officer it followed. */
 void func_002F04D0(u8 *o)
 {
-    int chances[12];
+    float *from, *to;
+    int chances[2][6] = { { 10, 20, 25, 20, 10, 15 }, { 25, 20, 15, 5, 20, 15 } };
     u8 *actor = (u8 *)PS2_PTR(*(u32 *)(o + 0x14));
-    u8 *t = (u8 *)PS2_PTR(0x006A3D30);
+    u8 *t;
     u32 id;
-    int i;
 
-    for (i = 0; i < 12; i++)
-        chances[i] = W32(0x00414150 + i * 4);
     *(u32 *)(actor + 0x13C) = 0;
-    for (i = 0; i < 4; i++)
-        *(u32 *)(actor + 0x1D0 + i * 4) = U32(0x700000C0 + i * 4);
-    for (id = 4; id < 0x8F; id++, t += 0xC0) {
+    v4_copy(actor + 0x1D0, PS2_PTR(0x700000C0));
+    t = g_006A3D30;
+    id = 4;
+    do {
         if ((*(u32 *)(t + 0xB8) & 0x8000) != 0)
             break;
+        id++;
+        t += 0xC0;
+    } while (id < 0x8F);
+    if (id >= 0x8F || (*(u32 *)((u8 *)PS2_PTR(*(u32 *)(t + 0x10)) + 0x84) & 2) != 0) {
+        if (*(u32 *)(o + 0x10) != 0)
+            *(u32 *)((u8 *)PS2_PTR(*(u32 *)(o + 0x10)) + 0x84) &= ~0x200;
+        if (*(u32 *)(o + 8) != 0)
+            *(u32 *)(o + 0xBC) &= ~2;
+        *(u32 *)(o + 8) = 0;
+        return;
     }
-    if (id < 0x8F && (*(u32 *)((u8 *)PS2_PTR(*(u32 *)(t + 0x10)) + 0x84) & 2) == 0) {
-        float *a, *b, dx, dz, d;
+    if (*(u32 *)(o + 8) != PS2_ADDR(t))
+        *(u32 *)(o + 0xBC) &= ~2;
+    *(u32 *)(o + 8) = PS2_ADDR(t);
+    func_00206290(o);
+    to = (float *)((u8 *)PS2_PTR(*(u32 *)(t + 0x14)) + 0x40);
+    from = (float *)((u8 *)PS2_PTR(*(u32 *)(o + 0x14)) + 0x40);
+    if (v_distxz2(from, to) < 360000.0f) {
+        u32 sum;
+        u32 n;
+        u32 r;
+        int which;
 
-        if (*(u32 *)(o + 8) != PS2_ADDR(t))
-            *(u32 *)(o + 0xBC) &= ~2u;
-        *(u32 *)(o + 8) = PS2_ADDR(t);
-        func_00206290(o);
-        a = (float *)((u8 *)PS2_PTR(*(u32 *)(o + 0x14)) + 0x40);
-        b = (float *)((u8 *)PS2_PTR(*(u32 *)(t + 0x14)) + 0x40);
-        dx = b[0] - a[0];
-        dz = b[2] - a[2];
-        d = dx * dx + dz * dz;
-        if (d < 360000.0f) {
-            u32 seed, r, sum = 0;
-            int *row = chances + ((*(u32 *)(o + 0xB8) & 0x200) == 0) * 6;
-            u32 n;
-
-            seed = U32(0x7000015C) * 0x41C64E6D + 0x3039;
-            U32(0x7000015C) = seed;
-            r = ((seed >> 16) & 0xFFFF) % 100;
-            for (n = 0; n < 6; n++) {
-                sum += row[n];
-                if (r < sum)
-                    break;
-            }
-            *(u32 *)(o + 0xBC) &= 0xFFF8003F;
-            o[0x7D] = 2;
-            switch (n) {
-            case 0: func_00204B60(o, 1); break;
-            case 1: func_00271A10((int)PS2_ADDR(o), 0); break;
-            case 2: func_00271A10((int)PS2_ADDR(o), 1); break;
-            case 3: func_00271A10((int)PS2_ADDR(o), 2); break;
-            case 4: func_00204B60(o, 2); break;
-            case 5: func_00271A10((int)PS2_ADDR(o), 7); break;
-            }
-        } else {
-            func_00207930(o);
+        which = !((*(u32 *)(o + 0xB8) & 0x200) != 0);
+        r = RANDOM() % 100;
+        sum = 0;
+        n = 0;
+        do {
+            sum += chances[which][n];
+            if (r < sum)
+                break;
+            n++;
+        } while (n < 6);
+        *(u32 *)(o + 0xBC) &= 0xFFF8003F;
+        o[0x7D] = 2;
+        switch (n) {
+        case 0: func_00204B60(o, 1); break;
+        case 1: func_00271A10((int)PS2_ADDR(o), 0); break;
+        case 2: func_00271A10((int)PS2_ADDR(o), 1); break;
+        case 3: func_00271A10((int)PS2_ADDR(o), 2); break;
+        case 4: func_00204B60(o, 2); break;
+        case 5: func_00271A10((int)PS2_ADDR(o), 7); break;
         }
     } else {
-        u32 g = *(u32 *)(o + 0x10);
-
-        if (g != 0)
-            *(u32 *)((u8 *)PS2_PTR(g) + 0x84) &= ~0x200u;
-        if (*(u32 *)(o + 8) != 0)
-            *(u32 *)(o + 0xBC) &= ~2u;
-        *(u32 *)(o + 8) = 0;
+        func_00207930(o);
     }
 }
+#ifndef SW2E_PC
+#pragma pop
+#endif
 
 /* 0x00320120, 0x13C bytes, matching. Draws the current command menu's counts window: the menu's title
  * (func_0037EB40), its value box (func_0037E9F0, highlighted when func_003200B0 says so), the
@@ -635,14 +666,6 @@ void func_0039EFB0(int k)
     func_003882C0(on);
 }
 #pragma pop
-
-/* 0x003A53A0, 0x30 bytes. Sets an edit entry's motion (func_003A0AF0(a, b, c)) and its second
- * value (func_003A0C10(a, b, d)). */
-void func_003A53A0(u8 *a, int b, int c, int d)
-{
-    func_003A0AF0(a, b, (u8)c);
-    func_003A0C10(a, b, d);
-}
 
 /* Shows memory card help text `k` (texts 0x43C120) in the 6/16 style, then restores style 5. */
 static inline void card_help(u32 k, int alpha)

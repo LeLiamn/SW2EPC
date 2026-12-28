@@ -28,6 +28,7 @@ extern u8 g_007BFB3C[0x18];
 int func_001FF200(unsigned short);
 #endif
 #include "sw2e_mem.h"
+#include "sw2e_asm.h"
 #include "sw2e_protos.h"
 extern u8 g_00411350[];
 extern u8 g_00411360[];
@@ -473,7 +474,7 @@ static inline short life_low(short n)
 int func_001CCD60(u8 *param_1, int param_2, u8 *param_3, u8 *param_4)
 {
 #ifndef SW2E_PC
-    int func_002054C0(int, u8 *, u8 *, int, int, int, int, u32 *);
+    int func_002054C0(u8 *, u8 *, u8 *, int, int, int, int, u32 *);
     void func_001C8130(int, float *, int, int, u8);          /* seen here with a byte unit number */
 #endif
     u32 extra = 0;
@@ -488,7 +489,7 @@ int func_001CCD60(u8 *param_1, int param_2, u8 *param_3, u8 *param_4)
         b = OFFICER_AT(*(short *)((u8 *)PS2_PTR(param_2) + 0x178));
     else
         b = 0;
-    r = (short)func_002054C0(PS2_ADDR(b), a, param_3, b == 0 ? 5 : 0, 0, 0, 0, HIT_ADDR(&extra));
+    r = (short)func_002054C0(b, a, param_3, b == 0 ? 5 : 0, 0, 0, 0, HIT_ADDR(&extra));
     if ((*(u32 *)(param_3 + 0x2C) & 0x20000000) != 0)
         *(u32 *)(a + 0xBC) |= 0x80000;
     else
@@ -1292,168 +1293,122 @@ void func_001FEA10(int layer, int pass)
     }
 }
 
-/* 0x001FF6E0, 0x80 bytes, matching. Insertion sort of `param_1` records by their first u16. */
-void func_001FF6E0(int param_1, u32 *param_2)
-{
-    u16 * puVar1;
-    int iVar5;
-    int iVar4;
-    u32 * puVar3;
-    u32 * puVar2;
+/* A battle officer or soldier: the fields of its step (PS2 addresses). */
+typedef struct {
+    u8 unknown_0[0xC];
+    ps2ptr horse;               /* +0xC */
+    ps2ptr rec, unit;           /* +0x10, +0x14 */
+    u8 unknown_18[0x18];
+    unsigned long long at;      /* +0x30: the map point it was last seen at */
+    u8 unknown_38[0x30];
+    ps2ptr def;                 /* +0x68 */
+    u8 unknown_6C[0xC];
+    u16 wait;                   /* +0x78 */
+    u8 unknown_7A[3];
+    u8 order;                   /* +0x7D */
+    u8 unknown_7E[2];
+    LifeCounts life;            /* +0x80 */
+    u8 unknown_86[0x32];
+    u32 flags, state;           /* +0xB8, +0xBC */
+} Soldier;
+#define DEF_KIND(s) (((u8 *)PS2_PTR((s)->def))[0x1C])
+#define DEF_FLAGS(s) (((u32 *)PS2_PTR((s)->def))[0xA])
 
-    iVar5 = 1;
-    if (1 < param_1) {
-        puVar3 = param_2 + 1;
-        do {
-            iVar4 = iVar5 + -1;
-            puVar1 = (u16 *)PS2_PTR(*puVar3);
-            if (iVar4 >= 0) {
-                puVar2 = param_2 + iVar4;
-                do {
-                    puVar2[1] = *puVar2;
-                    if (*(u16 *)PS2_PTR(*puVar2) <= *puVar1) break;
-                    iVar4 = iVar4 + -1;
-                    puVar2 = puVar2 + -1;
-                } while (iVar4 >= 0);
-            }
-            iVar5 = iVar5 + 1;
-            param_2[iVar4 + 1] = PS2_ADDR(puVar1);
-            puVar3++;
-        } while (iVar5 < param_1);
-    }
+static inline int is_shooter(Soldier *s)
+{
+    u8 k = DEF_KIND(s);
+    int ok = 0;
+
+    if (k >= 8 && k < 0xC)
+        ok = 1;
+    return ok;
 }
 
-/* 0x002045E0, 0x338 bytes. */
+static inline int has_horse(Soldier *s)
+{
+    return s->horse ? 1 : 0;
+}
+
+/* The life shown goes down to the life by one a frame. */
+static inline void life_show(short *v)
+{
+    if (v[1] < v[2])
+        v[2] = v[2] - 1;
+}
+
+/* 0x002045E0, 0x338 bytes, matching. Each frame's step of battle officer or soldier `param_1`: its wait and boosts,
+ * the end of its walk, the life shown, the place an order-1 unit is at (every 150 frames), then its
+ * running order, its choice by kind and the special soldiers' own steps. */
 void func_002045E0(u8 *param_1)
 {
-    int bVar1;
-    int bVar9;
-    u8 * iVar2;
-    u8 * iVar8;
-    long long lVar6;
-    unsigned long long uStack_8;
-    u32 uVar3;
-    u32 uVar4;
-    u32 uVar5;
-    u32 uVar7;
+    Soldier *s = (Soldier *)param_1;
+    u8 *u = (u8 *)PS2_PTR(s->unit);
+    u32 order = s->order;
+    u32 f;
 
-    iVar8 = param_1;
-    iVar2 = (u8 *)PS2_PTR(*(int *)(iVar8 + 0x14));
-    bVar1 = *(u8 *)(iVar8 + 0x7D);
-    if (*(u16 *)(iVar8 + 0x78) != 0) {
-        *(u16 *)(iVar8 + 0x78) = *(u16 *)(iVar8 + 0x78) + -1;
-    }
-    if ((*(u32 *)(iVar8 + 0xB8) & 0xC) == 0) {
+    if (s->wait > 0)
+        s->wait--;
+    if ((s->flags & 0xC) == 0)
         func_002036F0(param_1);
+    if (s->state & 0x10) {
+        s->state &= ~0x10;
+        s->state |= 0x20;
+    } else if (s->state & 0x20) {
+        s->state &= ~0x20;
+        *(u32 *)(u + 0x13C) = 0;
+        v4_copy(u + 0x1D0, PS2_PTR(0x700000C0));
     }
-    uVar7 = *(u32 *)(iVar8 + 0xBC);
-    if ((uVar7 & 0x10) == 0) {
-        if ((uVar7 & 0x20) != 0) {
-            *(u32 *)(iVar8 + 0xBC) = uVar7 & 0xFFFFFFDF;
-            *(u32 *)(iVar2 + 0x13C) = 0;
-            uVar5 = g_700000CC;
-            uVar4 = g_700000C8;
-            uVar3 = g_700000C4;
-            *(u32 *)(iVar2 + 0x1D0) = g_700000C0;
-            *(u32 *)(iVar2 + 0x1D4) = uVar3;
-            *(u32 *)(iVar2 + 0x1D8) = uVar4;
-            *(u32 *)(iVar2 + 0x1DC) = uVar5;
+    life_show((short *)((u8 *)s + 0x80));
+    if (order == 1) {
+        if (*(u16 *)(u + 0x188) >= 0x96) {
+            unsigned long long at;
+
+            func_00191200((float *)&at, (float *)((u8 *)PS2_PTR(s->unit) + 0x40));
+            s->at = at;
+            *(u16 *)(u + 0x188) = 0;
+            s->state &= ~2;
+            s->state |= 4;
+        } else if (*(u16 *)(u + 0x188) == 0xFA && func_0016CB20(u) == 0) {
+            func_00204B60(param_1, 0x100020);
         }
     }
-    else {
-        *(u32 *)(iVar8 + 0xBC) = uVar7 & 0xFFFFFFEF;
-        *(u32 *)(iVar8 + 0xBC) = uVar7 & 0xFFFFFFEF | 0x20;
-    }
-    if (*(short *)(iVar8 + 0x82) < *(short *)(iVar8 + 0x84)) {
-        *(short *)(iVar8 + 0x84) = *(short *)(iVar8 + 0x84) + -1;
-    }
-    if (bVar1 == 1) {
-        if (*(u16 *)(iVar2 + 0x188) < 0x96) {
-            if ((*(u16 *)(iVar2 + 0x188) == 0xFA) && (lVar6 = func_0016CB20(iVar2), lVar6 == 0)) {
-                func_00204B60(param_1, 0x100020);
-            }
-        }
-        else {
-            func_00191200((float *)((u8 *)(&uStack_8)), (float *)PS2_PTR(*(int *)(iVar8 + 0x14) + 0x40));
-            *(unsigned long long *)(iVar8 + 0x30) = uStack_8;
-            *(u16 *)(iVar2 + 0x188) = 0;
-            uVar7 = *(u32 *)(iVar8 + 0xBC) & 0xFFFFFFFD;
-            *(u32 *)(iVar8 + 0xBC) = uVar7;
-            *(u32 *)(iVar8 + 0xBC) = uVar7 | 4;
-        }
-    }
-    if ((*(u32 *)(iVar8 + 0xB8) & 0x8400) != 0) {
-        if ((*(u32 *)(iVar8 + 0xB8) & 0x8000) == 0) {
-            return;
-        }
-        func_002D7AD0(param_1);
+    if (s->flags & 0x8400) {
+        if (s->flags & 0x8000)
+            func_002D7AD0(param_1);
         return;
     }
-    if (2 < bVar1) {
+    if (order >= 3) {
         func_00203660(param_1);
         return;
     }
-    lVar6 = func_00202610(param_1);
-    if (lVar6 == 0) {
-        if ((*(u32 *)(iVar8 + 0xBC) & 0x100000) == 0) {
-            if ((*(u32 *)(iVar8 + 0xB8) & 0x60) == 0) {
-                bVar1 = *(u8 *)PS2_PTR((*(int *)(iVar8 + 0x68) + 0x1C));
-                bVar9 = false;
-                if ((7 < bVar1) && (bVar1 < 0xC)) {
-                    bVar9 = true;
-                }
-                if (!bVar9) goto LAB_00204800;
-                lVar6 = func_00202EB0(param_1);
-            }
-            else {
-                lVar6 = func_00202F40(param_1);
-            }
-            if (lVar6 != 0) {
+    if (func_00202610(param_1) == 0) {
+        if (s->state & 0x100000) {
+            func_00238630(param_1, order);
+        } else if (s->flags & 0x60) {
+            if (func_00202F40(param_1) != 0)
                 return;
-            }
-            goto LAB_00204800;
-        }
-        func_00238630(param_1, bVar1);
-        uVar7 = *(u32 *)(iVar8 + 0xB8);
-    }
-    else {
-LAB_00204800:
-        uVar7 = *(u32 *)(iVar8 + 0xB8);
-    }
-    if ((uVar7 & 0x2000) == 0) {
-        if ((((*(int *)(iVar8 + 0xC) == 0) && ((*(u32 *)(iVar8 + 0xBC) & 0x200) == 0)) &&
-                (uVar7 = *(u32 *)PS2_PTR((*(int *)(iVar2 + 0x210) + 0x18)), (uVar7 & 0x800) == 0)) &&
-              (((uVar7 & 0x20) == 0 &&
-                ((*(char *)(iVar8 + 0x7D) == 0 || ((*(u32 *)(iVar8 + 0xBC) & 1) != 0)))))) {
-            func_00202000(param_1);
+        } else if (is_shooter(s)) {
+            if (func_00202EB0(param_1) != 0)
+                return;
         }
     }
-    else {
-        uVar7 = *(u32 *)PS2_PTR((*(int *)(iVar8 + 0x68) + 0x28));
-        if ((uVar7 & 0x20) != 0) {
+    if (s->flags & 0x2000) {
+        f = DEF_FLAGS(s);
+        if (f & 0x20)
             func_002B1BB0(param_1);
-            uVar7 = *(u32 *)(iVar8 + 0xB8);
-            goto LAB_002048ec;
-        }
-        if ((uVar7 & 8) == 0) {
-            if ((uVar7 & 0x40) == 0) {
-                if ((uVar7 & 0x80) != 0) {
-                    func_002B29B0(param_1);
-                }
-            }
-            else {
-                func_002B20A0(param_1);
-            }
-        }
-        else {
+        else if (f & 8)
             func_002B3940(param_1);
-        }
+        else if (f & 0x40)
+            func_002B20A0(param_1);
+        else if (f & 0x80)
+            func_002B29B0(param_1);
+    } else if (!has_horse(s) && (s->state & 0x200) == 0) {
+        f = *(u32 *)((u8 *)PS2_PTR(*(ps2ptr *)(u + 0x210)) + 0x18);
+        if ((f & 0x800) == 0 && (f & 0x20) == 0 && (s->order == 0 || (s->state & 1)))
+            func_00202000(param_1);
     }
-    uVar7 = *(u32 *)(iVar8 + 0xB8);
-LAB_002048ec:
-    if ((uVar7 & 0x1000) == 0) {
+    if ((s->flags & 0x1000) == 0)
         func_00202410(param_1);
-    }
 }
 
 typedef struct { int v[48]; } Ints0020FA20;

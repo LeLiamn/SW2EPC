@@ -212,7 +212,6 @@ void func_0024E6D0(u8 *g)
     g_0045D504++;
 }
 
-extern float g_004109F0[4];              /* the up vector the glows are built with */
 extern u32 g_0045D2C0;                   /* (small data) the camera drawn with */
 
 /* Whether clip position `c` lies outside the view (any of x, y, z beyond +-w). */
@@ -229,53 +228,78 @@ static inline int clipped(const float *c)
     return 0;
 }
 
-/* Whether effect object `o` at `pos` is out of view (never with its flag 0x20). */
-static inline int unseen(u8 *o, const void *pos)
+/* Whether effect object `o` is out of view, its clip position being `c` (never with its flag 0x20). */
+static inline int hidden_at(u8 *o, const float *c)
 {
-    float c[4];
+    int out;
+    float w = c[3];
+    float x = c[0];
 
-    m4_apply(c, (u8 *)PS2_PTR(g_0045D2C0) + 0x180, pos);
-    return clipped(c) && (U(o, 0x34) & 0x20) == 0;
+    if (x < -w || x > w)
+        out = 1;
+    else if (c[1] < -w || c[1] > w)
+        out = 1;
+    else if (c[2] < -w || c[2] > w)
+        out = 1;
+    else
+        out = 0;
+    if (out && !(U(o, 0x34) & 0x20))
+        return 1;
+    return 0;
 }
 
-/* 0x0024E790, 0x2EC bytes. Draws glow `g` (+0 position, +4 direction, +8 size, +0x1F kind)
+/* A vector seen as numbers, coordinates or a colour. */
+typedef union {
+    float f[4];
+    struct { float x, y, z, w; } p;
+    struct { float r, g, b, a; } c;
+} Vec;
+
+/* 0x0024E790, 0x2EC bytes, matching. Draws glow `g` (+0 position, +4 direction, +8 size, +0x1F kind)
  * into the packet at `pkt` when its kind's effect object (0x00755020) is shown and in view: a
  * GIF tag, a basis built from the direction (side, up, forward), the position, then the object
  * (0x001CAC90). Returns the packet's end. */
 u32 func_0024E790(u32 pkt, u8 *g)
 {
-    float up[4];
-    u32 *p, *v, *end;
-    float *m;
-    u8 *o;
-    u32 fog;
+    float c[4];
+    int kind = g[0x1F];
+    Vec up = {{0.0f, 1.0f, 0.0f, 0.0f}};   /* the up vector the glows are built with */
+    u8 *o = g_00755020[kind];
 
-    up[0] = g_004109F0[0];
-    up[1] = g_004109F0[1];
-    up[2] = g_004109F0[2];
-    up[3] = g_004109F0[3];
-    o = g_00755020[g[0x1F]];
-    if (o == 0 || unseen(o, P(g, 0)) || (U(o, 0x38) & 0xC) != 0)
-        return pkt;
-    fog = func_001CC6C0(U(o, 0x34), (const float *)P(g, 0));
-    p = (u32 *)PS2_PTR(pkt);
-    p[0] = 0x10000005;
-    p[1] = 0;
-    v = p + 2;
-    v[0] = 0x11000000;
-    v[1] = 0x6C050013;
-    m = (float *)(v + 2);
-    v4_copy(m + 12, P(g, 0));
-    v4_normal(m + 8, P(g, 4));
-    v4_cross(m, m + 8, up);
-    v4_cross(m + 4, m, m + 8);
-    v4_normal(m, m);
-    v4_normal(m + 4, m + 4);
-    m += 16;
-    v4_copy(m, PS2_PTR(0x700000C0));
-    SP_D64 = 0;
-    end = func_001CAC90((u32 *)(m + 4), o, F(g, 8), fog);
-    return PS2_ADDR(end);
+    if (o != 0) {
+        m4_apply(c, (u8 *)PS2_PTR(g_0045D2C0) + 0x180, P(g, 0));
+        if (!hidden_at(o, c) && (U(o, 0x38) & 0xC) == 0) {
+            u32 fog = func_001CC6C0(U(o, 0x34), (const float *)P(g, 0));
+            u32 *p = (u32 *)PS2_PTR(pkt);
+            u32 *v;
+            float *m;
+            float *last;
+            u32 *end;
+            const void *at;
+            const void *row;
+
+            p[0] = 0x10000005;
+            p[1] = 0;
+            v = p + 2;
+            v[0] = 0x11000000;
+            v[1] = 0x6C050013;
+            m = (float *)(v + 2);
+            at = P(g, 0);
+            v4_copy(m + 12, at);
+            v4_normal(m + 8, P(g, 4));
+            v4_cross(m, m + 8, up.f);
+            v4_cross(m + 4, m, m + 8);
+            v4_normal(m, m);
+            v4_normal(m + 4, m + 4);
+            last = m + 16;
+            end = (u32 *)(last + 4);
+            row = PS2_PTR(0x700000C0);
+            v4_copy(last, row);
+            SP_D64 = 0;
+            pkt = PS2_ADDR(func_001CAC90(end, o, F(g, 8), fog));
+        }
+    }
+    return pkt;
 }
 
 #pragma push

@@ -195,7 +195,33 @@ static inline void gp_tag(u32 tag, u32 addr, u32 vif)
     *(*c)++ = 0x13000000;
     *(*c)++ = vif;
 }
+
+/* Appends one word at the scratchpad cursor. */
+#define SP_PUT(v) (*(*(u32 **)0x70000158)++ = (v))
+#else
+static inline void gp_tag(u32 tag, u32 addr, u32 vif)
+{
+    u32 *p = SP_PKT;
+
+    p[0] = tag;
+    p[1] = addr;
+    p[2] = 0x13000000;
+    p[3] = vif;
+    SP_PKT_SET(p + 4);
+}
+
+#define SP_PUT(v)               \
+    do {                        \
+        u32 *p_ = SP_PKT;       \
+                                \
+        *p_ = (v);              \
+        SP_PKT_SET(p_ + 1);     \
+    } while (0)
 #endif
+
+extern float g_00413C50[][2];            /* the glow's strength and its factor, per frame row */
+extern u8 g_007A05C0[][16];              /* the eight glow vectors */
+extern int g_0045CFB8;             /* the frame's table row */
 
 /* 0x002E7BA0, 0x48 bytes, matching. Appends a VIF MSCAL of the microprogram at 0x3FF220 (DMA call?) and a
  * FLUSHA. */
@@ -218,35 +244,29 @@ void func_002E7BA0(void)
 #endif
 }
 
-/* 0x002E7BF0, 0x10C bytes. Uploads the glow constants to VU1: the eight vectors at 0x7A05C0, then
+/* 0x002E7BF0, 0x10C bytes, matching. Uploads the glow constants to VU1: the eight vectors at 0x7A05C0, then
  * 0xFF, 0xFF, the strength `alpha` (as a float) and the product of the table 0x413C50 pair picked
  * by 0x45CFB8, padded to a quadword. */
 void func_002E7BF0(u32 alpha)
 {
-    u32 *p = SP_PKT, *src = (u32 *)PS2_PTR(0x007A05C0);
-    float *pair = (float *)PS2_PTR(0x00413C50 + *(int *)PS2_PTR(0x0045CFB8) * 8);
+    u32 *p;
     int k;
 
-    p[0] = 0x1000000A;
+    gp_tag(0x1000000A, 0, 0x6C0A0000);    /* UNPACK V4-32, 10 quadwords at 0 */
+    p = SP_PKT;
+    for (k = 0; k < 8; k++, p += 4)
+        v4_copy(p, g_007A05C0[k]);
+    SP_PKT_SET(p);
+    SP_PUT(0xFF);
+    SP_PUT(0xFF);
+    SP_PUT(0xFF);
+    SP_PUT(alpha & 0xFF);
+    p = SP_PKT;
+    ((float *)p)[0] = g_00413C50[g_0045CFB8][0] * g_00413C50[g_0045CFB8][1];
     p[1] = 0;
-    p[2] = 0x13000000;
-    p[3] = 0x6C0A0000;    /* UNPACK V4-32, 10 quadwords at 0 */
-    p += 4;
-    for (k = 0; k < 8; k++, p += 4, src += 4) {
-        p[0] = src[0];
-        p[1] = src[1];
-        p[2] = src[2];
-        p[3] = src[3];
-    }
-    p[0] = 0xFF;
-    p[1] = 0xFF;
-    p[2] = 0xFF;
-    ((float *)p)[3] = (float)(alpha & 0xFF);
-    ((float *)p)[4] = pair[0] * pair[1];
-    p[5] = 0;
-    p[6] = 0;
-    p[7] = 0;
-    SP_PKT_SET(p + 8);
+    p[2] = 0;
+    p[3] = 0;
+    SP_PKT_SET(p + 4);
 }
 
 void func_002E4C40(void);
@@ -269,7 +289,6 @@ static inline u64 *pkt_open(int n)
     ((u64)(int)func_00106980(w) << 26 | (base) | (u64)(int)func_00106980(h) << 30 | 0x400000000ULL)
 
 extern int g_0045CFBC;             /* the blur / glow passes on */
-extern int g_0045CFB8;             /* the frame's table row */
 extern u8 g_0045CFC8[8];           /* (small data) second glow strengths */
 extern u8 g_00669F60[];
 extern u8 g_0040C3F0[];

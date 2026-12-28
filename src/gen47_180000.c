@@ -1453,26 +1453,6 @@ int func_002EE5E0(void)
 
 
 
-/* 0x0033D3E0, 0x60 bytes. */
-int func_0033D3E0(int *param_1)
-{
-    u8 * iVar1;
-    u32 count;
-    u32 uVar3;
-
-  iVar1 = (u8 *)PS2_PTR(*param_1);
-  count = 0;
-  for (uVar3 = 0; uVar3 < 0xd; uVar3++) {
-    if (param_1[uVar3] != 0) {
-      count = count + 1;
-    }
-  }
-  /* a2 = the count, kept across 0x33B030 */
-  return count >= (u32)(func_0033B030(*(u8 *)(iVar1 + 0x79)) - 1);
-}
-
-
-
 /* 0x00383240, 0x24 bytes, matching. */
 
 void func_00383240(int param_1, int param_2)

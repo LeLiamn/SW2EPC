@@ -1489,18 +1489,21 @@ void func_00223100(void)
     func_00222650(1);
 }
 
-/* 0x00223120, 0x100 bytes. Page 5 (the bodyguards' view): Cancel goes back to page 1. */
+/* 0x00223120, 0x100 bytes, matching. Page 5 (the bodyguards' view): Cancel goes back to page 1. */
 void func_00223120(int player)
 {
-    int pressed;
+    int pressed, repeat;                     /* (repeat: read, never used) */
 
 #ifdef SW2E_PC
     pressed = 0;   /* left unset by the original for players other than 0 and 1 */
 #endif
-    if (player == 0)
+    if (player == 0) {
         pressed = (unsigned short)PAD_PRESSED_N(0);
-    if (player == 1)
+        repeat = (unsigned short)PAD_REPEAT_N(0);
+    } else if (player == 1) {
         pressed = (unsigned short)PAD_PRESSED_N(1);
+        repeat = (unsigned short)PAD_REPEAT_N(1);
+    }
     if ((pressed & BTN_OK) == 0 && (pressed & BTN_CANCEL) != 0) {
         SE(2);
         func_00220970(1);
@@ -1764,8 +1767,11 @@ extern u8 *g_0045D2F0;
 #define g_0045D2F0_a (*(ps2ptr *)&g_0045D2F0)
 #define g_0045D2F0_SET(v) (g_0045D2F0 = (v))
 #endif
-extern u32 g_006AA580[];                  /* a list (6 words) ... */
-extern u32 g_006AA598[];                  /* ... and its count */
+typedef struct {
+    u32 at[6];
+    u32 n;
+} PickList;
+extern PickList g_006AA580;               /* a list (6 words) and its count */
 
 /* A map cell (inlined in the original, with a pointer test that is always true). */
 static inline u8 *map_cell(u8 *map, const u8 *pos)
@@ -1775,21 +1781,32 @@ static inline u8 *map_cell(u8 *map, const u8 *pos)
     return (*(u8 ***)(map + 4))[pos[0] + pos[1] * 0x20];
 }
 
-/* Removes `v` from the list at 0x006AA580 (inlined). */
-static inline void list_remove(u32 v)
+/* Removes the first entry of the list at 0x006AA580, found again by its value (inlined). */
+static inline void list_remove_first(void)
 {
-    u32 *list = g_006AA580;
-    u32 *count = g_006AA598;
-    u32 i;
+    u32 *count, *list, *next;
+    u32 i, v = g_006AA580.at[0];
 
-    if (g_006AA598[0] == 0)
-        return;
-    for (i = 0; i < *count; i++)
-        if (v == list[i])
-            break;
-    for (; i < *count - 1; i++)
-        list[i] = list[i + 1];
-    g_006AA598[0]--;
+    if (g_006AA580.n != 0) {
+        list = g_006AA580.at;
+        count = &g_006AA580.n;
+        i = 0;
+        if (g_006AA580.n != 0) {
+            do {
+                if (v == list[i])
+                    break;
+                i++;
+            } while (i < *count);
+        }
+        next = g_006AA580.at + 1;
+        if (i < g_006AA580.n - 1) {
+            do {
+                list[i] = next[i];
+                i++;
+            } while (i < *count - 1);
+        }
+        g_006AA580.n--;
+    }
 }
 
 /* 0x00224040, 0x18 bytes, matching. Page 10: back to choosing a slot (the first one when `reset`). */
@@ -1826,7 +1843,7 @@ void func_00224080(int reset)
     page[0] = 2;
 }
 
-/* 0x002240A0, 0x1E4 bytes. Rebuilds the battle's map state after the page-10 values changed:
+/* 0x002240A0, 0x1E4 bytes, matching. Rebuilds the battle's map state after the page-10 values changed:
  * clears the first 25 x 25 cells' marks and the list at 0x006AA580, the soldier groups, and the
  * map's other data. */
 void func_002240A0(void)
@@ -1852,8 +1869,11 @@ void func_002240A0(void)
             }
         }
     }
-    while (g_006AA598[0] != 0)                    /* removes the first entry until empty */
-        list_remove(g_006AA580[0]);
+    if (g_006AA580.n != 0) {                      /* removes the first entry until empty */
+        do {
+            list_remove_first();
+        } while (g_006AA580.n != 0);
+    }
     func_00182350();
     func_001D5DC0();
     func_00354500();

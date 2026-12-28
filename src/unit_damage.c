@@ -132,7 +132,7 @@ int func_001CD060(u8 *u, u8 *other, u8 *hit, float *dir, u8 *pos, u32 kind, int 
         u32 f;
         short max, life, limit;
 
-        dealt = (short)func_002054C0(PS2_ADDR(orec), rec, hit, kind, how, fx, fx_level,
+        dealt = (short)func_002054C0(orec, rec, hit, kind, how, fx, fx_level,
                                      PS2_ADDR(&fx_flag));
         if (other != 0 && (U8(other, 0x19C) & 0x80))
             dealt = (short)(int)((float)dealt * func_0016CA10(other));

@@ -43,7 +43,7 @@ extern struct {
     u8 g_00669DB0;           /* flags; bit 4 saved and cleared during a demo */
     u8 unknown_51[0x7];
     int g_00669DB8;          /* 1 during a demo battle */
-    u8 unknown_5C[0x204];
+    u8 unknown_5C[0x1A4];
     u32 g_00669F60;          /* flags: bit 0 one army, bit 1 two armies, bit 4 demo */
     u8 unknown_204[0x8];
     int g_00669F6C;
@@ -95,7 +95,7 @@ extern u8 *g_005BA6A0[];
 #define g_005BA6A0_a (*(ps2ptr *)&g_005BA6A0)
 #define g_005BA6A0_SET(v) (g_005BA6A0 = (v))
 #endif
-extern u8 g_0073DCA3, g_0073DF33;         /* flag bytes of two records 0x290 bytes apart */
+extern u8 g_0073DCA3[], g_0073DF33[];         /* flag bytes of two records 0x290 bytes apart */
 extern u8 g_00693970[], g_006939F8[];     /* two objects passed to func_001EE9C0 */
 extern const char g_00425E80[];           /* "StateDemo.c" */
 
@@ -436,12 +436,15 @@ void func_001BF5E0(int two_armies)
     func_00362AD0(0);
 }
 
-/* 0x001BFDB0, 0x1A0 bytes. Starts a demo battle with one army (0) or two (1): sets it up, marks
+/* One flag bit of an unsigned byte. */
+typedef struct { u8 f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1; } DemoFlags;
+#define FLAG(byte, n) (((DemoFlags *)&(byte))->f##n)
+
+/* 0x001BFDB0, 0x1A0 bytes, matching. Starts a demo battle with one army (0) or two (1): sets it up, marks
  * the game state as a demo, saves and clears bit 4 of g_00669DB0, and starts the loading. */
 void func_001BFDB0(int two_armies)
 {
     u32 a, b;
-    u8 flags;
 
     if (g_0045D320 == 0)
         func_001BF340();
@@ -453,18 +456,18 @@ void func_001BFDB0(int two_armies)
     a = func_00363720(0);
     b = func_003638A0();
     g_00669DB8 = 1;
-    if (two_armies == 0)
-        g_00669F60 = (g_00669F60 & ~2u) | 1;
-    else
-        g_00669F60 = (g_00669F60 & ~1u) | 2;
+    if (two_armies != 0) {
+        g_00669F60 = (g_00669F60 & ~1) | 2;
+    } else {
+        g_00669F60 = (g_00669F60 | 1) & ~2;
+    }
     g_00669F6C = 0;
     func_00101470(1);
     func_001D42E0();
-    g_0073DCA3 = (g_0073DCA3 & 0xFB) | 4;
-    flags = g_00669DB0;
-    g_0073DF33 = (g_0073DF33 & 0xFB) | 4;
-    g_00669DB0 &= 0xEF;
-    g_0045CCBF = (flags & 0x10) != 0;
+    FLAG(g_0073DCA3[0], 2) = 1;
+    FLAG(g_0073DF33[0], 2) = 1;
+    g_0045CCBF = FLAG(g_00669DB0, 4) != 0;
+    FLAG(g_00669DB0, 4) = 0;
     func_001EE9C0(g_00693970, 0);
     func_001EE9C0(g_006939F8, 0);
     func_002F15E0(a, b);

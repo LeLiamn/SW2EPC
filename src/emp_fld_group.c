@@ -35,7 +35,21 @@ void func_0034A020(unsigned char *, int);
 #endif
 #define SW2E_FILE_EMP_FLD_GROUP_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC                          /* the original callers here see full words */
+#define func_0034A430 func_0034A430_shared
+#define func_0034A490 func_0034A490_shared
+#define func_0034A4B0 func_0034A4B0_shared
 #include "sw2e_protos.h"
+#undef func_0034A430
+#undef func_0034A490
+#undef func_0034A4B0
+void func_0034A430(unsigned char *, int);
+unsigned int func_0034A490(unsigned char *);
+unsigned int func_0034A4B0(unsigned char *);
+#else
+#include "sw2e_protos.h"
+#endif
+#include "sw2e_asm.h"
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -1039,7 +1053,7 @@ extern u8 g_006AA5F4[2][0x10];           /* per side */
 #define REC_OFFICER(g) (*(u16 *)INFO(g))
 
 /* 0x0033B030, 0x1C bytes, matching. */
-int func_0033B030(int v)
+static int func_0033B030(int v)
 {
     return v == 0 ? 3 : 4;
 }
@@ -1952,6 +1966,19 @@ int func_0033D2C0(u8 **g)
     return (u32)func_0033B7B0(g) < 0x1F;
 }
 
+/* 0x0033D3E0, 0x60 bytes, matching. Whether group `g` (13 places) is full or lacks one unit only of its side's
+ * number (0x0033B030). */
+int func_0033D3E0(int *g)
+{
+    int side = PS2_LOADP(u8 *, g)[0x79];
+    u32 k, n;
+
+    for (k = n = 0; k < 13; k++) {
+        if (g[k] != 0)
+            n++;
+    }
+    return n >= (u32)(func_0033B030(side) - 1);
+}
 /* 0x0033D440, 0x90 bytes, matching. Starts group `g`'s reinforcement delay (when its side has some and it
  * has soldiers). */
 void func_0033D440(u8 **g)
@@ -5753,52 +5780,126 @@ extern float g_00424EC0[8];              /* the angle of each direction */
 
 #define UNIT_F84(u) (*(u32 *)((u) + 0x84))
 
-/* 0x00347F20, 0x964 bytes. Sets up unit `u` from placement record `rec` (+2/+4 position in
+/* A cell, set by bytes and copied as one half word. */
+typedef union {
+    u8 at[2];
+    u16 both;
+} PlaceCell;
+
+/* A position, copied as one double word. */
+typedef union {
+    float at[2];
+    unsigned long long both;
+} PlacePoint;
+
+/* Whether placement record `rec` has no officer. */
+static inline int place_empty(const u8 *rec)
+{
+    u8 none = rec[0x17] != 0;
+
+    return none;
+}
+
+/* The rank of a unit with troop record `kind` and flags `flags`. */
+static inline u8 place_rank(const u8 *kind, const u8 *u)
+{
+    switch (kind[9]) {
+    case 0x7D:
+        return 2;
+    case 0x7E:
+        return 3;
+    }
+    return (UNIT_FLAGS(u) & 0x81800) != 0 ? 4 : 1;
+}
+
+/* Angle `a` brought back within -pi..pi. */
+static inline float place_wrap(float a)
+{
+    return 3.1415927f < a ? a - 6.2831855f : -3.1415927f >= a ? 6.2831855f + a : a;
+}
+
+/* The lower of `a` and `b` (f_min with its operands the other way round). */
+#ifndef SW2E_PC
+static inline float place_min(float b, float a)
+{
+    float r;
+
+    asm {
+        min.s r, a, b
+    }
+    return r;
+}
+#else
+#define place_min(b, a) f_min(a, b)
+#endif
+
+#define PLACE_MIN(a, b) ((a) < (b) ? (a) : (b))
+#define PLACE_CAP(v, top) ((v) > (top) ? (top) : (v))
+#define PLACE_RANGE(v, top) (PLACE_CAP(v, top) > 0 ? PLACE_CAP(v, top) : 0)
+#define PLACE_LEAST1(v, top) (PLACE_CAP(v, top) > 1 ? PLACE_CAP(v, top) : 1)
+#define PLACE_CELL(c, pos, size) \
+    ((c)[0] = (int)(pos)[0] / (size), (c)[1] = (int)(pos)[1] / (size))
+
+/* 0x00347F20, 0x964 bytes, matching. Sets up unit `u` from placement record `rec` (+2/+4 position in
  * hundredths, +8 id, +0xC kind, +0x11 stance, +0x14 officer, +0x16 side, +0x17 no officer):
  * flags `flags` | 1 (8: a soldier, the record then names the unit), troop parameters `act` of
  * its side, kind records, strengths (+0x4C..+0x56), position and cells (snapped to the cell
  * centre with flag 0x10000000), facing from 0x00355C20, then its place flags. */
 void func_00347F20(u8 *rec, u8 *u, u32 act, u32 flags)
 {
-    u32 side = rec[0x16];
     u16 id = *(u16 *)(rec + 8);
-    u8 kind, n, c, *t;
-    u32 tab;
-    u16 cell5, cell1;
-    float pos[2], scale, a;
-    short v, w, x;
-    int k;
+    u8 side = rec[0x16];
+    int team, k;
+    u8 kind, six, stance;
+    int n;
+    u8 *t, *rec1, *rec2;
+    PlaceCell cell5, cell1;
+    PlacePoint pos;
+    float scale;
+    short v, w, v2;
+    int none;
 
     flags |= 1;
     if ((flags & 8) != 0) {
         *(u32 *)u = 0;
-        *(u16 *)(rec + 0x14) = (u16)((u - g_00693970) / 0x88);
+        *(u16 *)(rec + 0x14) = (u - g_00693970) / 0x88;
         kind = rec[0xC];
-        if (kind == 4)
-            flags |= 0x800;
-        else if (kind == 3 || kind == 2 || kind == 1)
-            flags |= 0xC00;
-        else if (kind == 0)
-            flags |= 0xE00;
-        else
+        switch (kind) {
+        default:
             flags |= 0x1000;
+            break;
+        case 0:
+            flags |= 0x200;
+        case 1:
+        case 2:
+        case 3:
+            flags |= 0x400;
+        case 4:
+            flags |= 0x800;
+            break;
+        }
+        six = 0;
     } else {
-        if (rec[0x17] != 0)
+        if (place_empty(rec))
             *(u32 *)u = 0;
         else
             *(u32 *)u = PS2_ADDR(g_00693970 + *(u16 *)(rec + 0x14) * 0x88);
         kind = 6;
+        six = 0;
     }
-    t = func_00347900(side, act);
-    tab = g_005BA6A0_a;
+    team = side;
+    t = func_00347900(team, act);
+    rec1 = g_005BA6A0 + ((u16 *)t)[0] * 0x2C;
+    rec2 = g_005BA6A0 + ((u16 *)t)[1] * 0x2C;
     UNIT_F84(u) = 0;
-    UNIT_FLAGS(u) = flags;
+    UNIT_FLAGS(u) = 0;
+    UNIT_FLAGS(u) |= flags;
     u[0x7C] = kind;
-    u[0x7E] = 0;
-    *(u32 *)(u + 8) = tab + ((u16 *)t)[0] * 0x2C;
-    *(u32 *)(u + 0xC) = tab + ((u16 *)t)[1] * 0x2C;
+    u[0x7E] = six;
+    *(u32 *)(u + 8) = PS2_ADDR(rec1);
+    *(u32 *)(u + 0xC) = PS2_ADDR(rec2);
     func_0034A430(u, act);
-    if (rec[0x17] != 0)
+    if (place_empty(rec))
         *(u32 *)(u + 4) = 0;
     else
         *(u32 *)(u + 4) = PS2_ADDR(rec);
@@ -5810,39 +5911,27 @@ void func_00347F20(u8 *rec, u8 *u, u32 act, u32 flags)
     *(u32 *)(u + 0x14) = 0x8F;
     n = t[8];
     *(u16 *)(u + 0x4A) = 0x1AD;
-    if ((UNIT_FLAGS(u) & 0x1B0) == 0)
-        u[0x74] = n > 9 ? 9 : n;
-    else
+    if ((UNIT_FLAGS(u) & 0x1B0) != 0)
         u[0x74] = 0;
-    u[0x78] = (u8)id;
-    u[0x79] = (u8)side;
-    if ((UNIT_FLAGS(u) & 0x1B0) == 0)
-        scale = func_001ECC10(u, 1);
     else
-        scale = 1.0f;
+        u[0x74] = PLACE_CAP((u8)n, 9);
+    u[0x78] = id;
+    u[0x79] = side;
+    scale = (UNIT_FLAGS(u) & 0x1B0) != 0 ? 1.0f : func_001ECC10(u, 1);
 
-    v = (short)func_001ECEA0(u, 1);
-    w = v > 1000 ? 1000 : v;
-    if (w <= 0)
-        w = 0;
+    v = func_001ECEA0(u, 1);
+    w = PLACE_RANGE(v, 1000);
     *(short *)(u + 0x4C) = w;
-    x = w < v ? w : v;
-    *(short *)(u + 0x4E) = x > 0 ? x : 0;
-    v = (short)(v + (short)func_001ECEA0(u, 0) * n);
-    w = v > 10000 ? 10000 : v;
-    if (w <= 0)
-        w = 0;
+    *(short *)(u + 0x4E) = (short)PLACE_MIN(w, v) > 0 ? (short)PLACE_MIN(w, v) : 0;
+    k = (short)func_001ECEA0(u, 0);
+    v2 = v + k * n;
+    w = PLACE_RANGE(v2, 10000);
     *(short *)(u + 0x50) = w;
-    x = w < v ? w : v;
-    *(short *)(u + 0x52) = x > 0 ? x : 0;
-    x = (short)(int)(scale * (float)func_0034A490(u));
-    if (x > 1000)
-        x = 1000;
-    *(short *)(u + 0x54) = x < 2 ? 1 : x;
-    x = (short)(int)(scale * (float)func_0034A4B0(u));
-    if (x > 1000)
-        x = 1000;
-    *(short *)(u + 0x56) = x < 2 ? 1 : x;
+    *(short *)(u + 0x52) = (short)PLACE_MIN(w, v2) > 0 ? (short)PLACE_MIN(w, v2) : 0;
+    v2 = (int)(scale * (float)(u32)func_0034A490(u));
+    *(short *)(u + 0x54) = PLACE_LEAST1(v2, 1000);
+    v2 = (int)(scale * (float)(u32)func_0034A4B0(u));
+    *(short *)(u + 0x56) = PLACE_LEAST1(v2, 1000);
 
     *(float *)(u + 0x5C) = 1.0f;
     *(float *)(u + 0x58) = 1.0f;
@@ -5851,56 +5940,45 @@ void func_00347F20(u8 *rec, u8 *u, u32 act, u32 flags)
     *(u32 *)(u + 0x68) = 0;
     *(int *)(u + 0x6C) = (*g_00669F9C);
     u[0x7A] = 0;
-    u[0x7B] = rec[0x11];
-    if (u[0x7B] == 4 || u[0x7B] == 3) {
-        u8 *p = (UNIT_FLAGS(u) & 0x20000) != 0 ? u + 0x30 : u + 0x28;
-
-        *(u32 *)(u + 0x38) = *(u32 *)p;
-        *(u32 *)(u + 0x3C) = *(u32 *)(p + 4);
+    stance = rec[0x11];
+    u[0x7B] = stance;
+    switch (stance) {
+    case 3:
+    case 4:
+        *(PlacePoint *)(u + 0x38) = *(PlacePoint *)((UNIT_FLAGS(u) & 0x20000) != 0 ? u + 0x30 : u + 0x28);
         UNIT_F84(u) |= 0x10;
     }
-    c = ((u8 *)PS2_PTR(*(u32 *)(u + 8)))[9];
-    if (c == 0x7E)
-        u[0x7D] = 3;
-    else if (c == 0x7D)
-        u[0x7D] = 2;
-    else if ((UNIT_FLAGS(u) & 0x81800) != 0)
-        u[0x7D] = 4;
-    else
-        u[0x7D] = 1;
+    u[0x7D] = place_rank(rec1, u);
     if (func_0034A740(u) != 0)
         u[0x7F] = func_0033B970((u8 **)func_0034A740(u));
 
-    pos[0] = (float)*(short *)(rec + 2) * 100.0f;
-    pos[1] = (float)*(short *)(rec + 4) * 100.0f;
-    ((u8 *)&cell5)[0] = (u8)((int)pos[0] / 5000);
-    ((u8 *)&cell5)[1] = (u8)((int)pos[1] / 5000);
-    func_00355B30((u8 *)&cell5, pos, side);
-    ((u8 *)&cell1)[0] = (u8)((int)pos[0] / 1000);
-    ((u8 *)&cell1)[1] = (u8)((int)pos[1] / 1000);
-    ((u8 *)&cell5)[0] = (u8)((int)pos[0] / 5000);
-    ((u8 *)&cell5)[1] = (u8)((int)pos[1] / 5000);
+    pos.at[0] = 100.0f * *(short *)(rec + 2);
+    pos.at[1] = 100.0f * *(short *)(rec + 4);
+    PLACE_CELL(cell5.at, pos.at, 5000);
+    func_00355B30(cell5.at, pos.at, team);
+    PLACE_CELL(cell1.at, pos.at, 1000);
+    PLACE_CELL(cell5.at, pos.at, 5000);
     if ((UNIT_FLAGS(u) & 0x10000000) != 0) {
-        func_001F1640((u8 *)&cell5, (short *)&cell1);
-        pos[0] = (float)(int)((u8 *)&cell1)[0] * 1000.0f + 500.0f;
-        pos[1] = (float)(int)((u8 *)&cell1)[1] * 1000.0f + 500.0f;
+        func_001F1640(cell5.at, (short *)&cell1.both);
+        pos.at[0] = 0.0f + 500.0f + 1000.0f * (int)cell1.at[0];
+        pos.at[1] = 0.0f + 500.0f + 1000.0f * (int)cell1.at[1];
     }
-    *(float *)(u + 0x28) = pos[0];
-    *(float *)(u + 0x2C) = pos[1];
-    *(float *)(u + 0x30) = pos[0];
-    *(float *)(u + 0x34) = pos[1];
-    *(u16 *)(u + 0x40) = cell5;
+    *(PlacePoint *)(u + 0x28) = pos;
+    *(PlacePoint *)(u + 0x30) = pos;
+    *(u16 *)(u + 0x40) = cell5.both;
     u[0x42] = 0;
     u[0x43] = 0;
-    *(u16 *)(u + 0x46) = cell1;
-    if (u[0x7B] == 4 || u[0x7B] == 3) {
-        *(float *)(u + 0x38) = pos[0];
-        *(float *)(u + 0x3C) = pos[1];
+    *(u16 *)(u + 0x46) = cell1.both;
+    switch (u[0x7B]) {
+    case 3:
+    case 4:
+        *(PlacePoint *)(u + 0x38) = pos;
         UNIT_F84(u) |= 0x10;
-        *(u16 *)(u + 0x44) = cell5;
-        *(u16 *)(u + 0x48) = cell1;
+        *(u16 *)(u + 0x44) = cell5.both;
+        *(u16 *)(u + 0x48) = cell1.both;
         UNIT_F84(u) |= 0x100000;
-    } else {
+        break;
+    default:
         *(u32 *)(u + 0x38) = 0;
         *(u32 *)(u + 0x3C) = 0;
         UNIT_F84(u) |= 0x10;
@@ -5909,17 +5987,21 @@ void func_00347F20(u8 *rec, u8 *u, u32 act, u32 flags)
         u[0x48] = 0;
         u[0x49] = 0;
     }
-    a = g_00424EC0[func_00355C20(u, (u8 *)&cell5)];
-    if (a > 3.1415927f)
-        a -= 6.2831855f;
-    else if (a <= -3.1415927f)
-        a += 6.2831855f;
-    *(float *)(u + 0x20) = a;
-    *(float *)(u + 0x24) = 10.0f;            /* (10 clamped to 1..20 by the original) */
-    k = (int)(*(u32 *)(u + 8) - tab) / 0x2C;
-    *(int *)(u + 0x70) = k == 0x1B || k == 0x1A || k == 0xD;
+    *(float *)(u + 0x20) = place_wrap(g_00424EC0[func_00355C20(u, cell5.at)]);
+    *(float *)(u + 0x24) = f_max(place_min(20.0f, 10.0f), 1.0f);
+    switch ((rec1 - g_005BA6A0) / 0x2C) {
+    default:
+        *(int *)(u + 0x70) = 0;
+        break;
+    case 0xD:
+    case 0x1A:
+    case 0x1B:
+        *(int *)(u + 0x70) = 1;
+        break;
+    }
     func_001EC650(u);
 }
+
 
 typedef struct {                          /* a troop kind of the set-up data (0x2C bytes) */
     u8 pad00[0xC];

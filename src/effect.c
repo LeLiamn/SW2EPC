@@ -14,6 +14,7 @@
 #define SW2E_FILE_EFFECT_C
 #include "sw2e_mem.h"
 #include "sw2e_protos.h"
+#include "sw2e_asm.h"
 
 typedef struct {
     signed char f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
@@ -93,26 +94,51 @@ void func_001C0250(void)
 }
 #pragma pop
 
-/* 0x001C0340, 0x238 bytes. Resets the effects: the 15 runners (their three part lists empty),
+/* The three particle lists of a runner, from 0x0072D130 on: each has its elements, then two counts;
+ * the list pointers (0x0072D470) follow. */
+typedef struct {
+    u8 list_0[0xF0];
+    int n_F0, n_F4;
+    u8 pad_F8[0x18];
+    u8 list_1[0x118];
+    int n_228, n_22C;
+    u8 list_2[0x108];
+    int n_338, n_33C;
+    ps2ptr p_340, p_344, p_348;
+    u8 pad_34C[4];
+} RunnerLists;
+
+static inline void reset_runner(int k)
+{
+    RunnerLists *r = (RunnerLists *)g_0072D130 + k;
+
+    g_0072D0F0[k] = 0;
+    r->n_F4 = 0;
+    r->n_22C = 0;
+    r->n_33C = 0;
+    r->n_F0 = 0;
+    r->n_228 = 0;
+    r->n_338 = 0;
+    r->p_340 = PS2_ADDR(r->list_0);
+    r->p_344 = PS2_ADDR(r->list_1);
+    r->p_348 = PS2_ADDR(r->list_2);
+}
+
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x001C0340, 0x238 bytes, matching. Resets the effects: the 15 runners (their three part lists empty),
  * the effect layers and lights. */
 void func_001C0340(void)
 {
     u32 k;
 
     func_001CC500((unsigned int *)(g_004084F0), (unsigned int *)(g_00408540));
-    for (k = 0; k < 0xF; k++) {
-        u8 *r = g_0072D120[k];
-
-        g_0072D0F0[k] = 0;
-        *(u32 *)(r + 0x104) = 0;
-        *(u32 *)(r + 0x23C) = 0;
-        *(u32 *)(r + 0x34C) = 0;
-        *(u32 *)(r + 0x100) = 0;
-        *(u32 *)(r + 0x238) = 0;
-        *(u32 *)(r + 0x348) = 0;
-        PS2_STOREP(u8 *, (r + 0x350), r + 0x10);
-        PS2_STOREP(u8 *, (r + 0x354), r + 0x120);
-        PS2_STOREP(u8 *, (r + 0x358), r + 0x240);
+    for (k = 0; k < 0xF; k += 5) {
+        reset_runner(k);
+        reset_runner(k + 1);
+        reset_runner(k + 2);
+        reset_runner(k + 3);
+        reset_runner(k + 4);
     }
     func_001CAFF0();
     func_001F1D50();
@@ -131,6 +157,7 @@ void func_001C0340(void)
     g_0045D330 = 0;
     func_001023B0(func_001C9390);
 }
+#pragma pop
 
 /* 0x001C0580, 0x5C bytes, matching. Steps every effect kind. */
 void func_001C0580(void)
@@ -286,38 +313,52 @@ void func_001C0940(void)
     func_001C05E0();
 }
 
-/* 0x001C09C0, 0x1B4 bytes. Starts the parts of effect `e` whose start time (+0x1C for kind 0,
+/* What a part starts with: +0xC the time it begins. */
+typedef struct { u32 a, b, c; float t; } PartHead;
+
+/* 0x001C09C0, 0x1B4 bytes, matching. Starts the parts of effect `e` whose start time (+0x1C for kind 0,
  * +0x5C for kind 1) was reached since the last frame by runner `r` (+0x28 its time, +0x3C the
  * parts started, +0x4C their count), with the shared effect's parts when it matches. */
 void func_001C09C0(u8 *r, u8 *e)
 {
-    float step = *(float *)(e + 0x10), t0;
-    u32 *p = PS2_LOADP(u32 *, (e + 0x14)), n = *(u32 *)(e + 4), done = *(u32 *)(r + 0x3C), k;
-    u8 *shared = g_0045D324 == 0 ? (u8 *)g_0040BDC0[*(int *)(r + 0x24)] : 0;
-    float s = step * g_70000D6C;
+    u8 *shared;
+    u32 *p;
+    float step;
+    u32 k;
+    u32 done;
+    u32 n;
+    float from;
 
-    t0 = *(float *)(r + 0x28) - (step < s ? s : step);
+    p = PS2_LOADP(u32 *, (e + 0x14));
+    n = *(u32 *)(e + 4);
+    step = *(float *)(e + 0x10);
+    done = *(u32 *)(r + 0x3C);
+    from = *(float *)(r + 0x28) - f_max(step * g_70000D6C, step);
+    shared = g_0045D324 == 0 ? (u8 *)g_0040BDC0[*(int *)(r + 0x24)] : 0;
     if (shared != 0 && *(u32 *)(shared + 4) != n)
         shared = 0;
     for (k = 0; k < n; k++, p += 2) {
         u32 bit = 1 << k;
-        float t;
 
-        if (done & bit)
-            continue;
-        if (p[0] == 0) {
-            t = *(float *)((u8 *)PS2_PTR(p[1]) + 0x1C);
-            if (t0 < t && t <= *(float *)(r + 0x28)) {
-                func_001C3490(r, (u8 *)PS2_PTR(p[1]), k, shared);
-                *(u32 *)(r + 0x3C) |= bit;
-                *(int *)(r + 0x4C) += 1;
-            }
-        } else if (p[0] == 1) {
-            t = *(float *)((u8 *)PS2_PTR(p[1]) + 0x5C);
-            if (t0 < t && t <= *(float *)(r + 0x28)) {
-                func_001C4B10(r, (u8 *)PS2_PTR(p[1]), k, PS2_ADDR(shared));
-                *(u32 *)(r + 0x3C) |= bit;
-                *(int *)(r + 0x4C) += 1;
+        if ((done & bit) == 0) {
+            if (p[0] == 0) {
+                u8 *part = (u8 *)PS2_PTR(p[1]);
+                PartHead *h = (PartHead *)(part + 0x10);
+
+                if ((done & bit) == 0 && h->t > from && h->t <= *(float *)(r + 0x28)) {
+                    func_001C3490(r, part, k, shared);
+                    *(u32 *)(r + 0x3C) |= bit;
+                    *(int *)(r + 0x4C) += 1;
+                }
+            } else if (p[0] == 1) {
+                u8 *part = (u8 *)PS2_PTR(p[1]);
+                PartHead *h = (PartHead *)(part + 0x50);
+
+                if ((done & bit) == 0 && h->t > from && h->t <= *(float *)(r + 0x28)) {
+                    func_001C4B10(r, part, k, PS2_ADDR(shared));
+                    *(u32 *)(r + 0x3C) |= bit;
+                    *(int *)(r + 0x4C) += 1;
+                }
             }
         }
     }
@@ -425,50 +466,59 @@ int func_001C0D90(u32 *r)
 }
 
 /* Sets the effects' time scale. */
-static inline void time_scale(int slow, float k)
-{
-    g_70000D68 = slow;
-    g_70000D6C = k;
-}
+#define TIME_SCALE(slow, k)     \
+    do {                        \
+        g_70000D68 = slow;      \
+        g_70000D6C = k;         \
+    } while (0)
 
-/* 0x001C0ED0, 0x1C8 bytes. Whether runner `r` steps this frame, and its time scale: paused
+/* 0x001C0ED0, 0x1C8 bytes, matching. Whether runner `r` steps this frame, and its time scale: paused
  * games step only ending runners at a quarter (not runner 0xCF nor in state 4); runners with
  * flag 0x200 or 0x20000000 or in slow motion follow the battle's slow motion in the second
  * pass; plain ones step in the first pass, the others every other frame of the second. */
 int func_001C0ED0(u8 *r)
 {
-    u32 f = W32(r, 0x34);
+    int run = 1;
+    u32 flags, state;
 
     if (g_0045D2A8 != 0) {
-        if (g_0045D374 == 4 || *(int *)(r + 0x24) == 0xCF)
-            time_scale(0, 1.0f);
+        if (g_0045D374 == 4)
+            TIME_SCALE(0, 1.0f);
+        else if (*(int *)(r + 0x24) != 0xCF)
+            TIME_SCALE(1, 0.25f);
         else
-            time_scale(1, 0.25f);
-        return 1;
-    }
-    if ((f & 0x200) == 0 && (f & 0x20000000) == 0 && (W32(r, 0x38) & 1) == 0 && (f & 1) == 0) {
-        int go;
-
-        if (g_0045D380 == 0) {
-            W32(r, 0x38) |= 8;
-            return 0;
+            TIME_SCALE(0, 1.0f);
+    } else if ((flags = W32(r, 0x34)) & 0x200) {
+        TIME_SCALE(0, 1.0f);
+    } else if (flags & 0x20000000) {
+        if (g_0045D380 != 0)
+            TIME_SCALE(1, g_0045CC7C);
+        else
+            TIME_SCALE(0, 1.0f);
+    } else if (((state = W32(r, 0x38)) & 1) == 0) {
+        if ((flags & 1) == 0) {
+            if (g_0045D380 != 0) {
+                if (W32(r, 0x48) & 1)
+                    TIME_SCALE(1, 2.0f * g_0045CC7C);
+                else
+                    run = 0;
+                *(int *)(r + 0x48) += 1;
+            } else {
+                *(int *)(r + 0x38) = state | 8;
+                run = 0;
+            }
+        } else if ((flags & 0x40000000) == 0) {
+            if (g_0045D380 != 0)
+                TIME_SCALE(1, g_0045CC7C);
+            else
+                TIME_SCALE(0, 1.0f);
         }
-        go = (W32(r, 0x48) & 1) != 0;
-        if (go)
-            time_scale(1, g_0045CC7C * 2.0f);
-        W32(r, 0x48) += 1;
-        return go;
+    } else if (g_0045D380 != 0) {
+        TIME_SCALE(1, g_0045CC7C);
+    } else {
+        TIME_SCALE(0, 1.0f);
     }
-    if ((f & 0x200) == 0 && (f & 0x20000000) == 0 && (W32(r, 0x38) & 1) == 0
-        && (f & 0x40000000) != 0)
-        return 1;
-    if (f & 0x200)
-        time_scale(0, 1.0f);
-    else if (g_0045D380 == 0)
-        time_scale(0, 1.0f);
-    else
-        time_scale(1, g_0045CC7C);
-    return 1;
+    return run;
 }
 
 #pragma push
@@ -734,71 +784,67 @@ void func_001C8CF0(u32 k)
 
 float sqrtf(float x);
 
-/* 0x002A8090, 0x128 bytes. Trail `k` (0x110-byte records at 0x0077CFA0: +8 the head, +9 the
+extern u8 g_0077CFA0[][0x110];           /* the trails: 16 points, +8 the last, +9 / +0xA counts */
+
+/* 0x002A8090, 0x128 bytes, matching. Trail `k` (0x110-byte records at 0x0077CFA0: +8 the head, +9 the
  * points, +0xA the points used, points from +0x10) follows matrix `m`'s position: a new head when
  * it moved 1 or more, else one point fewer. */
 void func_002A8090(u32 k, const float *m)
 {
     u8 *t;
-    float *h, x, y, z;
 
     if (k >= 0x30)
         return;
-    t = (u8 *)PS2_PTR(0x0077CFA0) + k * 0x110;
-    h = (float *)(t + 0x10 + t[8] * 0x10);
-    x = h[0] - m[12];
-    y = h[1] - m[13];
-    z = h[2] - m[14];
-    if (1.0f <= sqrtf(x * x + y * y + z * z)) {
-        int c;
-
-        if (++t[8] >= t[9])
+    t = g_0077CFA0[k];
+    if (v_dist(m + 12, t + t[8] * 0x10 + 0x10) >= 1.0f) {
+        t[8]++;
+        if (t[8] >= t[9])
             t[8] = 0;
-        t[10] = t[10] + 1 < t[9] ? t[10] + 1 : t[9];
-        h = (float *)(t + 0x10 + t[8] * 0x10);
-        for (c = 0; c < 4; c++)
-            h[c] = m[12 + c];
+        t[10] = t[9] > t[10] + 1 ? t[10] + 1 : t[9];
+        v4_copy(t + t[8] * 0x10 + 0x10, m + 12);
     } else if (t[10] > 1) {
         t[10]--;
     }
 }
 
-/* 0x0024F8A0, 0x158 bytes. Steps the actor trail effects (64 records of 0x20 at 0x00755060: +0
+extern u8 g_00755060[][0x20];           /* the glows: +0x14 a trail, +0x1D used, +0x1F a group */
+extern u32 g_00755020[];                 /* the glow effect groups (PS2 addresses) */
+
+/* 0x0024F8A0, 0x158 bytes, matching. Steps the actor trail effects (64 records of 0x20 at 0x00755060: +0
  * the point followed, +8 the time left, +0x14 its trail, +0x1D on, +0x1E timed, +0x1F its slot):
  * each trail follows its point (a unit matrix placed there), timed ones end at 0
  * (0x0024E6D0, 0.135 a frame); slots (0x00755020) no record uses any more are stopped. */
 void func_0024F8A0(void)
 {
-    u32 used = 0, i;
+    u8 *r;
+    u32 i;
+    u32 used;
 
+    used = 0;
     for (i = 0; i < 0x40; i++) {
-        u8 *r = (u8 *)PS2_PTR(0x00755060) + i * 0x20;
+        r = g_00755060[i];
+        if (r[0x1D] != 0) {
+            used |= 1 << r[0x1F];
+            if (*(u32 *)(r + 0x14) < 0x30) {
+                float m[4][4];
 
-        if (r[0x1D] == 0)
-            continue;
-        used |= 1u << (r[0x1F] & 0x1F);
-        if (*(u32 *)(r + 0x14) < 0x30) {
-            float m[16];
-            int c;
-
-            for (c = 0; c < 16; c++)
-                m[c] = (c % 5) == 0 ? 1.0f : 0.0f;
-            for (c = 0; c < 4; c++)
-                m[12 + c] = ((float *)PS2_PTR(*(u32 *)r))[c];
-            func_002A8090(*(u32 *)(r + 0x14), m);
-        }
-        if (r[0x1E] != 0) {
-            *(float *)(r + 8) -= 0.135f;
-            if (*(float *)(r + 8) <= 0.0f)
-                func_0024E6D0(r);
+                m4_unit(m);
+                v4_copy(m[3], PS2_PTR(*(u32 *)r));
+                func_002A8090(*(u32 *)(r + 0x14), m[0]);
+            }
+            if (r[0x1E] != 0) {
+                *(float *)(r + 8) -= 0.135f;
+                if (*(float *)(r + 8) <= 0.0f)
+                    func_0024E6D0(r);
+            }
         }
     }
     for (i = 0; i < 0x10; i++) {
-        u32 *s = (u32 *)PS2_PTR(0x00755020) + i;
+        u8 *o = (u8 *)PS2_PTR(g_00755020[i]);
 
-        if (*s != 0 && (used & 1u << (i & 0x1F)) == 0) {
-            *(u32 *)((u8 *)PS2_PTR(*s) + 0x38) |= 8;
-            *s = 0;
+        if (o != 0 && (used & 1 << i) == 0) {
+            *(u32 *)(o + 0x38) |= 8;
+            g_00755020[i] = 0;
         }
     }
 }

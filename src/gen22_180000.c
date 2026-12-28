@@ -951,76 +951,64 @@ void func_00187DA0(u16 *cmd)
 
 /* MISSING ['0x730560', '0x730564', '0x730568', '0x73056c'] */
 
-/* 0x001DCF10, 0x1E0 bytes. */
+typedef struct {
+    u8 unknown_0[6];
+    u8 force;                   /* +6 */
+    u8 unknown_7[2];
+    u8 weapon;                  /* +9 */
+    u8 unknown_A[0x22];
+} EventOfficer;                 /* 0x2C bytes */
+
+typedef struct {
+    u8 unknown_0[0xC];
+    u8 lit, kind_b, kind_a, unknown_F;
+} EventBlade;
+
+extern ps2ptr g_005BA6A0_e[];
+
+#define OUT ((u32 *)PS2_PTR(param_1))   /* the blades' count, then their address */
+
+/* 0x001DCF10, 0x1E0 bytes, matching. Sets up at PS2 address `param_1` the blade trails of event officer `param_2`'s weapon,
+ * hand `param_3`: one entry of 0x10 bytes for each blade kind the weapon's record has (up to four). */
 void func_001DCF10(int param_1, int param_2, int param_3)
 {
-    int bVar1;
-    int cVar2;
-    int iVar11;
-    int iVar12;
-    u8 * iVar6;
-    int iVar8;
-    long long lVar4;
-    u32 * puVar9;
-    unsigned long long uVar10;
-    u32 uVar3;
-    u8 * uVar5;
-    u32 uVar7;
+    EventOfficer *o;
+    int w, n;
+    u32 i;
+    EventBlade *b;
+    u8 *rec, *p;
+    u8 hand;
 
-  
-  iVar11 = (*(u32 *)(g_005BA6A0 + 0x0)) + (param_2 & 0xffff) * 0x2c;
-  uVar10 = (unsigned long long)*(u8 *)((u8 *)PS2_PTR(iVar11) + 9);
-  lVar4 = func_0032E7B0();
-  if (lVar4 == 0) {
-    lVar4 = func_0020E140();
-    if ((((lVar4 != 0) || (lVar4 = func_0020E170(), lVar4 != 0)) && (0x84 < uVar10)) &&
-       (uVar10 < 0x8d)) {
-      uVar10 = func_0016CBD0(uVar10);
+    o = (EventOfficer *)PS2_PTR(g_005BA6A0_e[0]) + (u16)param_2;
+    w = o->weapon;
+    if (func_0032E7B0() != 0) {
+        if (!(o->force >= 0x22 && o->force <= 0x26))
+            w = func_0032F950(w);
+    } else if ((func_0020E140() != 0 || func_0020E170() != 0) && w >= 0x85 && w <= 0x8C) {
+        w = func_0016CBD0(w);
     }
-  }
-  else {
-    bVar1 = *(u8 *)((u8 *)PS2_PTR(iVar11) + 6);
-    if ((bVar1 < 0x22) || (0x26 < bVar1)) {
-      uVar10 = func_0032F950(uVar10);
+    rec = func_0016CF30(w);
+    hand = param_3;
+    p = rec + hand * 8;
+    for (n = 3; n >= 0; n--) {
+        if (p[n * 2 + 3] != 0xFF)
+            break;
     }
-  }
-  iVar11 = PS2_ADDR(func_0016CF30(uVar10));
-  iVar8 = 3;
-  iVar12 = iVar11 + (param_3 & 0xff) * 8;
-  iVar6 = (u8 *)PS2_PTR(iVar12 + 6);
-  do {
-    if (*(u8 *)(iVar6 + 3) != 0xFF) break;
-    iVar8 = iVar8 + -1;
-    iVar6 = iVar6 + -2;
-  } while (-1 < iVar8);
-  if (-1 < iVar8) {
-    puVar9 = (u32 *)PS2_PTR(param_1);
-    *puVar9 = iVar8 + 1U;
-    uVar3 = PS2_ADDR(func_0020EC50((iVar8 + 1U) * 0x10));
-    func_00118850((unsigned char *)PS2_PTR(uVar3),*puVar9 << 4);
-    puVar9[1] = uVar3;
-    func_001DC650((unsigned int *)PS2_PTR(param_1));
-    uVar7 = 0;
-    if (*puVar9 != 0) {
-      uVar5 = (u8 *)PS2_PTR(uVar3);
-      do {
-        uVar7 = uVar7 + 1;
-        *(u8 *)(uVar5 + 0xe) = *(u8 *)((u8 *)PS2_PTR(iVar12) + 3);
-        *(u8 *)(uVar5 + 0xd) = *(u8 *)((u8 *)PS2_PTR(iVar12) + 4);
-        iVar12 = iVar12 + 2;
-        uVar5 = uVar5 + 0x10;
-      } while (uVar7 < *puVar9);
+    if (n >= 0) {
+        OUT[0] = n + 1;
+        b = (EventBlade *)func_0020EC50(OUT[0] * 0x10);
+        func_00118850((u8 *)b, OUT[0] * 0x10);
+        OUT[1] = PS2_ADDR(b);
+        func_001DC650(OUT);
+        for (i = 0; i < OUT[0]; i++) {
+            b[i].kind_a = p[i * 2 + 3];
+            b[i].kind_b = p[i * 2 + 4];
+        }
+        if (rec[hand + 0x15] == 1 || rec[hand + 0x15] == 3)
+            b[0].lit = 1;
+        if (rec[hand + 0x15] == 2 || rec[hand + 0x15] == 3)
+            b[1].lit = 1;
     }
-    iVar11 = (param_3 & 0xff) + iVar11;
-    cVar2 = *(char *)((u8 *)PS2_PTR(iVar11) + 0x15);
-    if ((cVar2 == '\x01') || (cVar2 == '\x03')) {
-      *(u8 *)((u8 *)PS2_PTR(uVar3) + 0xc) = 1;
-    }
-    if (*(u8 *)((u8 *)PS2_PTR(iVar11) + 0x15) - 2 < 2) {
-      *(u8 *)((u8 *)PS2_PTR(uVar3) + 0x1c) = 1;
-    }
-  }
-  return;
 }
 
 /* MISSING ['0x45d3e0'] */
@@ -1198,234 +1186,182 @@ void func_001EC900(u8 *param_1, int param_2, int param_3)
 
 /* MISSING ['0x45d2c0'] */
 
-/* 0x002098E0, 0x2C8 bytes. */
+#define SU_BOXES PS2_GETP(float *, 0x700001D4)  /* (scratchpad) the collision boxes (8 floats each) */
+#define UNITS PS2_GETP(u8 *, 0x700001D0)        /* (scratchpad) the stage units (0x70 bytes each) */
+
+/* Whether point `p` lies over box `b`, 0.1 larger on each side (seen from above). */
+static inline int over_box(float *b, float *p)
+{
+    int over = 0, west = 0, ok = 0;
+
+    if (0.1f + b[4] > p[0] && 0.1f + b[6] > p[2])
+        ok = 1;
+    if (ok && p[0] > b[0] - 0.1f)
+        west = 1;
+    if (west && p[2] > b[2] - 0.1f)
+        over = 1;
+    return over;
+}
+
+/* Whether stage unit `u` is there and has one of the kinds `bits` (+0x64). */
+static inline int unit_has(u8 *u, int bits)
+{
+    if ((u[0x64] & bits) == 0)
+        return 0;
+    if ((*(u32 *)(g_00669F60 + 0x0) & 0x100000) != 0
+        && (u8)func_001FF100(*(u16 *)(u + 0x54), 4) == 1)
+        return 0;
+    if ((u[0x69] & 4) != 0)
+        return 0;
+    return 1;
+}
+
+/* The top of the unit's one box under point `p` (0 beside it). */
+static inline float box_top(u8 *u, float *p)
+{
+    float *b = SU_BOXES + *(u16 *)(u + 0x56) * 8;
+
+    return over_box(b, p) ? b[1] : 0.0f;
+}
+
+/* The ground looked for under a point: heights grow downward. */
+typedef struct {
+    ps2ptr pos;                 /* the point */
+    u8 step;                    /* +4: the step kind of the ground */
+    u8 unknown_05[0xB];
+    float ground, wall;         /* +0x10, +0x14 */
+    u8 flat : 1;                /* +0x18 bit 0 */
+    u8 unknown_19[0x17];
+    float normal[4];            /* +0x30 */
+} GroundAsk;
+
+/* Notes height `h` of ground box kind `kind` (bit 0 ground, bit 1 wall) when it is higher. */
+static inline int ground_note(GroundAsk *q, float h, u8 kind)
+{
+    if (h < q->ground) {
+        if (kind & 1) {
+            q->ground = h;
+            q->flat = 1;
+            v4_copy(q->normal, PS2_PTR(0x70000130));
+        }
+        if (kind & 2) {
+            q->wall = h;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* 0x002098E0, 0x2C8 bytes, matching. The ground of the stage units (kinds 1 ground, 2 wall) under the point of
+ * `param_1` (a PS2 address), each unit once: one flat box here, the others by 0x002095D0. */
 void func_002098E0(int param_1)
 {
-    int bVar1;
-    int bVar13;
-    int bVar14;
-    int bVar15;
-    int cVar7;
-    float fVar10;
-    float fVar18;
-    int iVar16;
-    int iVar4;
-    int iVar5;
-    int iVar6;
-    float * pfVar12;
-    float * pfVar3;
-    int * piVar17;
-    u32 * puVar9;
-    u32 uVar11;
-    u32 uVar2;
-    int uVar8;
+    GroundAsk *q = (GroundAsk *)PS2_PTR(param_1);
+    u32 *c;
 
-  
-  func_001185B0((void *)PS2_PTR(0x700001e0),0x50);
-  piVar17 = (int *)PS2_PTR(param_1);
-  puVar9 = (u32 *)PS2_PTR(func_001946A0((float *)PS2_PTR(*piVar17),3));
-  if (puVar9 != (u32 *)0x0) {
-    fVar10 = 0.1f;
-    do {
-      uVar2 = *puVar9;
-      uVar11 = 1 << (uVar2 & 7);
-      bVar1 = ((u8 *)&g_700001E0)[uVar2 >> 3];
-      if ((uVar11 & 0xff & (u32)bVar1) == 0) {
-        ((u8 *)&g_700001E0)[uVar2 >> 3] = bVar1 | (u8)uVar11;
-        iVar16 = g_700001D0 + uVar2 * 0x70;
-        if ((*(u8 *)((u8 *)PS2_PTR(iVar16) + 100) & 3) == 0) {
-          bVar13 = false;
+    func_001185B0((u8 *)PS2_PTR(0x700001E0), 0x50);
+    for (c = (u32 *)PS2_PTR(func_001946A0((float *)PS2_PTR(q->pos), 3)); c != 0; c = (u32 *)PS2_PTR(c[1])) {
+        u32 i = c[0];
+        u8 *seen = (u8 *)PS2_PTR(0x700001E0) + (i >> 3);
+        u8 bit = 1 << (i & 7);
+        u8 *u;
+
+        if ((bit & *seen) == 0) {
+            *seen |= bit;
+            u = UNITS + i * 0x70;
+            if (unit_has(u, 3)) {
+                u8 kind = u[0x64];
+
+                if ((kind & 4) != 0) {
+                    if (ground_note(q, box_top(u, (float *)PS2_PTR(q->pos)), kind))
+                        q->step = func_001FF100(*(u16 *)(u + 0x54), 6);
+                } else {
+                    func_002095D0(param_1, u);
+                }
+            }
         }
-        else if ((((*(u32 *)(g_00669F60 + 0x0)) & 0x100000) == 0) ||
-                (cVar7 = func_001FF100(*(u16 *)((u8 *)PS2_PTR(iVar16) + 0x54),4), cVar7 != '\x01')) {
-          if ((*(u8 *)((u8 *)PS2_PTR(iVar16) + 0x69) & 4) == 0) {
-            bVar13 = true;
-          }
-          else {
-            bVar13 = false;
-          }
-        }
-        else {
-          bVar13 = false;
-        }
-        if (bVar13) {
-          bVar1 = *(u8 *)((u8 *)PS2_PTR(iVar16) + 100);
-          if ((bVar1 & 4) == 0) {
-            func_002095D0(param_1,(unsigned char *)PS2_PTR(iVar16));
-          }
-          else {
-            bVar15 = false;
-            pfVar3 = (float *)PS2_PTR(*piVar17);
-            bVar14 = false;
-            pfVar12 = (float *)PS2_PTR((g_700001D4 + (u32)*(u16 *)((u8 *)PS2_PTR(iVar16) + 0x56) * 0x20));
-            bVar13 = false;
-            if ((*pfVar3 < fVar10 + pfVar12[4]) && (pfVar3[2] < fVar10 + pfVar12[6])) {
-              bVar13 = true;
-            }
-            if ((bVar13) && (*pfVar12 - fVar10 < *pfVar3)) {
-              bVar14 = true;
-            }
-            if ((bVar14) && (pfVar12[2] - fVar10 < pfVar3[2])) {
-              bVar15 = true;
-            }
-            if (bVar15) {
-              fVar18 = pfVar12[1];
-            }
-            else {
-              fVar18 = 0.0f;
-            }
-            if (fVar18 < (float)piVar17[4]) {
-              if ((bVar1 & 1) != 0) {
-                piVar17[4] = (int)fVar18;
-                *(u8 *)(piVar17 + 6) = *(u8 *)(piVar17 + 6) & 0xfe | 1;
-                iVar6 = g_7000013C;
-                iVar5 = g_70000138;
-                iVar4 = g_70000134;
-                piVar17[0xc] = g_70000130;
-                piVar17[0xd] = iVar4;
-                piVar17[0xe] = iVar5;
-                piVar17[0xf] = iVar6;
-              }
-              if ((bVar1 & 2) == 0) goto LAB_00209b40;
-              piVar17[5] = (int)fVar18;
-              bVar13 = true;
-            }
-            else {
-LAB_00209b40:
-              bVar13 = false;
-            }
-            if (bVar13) {
-              uVar8 = func_001FF100(*(u16 *)((u8 *)PS2_PTR(iVar16) + 0x54),6);
-              *(u8 *)(piVar17 + 1) = uVar8;
-            }
-          }
-        }
-      }
-      puVar9 = (u32 *)PS2_PTR(puVar9[1]);
-    } while (puVar9 != (u32 *)0x0);
-  }
-  return;
+    }
 }
 
-/* 0x0020A2F0, 0x258 bytes. */
+/* 0x0020A2F0, 0x258 bytes, matching. The highest top (kind 0x40) of the stage units at the point at PS2 address
+ * `param_1`, each unit once. */
 float func_0020A2F0(int param_1)
 {
-    int bVar1;
-    int bVar3;
-    int bVar4;
-    int bVar5;
-    int cVar6;
-    float fVar12;
-    float fVar13;
-    int iVar10;
-    float * pfVar11;
-    float * pfVar9;
-    u32 * puVar7;
-    u32 uVar2;
-    u32 uVar8;
+    float *p = (float *)PS2_PTR(param_1);
+    u32 *c;
+    float h = 0.0f;
 
-  
-  fVar13 = 0.0f;
-  func_001185B0((void *)PS2_PTR(0x700001e0),0x50);
-  for (puVar7 = (u32 *)PS2_PTR(func_001946A0((float *)PS2_PTR(param_1),0x40)); puVar7 != (u32 *)0x0;
-      puVar7 = (u32 *)PS2_PTR(puVar7[1])) {
-    uVar2 = *puVar7;
-    uVar8 = 1 << (uVar2 & 7);
-    bVar1 = ((u8 *)&g_700001E0)[uVar2 >> 3];
-    if ((uVar8 & 0xff & (u32)bVar1) == 0) {
-      ((u8 *)&g_700001E0)[uVar2 >> 3] = bVar1 | (u8)uVar8;
-      iVar10 = g_700001D0 + uVar2 * 0x70;
-      if ((*(u8 *)((u8 *)PS2_PTR(iVar10) + 100) & 0x40) == 0) {
-        bVar3 = false;
-      }
-      else if ((((*(u32 *)(g_00669F60 + 0x0)) & 0x100000) == 0) ||
-              (cVar6 = func_001FF100(*(u16 *)((u8 *)PS2_PTR(iVar10) + 0x54),4), cVar6 != '\x01')) {
-        if ((*(u8 *)((u8 *)PS2_PTR(iVar10) + 0x69) & 4) == 0) {
-          bVar3 = true;
+    func_001185B0((u8 *)PS2_PTR(0x700001E0), 0x50);
+    for (c = (u32 *)PS2_PTR(func_001946A0(p, 0x40)); c != 0; c = (u32 *)PS2_PTR(c[1])) {
+        u32 i = c[0];
+        u8 *seen = (u8 *)PS2_PTR(0x700001E0) + (i >> 3);
+        u8 bit = 1 << (i & 7);
+        u8 *u;
+
+        if ((bit & *seen) == 0) {
+            *seen |= bit;
+            u = UNITS + i * 0x70;
+            if (unit_has(u, 0x40)) {
+                if ((u[0x64] & 4) != 0)
+                    h = f_min(h, box_top(u, p));
+                else
+                    h = f_min(h, func_0020A060(u, p));
+            }
         }
-        else {
-          bVar3 = false;
-        }
-      }
-      else {
-        bVar3 = false;
-      }
-      if (bVar3) {
-        if ((*(u8 *)((u8 *)PS2_PTR(iVar10) + 100) & 4) == 0) {
-          fVar12 = (float)func_0020A060((u8 *)PS2_PTR(iVar10), (float *)PS2_PTR(param_1));
-          fVar13 = (fVar13 < fVar12 ? fVar13 : fVar12);
-        }
-        else {
-          pfVar11 = (float *)PS2_PTR(param_1);
-          bVar5 = false;
-          bVar4 = false;
-          pfVar9 = (float *)PS2_PTR((g_700001D4 + (u32)*(u16 *)((u8 *)PS2_PTR(iVar10) + 0x56) * 0x20));
-          bVar3 = false;
-          if ((*pfVar11 < pfVar9[4] + 0.1f) && (pfVar11[2] < pfVar9[6] + 0.1f)) {
-            bVar3 = true;
-          }
-          if ((bVar3) && (*pfVar9 - 0.1f < *pfVar11)) {
-            bVar4 = true;
-          }
-          if ((bVar4) && (pfVar9[2] - 0.1f < pfVar11[2])) {
-            bVar5 = true;
-          }
-          if (bVar5) {
-            fVar12 = pfVar9[1];
-          }
-          else {
-            fVar12 = 0.0f;
-          }
-          fVar13 = (fVar13 < fVar12 ? fVar13 : fVar12);
-        }
-      }
     }
-  }
-  return fVar13;
+    return h;
 }
 
-/* 0x0020FA70, 0x1C8 bytes. */
+typedef struct {
+    u32 size[39][2];                     /* per battlefield: its map's width and height (tenths) */
+} MapSizes;
+
+typedef struct {
+    ps2ptr file, part0, part1, pixels;   /* the mini-map's picture file, its parts, the pixels */
+} MapPicture;
+
+typedef struct {
+    unsigned long long tex;              /* the picture's TEX0 */
+    u8 unknown_008[0x240];
+    float width, height;                 /* +0x248, +0x24C */
+    u8 unknown_250[0x40];
+} MapPlayer;
+
+extern MapSizes g_0040D6F0_s[];
+extern MapPicture g_0073DA10_s[];
+extern MapPlayer g_0073DA20_s[2];
+extern char g_00429AD0_s[];
+
+/* 0x0020FA70, 0x1C8 bytes, matching. Loads the battlefield's mini-map picture and gives it and the map's size to both
+ * players' maps. */
 void func_0020FA70(void)
 {
-    u32 auStack_1d0[80];
-    u8 auStack_90[144];
-    int iVar4;
-    u8 * iVar7;
-    u32 * puVar5;
-    u32 * puVar6;
-    u32 uVar1;
-    unsigned long long uVar2;
-    unsigned long long uVar3;
+    u8 image[0x90] __attribute__((aligned(16)));
+    MapSizes sizes = g_0040D6F0_s[0];
+    int field = func_003623B0();
+    u32 k = func_0035D6E0(field);
+    MapPlayer *m;
+    float w, h;
+    u8 *f, *p, *t;
+    unsigned long long tex;
 
-  
-  puVar6 = (u32 *)((g_0040D6F0 + 0x0));
-  puVar5 = auStack_1d0;
-  iVar4 = 0x27;
-  do {
-    iVar4 = iVar4 + -1;
-    uVar1 = puVar6[1];
-    *puVar5 = *puVar6;
-    puVar5[1] = uVar1;
-    puVar6 = puVar6 + 2;
-    puVar5 = puVar5 + 2;
-  } while (0 < iVar4);
-  uVar2 = func_003623B0();
-  iVar4 = func_0035D6E0(uVar2);
-  uVar2 = func_0020FA20(uVar2);
-  (*(u32 *)(g_0073DA10 + 0x0)) = PS2_ADDR(func_001026D0(1,uVar2,0,1,0,0,(const char *)PS2_PTR(0x429ad0),0xa1));
-  (*(u32 *)(g_0073DA10 + 0x4)) = (*(u32 *)(g_0073DA10 + 0x0)) + *(int *)PS2_PTR(((*(u32 *)(g_0073DA10 + 0x0)) + 4));
-  iVar7 = (u8 *)PS2_PTR((*(u32 *)(g_0073DA10 + 0x0)) + *(int *)PS2_PTR(((*(u32 *)(g_0073DA10 + 0x0)) + 8)));
-  (*(u32 *)(g_0073DA10 + 0xC)) = PS2_ADDR(iVar7 + *(int *)(iVar7 + 0x18) + 0x40);
-  (*(u32 *)(g_0073DA10 + 0x8)) = PS2_ADDR(iVar7);
-  uVar2 = func_00104A60(auStack_90,iVar7,0x1320);
-  uVar3 = func_00104B90(auStack_90,iVar7,0,0x3ffc);
-  (*(unsigned long long *)(g_0073DA10 + 0x10)) = func_00106C50(uVar2,uVar3);
-  (*(float *)(g_0073DC68 + 0x0)) = (float)auStack_1d0[iVar4 * 2] * 10.0f;
-  (*(unsigned long long *)(g_0073DC68 + 0x48)) = (*(unsigned long long *)(g_0073DA10 + 0x10));
-  (*(float *)(g_0073DC68 + 0x4)) = (float)auStack_1d0[iVar4 * 2 + 1] * 10.0f;
-  (*(float *)(g_0073DEF8 + 0x0)) = (float)auStack_1d0[iVar4 * 2] * 10.0f;
-  (*(float *)(g_0073DEF8 + 0x4)) = (float)auStack_1d0[iVar4 * 2 + 1] * 10.0f;
-  return;
+    f = (u8 *)func_001026D0(1, func_0020FA20(field), 0, 1, 0, 0, g_00429AD0_s, 0xA1);
+    g_0073DA10_s[0].file = PS2_ADDR(f);
+    g_0073DA10_s[0].part0 = PS2_ADDR(f + *(int *)(f + 4));
+    p = f + *(int *)(f + 8);
+    g_0073DA10_s[0].part1 = PS2_ADDR(p);
+    t = p + 0x10;
+    g_0073DA10_s[0].pixels = PS2_ADDR(t + *(int *)(t + 8) + 0x30);
+    tex = func_00104A60(image, p, 0x1320);
+    g_0073DA20_s[0].tex = tex = func_00106C50(tex, func_00104B90(image, p, 0, 0x3FFC));
+    w = 10.0f * sizes.size[k][0];
+    g_0073DA20_s[0].width = w;
+    h = 10.0f * sizes.size[k][1];
+    g_0073DA20_s[0].height = h;
+    m = &g_0073DA20_s[1];
+    m->tex = tex;
+    m->width = w;
+    m->height = h;
 }
 /* MISSING ['0x73dc68', '0x73dc6c', '0x73def8', '0x73defc'] */
 
@@ -1463,241 +1399,191 @@ void func_002180F0(int param_1)
 
 /* MISSING ['0x45cda8', '0x73f350', '0x73f354', '0x73f358', '0x73f35c'] */
 
-/* 0x00218790, 0x4A8 bytes. */
+/* The area effects of the battle's weather (field_particles.c has the per-frame part). */
+extern ps2ptr g_005BA694_w[];            /* the stage records (0x64 bytes each) */
+extern float g_0040D960_w[27];           /* per stage look: the fog */
+extern u32 g_0040D870_w[11];             /* per area effect: its flags */
+extern int g_0040D840_w[11];             /* per area effect: its effect (0x18B none) */
+extern u32 g_0073E030_w[2][11];          /* per player: the area effects running (objects) */
+extern float g_0073E0C0_w[2][4];         /* per player: the area effects' point */
+extern u8 g_005B4BC0_w[][0x240];         /* the players' views */
+extern u8 g_00574DE0_w[][0x630];         /* the players' battle units */
+extern ps2ptr g_0045D2C0_w;              /* (small data) the event view */
+extern u32 g_0045D48C_w;                 /* (small data) the weather */
+extern float g_0045D468_w[2];            /* (small data) the fog ratio */
+
+typedef struct {
+    u8 unknown_000[0x230];
+    signed char b0 : 1, b1 : 1, indoors : 1;
+    u8 unknown_231[7];
+    float fog, far;                      /* +0x238, +0x23C */
+} WeatherView;
+
+typedef struct {
+    u8 unknown_000[0x198];
+    signed char b0 : 1, rain : 1;
+} WeatherUnit;
+
+/* Player `i`'s unit's place. */
+static inline u8 *unit_place(int i)
+{
+    return g_00574DE0_w[i] + 0x40;
+}
+
+/* The effect of area effect `k`. */
+static inline int area_effect(int k)
+{
+    return g_0040D840_w[k];
+}
+
+static inline int unit_in_rain(int i)
+{
+    WeatherUnit *u = (WeatherUnit *)g_00574DE0_w[i];
+
+    return u->rain;
+}
+
+static inline void view_fog(WeatherView *v, float fog)
+{
+    v->fog = fog;
+    if (v->indoors)
+        v->far = 4500.0f * fog;
+    else
+        v->far = 10000.0f * fog;
+}
+
+static inline void drop_effect(u32 *slot)
+{
+    if (*slot != 0) {
+        *(u32 *)((u8 *)PS2_PTR(*slot) + 0x38) |= 8;
+        *slot = 0;
+    }
+}
+
+/* Player `p`'s effect point: `pos` on the ground. */
+static inline void ground_point(int p, void *pos)
+{
+    v4_copy(g_0073E0C0_w[p], pos);
+    g_0073E0C0_w[p][1] = func_001F2B70((u8 *)pos);
+}
+
+/* Starts area effect `id` in `slot` and runs it for two frames. */
+static inline void start_effect(u32 *slot, int id, int p, u32 flags)
+{
+    u32 i;
+
+    *(int *)PS2_PTR(0x70000D60) = 2;
+    *slot = PS2_ADDR(func_001C8340(id, (u8 *)g_0073E0C0_w[p], 0, flags | 0x31));
+    if (*slot != 0) {
+        for (i = 0; i < 2; i++) {
+            *(int *)((u8 *)PS2_PTR(*slot) + 0x40) = 0;
+            func_001C8E80((u8 *)PS2_PTR(*slot));
+        }
+    }
+}
+
+/* 0x00218790, 0x4A8 bytes, matching. Sets player `param_1`'s fog at once (`param_2`: for the event camera and its view):
+ * the stage look's inside a place with area bit 0x8000 (with the running effect 0x10C, slot 7; not
+ * while it rains on unit 1), else 1.0; and the player's fog ratio. */
 void func_00218790(int param_1, int param_2)
 {
-    float fVar15;
-    int iVar10;
-    int iVar11;
-    int iVar14;
-    int iVar2;
-    int iVar5;
-    long long lVar4;
-    int * piVar9;
-    u8 * puVar12;
-    u32 * puVar3;
-    int uVar1;
-    u32 uVar13;
-    u32 uVar6;
-    u32 uVar7;
-    u32 uVar8;
+    u32 look;
+    u8 *pos;
+    float fog;
+    u32 fl;
+    int stage;
+    int in;
+    WeatherView *v;
+    WeatherView *w;
 
-  
-  puVar12 = ((u8 *)PS2_PTR(*(ps2ptr *)g_0040D88C));
-  if ((*(u32 *)(g_00669DB8 + 0x0)) == 2) {
-    iVar5 = 0x54;
-  }
-  else {
-    iVar5 = (*(u32 *)(g_00669DB8 + 0x8));
-    if ((*(u32 *)(g_00669DB8 + 0x0)) == 3) {
-      iVar5 = 0x55;
+    if (((int *)g_00669D60)[0x16] == 2)
+        stage = ((int *)(g_00669D60 + 0x60))[*(int *)(g_00669D60 + 0x238) % 5];
+    else
+        stage = *(int *)(g_00669D60 + 0x60);
+    if (*(int *)(g_00669D60 + 0x58) == 2)
+        stage = 0x54;
+    else if (*(int *)(g_00669D60 + 0x58) == 3)
+        stage = 0x55;
+    look = *(u16 *)((u8 *)PS2_PTR(g_005BA694_w[0]) + stage * 0x64 + 2);
+    fog = 1.0f;
+    if (look < 27)
+        fog = g_0040D960_w[look];
+    fl = g_0040D870_w[7];
+    if (param_2 != 0) {
+        fl &= ~0x10000000;
+        pos = (u8 *)func_001D7740(param_1);
+        v = (WeatherView *)PS2_PTR(g_0045D2C0_w);
+        w = (WeatherView *)g_005B4BC0_w[param_1];
+        in = func_00190610(pos, 0x8000);
+    } else {
+        pos = unit_place(param_1);
+        v = (WeatherView *)g_005B4BC0_w[param_1];
+        w = v;
+        if (unit_in_rain(1))
+            in = 0;
+        else
+            in = func_00190610(pos, 0x8000);
     }
-  }
-  uVar1 = *(u16 *)PS2_PTR(((*(u32 *)(g_005BA694 + 0x0)) + iVar5 * 100 + 2));
-  fVar15 = 1.0f;
-  if (uVar1 < 0x1b) {
-    fVar15 = *(float *)((g_0040D960 + 0x0) + (u32)uVar1 * 4);
-  }
-  iVar5 = (int)param_1;
-  if (param_2 == 0) {
-    puVar3 = (u32 *)PS2_PTR((iVar5 * 0x630 + 0x574e20));
-    iVar11 = iVar5 * 0x240 + 0x5b4bc0;
-    iVar10 = iVar11;
-    if ((long long)(*(char *)(g_005755A8 + 0x0)) << 0x3e < 0) {
-      lVar4 = 0;
+    if (param_1 == 1)
+        fl |= 0x80;
+    else
+        fl |= 0x40;
+    ground_point(param_1, pos);
+    if (in != 0) {
+        drop_effect(&g_0073E030_w[param_1][7]);
+        start_effect(&g_0073E030_w[param_1][7], 0x10C, param_1, fl);
+        view_fog(v, fog);
+        view_fog(w, fog);
+    } else if (g_0073E030_w[param_1][7] != 0) {
+        *(u32 *)((u8 *)PS2_PTR(g_0073E030_w[param_1][7]) + 0x38) |= 8;
+        g_0073E030_w[param_1][7] = 0;
+        view_fog(v, 1.0f);
+        view_fog(w, 1.0f);
+    } else {
+        view_fog(v, 1.0f);
+        view_fog(w, 1.0f);
     }
-    else {
-      lVar4 = func_00190610(puVar3,0x8000);
-    }
-  }
-  else {
-    puVar12 = (u8 *)PS2_PTR(((u32)PS2_ADDR(((u8 *)PS2_PTR(*(ps2ptr *)g_0040D88C))) & 0xefffffff));
-    puVar3 = (u32 *)func_001D7740(param_1);
-    iVar11 = (*(u32 *)(g_0045D2C0 + 0x0));
-    lVar4 = func_00190610(puVar3,0x8000);
-    iVar10 = iVar5 * 0x240 + 0x5b4bc0;
-  }
-  if (param_1 == 1) {
-    uVar13 = (u32)PS2_ADDR(puVar12) | 0x80;
-  }
-  else {
-    uVar13 = (u32)PS2_ADDR(puVar12) | 0x40;
-  }
-  iVar14 = iVar5 * 0x10;
-  uVar6 = puVar3[1];
-  uVar7 = puVar3[2];
-  uVar8 = puVar3[3];
-  *(u32 *)(g_0073E0C0 + iVar14) = *puVar3;
-  *(u32 *)(g_0073E0C4 + iVar14) = uVar6;
-  *(u32 *)(g_0073E0C8 + iVar14) = uVar7;
-  *(u32 *)(g_0073E0CC + iVar14) = uVar8;
-  uVar6 = func_001F2B70((unsigned char *)(puVar3));
-  *(u32 *)(g_0073E0C4 + iVar14) = uVar6;
-  if (lVar4 == 0) {
-    piVar9 = (int *)PS2_PTR((iVar5 * 0x2c + 0x73e04c));
-    iVar14 = *piVar9;
-    if (iVar14 == 0) {
-      *(u32 *)((u8 *)PS2_PTR(iVar11) + 0x238) = 0x3f800000;
-      if ((long long)*(char *)((u8 *)PS2_PTR(iVar11) + 0x230) << 0x3d < 0) {
-        *(u32 *)((u8 *)PS2_PTR(iVar11) + 0x23c) = 0x458ca000;
-      }
-      else {
-        *(u32 *)((u8 *)PS2_PTR(iVar11) + 0x23c) = 0x461c4000;
-      }
-      *(u32 *)((u8 *)PS2_PTR(iVar10) + 0x238) = 0x3f800000;
-      if ((long long)*(char *)((u8 *)PS2_PTR(iVar10) + 0x230) << 0x3d < 0) {
-        *(u32 *)((u8 *)PS2_PTR(iVar10) + 0x23c) = 0x458ca000;
-      }
-      else {
-        *(u32 *)((u8 *)PS2_PTR(iVar10) + 0x23c) = 0x461c4000;
-      }
-    }
-    else {
-      *(u32 *)((u8 *)PS2_PTR(iVar14) + 0x38) = *(u32 *)((u8 *)PS2_PTR(iVar14) + 0x38) | 8;
-      *piVar9 = 0;
-      *(u32 *)((u8 *)PS2_PTR(iVar11) + 0x238) = 0x3f800000;
-      if ((long long)*(char *)((u8 *)PS2_PTR(iVar11) + 0x230) << 0x3d < 0) {
-        *(u32 *)((u8 *)PS2_PTR(iVar11) + 0x23c) = 0x458ca000;
-      }
-      else {
-        *(u32 *)((u8 *)PS2_PTR(iVar11) + 0x23c) = 0x461c4000;
-      }
-      *(u32 *)((u8 *)PS2_PTR(iVar10) + 0x238) = 0x3f800000;
-      if ((long long)*(char *)((u8 *)PS2_PTR(iVar10) + 0x230) << 0x3d < 0) {
-        *(u32 *)((u8 *)PS2_PTR(iVar10) + 0x23c) = 0x458ca000;
-      }
-      else {
-        *(u32 *)((u8 *)PS2_PTR(iVar10) + 0x23c) = 0x461c4000;
-      }
-    }
-  }
-  else {
-    piVar9 = (int *)PS2_PTR((iVar5 * 0x2c + 0x73e04c));
-    iVar2 = *piVar9;
-    if (iVar2 != 0) {
-      *(u32 *)((u8 *)PS2_PTR(iVar2) + 0x38) = *(u32 *)((u8 *)PS2_PTR(iVar2) + 0x38) | 8;
-      *piVar9 = 0;
-    }
-    g_70000D60 = 2;
-    lVar4 = PS2_ADDR(func_001C8340(0x10c,(unsigned char *)PS2_PTR(iVar14 + 0x73e0c0),0,uVar13 | 0x31));
-    *(int *)PS2_PTR((iVar5 * 0x2c + 0x73e04c)) = (int)lVar4;
-    if (lVar4 != 0) {
-      uVar13 = 0;
-      do {
-        *(u32 *)PS2_PTR((*piVar9 + 0x40)) = 0;
-        func_001C8E80((unsigned char *)PS2_PTR(*piVar9));
-        uVar13 = uVar13 + 1;
-      } while (uVar13 < 2);
-    }
-    *(float *)((u8 *)PS2_PTR(iVar11) + 0x238) = fVar15;
-    if ((long long)*(char *)((u8 *)PS2_PTR(iVar11) + 0x230) << 0x3d < 0) {
-      *(float *)((u8 *)PS2_PTR(iVar11) + 0x23c) = fVar15 * 4500.0f;
-    }
-    else {
-      *(float *)((u8 *)PS2_PTR(iVar11) + 0x23c) = fVar15 * 10000.0f;
-    }
-    *(float *)((u8 *)PS2_PTR(iVar10) + 0x238) = fVar15;
-    if ((long long)*(char *)((u8 *)PS2_PTR(iVar10) + 0x230) << 0x3d < 0) {
-      *(float *)((u8 *)PS2_PTR(iVar10) + 0x23c) = fVar15 * 4500.0f;
-    }
-    else {
-      *(float *)((u8 *)PS2_PTR(iVar10) + 0x23c) = fVar15 * 10000.0f;
-    }
-  }
-  if (1.0f <= *(float *)((u8 *)PS2_PTR(iVar10) + 0x238)) {
-    *(u32 *)PS2_PTR((iVar5 * 4 + 0x45d468)) = 0;
-  }
-  else {
-    *(u32 *)PS2_PTR((iVar5 * 4 + 0x45d468)) = 0x3f800000;
-  }
-  return;
+    if (w->fog >= 1.0f)
+        g_0045D468_w[param_1] = 0.0f;
+    else
+        g_0045D468_w[param_1] = 1.0f;
 }
 /* MISSING ['0x45d2c0'] */
 
-/* 0x00218C40, 0x238 bytes. */
+/* 0x00218C40, 0x238 bytes, matching. Restarts player `param_1`'s area effects 1-9 (not 7) for the place of its unit (or
+ * of the event camera, `param_2`), in weathers 0 and 1. */
 void func_00218C40(int param_1, int param_2)
 {
-    int iVar1;
-    int iVar7;
-    int iVar8;
-    long long lVar3;
-    int * piVar9;
-    u32 * puVar10;
-    u32 * puVar2;
-    u32 uVar11;
-    u32 uVar12;
-    u32 uVar4;
-    u32 uVar5;
-    u32 uVar6;
+    u8 *pos;
+    u32 k;
+    u32 fl;
+    int id;
 
-  
-  iVar7 = (int)param_1;
-  if (param_2 == 0) {
-    puVar2 = (u32 *)PS2_PTR((iVar7 * 0x630 + 0x574e20));
-  }
-  else {
-    puVar2 = (u32 *)func_001D7740(iVar7);
-  }
-  iVar8 = iVar7 * 0x10;
-  uVar4 = puVar2[1];
-  uVar5 = puVar2[2];
-  uVar6 = puVar2[3];
-  *(u32 *)(g_0073E0C0 + iVar8) = *puVar2;
-  *(u32 *)(g_0073E0C4 + iVar8) = uVar4;
-  *(u32 *)(g_0073E0C8 + iVar8) = uVar5;
-  *(u32 *)(g_0073E0CC + iVar8) = uVar6;
-  uVar4 = func_001F2B70((unsigned char *)(puVar2));
-  *(u32 *)(g_0073E0C4 + iVar8) = uVar4;
-  if (g_0045D48C < 2) {
-    uVar12 = 1;
-    puVar10 = (u32 *)((g_0040D874 + 0x0));
-    piVar9 = (int *)PS2_PTR((iVar7 * 0x2c + 0x73e034));
-    do {
-      uVar11 = *puVar10;
-      if (param_2 != 0) {
-        uVar11 = uVar11 & 0xefffffff;
-      }
-      if (param_1 == 1) {
-        uVar11 = uVar11 | 0x80;
-      }
-      else {
-        uVar11 = uVar11 | 0x40;
-      }
-      iVar7 = *(int *)PS2_PTR((uVar12 * 4 + 0x40d840));
-      if ((iVar7 != 0x18b) && (uVar12 != 7)) {
-        lVar3 = func_00190610(puVar2,0x100 << (uVar12 & 0x1f));
-        if (lVar3 == 0) {
-          iVar7 = *piVar9;
-          if (iVar7 != 0) {
-            *(u32 *)((u8 *)PS2_PTR(iVar7) + 0x38) = *(u32 *)((u8 *)PS2_PTR(iVar7) + 0x38) | 8;
-            *piVar9 = 0;
-          }
+    if (param_2 != 0)
+        pos = (u8 *)func_001D7740(param_1);
+    else
+        pos = unit_place(param_1);
+    ground_point(param_1, pos);
+    if (g_0045D48C_w < 2) {
+        for (k = 1; k < 10; k++) {
+            fl = g_0040D870_w[k];
+            if (param_2 != 0)
+                fl &= ~0x10000000;
+            if (param_1 == 1)
+                fl |= 0x80;
+            else
+                fl |= 0x40;
+            id = area_effect(k);
+            if (id == 0x18B || k == 7)
+                continue;
+            if (func_00190610(pos, 0x100 << k) != 0) {
+                drop_effect(&g_0073E030_w[param_1][k]);
+                start_effect(&g_0073E030_w[param_1][k], id, param_1, fl);
+            } else {
+                drop_effect(&g_0073E030_w[param_1][k]);
+            }
         }
-        else {
-          iVar1 = *piVar9;
-          if (iVar1 != 0) {
-            *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x38) = *(u32 *)((u8 *)PS2_PTR(iVar1) + 0x38) | 8;
-            *piVar9 = 0;
-          }
-          g_70000D60 = 2;
-          lVar3 = PS2_ADDR(func_001C8340(iVar7,(unsigned char *)PS2_PTR(iVar8 + 0x73e0c0),0,uVar11 | 0x31));
-          *piVar9 = (int)lVar3;
-          if (lVar3 != 0) {
-            uVar11 = 0;
-            do {
-              *(u32 *)PS2_PTR((*piVar9 + 0x40)) = 0;
-              func_001C8E80((unsigned char *)PS2_PTR(*piVar9));
-              uVar11 = uVar11 + 1;
-            } while (uVar11 < 2);
-          }
-        }
-      }
-      uVar12 = uVar12 + 1;
-      puVar10 = puVar10 + 1;
-      piVar9 = piVar9 + 1;
-    } while (uVar12 < 10);
-  }
-  return;
+    }
 }
 
 /* MISSING ['0x45d1f0'] */
@@ -2261,7 +2147,7 @@ void func_0029B5A0(int x0, int y, int z, int a, int quest)
 
 /* MISSING ['0x411b50', '0x411b54', '0x411b58'] */
 
-/* 0x0029F790, 0x194 bytes. Hit reaction of unit `param_1` hit by `param_2` (attack record
+/* 0x0029F790, 0x194 bytes, matching. Hit reaction of unit `param_1` hit by `param_2` (attack record
  * `param_3`, action `param_4`): by the attacker's kind (+0x17E, forced to 1 with count 1 when the
  * attack has flag 0x200 and the attacker's mount passes func_003DD5B0(.., 3)): 1 sets the
  * stagger timers (+0x15C = 150, +0x170 = 16 / count) unless +0x172 runs, 3 launches projectile
@@ -2306,9 +2192,9 @@ void func_0029F790(u8 *param_1, u8 *param_2, u8 *param_3, int param_4)
             break;
         rec = (u8 *)PS2_PTR(g_0045D2FC + 0x10) + (n + 0x74) * 0x48;
         if (*(int *)(param_1 + 0x11c) != 0)
-            pos = *(Q16F *)(param_1 + 0x90);
+            v4_copy(&pos, param_1 + 0x90);
         else
-            pos = *(Q16F *)(param_1 + 0x40);
+            v4_copy(&pos, param_1 + 0x40);
         func_001ACA70(func_00177ED0(), rec, (float *)&pos, (float *)(param_1 + 0x70), param_2);
         break;
     case 0:

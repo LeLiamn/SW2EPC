@@ -393,22 +393,17 @@ int func_0030D170(u32 side)
     return s;
 }
 
-/* 0x0030D1D0, 0xD4 bytes. A side's strength (0-10): its troops when attacking (`att`), plus the
+/* 0x0030D1D0, 0xD4 bytes, matching. A side's strength (0-10): its troops when attacking (`att`), plus the
  * square root of its soldiers in thousands (at most 10), doubled with `bonus`. */
 int func_0030D1D0(int att, int bonus, int troops, int soldiers)
 {
-    int mul, s;
+    int base, mul, n;
 
-    if (att == 0)
-        troops = 0;
-    mul = bonus == 0 ? 1 : 2;
-    s = (int)sqrtf((float)(soldiers / 1000));
-    if (s < 10)
-        troops += (int)sqrtf((float)(soldiers / 1000));
-    else
-        troops += 10;
-    mul *= troops;
-    return mul > 9 ? 10 : mul;
+    base = att != 0 ? troops : 0;
+    mul = bonus != 0 ? 2 : 1;
+    n = soldiers / 1000;
+    n = base + ((int)v_sqrt((float)n) < 10 ? (int)v_sqrt((float)n) : 10);
+    return mul * n < 10 ? mul * n : 10;
 }
 
 #pragma push
@@ -454,14 +449,18 @@ int func_0030D3F0(void)
     return r;
 }
 
-/* 0x0030D470, 0xB8 bytes. Whether side `side` has a busy officer of its leader's force. */
+/* 0x0030D470, 0xB8 bytes, matching. Whether side `side` has a busy officer of its leader's force. */
 int func_0030D470(int side)
 {
-    int k, o, ok;
-    int f = func_002F4080(func_003620E0(side, 0));
+    int o;
+    int k;
+    int ok;
+    int f;
+
+    f = func_002F4080(func_003620E0(((int)side), 0));
 
     for (k = 0; k < 8; k++) {
-        o = func_003620E0(side, k);
+        o = func_003620E0(((int)side), k);
         ok = o >= 0;
         if (ok)
             ok = o < 0x19F;

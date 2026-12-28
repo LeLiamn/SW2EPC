@@ -344,29 +344,6 @@ void func_002C3D60(void)
     *(int *)(g_0045D5A8 + 4) = 0;         /* = g_0045D5B4 */
 }
 
-/* 0x002C3D90, 0x2C bytes, matching. Takes an entry for `v` (0 when none is left). */
-u8 *func_002C3D90(u8 v)
-{
-    u8 *p = g_0045D5A8;
-
-    if (p == 0)
-        return 0;
-    g_0045D5A8_SET(PS2_LOADP(u8 *, (p + 4)));
-    p[0] = v;
-    p[1] = 0;
-    return p;
-}
-
-/* 0x002C3E00, 0x20 bytes, matching. Gives entry `p` back. */
-void func_002C3E00(u8 *p)
-{
-    if (p != 0) {
-        p[0] = 0;
-        PS2_STOREP(u8 *, (p + 4), g_0045D5A8);
-        g_0045D5A8_SET(p);
-    }
-}
-
 /* 0x002C42C0, 0x38 bytes, matching. */
 void func_002C42C0(const u8 *src, u32 n)
 {

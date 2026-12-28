@@ -542,7 +542,34 @@ static inline int near_zero(float x)
     return 0.0001f <= f_abs(x) ? 0 : 1;
 }
 
-/* 0x002E0AB0, 0x414 bytes. Splinters (class 0x004428C0, parameters 0x0045CFA8) from the nodes of
+#pragma push
+#pragma inline_depth(8)
+/* The length of `v` set to `k` (straight along z when it is next to nothing). */
+static inline void set_length(float *v, float k)
+{
+    float size, len;
+
+    len = v_dist(v, ZERO4);
+#ifndef SW2E_PC
+    asm {                                /* size = |len|, as in f_abs */
+        .set noreorder
+        mfc1 $10, len
+        lui $9, 0x7FFF
+        ori $9, $9, 0xFFFF
+        and $10, $10, $9
+        mtc1 $10, size
+        .set reorder
+    }
+#else
+    size = f_abs(len);
+#endif
+    if (0.0001f <= size ? 0 : 1)
+        v4_scale(v, UNIT + 8, k);
+    else
+        v4_scale(v, v, k / len);
+}
+
+/* 0x002E0AB0, 0x414 bytes, matching. Splinters (class 0x004428C0, parameters 0x0045CFA8) from the nodes of
  * the broken model of `o`, placed on unit model `u`'s node 0 matrix turned half a turn about Y
  * and then through u's matrix: each flies off in a random direction at 300 and spins about a
  * random axis by a random angle up to 2 pi. */
@@ -556,7 +583,7 @@ void func_002E0AB0(u8 *obj, u8 *u)
     u32 i;
     ModelNode *node;
     u32 n;
-    float len, len2, k;
+    float len, k;
 
     prm = g_0045CFA8;
     model = (ModelNodes *)func_001FF140((u16)func_001FF120(((MapObj *)obj)->model));
@@ -578,19 +605,15 @@ void func_002E0AB0(u8 *obj, u8 *u)
             p->speed[1] = func_002DBAF0(-1.0f, 1.0f);
             p->speed[2] = func_002DBAF0(-1.0f, 1.0f);
             p->speed[3] = 0.0f;
-            len = v_dist(p->speed, ZERO4);
-            if (near_zero(len))
-                v4_scale(p->speed, UNIT + 8, 300.0f);
-            else
-                v4_scale(p->speed, p->speed, 300.0f / len);
+            set_length(p->speed, 300.0f);
             /* a random spin axis, its length a random angle */
             p->spin[0] = func_002DBAF0(-1.0f, 1.0f);
             p->spin[1] = func_002DBAF0(-1.0f, 1.0f);
             p->spin[2] = func_002DBAF0(-1.0f, 1.0f);
             p->spin[3] = 0.0f;
-            len2 = v_dist(p->spin, ZERO4);
-            if (!near_zero(len2)) {
-                k = func_002DBAF0(0.0f, 6.2831855f) / len2;
+            len = v_dist(p->spin, ZERO4);
+            if (!near_zero(len)) {
+                k = func_002DBAF0(0.0f, 6.2831855f) / len;
                 v4_scale(p->spin, p->spin, k);
             }
         }
@@ -598,6 +621,7 @@ void func_002E0AB0(u8 *obj, u8 *u)
         i++;
     }
 }
+#pragma pop
 
 /* The sphere way record func_001F3340 takes: from / to (PS2 addresses), +0x8, radius, +0x10;
  * the test writes the rest (nearest hit, flags, point, normal). */

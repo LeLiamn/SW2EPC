@@ -299,29 +299,32 @@ void func_00207E90(void)
     }
 }
 
-/* 0x00207FA0, 0xC8 bytes. Finds each unit's shape and data in shape table `t` (sizes: 0 empty,
+/* 0x00207FA0, 0xC8 bytes, matching. Finds each unit's shape and data in shape table `t` (sizes: 0 empty,
  * 0x20 the fixed one, else a record of that size). */
 void func_00207FA0(u32 *t)
 {
-    u32 base = ((u32)PS2_ADDR(t) + t[0] * 4 + 0x13) & 0xFFFFFFF0, off = 0, k;
-    ps2ptr *shape = SU_SHAPE, *data = SU_DATA;
+    ps2ptr *shape = SU_SHAPE;
+    ps2ptr *data = SU_DATA;
+    u32 base = (PS2_ADDR(t + 1) + t[0] * 4 + 0xF) & 0xFFFFFFF0;
+    u32 off = 0;
+    u32 k;
 
     g_700001A0[0] = 0;
     g_700001A0[1] = 4;
     g_700001B0[0] = 1;
     g_700001B0[1] = 4;
-    for (k = 0; k < t[0]; k++) {
+    for (k = 0; k < t[0]; k++, shape++, data++) {
         u32 n = t[k + 1];
 
         if (n == 0) {
-            shape[k] = PS2_ADDR(g_700001A0);
-            data[k] = 0;
+            *shape = PS2_ADDR(g_700001A0);
+            *data = 0;
         } else if (n == 0x20) {
-            shape[k] = PS2_ADDR(g_700001B0);
-            data[k] = base + off;
+            *shape = PS2_ADDR(g_700001B0);
+            *data = base + off;
         } else {
-            shape[k] = base + off;
-            data[k] = base + off + 0x10;
+            *shape = base + off;
+            *data = base + off + 0x10;
         }
         off += n;
     }

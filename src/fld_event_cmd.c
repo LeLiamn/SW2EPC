@@ -404,13 +404,13 @@ void func_00356860(EvCmd *c)
     func_0022EF90(g_005BC3A0, kinds.w[w], 2);
 }
 
-/* 0x003569A0, 0x164 bytes. Command 8: officer line `a` spoken by unit `b` (flags `c`: bits 0-1,
+/* 0x003569A0, 0x164 bytes, matching. Command 8: officer line `a` spoken by unit `b` (flags `c`: bits 0-1,
  * 2 and 3). */
 void func_003569A0(EvCmd *c)
 {
+    u32 ln = c->a;
     u32 fl = c->c;
     u32 b = c->b;
-    u32 ln = c->a;
     u32 lo = fl & 3;
     int f4 = (int)(fl & 4) >> 2;
     int f8 = (int)(fl & 8) >> 3;
@@ -436,7 +436,7 @@ void func_003569A0(EvCmd *c)
     func_0022EF90(g_005BC3A0, MSG_F(m, 0x110), 1);
 }
 
-/* 0x00356B10, 0x118 bytes. Command 9: line `a` of table 0x005BA7B4 by officer `b & 0x3FFF` (side
+/* 0x00356B10, 0x118 bytes, matching. Command 9: line `a` of table 0x005BA7B4 by officer `b & 0x3FFF` (side
  * in bits 14-15). */
 void func_00356B10(EvCmd *c)
 {
@@ -453,12 +453,12 @@ void func_00356B10(EvCmd *c)
     u8 *o;
     char buf[256];
 
-    v = c->b;
     t = g_005BA6A0;
-    i = v & 0x3FFF;
-    fl = c->c;
     a = c->a;
+    v = c->b;
+    i = v & 0x3FFF;
     side = (int)(v & 0xC000) >> 0xE;
+    fl = c->c;
     f4 = (int)(fl & 4) >> 2;
     f8 = (int)(fl & 8) >> 3;
     o = t + i * 0x2C;
@@ -477,7 +477,7 @@ void func_00356B10(EvCmd *c)
     func_0022EF90(g_005BC3A0, MSG_F(m, 0x110), 1);
 }
 
-/* 0x00356C30, 0x118 bytes. Command 10: the same from table 0x005BA7B8. */
+/* 0x00356C30, 0x118 bytes, matching. Command 10: the same from table 0x005BA7B8. */
 void func_00356C30(EvCmd *c)
 {
     u32 v;
@@ -493,12 +493,12 @@ void func_00356C30(EvCmd *c)
     u8 *o;
     char buf[256];
 
-    v = c->b;
     t = g_005BA6A0;
-    i = v & 0x3FFF;
-    fl = c->c;
     a = c->a;
+    v = c->b;
+    i = v & 0x3FFF;
     side = (int)(v & 0xC000) >> 0xE;
+    fl = c->c;
     f4 = (int)(fl & 4) >> 2;
     f8 = (int)(fl & 8) >> 3;
     o = t + i * 0x2C;

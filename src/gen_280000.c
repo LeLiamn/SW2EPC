@@ -1302,68 +1302,6 @@ int func_002C3260(u8 *param_1, int param_2)
     return 0;
 }
 
-/* 0x002C4030, 0x1E8 bytes, matching. */
-int func_002C4030(u8 *u, int param_2)
-{
-    u8 k = param_2;
-    u8 *c = func_002C3DC0((u8)func_001FF100(*(u16 *)(u + 0x54), 10));
-    int side;
-    int d;
-
-    switch (k) {
-    case 0:
-    case 2:
-        side = 1;
-        break;
-    case 1:
-    case 3:
-        side = 0;
-        break;
-    default:
-        side = 0;
-        break;
-    }
-    if (side) {
-        if ((u[0x69] & 1) != 0)
-            return 0;
-    } else if ((u[0x69] & 1) == 0) {
-        return 0;
-    }
-    switch (k) {
-    case 0:
-    case 2:
-        if (func_002C33C0(u, 2) != 0) {
-            c[1]++;
-            return 1;
-        }
-        return 0;
-    case 1:
-        d = c[1] - c[2];
-        if (d < 0)
-            return 0;
-        if (d == 0)
-            return 0;
-        if (d != 0) {
-            g_7000015C = g_7000015C * 0x41C64E6D + 0x3039;
-            d = (g_7000015C >> 0x10 & 0xFFFF) % d;
-        } else {
-            d = 0;
-        }
-        if (d != 0) {
-            c[2]++;
-            return 0;
-        }
-    case 3:
-        if (func_002C33C0(u, 3) != 0) {
-            c[1]--;
-            c[2] = c[1];
-            return 1;
-        }
-        return 0;
-    }
-    return 0;
-}
-
 #ifdef SW2E_PC
 #define LOG_005BC5A8 ((u8 *)PS2_PTR(0x005BC5A8))
 #else

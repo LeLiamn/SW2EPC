@@ -1229,7 +1229,18 @@ typedef struct {
     u8 f0 : 1, f1 : 1, f2 : 1, f3 : 1, f4 : 1, f5 : 1, f6 : 1, f7 : 1;
 } UBits8;
 
-/* 0x0018F9A0, 0x260 bytes. Shows the gate at link `dir` of `cell` opening (once: battle flag
+/* |x|. */
+#ifndef SW2E_PC
+static inline float f_abs(float x)
+{
+    asm volatile { abs.s x, x }
+    return x;
+}
+#else
+#define f_abs(x) fabsf(x)
+#endif
+
+/* 0x0018F9A0, 0x260 bytes, matching. Shows the gate at link `dir` of `cell` opening (once: battle flag
  * 0x400000): the camera looks at it along the link's direction. */
 void func_0018F9A0(u8 *cell, u32 dir)
 {
@@ -1256,13 +1267,13 @@ void func_0018F9A0(u8 *cell, u32 dir)
         c2[1] = c[1] + g_00424F10[dir];
         func_0018FF30(c2, (dir + 4) & 7, pos, v);
     }
-    if (fabsf(v[2] - 1.0f) < 0.0001f)
+    if (f_abs(v[2] - 1.0f) < 0.0001f)
         yaw = 0.0f;
-    else if (fabsf(v[0] - 1.0f) < 0.0001f)
+    else if (f_abs(v[0] - 1.0f) < 0.0001f)
         yaw = 1.5707964f;
-    else if (fabsf(v[2] + 1.0f) < 0.0001f)
+    else if (f_abs(v[2] + 1.0f) < 0.0001f)
         yaw = 3.1415927f;
-    else if (fabsf(v[0] + 1.0f) < 0.0001f)
+    else if (f_abs(v[0] + 1.0f) < 0.0001f)
         yaw = -1.5707964f;
     else
         yaw = 0.0f;

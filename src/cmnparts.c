@@ -930,31 +930,43 @@ void vu0_sincos(float a, float *s, float *c);    /* VU0 micro subroutine 0x20 */
 float vu0_atan2(float y, float x);                /* VU0 micro subroutine 0x30 */
 float sqrtf(float x);
 
-static inline void set_layout(Layout *l, int x0, int y0, int x1, int y1, int w, int h)
+/* Where window layout `l` slides in from. */
+static inline void layout_from(Layout *l, int x, int y, int w, int h)
 {
-    l->from[0] = (short)x0;
-    l->from[1] = (short)y0;
-    l->from[2] = (short)w;
-    l->from[3] = (short)h;
-    l->to[0] = (short)x1;
-    l->to[1] = (short)y1;
-    l->to[2] = (short)w;
-    l->to[3] = (short)h;
-    l->b[0] = 0x80;
-    l->b[1] = 0x80;
-    l->b[2] = 0xC;
+    l->from[0] = x;
+    l->from[1] = y;
+    l->from[2] = w;
+    l->from[3] = h;
     l->b[3] = 0;
+    l->b[0] = 0x80;
 }
 
-/* 0x001AC0E0, 0x1B8 bytes. The four windows' layouts (sliding in from above, below and the
+/* Where it stops. */
+static inline void layout_to(Layout *l, int x, int y, int w, int h)
+{
+    l->to[0] = x;
+    l->to[1] = y;
+    l->to[2] = w;
+    l->to[3] = h;
+    l->b[1] = 0x80;
+    l->b[2] = 0xC;
+}
+
+/* 0x001AC0E0, 0x1B8 bytes, matching. The four windows' layouts (sliding in from above, below and the
  * sides). */
 void func_001AC0E0(void)
 {
-    set_layout(&g_0068F070[0], 0, -0x10, 0, 0, 0x168, 0x28);
-    set_layout(&g_0068F070[1], 0x98, 0x168, 0x98, 0x158, 0x168, 0x28);
-    set_layout(&g_0068F070[2], 0, -0x28, 0, 0, 0x130, 0x38);
-    set_layout(&g_0068F070[3], 0xD0, 0x170, 0xD0, 0x148, 0x130, 0x38);
+    layout_from(&g_0068F070[0], 0, -0x10, 0x168, 0x28);
+    layout_from(&g_0068F070[2], 0, -0x28, 0x130, 0x38);
+    layout_from(&g_0068F070[1], 0x98, 0x168, 0x168, 0x28);
+    layout_from(&g_0068F070[3], 0xD0, 0x170, 0x130, 0x38);
+
+    layout_to(&g_0068F070[0], 0, 0, 0x168, 0x28);
+    layout_to(&g_0068F070[2], 0, 0, 0x130, 0x38);
+    layout_to(&g_0068F070[1], 0x98, 0x158, 0x168, 0x28);
+    layout_to(&g_0068F070[3], 0xD0, 0x148, 0x130, 0x38);
 }
+
 
 /* 0x001AC2A0, 0xFC bytes, matching. Uploads officer `id`'s large portrait (LINKDATA entry 9 + portrait,
  * 0x2B for 0x22-0x32, entry - 7 for 0x33-0x38). */

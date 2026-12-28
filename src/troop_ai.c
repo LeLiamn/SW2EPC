@@ -926,7 +926,7 @@ int func_002051F0(u8 *s, int hit)
 
 /* 0x00205360, 0x120 bytes, matching. Whether a hit of kind `k` (power `p`) on soldier `t` knocks it down
  * (`*down` set). */
-int func_00205360(int a, int k, int p, u8 *o, u8 *t, int *down)
+static int func_00205360(int a, int k, int p, u8 *o, u8 *t, int *down)
 {
     u32 n;
     int lim;
@@ -960,11 +960,292 @@ int func_00205360(int a, int k, int p, u8 *o, u8 *t, int *down)
 }
 
 /* 0x00205480, 0x38 bytes, matching. Whether soldier `s` is in a formation that holds. */
-int func_00205480(u8 *s)
+static int func_00205480(u8 *s)
 {
     if ((*(u32 *)(s + 0xB8) & 0x80) != 0 && (*(u32 *)(PS2_LOADP(u8 *, (s + 0x10)) + 0x84) & 0x800) != 0)
         return 1;
     return 0;
+}
+
+/* f_max that keeps its first operand in a register of its own. */
+#ifndef SW2E_PC
+static inline float f_max_first(float a, float b)
+{
+    register float p = a, q = b, r;
+
+    asm {
+        max.s r, p, q
+    }
+    return r;
+}
+
+static inline float f_min_first(float a, float b)
+{
+    register float p = a, q = b, r;
+
+    asm {
+        min.s r, p, q
+    }
+    return r;
+}
+#else
+#define f_max_first(a, b) f_max(a, b)
+#define f_min_first(a, b) f_min(a, b)
+#endif
+
+/* A battle officer or soldier, its record and its unit: the fields used here (PS2 addresses). */
+typedef struct { signed char f0 : 1, f1 : 1, f2 : 6; } FightBits;
+typedef struct {
+    short max, life, shown;     /* +0, +2, +4 */
+    short musou_max, musou;     /* +6, +8 */
+    short attack, defence;      /* +0xA, +0xC */
+    short range;                /* +0xE */
+} FightStats;
+typedef struct {
+    u8 unknown_0[0xC];
+    ps2ptr horse;               /* +0xC */
+    ps2ptr rec, unit;           /* +0x10, +0x14 */
+    u8 unknown_18[0x50];
+    ps2ptr def;                 /* +0x68 */
+    u8 unknown_6C[0x14];
+    FightStats stats;           /* +0x80 */
+    u8 unknown_90[0xC];
+    float defence_rate;         /* +0x9C */
+    u8 unknown_A0[6];
+    u8 skill_A6;                /* +0xA6 */
+    u8 unknown_A7[3];
+    u8 skill_AA;                /* +0xAA */
+    u8 unknown_AB[5];
+    u8 skill_B0;                /* +0xB0 */
+    u8 unknown_B1[7];
+    u32 flags, state;           /* +0xB8, +0xBC */
+} Fighter;
+typedef struct {
+    u8 unknown_0[0x79];
+    u8 side;                    /* +0x79 */
+    u8 unknown_7A[6];
+    u32 flags;                  /* +0x80 */
+} FightRecord;
+typedef struct {
+    u8 unknown_0[0x168];
+    float time_168;             /* +0x168 */
+    u8 unknown_16C[6];
+    u16 time_172;               /* +0x172 */
+    u16 unknown_174, time_176;  /* +0x176 */
+    u8 unknown_178[0x13];
+    u8 stage_18B;               /* +0x18B */
+    u8 unknown_18C[0x10];
+    FightBits bits_19C, bits_19D, bits_19E;     /* +0x19C-+0x19E */
+    u8 unknown_19F[0x71];
+    ps2ptr action;              /* +0x210 */
+} FighterUnit;
+#define LIFE(f) ((short *)((u8 *)(f) + 0x80))         /* its life: most, now, shown */
+#define RECORD(f) ((FightRecord *)PS2_PTR((f)->rec))
+
+extern u32 g_00669F60[];              /* 0x00669F60 */
+extern float g_00669F8C[];            /* 0x00669F8C */
+extern u8 g_00669D81[];               /* 0x00669D81 */
+extern float g_006AA5DC[];            /* 0x006AA5DC */
+
+static inline int has_horse(Fighter *f)
+{
+    return f->horse ? 1 : 0;
+}
+
+/* Whether the life is under a quarter (at most 50) / under half (at most 100). */
+static inline u8 life_weak(short *v)
+{
+    return v[1] < (v[0] / 4 < 50 ? v[0] / 4 : 50);
+}
+
+static inline u8 life_low(short *v)
+{
+    return v[1] < (v[0] / 2 < 100 ? v[0] / 2 : 100);
+}
+
+typedef enum { PLAYER_1, PLAYER_2 } FightPlayer;
+
+static inline int musou_on(FighterUnit *u)
+{
+    if (u->time_168 > 0.0001f)
+        return u->stage_18B >= 1;
+    return 0;
+}
+
+extern int g_0045D2A8;
+/* 0x002054C0, 0xBBC bytes, matching. The damage of hit `hit` (its power at +4) of attacker `a` (0 for none)
+ * on `b`: 0 when it cannot be hurt; `kind` 5 the hit's own power, 0-2 a blow (from horseback with
+ * the horse's strength), 3 a ride over, 4 a guarded one; then the players' kill count, the
+ * difficulty, both units' states, the element (`fx` 4 / 5 of level `level`), the tactics cards and
+ * the soldiers' factors, 1-32767. `how` 2 always fells; `*(int *)down` tells a felling hit, which takes the
+ * whole life. */
+int func_002054C0(Fighter *a, Fighter *b, u8 *hit, int kind, int how, int fx, int level,
+                  int down)
+{
+    FighterUnit *ub, *ua;
+    float d;
+    u32 pa, pb;
+
+    if (g_00669F60[0] & 0x14280000)
+        return 0;
+    if (b->state & 0x4000000)
+        return 0;
+    if (g_0045D2A8 != 0 && (b->flags & 0x80000))
+        return 0;
+    if (kind == 5) {
+        if (func_00205480((u8 *)b) != 0)
+            return 0;
+        d = f_max_first(hit[4] * g_00669F8C[0], 1.0f);
+    } else {
+        if (a == 0)
+            return 0;
+        if ((a->flags & 0xC) == 0 && func_00205480((u8 *)b) != 0)
+            return 0;
+        if (func_00205360(how, fx, level, (u8 *)a, (u8 *)b, (int *)PS2_PTR(down)) != 0) {
+            d = b->stats.max;
+        } else {
+            switch (kind) {
+            case 0:
+            case 2:
+            case 1:
+                d = hit[4] * func_003AFE50((u8 *)a);
+                d /= func_003AFF70((u8 *)b);
+                if (has_horse(a))
+                    d *= 0.0025f * (200 + a->stats.range);
+                if (has_horse(b))
+                    d /= 0.0025f * (200 + b->stats.range);
+                break;
+            case 3:
+                if (has_horse(a)) {
+                    d = 250.0f * (5.0f + func_003AFE50((u8 *)PS2_PTR(a->horse)));
+                    d /= func_003AFF70((u8 *)b);
+                    d *= 0.0025f * (200.0f + (1.0f + 0.5f * a->skill_A6) * a->stats.range);
+                } else {
+                    d = 250.0f * (5.0f + func_003AFE50((u8 *)a));
+                    d /= func_003AFF70((u8 *)b);
+                }
+                break;
+            case 4:
+                d = 5.0f * (200.0f + a->stats.defence * a->defence_rate) / (b->stats.defence * b->defence_rate);
+                break;
+            default:
+                d = 0.0f;
+                break;
+            }
+            if (a->flags & 0xC) {
+                int p = (a->flags & 4) ? PLAYER_1 : PLAYER_2;
+                int n = *(int *)(g_00669D60 + p * 0x48 + 0x90);
+
+                if (n >= 20) {
+                    n = n < 300 ? n : 300;
+                    d *= 1.0f + 0.00055555557f * (n * a->skill_AA);
+                }
+                if (g_00669D81[0] == 0)
+                    d *= 2.0f;
+                if (g_00669D81[0] == 1)
+                    d *= 1.25f;
+            }
+            if (b->flags & 0xC) {
+                if (life_weak(LIFE(b)))
+                    d *= 0.5f;
+                else if (life_low(LIFE(b)))
+                    d *= 0.75f;
+                d *= g_006AA5DC[0];
+                if (g_00669D81[0] == 0)
+                    d *= 0.5f;
+                if (g_00669D81[0] == 1)
+                    d *= 0.8f;
+            }
+            ua = (FighterUnit *)PS2_PTR(a->unit);
+            ub = (FighterUnit *)PS2_PTR(b->unit);
+            if (how == 1)
+                d *= 1.5f;
+            if (how == 2)
+                d *= 1.5f;
+            if (ua->time_176 > 0)
+                d *= 1.5f;
+            if (ub->time_176 > 0)
+                d *= 1.5f;
+            if (ua->bits_19E.f0)
+                d *= 1.2f;
+            if (ub->bits_19E.f0)
+                d *= 1.2f;
+            if (((u32 *)PS2_PTR(ub->action))[6] & 0x20)
+                d *= 0.5f;
+            if (ua->bits_19C.f1 && a->skill_B0 > 0)
+                d *= 1.2f;
+            if (ua->time_168 > 0.0001f) {
+                if (musou_on(ua))
+                    d *= 1.1f;
+                if (func_00273A20((u8 *)ua) != 0)
+                    d *= 1.2f;
+            }
+            if (func_003E2DC0(PS2_ADDR(ua)) != 0)
+                d *= func_003E2F10(PS2_ADDR(ua));
+            if (((FighterUnit *)PS2_PTR(b->unit))->time_172 > 0)
+                d += 1.0f + 0.06666667f * level;
+            switch (fx) {
+            case 4:
+                d += 2.0f * level;
+                break;
+            case 5:
+                if (level > 0) {
+                    float x = (float)b->stats.life / (g_00669D81[0] + 6);
+
+                    if ((b->flags & 0x80) && ((u8 *)PS2_PTR(b->rec))[0x7C] < 3)
+                        x *= 0.5f;
+                    d += f_max_first(x, 1.0f);
+                }
+                break;
+            }
+            pa = func_003B0430((u8 *)a);
+            pb = func_003B0430((u8 *)b);
+            if (pa < 2) {
+                if (func_003F7780(pa, 1) != 0)
+                    d *= 1.5f;
+                if (func_003F7780(pa, 2) != 0)
+                    d *= 2.0f;
+                if (func_003F7780(pa, 3) != 0)
+                    d *= 2.5f;
+                if (func_003F7780(pa, 9) != 0)
+                    d *= 1.5f;
+            }
+            if (pb < 2) {
+                if (func_003F7780(pb, 4) != 0)
+                    d *= 0.75f;
+                if (func_003F7780(pb, 5) != 0)
+                    d *= 0.6666667f;
+                if (func_003F7780(pb, 6) != 0)
+                    d *= 0.5f;
+                if (func_003F7780(pb, 9) != 0)
+                    d *= 0.75f;
+            }
+            d = f_max_first(d, 1.0f);
+            if ((a->flags & 0xC) == 0 && (b->flags & 0x6C) == 0) {
+                if (b->flags & 0x200) {
+                    if ((a->flags & 0x200) == 0)
+                        d = f_max_first(0.5f * d, 1.0f);
+                    if ((RECORD(b)->flags & 0x200) && RECORD(b)->side != 0) {
+                        if (b->stats.life * 3 < b->stats.max)
+                            d = 0.0f;
+                        else
+                            d = b->stats.life - 1 < (int)d ? b->stats.life - 1 : (int)d;
+                    }
+                } else if (a->flags & 0x200) {
+                    if (RECORD(a)->flags & 0x200)
+                        d *= 4.0f;
+                    else if ((u32)(((u8 *)PS2_PTR(a->def) - g_005BA6A0) / 0x2C) < 0x28)
+                        d *= 4.0f;
+                    else
+                        d *= 3.0f;
+                } else {
+                    d *= 2.0f;
+                }
+            }
+            d = f_min_first(d, 32767.0f);
+        }
+    }
+    return (short)d;
 }
 
 /* The soldiers' running orders (0x002018B0-0x00201F7C). */

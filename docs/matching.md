@@ -1000,6 +1000,29 @@ The original used Sony's inline assembly for vectors. Those instructions cannot 
   register the second time.
 - `#pragma opt_propagation off` with `inline_depth(8)` suits functions that recompute the same expressions.
 
+### Rules found in the second 2026-12-28 pass (85.76 % -> 88.60 %)
+
+- Split the locals shared by several loops, one per loop, before trying anything else on a register-only difference.
+  The order of independent loads decides the saved registers, the operand order of a sum decides the order of its constants.
+- Min / max helpers that copy their arguments first (`register float p = a, q = b, r;`) give the original's operand
+  registers. One more (or one less) inline level swaps the evaluation order of two operands.
+- `asm volatile { abs.s }` stays where it is written; `fabsf` is moved by the scheduler.
+- An empty `asm { .set noreorder  .set reorder }` is a scheduling fence.
+- `T *l = (void *)&g_X;` keeps a global's address in a register. Neighbouring globals used together are one structure.
+- A structure with array members instead of pointer arithmetic frees saved registers.
+- An inline returning `u8` with `return id != 0x1AD;` keeps the 0/1 value, an `int` return becomes a direct branch.
+  `?:` with enum constants gives a branch, with 0 / 1 it gives `sltu` / `xori`.
+- `switch (flags & bit) { default: return 0; case 0: return 1; }` in an inline gives two branches. A `switch` also replaces
+  `x == 3 || x == 4`.
+- Two identical `swc1` to the same stack place after an `lq/sq` constant copy: a local union (four floats and structures
+  of four floats) initialised from a constant. A 16-byte spill slot is a union local too.
+- A position of two floats copied as one 64-bit value keeps the call's address argument in the delay slot.
+- Read the sources of vector copies into locals before the copy.
+- `for (k = n = 0; ...)` and `1 << 31` (not `0x80000000`) appear as such in the original.
+- A cast call of a known function gives `jalr`: declare the other prototype instead.
+- Some callers were compiled with an older prototype (no byte mask, other argument order, an argument that is not read):
+  give that file its own declaration on the PS2 side only.
+
 ## Status
 
 **StateTreasures.c is fully matching** (all 24 functions of `src/scene_treasures.c`), and so is

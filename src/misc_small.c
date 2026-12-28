@@ -57,28 +57,53 @@ u32 *func_00208470(u32 *p)
     return r + 4;
 }
 
-/* 0x001EE150, 0xB8 bytes. The first scenario object of kind 0x215 (base guard?) whose officer
+/* The scenario's objects: how many (4 more than used) and their 0x20-byte records. */
+typedef struct {
+    ps2ptr n, list, cmds;                    /* (PS2 addresses) */
+} ScObjList;
+extern ScObjList g_005BA7C4;
+extern u8 g_00693970[];                      /* the officers' 0x88-byte records */
+
+/* Whether flags `f` say an officer is on the field and free, as 0 or 1. */
+static inline int on_field_free(u32 f)
+{
+    int ok = 0;
+
+    if ((f & 1) != 0) {
+        if ((!((f & 0x8C40002) ? 1 : 0)) != 0)
+            ok = 1;
+    }
+    return ok;
+}
+
+static inline u8 has_officer(u16 id)
+{
+    return id != 0x1AD;
+}
+
+/* 0x001EE150, 0xB8 bytes, matching. The first scenario object of kind 0x215 (base guard?) whose officer
  * (+0x14, 0x1AD: none) is on the field (flag 1 of +0x80) and free (none of 0x8C40002): returns
  * that officer's record (0x693970 + i * 0x88), else `o`. */
 u8 *func_001EE150(u8 *o)
 {
-    u16 *s = (u16 *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA7C8));
-    int n = *(int *)PS2_PTR(*(u32 *)PS2_PTR(0x005BA7C4));
     u32 i;
+    ScObjList *l = (void *)&g_005BA7C4;
+    u32 n = *(int *)PS2_PTR(l->n) - 4;
+    u16 *s = (u16 *)PS2_PTR(l->list);
 
-    if (n == 4)
-        return o;
-    for (i = 0; i < (u32)(n - 4); i++, s += 0x10) {
-        if (s[0] == 0x215 && s[10] != 0x1AD) {
-            u32 rec = (u32)(u16)s[10] * 0x88 + 0x693970;
-            u32 f = *(u32 *)PS2_PTR(rec + 0x80);
+    for (i = 0; i < n; i++, s += 0x10) {
+        if (s[0] == 0x215 && has_officer(s[10])) {
+            u8 *rec = g_00693970 + s[10] * 0x88;
 
-            if ((f & 1) != 0 && (f & 0x8C40002) == 0)
-                return (u8 *)PS2_PTR(rec);
+            if (on_field_free(*(u32 *)(rec + 0x80))) {
+                o = rec;
+                break;
+            }
         }
     }
     return o;
 }
+
 
 /* 0x0036EB40, 0xC8 bytes, matching. Now and then (3 in 100) a battle comment about the tactics of side `s`:
  * one of the up to 20 candidates listed by func_00352FE0 picked at random, its text

@@ -88,6 +88,7 @@ int func_002F8E50(int);
 #include "sw2e_mem.h"
 
 #include "sw2e_protos.h"
+#include "sw2e_asm.h"
 
 
 
@@ -1283,88 +1284,28 @@ void func_002E73B0(void)
 
 
 
-/* 0x002E7AA0, 0xF8 bytes. */
+extern ps2ptr g_0045D630[2];               /* (small data) per view: drops (PS2 addresses) */
+extern ps2ptr g_0045D640[2];                  /* (small data) per view: drop packets (PS2 addresses) */
+typedef struct { u8 head[0x20]; float point[100][4]; } DropPacket;   /* one per frame (0x660) */
 
-void func_002E7AA0(int param_1)
+/* 0x002E7AA0, 0xF8 bytes, matching. */
 
+void func_002E7AA0(int view)
 {
+    DropPacket *out;
+    int k;
+    u8 *d;
 
-    int iVar1;
-
-    int iVar2;
-
-    int iVar3;
-
-    int iVar7;
-
-    u32 uVar4;
-
-    u32 uVar5;
-
-    u32 uVar6;
-
-
-
-  
-
-  iVar7 = 0;
-
-  iVar2 = *(int *)PS2_PTR(((int)0x464BF0 + param_1 * 4 + -0x75c0));
-
-  iVar1 = *(int *)PS2_PTR(((int)0x464BF0 + param_1 * 4 + -0x75b0));
-
-  do {
-
-    uVar6 = g_700000CC;
-
-    uVar5 = g_700000C8;
-
-    uVar4 = g_700000C4;
-
-    if ((*(int *)((u8 *)PS2_PTR(iVar2) + 0x2c) < 0) || (*(int *)((u8 *)PS2_PTR(iVar2) + 0x2c) < *(int *)((u8 *)PS2_PTR(iVar2) + 0x28))) {
-
-      iVar3 = iVar1 + g_70000150 * 0x660 + iVar7 * 0x10;
-
-      *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x20) = g_700000C0;
-
-      *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x24) = uVar4;
-
-      *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x28) = uVar5;
-
-      *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x2c) = uVar6;
-
-      *(u32 *)((u8 *)PS2_PTR(iVar1) + g_70000150 * 0x660 + iVar7 * 0x10 + 0x24) = 0x49742400;
-
+    d = (u8 *)PS2_PTR(g_0045D630[view]);
+    out = (DropPacket *)PS2_PTR(g_0045D640[view]);
+    for (k = 0; k < 100; k++, d += 0x30) {
+        if (*(int *)(d + 0x2C) < 0 || *(int *)(d + 0x2C) < *(int *)(d + 0x28)) {
+            v4_copy(out[g_70000150].point[k], PS2_PTR(0x700000C0));
+            out[g_70000150].point[k][1] = 1000000.0f;
+        } else {
+            v4_copy(out[g_70000150].point[k], d + 0x10);
+        }
     }
-
-    else {
-
-      iVar3 = iVar1 + g_70000150 * 0x660 + iVar7 * 0x10;
-
-      uVar4 = *(u32 *)((u8 *)PS2_PTR(iVar2) + 0x14);
-
-      uVar5 = *(u32 *)((u8 *)PS2_PTR(iVar2) + 0x18);
-
-      uVar6 = *(u32 *)((u8 *)PS2_PTR(iVar2) + 0x1c);
-
-      *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x20) = *(u32 *)((u8 *)PS2_PTR(iVar2) + 0x10);
-
-      *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x24) = uVar4;
-
-      *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x28) = uVar5;
-
-      *(u32 *)((u8 *)PS2_PTR(iVar3) + 0x2c) = uVar6;
-
-    }
-
-    iVar7 = iVar7 + 1;
-
-    iVar2 = iVar2 + 0x30;
-
-  } while (iVar7 < 100);
-
-  return;
-
 }
 
 

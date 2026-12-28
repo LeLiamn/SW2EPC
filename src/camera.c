@@ -1137,7 +1137,7 @@ void func_0029DF20(float angle, float m[4][4], float *axis)
 /* 0x0029D9F0, 0x160 bytes. A damped spring: `out` = `cur` moved along its direction from
  * `anchor` by (stiff * (rest - distance) + damp * (the velocity `move - anchor` times `k` along
  * it, over the distance)) * k; `anchor` itself when they are within 0.0001. */
-void func_0029D9F0(float k, float stiff, float damp, float rest, u8 *out, u8 *cur, u8 *anchor,
+static void func_0029D9F0(float k, float stiff, float damp, float rest, u8 *out, u8 *cur, u8 *anchor,
                    u8 *move)
 {
     float d[4], v[4], len, f;
@@ -1156,7 +1156,7 @@ void func_0029D9F0(float k, float stiff, float damp, float rest, u8 *out, u8 *cu
     }
 }
 
-/* 0x0029DD40, 0x48 bytes. The spring above for a camera point: `out` = `cur` drawn towards `to`
+/* 0x0029DD40, 0x48 bytes, matching. The spring above for a camera point: `out` = `cur` drawn towards `to`
  * (whose last place was `last`), `rate` / `dt` steps. */
 void func_0029DD40(void *out, void *to, void *last, void *cur, float rate, float dt)
 {

@@ -145,7 +145,7 @@ static void func_001C5C70(float param_1, u8 *param_2, u8 *param_3, int param_4);
 static void func_001C5D40(u8 *param_2, int param_3, float param_1);
 void func_001C5040(u8 *runner, u8 *body);
 void func_001C5230(u8 *q);
-void func_001C5E20(u8 *o, u8 *q);
+static void func_001C5E20(u8 *o, u8 *q);
 static void func_001C43A0(u8 *q, u32 flags);
 static void func_001C45E0(u8 *q, u32 flags);
 
@@ -1243,7 +1243,7 @@ typedef struct {                         /* a body's drawing block, one for each
     struct { float uv[4], pad[4], at[4]; } corner[4];   /* 0x70 (corner 0's pad: the colour) */
 } FxBlock;
 
-/* 0x001C5230, 0x1B8 bytes. Fills both drawing blocks (0x130 bytes each) of a new body `q`: the
+/* 0x001C5230, 0x1B8 bytes, matching. Fills both drawing blocks (0x130 bytes each) of a new body `q`: the
  * four flags, the corners' half sizes, texture corners, colours and scales; this frame's block
  * is built, then its corners copied to the other. */
 void func_001C5230(u8 *q)
@@ -1261,14 +1261,14 @@ void func_001C5230(u8 *q)
     o->on[0] = o2->on[0] = (look & 4) != 0;
     o->on[1] = o2->on[1] = (look & 8) != 0;
     o->on[2] = o2->on[2] = (trail & 0x400000) != 0;
+    from = v + 0x30;
     o->on[3] = o2->on[3] = (look & 0x80000000) != 0;
     half_w = b->w / 2.0f;
     half_h = b->h / 2.0f;
+    to = v + 0x60;
     o->corner[0].at[0] = half_w;
     o->corner[0].at[1] = half_h;
     o->corner[0].at[2] = 0.0f;
-    from = v + 0x30;
-    to = v + 0x60;
     for (k = 1; k < 4; k++) {
         v4_copy(to, from);
         to += 0x30;
@@ -1456,7 +1456,7 @@ static void func_001C5D40(u8 *param_2, int param_3, float param_1)
 /* 0x001C5E20, 0x124 bytes, matching. Builds drawing block `o` of part `q`: with flag 2 the four corners'
  * half sizes (+0x90.. every 0x30), the corners (flag 1), the facing and turn, its position
  * (+0x40; on the ground for layers 6 / 14), colour and corner scales. */
-void func_001C5E20(u8 *o, u8 *q)
+static void func_001C5E20(u8 *o, u8 *q)
 {
     FxBody *b = (FxBody *)q;
     u8 *v = o + 0x60;
@@ -1485,6 +1485,34 @@ void func_001C5E20(u8 *o, u8 *q)
         F32(o, 0x48) = 0.0f;
     func_001C5C70(b->fade, v, q, how);
     func_001C5D40(v, look, half_h);
+}
+
+/* 0x001C5F50, 0xB4 bytes, matching. */
+
+void func_001C5F50(int *param_1)
+
+{
+
+    int iVar1;
+
+
+
+    if ((param_1[0xE] & 0xcU) == 0) {
+
+        for (iVar1 = *param_1; iVar1 != 0; iVar1 = *(int *)PS2_PTR((iVar1 + 0x14))) {
+
+            func_001C5E20((u8 *)PS2_PTR(iVar1 + 0x20) + g_70000150 * 0x130, (u8 *)PS2_PTR(iVar1 + 0x20));
+
+        }
+
+        for (iVar1 = param_1[2]; iVar1 != 0; iVar1 = *(int *)PS2_PTR((iVar1 + 0x18))) {
+
+            func_001C5E20((u8 *)PS2_PTR(iVar1 + 0x30) + g_70000150 * 0x130, (u8 *)PS2_PTR(iVar1 + 0x30));
+
+        }
+
+    }
+
 }
 
 /* 0x001C6010, 0x218 bytes, matching. The matrix of model object `o` for this frame's buffer (+0x60 +

@@ -47,7 +47,20 @@ void func_0035CF70(int, int);
 #endif
 #define SW2E_FILE_EMP_FLD_BASE_C
 #include "sw2e_mem.h"
+#ifndef SW2E_PC       /* the original callers here pass a word, not masked */
+#define func_0035CFD0 old_0035CFD0
+#define func_0035D020 old_0035D020
+#define func_0035D070 old_0035D070
+#endif
 #include "sw2e_protos.h"
+#ifndef SW2E_PC
+#undef func_0035CFD0
+#undef func_0035D020
+#undef func_0035D070
+void func_0035CFD0(int);
+void func_0035D020(int);
+void func_0035D070(int);
+#endif
 
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -1546,19 +1559,19 @@ void func_0034DE20(u8 *st)
     }
 }
 
-/* 0x0034DE70, 0x140 bytes. An active group of side state `st` (its own eight first). */
+/* 0x0034DE70, 0x140 bytes, matching. An active group of side state `st` (its own eight first). */
 u8 *func_0034DE70(u8 *st)
 {
-    int sides[2];
-    int i;
     u32 j;
+    int sides[2];
     u32 k;
     u8 *g;
     u8 *s0;
+    int i;
 
     s0 = st;
     sides[0] = func_0034B160((int)PS2_ADDR(s0));
-    sides[1] = func_0035D5A0(func_0034B160((int)PS2_ADDR(s0)));
+    sides[1] = func_0035D5A0(func_0034B160((int)PS2_ADDR((u8 *)s0)));
     for (j = 0; j < 2; j++) {
         i = sides[j] * 8;
         for (k = 0; k < 8; k++, i++) {
@@ -2176,7 +2189,7 @@ u8 *func_0034F3C0(u8 *b)
 }
 
 /* 0x0034F3D0, 0xC bytes, matching. */
-static void func_0034F3D0(u8 *b, int k, u32 v)
+void func_0034F3D0(u8 *b, int k, u32 v)
 {
     b[k + 0x3A] = v;
 }
@@ -3428,7 +3441,7 @@ void func_00350FE0(u8 *b)
     }
 }
 
-/* 0x00351070, 0xBC bytes. Event: base `b` is outnumbered three to one (or nearly empty). */
+/* 0x00351070, 0xBC bytes, matching. Event: base `b` is outnumbered three to one (or nearly empty). */
 void func_00351070(u8 *b)
 {
     if (func_00350F80(b, 0) != 0) {
@@ -3442,7 +3455,7 @@ void func_00351070(u8 *b)
     }
 }
 
-/* 0x00351130, 0x134 bytes. Event: now and then (1%) a threatened base calls for one of three
+/* 0x00351130, 0x134 bytes, matching. Event: now and then (1%) a threatened base calls for one of three
  * kinds of help. */
 void func_00351130(u8 *b)
 {

@@ -802,15 +802,6 @@ static inline float dist2(const float *a, const float *b)
     float dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
     return dx * dx + dy * dy + dz * dz;
 }
-static void normalize3(float *out, const float *v)
-{
-    float l = __builtin_sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-    out[0] = v[0] / l;
-    out[1] = v[1] / l;
-    out[2] = v[2] / l;
-    out[3] = v[3] / l;
-}
-
 int func_0011B740(int value);              /* abs */
 u8 *func_00240CA0(u8 *unit);
 int func_002E6510(float dt);
@@ -1126,15 +1117,20 @@ void func_001D2DF0(float dt)
     }
 }
 
-/* 0x001D3040, 0x17C bytes. The frame of the end-of-battle camera: both units face the camera's
+/* 0x001D3040, 0x17C bytes, matching. The frame of the end-of-battle camera: both units face the camera's
  * direction; returns non-zero once the 250-frame countdown is over. */
 int func_001D3040(float dt)
 {
+    u8 *u;
+    float *d;
+
     func_00193980(dt);
     *(int *)(UNIT(0) + 0x13C) = 0;
-    normalize3((float *)(UNIT(0) + 0x1D0), g_700000C0);
-    *(int *)(UNIT(1) + 0x13C) = 0;
-    normalize3((float *)(UNIT(1) + 0x1D0), g_700000C0);
+    d = (float *)(UNIT(0) + 0x1D0);
+    v4_normal(d, g_700000C0);
+    u = UNIT(1);
+    *(int *)(u + 0x13C) = 0;
+    v4_normal(u + 0x1D0, g_700000C0);
     func_001784E0(dt);
     func_001D2530(dt);
     func_002E5DA0(EFFECT_STEP(dt));
@@ -1145,9 +1141,9 @@ int func_001D3040(float dt)
         g_70000D60 = 0;
         s_00730350.started = 1;
     }
-    if (s_00730350.started != 0 && s_00730350.countdown != 0)
-        s_00730350.countdown--;
-    return s_00730350.countdown == 0;
+    if (s_00730350.started != 0 && *(u16 *)&s_00730350.countdown != 0)
+        (*(u16 *)&s_00730350.countdown)--;
+    return *(u16 *)&s_00730350.countdown == 0;
 }
 
 /* 0x001D31C0, 0x460 bytes, matching. Checks the battle's state flags (g_00669F60) and picks the next phase:
@@ -1772,26 +1768,32 @@ void func_001D5240(SoldierGroup *group, int a)
             func_001EE9C0(SW2E_PGET(u8 *, group->members[i]), a);
 }
 
-/* 0x001D52A0, 0x1C4 bytes. When `officer` is within 1000 of a player, marks the group (4) and
+static inline u8 *officer_rec(int i)
+{
+    return g_00693970 + i * 0xC0 + 0x100C0;
+}
+#define OFFICER_UNIT(i) PS2_LOADP(u8 *, officer_rec(i) + 0x14)
+/* 0x001D52A0, 0x1C4 bytes, matching. When `officer` is within 1000 of a player, marks the group (4) and
  * queues event 0x0F (player, officer). */
 void func_001D52A0(SoldierGroup *group, u8 *officer)
 {
-    float *pos = (float *)(SW2E_PGET(u8 *, g_006A3A44[*(int *)(officer + 0x14)].unit) + 0x40);
+    u8 *pos = OFFICER_UNIT(*(int *)(officer + 0x14)) + 0x40;
     BattleEvent ev;
 
-    if (dist2(pos, (float *)(SW2E_PGET(u8 *, g_006A3A44[0].unit) + 0x40)) <= 1e6f) {
+    if (v_dist2(pos, (SW2E_PGET(u8 *, g_006A3A44[0].unit) + 0x40)) <= 1e6f) {
         group->flags |= 4;
         ev.type = 0x0F;
-        ev.b = (u16)SOLDIER_INDEX(officer);
         ev.a = 0;
+        ev.b = SOLDIER_INDEX(officer);
         func_0023EB40((short int *)(&ev), 3, 0);
-    } else if ((g_00669F60 & 2) != 0 &&
-               dist2(pos, (float *)(SW2E_PGET(u8 *, g_006A3A44[1].unit) + 0x40)) <= 1e6f) {
-        group->flags |= 4;
-        ev.a = 1;
-        ev.type = 0x0F;
-        ev.b = (u16)SOLDIER_INDEX(officer);
-        func_0023EB40((short int *)(&ev), 3, 0);
+    } else if ((g_00669F60 & 2) != 0) {
+        if (v_dist2(pos, (SW2E_PGET(u8 *, g_006A3A44[1].unit) + 0x40)) <= 1e6f) {
+            group->flags |= 4;
+            ev.type = 0x0F;
+            ev.a = 1;
+            ev.b = SOLDIER_INDEX(officer);
+            func_0023EB40((short int *)(&ev), 3, 0);
+        }
     }
 }
 

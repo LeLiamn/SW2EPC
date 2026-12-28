@@ -61,8 +61,6 @@ static inline u8 *slot_at(u32 k)
 }
 #define FL38(o) (*(u32 *)((o) + 0x38))
 
-void func_002ADA00(void);
-void func_002ADDE0(void);
 u32 *func_002AE2A0(float f, u32 *p, u8 *slot, float *cam);
 
 /* Two words at p; the word after them. */
@@ -150,9 +148,198 @@ static void func_002AE1F0(u32 k)
     g_0045CECC++;
 }
 
+extern u8 g_00669D60[];                 /* the settings */
+extern u8 g_005BA694[0x10];
+/* One corner of a scenery strip: texture place, colour, position (floats kept as they go to the VU). */
+typedef struct {
+    float s, t, q, z;
+    int r, g, b, a;
+    float x, y, zz, w;
+} StripVert;
+/* One strip packet: DMA / VIF words, GIF tag, eight corners. */
+typedef struct {
+    u32 dma[2];
+    u32 flush, unpack;
+    u64 tag, regs;
+    StripVert v[8];
+} Strip8;
+extern u8 g_00793D70[0x10];
+#define STRIP_SEED (*(u32 *)PS2_PTR(0x7000015C))
+#define STRIP_RANDOM() (STRIP_SEED = STRIP_SEED * 0x41C64E6D + 0x3039, (STRIP_SEED >> 16) & 0xFFFF)
+#define SEED STRIP_SEED
+#define NEXT_RANDOM() STRIP_RANDOM()
+
+/* 0x002ADA00, 0x3D4 bytes, matching. Sets the five distant-scenery strips up (0x1A0 bytes from 0x00793D70):
+ * a VIF / GIF header, a random grey (0.75-1.0) per strip, then eight corners: colour, alpha by height
+ * row (scenery kind 0x13 at +2 of the stage record: 0, 0x60, 0xC; else 0x46, 0x46, 9), x +-300,
+ * height by row with a random reach, ST by row and side. */
+static void func_002ADA00(void)
+{
+    int stage;
+    float c;
+    Strip8 *s;
+    u32 k;
+    u32 i;
+    float reach;
+    u16 kind;
+
+    if (((int *)g_00669D60)[0x16] == 2)
+        stage = ((int *)(g_00669D60 + 0x60))[*(int *)(g_00669D60 + 0x238) % 5];
+    else
+        stage = *(int *)(g_00669D60 + 0x60);
+    if (*(int *)(g_00669D60 + 0x58) == 2)
+        stage = 0x54;
+    else if (*(int *)(g_00669D60 + 0x58) == 3)
+        stage = 0x55;
+    kind = *(u16 *)((u8 *)PS2_PTR(*(u32 *)g_005BA694) + stage * 100 + 2);
+    for (i = 0; i < 5; i++) {
+        s = (Strip8 *)g_00793D70 + i;
+        s->dma[0] = 0;
+        s->dma[1] = 0;
+        s->flush = 0x11000000;
+        s->unpack = 0x6C190018;
+        s->tag = 0x303E400000008008ULL;
+        s->regs = 0x412;
+        c = 0.125f - (float)(int)(STRIP_RANDOM() % 25) / 100.0f;
+        s->v[0].r = (int)(128.0f * (0.75f + c));
+        c = 0.125f - (float)(int)(STRIP_RANDOM() % 25) / 100.0f;
+        s->v[0].g = (int)(128.0f * (0.75f + c));
+        c = 0.125f - (float)(int)(STRIP_RANDOM() % 25) / 100.0f;
+        s->v[0].b = (int)(128.0f * (0.75f + c));
+        s->v[0].a = 0x80;
+        reach = (-3250.0f + (250.0f - (float)(int)(STRIP_RANDOM() % 500))) / 3.0f;
+        for (k = 0; k < 8; k++) {
+            s->v[k].r = s->v[0].r;
+            s->v[k].g = s->v[0].g;
+            s->v[k].b = s->v[0].b;
+            switch (k) {
+            case 0:
+            case 1:
+            case 2:
+            case 3:
+                if (kind == 0x13)
+                    s->v[k].a = 0;
+                else
+                    s->v[k].a = 0x46;
+                break;
+            case 4:
+            case 5:
+                if (kind == 0x13)
+                    s->v[k].a = 0x60;
+                else
+                    s->v[k].a = 0x46;
+                break;
+            case 6:
+            case 7:
+                if (kind == 0x13)
+                    s->v[k].a = 0xC;
+                else
+                    s->v[k].a = 9;
+                break;
+            }
+            s->v[k].y = reach * (float)(int)(k / 2);
+            s->v[k].s = (float)(int)(k / 2) * (1.0f / 3.0f);
+            if (k % 2 == 0) {
+                s->v[k].x = -300.0f;
+                s->v[k].t = 0.0f;
+            } else {
+                s->v[k].x = 300.0f;
+                s->v[k].t = 1.0f;
+            }
+            s->v[k].q = 1.0f;
+            s->v[k].z = 0.0f;
+            s->v[k].zz = 0.0f;
+            s->v[k].w = 1.0f;
+        }
+    }
+}
+
+/* A corner as the packet holds it: floats kept as their bits. */
+typedef struct {
+    u32 s, t, q, z;
+    int r, g, b, a;
+    u32 x, y, zz, w;
+} StripBits;
+/* One mist strip packet: DMA / VIF words, GIF tag, six corners. */
+typedef struct {
+    u32 dma[2];
+    u32 flush, unpack;
+    u64 tag, regs;
+    StripBits v[6];
+} Strip6;
+extern u8 g_00793870[0x500];
+#define STRIP_ST(k, ss, tt) s->v[k].s = ss; s->v[k].t = tt
+#define STRIP_AT(k, xx, yy, z_) s->v[k].x = xx; s->v[k].y = yy; s->v[k].zz = z_
+typedef union {
+    float f;
+    u32 i;
+} FloatBits;
+
+/* 0x002ADDE0, 0x2A8 bytes, matching. Sets four mist strips up (0x140 bytes from 0x00793870, 250 apart in
+ * x from -460): header, six vertices of blue-grey (0x40, 0x4C, 0x60) with a faint random alpha
+ * (stronger on 1 and 3), ST and corner positions. */
+static void func_002ADDE0(void)
+{
+    u32 k, i;
+    Strip6 *s;
+    float c;
+    FloatBits a, b, y, z;
+
+    a.f = -460.0f;
+    b.f = -270.0f;
+    y.f = -310.0f;
+    z.f = -450.0f;
+    for (i = 0; i < 4; i++) {
+        s = (Strip6 *)g_00793870 + i;
+        s->dma[0] = 0;
+        s->dma[1] = 0;
+        s->flush = 0x11000000;
+        s->unpack = 0x6C130018;
+        s->tag = 0x303E400000008006ULL;
+        s->regs = 0x412;
+        for (k = 0; k < 6; k++) {
+            s->v[k].r = 0x40;
+            s->v[k].g = 0x4C;
+            s->v[k].b = 0x60;
+            switch (k) {
+            case 0:
+            case 2:
+            case 4:
+            case 5:
+                c = 0.025f - (float)(int)(STRIP_RANDOM() % 5) / 100.0f;
+                s->v[k].a = (int)(128.0f * (0.05f + c));
+                break;
+            default:
+                c = 0.025f - (float)(int)(STRIP_RANDOM() % 5) / 100.0f;
+                s->v[k].a = (int)(128.0f * (0.1f + c));
+                break;
+            }
+            s->v[k].q = 0x3F800000;
+            s->v[k].z = 0;
+            s->v[k].w = 0x3F800000;
+        }
+        STRIP_ST(0, 0, 0);
+        STRIP_ST(1, 0, 0x3F800000);
+        STRIP_ST(2, 0x3F800000, 0x3F800000);
+        STRIP_ST(3, 0, 0);
+        STRIP_ST(4, 0x3F800000, 0);
+        STRIP_ST(5, 0, 0x3F800000);
+        STRIP_AT(0, a.i, 0, 0);
+        STRIP_AT(1, a.i, y.i, 0);
+        STRIP_AT(2, a.i, 0, z.i);
+        STRIP_AT(3, b.i, y.i, 0);
+        STRIP_AT(4, b.i, 0, z.i);
+        STRIP_AT(5, b.i, 0, 0);
+        a.f += 250.0f;
+        b.f += 250.0f;
+    }
+}
+
 #pragma push
 #pragma opt_unroll_loops on
-/* 0x002AEBB0, 0x150 bytes. Clears every request and slot. */
+#pragma push
+#pragma opt_unroll_loops on
+/* 0x002AEBB0, 0x150 bytes, matching. Clears every request and slot. */
 void func_002AEBB0(void)
 {
     u32 k;
@@ -185,6 +372,7 @@ void func_002AEBB0(void)
     g_0045D588 = 0;
     g_0045D58C = 0;
 }
+#pragma pop
 #pragma pop
 
 static inline float neg1(float x)

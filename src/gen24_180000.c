@@ -1411,12 +1411,15 @@ void func_0020ED30(void)
 
 /* MISSING ['0x45cdb8', '0x45d4a0'] */
 
-/* 0x00229E50, 0x104 bytes. */
+/* 0x00229E50, 0x104 bytes, matching. */
 int func_00229E50(int list, u8 *cmp)
 {
     u32 *pivot = (u32 *)PS2_PTR(list);
-    u32 lo, hi;
-    u32 *p, *next, *q, *slot;
+    u32 lo;
+    u32 hi;
+    u32 *p;
+    u32 *slot;
+    u32 *next;
 
     if (list == 0)
         return 0;
@@ -1436,9 +1439,10 @@ int func_00229E50(int list, u8 *cmp)
     if (lo == 0) {
         lo = PS2_ADDR(pivot);
     } else {
-        for (q = (u32 *)PS2_PTR(lo); *q != 0; q = next)
-            next = (u32 *)PS2_PTR(*q);
-        *q = PS2_ADDR(pivot);
+        next = (u32 *)PS2_PTR(lo);
+        while (*next != 0)
+            next = (u32 *)PS2_PTR(*next);
+        *next = PS2_ADDR(pivot);
     }
     *pivot = hi;
     return lo;
